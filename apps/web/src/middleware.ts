@@ -62,11 +62,17 @@ export async function middleware(request: NextRequest) {
   const shared = sharedCookieOptions(host);
   // Vertical có trang giới thiệu riêng (ad./social./digital.): "/" của nó là trang đó, cho cả người đã đăng nhập (từ đó mới vào công cụ).
   const soon = vertical && verticalById(vertical).home === "landing" && request.nextUrl.pathname === "/";
+  // Trang chủ "/" của subdomain là trang tĩnh với `s-maxage` 1 năm: CDN của Hostinger giữ nó theo từng subdomain và KHÔNG tự xoá khi deploy,
+  // nên đổi trang chủ xong người dùng vẫn thấy bản cũ. Với host vertical, "/" không được cache ở CDN/trình duyệt.
+  const noStore = (res: NextResponse) => {
+    if (vertical && request.nextUrl.pathname === "/") res.headers.set("Cache-Control", "private, no-cache, no-store, max-age=0, must-revalidate");
+    return res;
+  };
   const next = () => {
-    if (!soon) return NextResponse.next({ request });
+    if (!soon) return noStore(NextResponse.next({ request }));
     const to = request.nextUrl.clone();
     to.pathname = `/vertical/${vertical}`;
-    return NextResponse.rewrite(to, { request });
+    return noStore(NextResponse.rewrite(to, { request }));
   };
   // Chưa cấu hình Supabase: trang chủ vẫn chạy, trang cần đăng nhập thì chuyển về /login báo thiếu cấu hình.
   if (!url || !anon) {
