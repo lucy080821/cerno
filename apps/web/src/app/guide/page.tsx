@@ -8,9 +8,12 @@ export const metadata: Metadata = {
   description: "Từng bước dùng Cerno: chọn ứng dụng, tải file mẫu, tải dữ liệu, chọn mẫu dashboard, chia sẻ và đặt báo cáo.",
 };
 
+// Hình rộng 1120px nên trên điện thoại chữ trong hình rất nhỏ: chạm vào hình mở bản gốc để phóng to bằng hai ngón.
 const IMG = (name: string, alt: string) => (
-  // eslint-disable-next-line @next/next/no-img-element
-  <img className="fig" src={`/img/guide/${name}.webp`} alt={alt} loading="lazy" style={{ display: "block", width: "100%", height: "auto", borderRadius: 16, marginTop: 14, border: "1px solid rgba(20,22,43,.12)" }} />
+  <a href={`/img/guide/${name}.webp`} target="_blank" rel="noopener" aria-label={`${alt} (mở ảnh lớn)`} style={{ display: "block" }}>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img className="fig" src={`/img/guide/${name}.webp`} alt={alt} loading="lazy" style={{ display: "block", width: "100%", height: "auto", borderRadius: 16, marginTop: 14, border: "1px solid rgba(20,22,43,.12)" }} />
+  </a>
 );
 
 /** Hướng dẫn sử dụng (công khai): các hình lấy từ /guide/figures qua scripts/shoot-guide.mjs. Chỉ tiếng Việt. */
@@ -24,6 +27,7 @@ export default function GuidePage() {
       </header>
       <h1>Hướng dẫn sử dụng Cerno</h1>
       <p className="lead">Cerno biến file Excel/CSV hoặc kênh YouTube của bạn thành dashboard. Làm theo 5 bước dưới đây; mỗi ứng dụng (Bán hàng, Quảng cáo, Mạng xã hội, Website và SEO) dùng cách giống nhau.</p>
+      <p className={css.tapHint}>Trên điện thoại, chạm vào ảnh để mở ảnh lớn rồi phóng to.</p>
       {IMG("00-tong-quan", "Tổng quan 5 bước dùng Cerno")}
 
       <section>

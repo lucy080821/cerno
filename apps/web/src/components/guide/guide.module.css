@@ -77,3 +77,9 @@
 .page .faq b { display: block; margin-top: 12px; }
 .page a { color: #6d5efc; }
 @media (max-width: 760px) { .page { padding: 16px; } }
+.tapHint { display: none; margin: 10px 0 0; font-size: .85rem; color: #6b7390; }
+@media (max-width: 760px) {
+  .tapHint { display: block; }
+  .page h1 { font-size: 1.55rem; }
+  .page section h2 { font-size: 1.15rem; }
+}

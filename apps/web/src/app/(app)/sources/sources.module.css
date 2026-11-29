@@ -1,5 +1,6 @@
 /* Trang Nguồn dữ liệu: bố cục kiểu bảng quản trị, nền phẳng, viền mảnh, chữ nhỏ gọn, không đổ bóng hay màu nhấn rực. */
 .page {
+  min-width: 0;
   max-width: 1200px;
   margin: 0 auto;
   display: flex;
@@ -475,4 +476,36 @@ a.btn {
   .connector:last-child {
     border-bottom: 0;
   }
+}
+
+/*
+ * Điện thoại: bảng nguồn thành danh sách thẻ (mỗi dòng một thẻ: tên, các thông tin phụ nối nhau, nút bấm ở dưới) thay vì cuộn ngang,
+ * vì cột nút Xem/Cập nhật/Xóa nằm ngoài màn hình thì khó thấy.
+ */
+@media (max-width: 640px) {
+  .tableWrap { overflow-x: visible; }
+  .table, .table tbody { display: block; }
+  .table thead { display: none; }
+  .table tr.row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .table tr.row > td {
+    display: block;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    text-align: left;
+    background: transparent;
+  }
+  .table tr.row > td:first-child { flex: 1 0 100%; }
+  .table tr.row > td.actions { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; white-space: normal; }
+  .table tr.row > td.actions > * + * { margin-left: 0; }
+  .table tr.row .num { text-align: left; }
+  .table tr.previewRow, .table tr.noteRow, .table tr.previewRow > td, .table tr.noteRow > td { display: block; width: 100%; }
+  .table tr.previewRow > td { padding: 0 8px 10px; overflow-x: auto; }
 }

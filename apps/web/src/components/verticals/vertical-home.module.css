@@ -43,3 +43,16 @@
 .foot { margin-top: 56px; color: var(--muted); font-size: 0.85rem; display: flex; gap: 14px; flex-wrap: wrap; }
 .foot a { color: inherit; }
 @media (max-width: 760px) { .steps { grid-template-columns: 1fr; } .top { padding: 12px 16px; } .wrap { padding: 0 16px 56px; } }
+
+/* Điện thoại: thanh đầu gọn một hàng (logo đã dẫn về bảng ứng dụng nên ẩn nút "Tất cả ứng dụng"), nút không xuống dòng. */
+@media (max-width: 640px) {
+  .top { gap: 8px; }
+  .top .ghost { display: none; }
+  .cta, .ghost { white-space: nowrap; padding: 9px 14px; }
+  .hero { padding: 24px 0 20px; }
+  .heroActions > * { flex: 1 1 auto; text-align: center; }
+  .extra { flex-direction: column; align-items: stretch; }
+  .extra .cta { width: 100%; box-sizing: border-box; }
+  .tplLinks { gap: 6px 12px; }
+  .tplLinks .use { margin-left: 0; flex: 1 0 100%; text-align: center; padding: 9px 12px; }
+}
