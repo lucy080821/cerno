@@ -136,4 +136,5 @@ export const EN_APPS: Dict = {
   "Google (YouTube API Services)": "Google (YouTube API Services)",
   "Đọc số liệu công khai của kênh YouTube khi bạn kết nối kênh": "Reads the public numbers of a YouTube channel when you connect it",
   "Link/mã kênh bạn nhập; chỉ nhận về thông tin công khai của kênh và video": "The channel link/ID you enter; only the channel's and videos' public information is received",
+  "Hướng dẫn": "Guide",
 };

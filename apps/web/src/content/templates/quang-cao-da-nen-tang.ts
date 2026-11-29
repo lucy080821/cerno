@@ -18,7 +18,7 @@ const PLATFORM_CVR = { Meta: 0.032, Google: 0.045, TikTok: 0.02, Shopee: 0.06 } 
 
 function sampleRows() {
   const rows = [];
-  // 120 dòng: 30 ngày × 4 nền tảng, mỗi nền tảng luân phiên 2 chiến dịch.
+  // 120 dòng: 30 mốc cách nhau 2 ngày (~2 tháng, để KPI so được với tháng trước) × 4 nền tảng, mỗi nền tảng luân phiên 2 chiến dịch.
   for (let i = 0; i < 120; i++) {
     const day = Math.floor(i / 4);
     const p = PLATFORMS[i % 4];
@@ -27,7 +27,7 @@ function sampleRows() {
     const clicks = Math.round(impressions * PLATFORM_CTR[p] * (0.9 + ((i * 3) % 5) / 25));
     const conversions = Math.max(1, Math.round(clicks * PLATFORM_CVR[p] * (0.85 + ((i * 5) % 7) / 28)));
     rows.push({
-      ngay: isoDay("2026-09-01", day),
+      ngay: isoDay("2026-09-01", day * 2),
       nen_tang: p,
       chien_dich: CAMPAIGNS[p][Math.floor(day / 2) % 2],
       chi_phi: Math.round((impressions / 1000) * PLATFORM_CPM[p]),

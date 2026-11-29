@@ -7,7 +7,7 @@ const PAGES = ["/", "/blog/bao-cao-lai-lo", "/blog/gia-von", "/bang-gia", "/mau-
 
 function sampleRows() {
   const rows = [];
-  // 160 dòng: 20 ngày × 8 từ khóa.
+  // 160 dòng: 20 mốc cách nhau 3 ngày (~2 tháng, để KPI so được với tháng trước) × 8 từ khóa.
   for (let i = 0; i < 160; i++) {
     const day = Math.floor(i / 8);
     const q = i % 8;
@@ -16,7 +16,7 @@ function sampleRows() {
     const position = 3 + q * 1.7 + (((i * 3) % 7) - 3) / 6;
     const ctr = Math.max(0.005, 0.22 - q * 0.024 - (position - 3) * 0.004);
     rows.push({
-      ngay: isoDay("2026-10-01", day),
+      ngay: isoDay("2026-09-01", day * 3),
       truy_van: QUERIES[q],
       trang: PAGES[(q + day) % PAGES.length],
       nhap_chuot: Math.max(1, Math.round(impressions * ctr)),

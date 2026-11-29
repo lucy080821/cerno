@@ -10,14 +10,14 @@ const CVR = { "Organic Search": 0.021, Direct: 0.034, Social: 0.009, Email: 0.05
 
 function sampleRows() {
   const rows = [];
-  // 150 dòng: 30 ngày × 5 nguồn.
+  // 150 dòng: 30 mốc cách nhau 2 ngày (~2 tháng, để KPI so được với tháng trước) × 5 nguồn.
   for (let i = 0; i < 150; i++) {
     const day = Math.floor(i / 5);
     const src = SOURCES[i % 5];
     const wave = 1 + (((day * 3 + i) % 9) - 4) / 16;
     const sessions = Math.round(WEIGHT[src] * 40 * wave * (1 + day / 60));
     rows.push({
-      ngay: isoDay("2026-10-01", day),
+      ngay: isoDay("2026-09-01", day * 2),
       nguon: src,
       trang: PAGES[(i * 7 + day) % PAGES.length],
       luot_truy_cap: sessions,

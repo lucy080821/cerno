@@ -7,14 +7,14 @@ const BASE = { Facebook: 5200, TikTok: 9800, Instagram: 3900, YouTube: 2600 } as
 
 function sampleRows() {
   const rows = [];
-  // 120 dòng: 30 ngày × 4 nền tảng.
+  // 120 dòng: 30 mốc cách nhau 2 ngày (~2 tháng, để KPI so được với tháng trước) × 4 nền tảng.
   for (let i = 0; i < 120; i++) {
     const day = Math.floor(i / 4);
     const p = PLATFORMS[i % 4];
     const wave = 1 + (((day * 5 + i) % 9) - 4) / 14;
     const reach = Math.round(BASE[p] * wave * (1 + day / 40));
     rows.push({
-      ngay: isoDay("2026-10-01", day),
+      ngay: isoDay("2026-09-01", day * 2),
       nen_tang: p,
       nguoi_theo_doi_moi: Math.round((reach / 55) * (0.7 + ((i * 3) % 6) / 8)),
       tiep_can: reach,

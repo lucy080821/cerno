@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "export:demo": "node scripts/export-demo.mjs",
     "export:template": "node scripts/export-template.mjs",
-    "shoot:templates": "node scripts/shoot-templates.mjs"
+    "shoot:templates": "node scripts/shoot-templates.mjs",
+    "shoot:guide": "node scripts/shoot-guide.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.6.0",

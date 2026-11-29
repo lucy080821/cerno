@@ -23,6 +23,7 @@ export default async function AppsPage() {
       <header className={apps.top}>
         <Link href="/"><Brand size={26} tone="strong" /></Link>
         <span className={apps.spacer} />
+        <Link href="/guide">Hướng dẫn</Link>
         <LangSwitch compact />
       </header>
       <div className={apps.body}>
