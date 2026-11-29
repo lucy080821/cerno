@@ -3,6 +3,12 @@ import { BAN_HANG } from "./ban-hang";
 import { BAN_HANG_DA_KENH } from "./ban-hang-da-kenh";
 import { LAI_TUNG_DON } from "./lai-tung-don";
 import { QUANG_CAO_FACEBOOK } from "./quang-cao-facebook";
+import { QUANG_CAO_DA_NEN_TANG } from "./quang-cao-da-nen-tang";
+import { MANG_XA_HOI } from "./mang-xa-hoi";
+import { YOUTUBE_KENH } from "./youtube-kenh";
+import { WEBSITE_GA4 } from "./website-ga4";
+import { SEO_SEARCH_CONSOLE } from "./seo-search-console";
+import type { VerticalId } from "@/lib/verticals/registry";
 import { THU_CHI } from "./thu-chi";
 import { THUONG_MAI_DIEN_TU } from "./thuong-mai-dien-tu";
 import { TON_KHO } from "./ton-kho";
@@ -25,7 +31,7 @@ export const TemplateFile = z.object({
 });
 
 /** Mẫu viết tay, chỉ dùng khi chưa có bản xuất từ editor cùng id. */
-const HANDWRITTEN: TemplateEntry[] = [LAI_TUNG_DON, BAN_HANG_DA_KENH, BAN_HANG, THUONG_MAI_DIEN_TU, QUANG_CAO_FACEBOOK, TON_KHO, THU_CHI].map((template) => ({ template }));
+const HANDWRITTEN: TemplateEntry[] = [LAI_TUNG_DON, BAN_HANG_DA_KENH, BAN_HANG, THUONG_MAI_DIEN_TU, QUANG_CAO_DA_NEN_TANG, QUANG_CAO_FACEBOOK, YOUTUBE_KENH, MANG_XA_HOI, WEBSITE_GA4, SEO_SEARCH_CONSOLE, TON_KHO, THU_CHI].map((template) => ({ template }));
 
 const exported: TemplateEntry[] = GENERATED_TEMPLATES.map((raw) => TemplateFile.parse(raw));
 const exportedIds = new Set(exported.map((e) => e.template.id));
@@ -51,3 +57,22 @@ export const templateIndustries = (list: TemplateEntry[] = TEMPLATES): string[] 
 /** Link của Google để người dùng tạo bản sao Sheet mẫu vào Drive của họ. */
 export const sampleSheetCopyUrl = (sheetId: string) =>
   `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/copy`;
+
+/**
+ * Mẫu thuộc vertical nào (xem lib/verticals/registry.ts). Mẫu không có trong bảng là mẫu chung, hiện ở mọi nơi.
+ * Mẫu mới của một vertical phải được thêm vào đây thì trang chủ vertical mới liệt kê nó.
+ */
+export const TEMPLATE_VERTICAL: Record<string, VerticalId> = {
+  "lai-tung-don": "ecom",
+  "ban-hang-da-kenh": "ecom",
+  "ban-hang": "ecom",
+  "thuong-mai-dien-tu": "ecom",
+  "quang-cao-da-nen-tang": "ad",
+  "quang-cao-facebook": "ad",
+  "youtube-kenh": "social",
+  "mang-xa-hoi": "social",
+  "website-ga4": "digital",
+  "seo-search-console": "digital",
+};
+
+export const templatesOfVertical = (v: VerticalId): TemplateEntry[] => TEMPLATES.filter((t) => TEMPLATE_VERTICAL[t.template.id] === v);

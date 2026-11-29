@@ -6,7 +6,9 @@ import { Spinner } from "@/components/Spinner";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { AUTO_SYNC_MINUTES } from "@/lib/google/constants";
 import { vnDateTime } from "@/lib/format/vn-time";
-import { isUploadId } from "@/lib/orders/canonical";
+import { ORDERS_SPREADSHEET_ID } from "@/lib/orders/canonical";
+import { isFileSourceId } from "@/lib/uploads/naming";
+import { UploadSource } from "../dashboards/UploadSource";
 import { createClient } from "@/lib/supabase/client";
 import { ImportOrders } from "../dashboards/ImportOrders";
 import { SourcePreview } from "../dashboards/SourcePreview";
@@ -38,7 +40,8 @@ function SourceLine({ source }: { source: SourceRow }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [open, setOpen] = useState(false);
-  const upload = isUploadId(source.spreadsheet_id);
+  const upload = source.spreadsheet_id === ORDERS_SPREADSHEET_ID;
+  const fileSource = isFileSourceId(source.spreadsheet_id);
   const title = source.name ?? source.sheet_name;
   const status: Status = source.last_error ? "error" : source.last_synced_at ? "ok" : "pending";
 
@@ -61,8 +64,8 @@ function SourceLine({ source }: { source: SourceRow }) {
     const warn = used > 0 ? `Nguồn này đang được ${used} dashboard sử dụng; các biểu đồ dùng nó sẽ không còn dữ liệu.\n\n` : "";
     const ok = await dialog.confirm({
       title: "Xóa nguồn dữ liệu?",
-      message: upload
-        ? `${warn}Xóa nguồn "${title}" và toàn bộ dữ liệu đơn hàng đã tải lên?\nFile gốc trên máy bạn không bị ảnh hưởng.`
+      message: upload || fileSource
+        ? `${warn}Xóa nguồn "${title}" và toàn bộ dữ liệu đã tải lên?\nFile gốc trên máy bạn không bị ảnh hưởng.`
         : `${warn}Xóa nguồn "${title}" và bản sao dữ liệu đã lưu?\nFile Google Sheets gốc của bạn không bị ảnh hưởng.`,
       confirmText: "Xóa nguồn",
       tone: "danger",
@@ -79,16 +82,18 @@ function SourceLine({ source }: { source: SourceRow }) {
   return (
     <Fragment>
       <tr className={s.row}>
-        <td><div className={s.name} data-i18n-skip>{title}</div><div className={s.sub}>{upload ? "Đơn hàng đa kênh (các sàn gộp một bảng)" : `Tab: ${source.sheet_name}`}</div></td>
-        <td><span className={s.type}>{upload ? "File tải lên" : "Google Sheet"}</span></td>
+        <td><div className={s.name} data-i18n-skip>{title}</div><div className={s.sub}>{upload ? "Đơn hàng đa kênh (các sàn gộp một bảng)" : fileSource ? `Sheet: ${source.sheet_name}` : `Tab: ${source.sheet_name}`}</div></td>
+        <td><span className={s.type}>{upload || fileSource ? "File tải lên" : "Google Sheet"}</span></td>
         <td className={s.num}>{nf.format(source.row_count)}<div className={s.sub}>{`${source.columns.length} cột`}</div></td>
         <td className={s.when}>{vnDateTime(source.last_synced_at)}</td>
-        <td>{upload ? "Tải file thủ công" : `Tự động mỗi ${AUTO_SYNC_MINUTES / 60} giờ`}</td>
+        <td>{upload || fileSource ? "Tải file thủ công" : `Tự động mỗi ${AUTO_SYNC_MINUTES / 60} giờ`}</td>
         <td><StatusCell status={status} /></td>
         <td className={s.actions}>
           <button className={s.btn} onClick={() => setOpen((o) => !o)} aria-expanded={open}>{open ? "Ẩn dữ liệu" : "Xem dữ liệu"}</button>
           {upload ? (
             <ImportOrders label="Tải thêm file" />
+          ) : fileSource ? (
+            <UploadSource label="Thay bằng file mới" replaceId={source.id} replaceName={title} />
           ) : (
             <button className={s.btn} onClick={sync} disabled={busy}>{busy ? <><Spinner size={12} inline />Đang xử lý…</> : "Cập nhật"}</button>
           )}

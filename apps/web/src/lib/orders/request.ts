@@ -10,6 +10,8 @@ export interface UploadRequest {
   data: Uint8Array;
   filename: string;
   opts: PrepareOptions;
+  /** Mọi trường chữ khác của form (cắt 200 ký tự), cho API cần thêm tham số riêng (tên nguồn, nguồn cần thay...). */
+  fields: Record<string, string>;
 }
 
 const err = (message: string, status: number) => NextResponse.json({ error: message }, { status });
@@ -70,5 +72,6 @@ export async function readUpload(request: Request): Promise<UploadRequest | Next
     data: new Uint8Array(await file.arrayBuffer()),
     filename: file.name.slice(0, 200),
     opts: { sheet: str("sheet"), channel: str("channel"), mapping },
+    fields: Object.fromEntries([...form.entries()].filter((e): e is [string, string] => typeof e[1] === "string").map(([k, v]) => [k, v.slice(0, 200)])),
   };
 }

@@ -95,7 +95,7 @@ export interface SourceOption {
   last_synced_at: string | null;
 }
 
-export const isOrdersSource = (s: Pick<SourceOption, "spreadsheet_id">) => s.spreadsheet_id.startsWith("upload:");
+export const isOrdersSource = (s: Pick<SourceOption, "spreadsheet_id">) => s.spreadsheet_id === "upload:orders";
 export const sourceLabel = (s: SourceOption) => (s.name || s.sheet_name || "Nguồn dữ liệu").trim();
 
 export const MAX_SOURCES = 5;

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ConnectSheet } from "../dashboards/ConnectSheet";
 import { ConnectOrderSheet } from "../dashboards/ConnectOrderSheet";
 import { ImportOrders } from "../dashboards/ImportOrders";
+import { UploadSource } from "../dashboards/UploadSource";
 import { AUTO_SYNC_MINUTES } from "@/lib/google/constants";
 import { MAX_ROWS } from "@/lib/google/sheet-data";
 import { MAX_SOURCES_PER_WORKSPACE } from "@/lib/limits";
@@ -103,6 +104,13 @@ export function SourcesView({ sources, orderSheets, apiKey, appId }: { sources: 
               <p>Dùng bất kỳ bảng nào trong Google Sheets làm dữ liệu cho biểu đồ. Dòng đầu của tab là tên cột.</p>
               <dl className={s.cMeta}><dt>Giới hạn</dt><dd>{`Tối đa ${nf.format(MAX_ROWS)} dòng mỗi nguồn`}</dd></dl>
               <div className={s.cAction}><ConnectSheet apiKey={apiKey} appId={appId} /></div>
+            </div>
+            <div className={s.connector}>
+              <div className={s.cHead}><span className={s.cIcon}><Glyph d={ICON.file} /></span><span className={s.cTag}>Tải thủ công</span></div>
+              <h4>File CSV/Excel bất kỳ</h4>
+              <p>Dùng cho dữ liệu quảng cáo, mạng xã hội, website... Dòng đầu là tên cột; Cerno tự nhận diện kiểu cột (số, ngày, chữ) và cho xem trước trước khi lưu.</p>
+              <dl className={s.cMeta}><dt>Định dạng</dt><dd>{`.xlsx, .csv (tối đa ${MAX_UPLOAD_BYTES / (1024 * 1024)} MB)`}</dd></dl>
+              <div className={s.cAction}><UploadSource label="Tải file dữ liệu" /></div>
             </div>
           </div>
         </section>

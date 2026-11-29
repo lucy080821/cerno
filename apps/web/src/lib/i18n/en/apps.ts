@@ -1,6 +1,6 @@
 import type { Dict } from "../translate";
 
-/** Bảng chọn ứng dụng (/apps), trang "Sắp có" của từng vertical và tên các vertical. */
+/** Bảng chọn ứng dụng (/apps), trang chủ các vertical, tải file dữ liệu bất kỳ và tên các vertical. */
 export const EN_APPS: Dict = {
   "Bán hàng": "Selling",
   "Quảng cáo": "Ads",
@@ -22,4 +22,28 @@ export const EN_APPS: Dict = {
   "Ứng dụng này đang được xây dựng.": "This app is being built.",
   "Subdomain đã sẵn sàng, tính năng sẽ mở sau. Bạn vẫn dùng được các ứng dụng khác bằng cùng một tài khoản.": "The address is ready and the features will open later. You can keep using the other apps with the same account.",
   "Về bảng chọn ứng dụng": "Back to the app launcher",
+
+  // Tải file CSV/Excel bất kỳ làm nguồn dữ liệu
+  "Đúng/Sai": "True/False",
+  "+ Tải file dữ liệu": "+ Upload a data file",
+  "Tải file dữ liệu": "Upload a data file",
+  "Thay bằng file mới": "Replace with a new file",
+  "Thay dữ liệu": "Replace data",
+  "Lưu dữ liệu": "Save data",
+  "Không lưu được file.": "Couldn't save the file.",
+  "Đang lưu dữ liệu…": "Saving data…",
+  "Đã thay dữ liệu bằng {0} dòng, {1} cột.": "Data replaced with {0} rows, {1} columns.",
+  "Đã lưu {0} dòng, {1} cột.": "Saved {0} rows, {1} columns.",
+  "{0} dòng, {1} cột": "{0} rows, {1} columns",
+  "(bỏ {0} dòng trống)": "({0} blank rows skipped)",
+  "File dài hơn giới hạn nên chỉ lấy phần đầu.": "The file is longer than the limit, so only the first part was used.",
+  "File dài hơn giới hạn của một nguồn nên chỉ lấy phần đầu. Hãy chia nhỏ theo thời gian nếu cần đủ dữ liệu.": "The file is longer than one source can hold, so only the first part was used. Split it by time period if you need all the data.",
+  "Chọn file mới cho nguồn \"{0}\". Toàn bộ dòng cũ sẽ được thay; các dashboard đang dùng nguồn này tự cập nhật.": "Choose a new file for the source \"{0}\". All old rows will be replaced; dashboards using this source update automatically.",
+  "Chọn file Excel hoặc CSV bất kỳ. Dòng đầu là tên cột; Cerno tự nhận diện kiểu cột (số, ngày, chữ) và cho bạn xem trước trước khi lưu.": "Choose any Excel or CSV file. The first row holds the column names; Cerno detects column types (number, date, text) and lets you preview before saving.",
+  "{0}Xóa nguồn \"{1}\" và toàn bộ dữ liệu đã tải lên?\nFile gốc trên máy bạn không bị ảnh hưởng.": "{0}Delete the source \"{1}\" and all uploaded data?\nThe original file on your computer is not affected.",
+  "File CSV/Excel bất kỳ": "Any CSV/Excel file",
+  "Dùng cho dữ liệu quảng cáo, mạng xã hội, website... Dòng đầu là tên cột; Cerno tự nhận diện kiểu cột (số, ngày, chữ) và cho xem trước trước khi lưu.": "For ads, social media, website data and more. The first row is the column names; Cerno detects column types (number, date, text) and shows a preview before saving.",
+  "Không thấy bảng dữ liệu nào trong file: cần một dòng tiêu đề cột và ít nhất một dòng dữ liệu.": "No data table found in the file: it needs a header row and at least one data row.",
+  "Dữ liệu tải lên": "Uploaded data",
+  "Không tìm thấy nguồn tải file cần thay.": "The uploaded-file source to replace was not found.",
 };

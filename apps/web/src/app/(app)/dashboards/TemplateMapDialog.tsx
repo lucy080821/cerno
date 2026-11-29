@@ -8,7 +8,7 @@ import { createDashboard } from "@/lib/dashboards/api";
 import { sourceColumns, toDataSource, type TemplateSource } from "@/lib/templates/source";
 import { Spinner } from "@/components/Spinner";
 import { ORDERS_TEMPLATE_ID } from "@/content/templates/ban-hang-da-kenh";
-import { isUploadId } from "@/lib/orders/canonical";
+import { ORDERS_SPREADSHEET_ID } from "@/lib/orders/canonical";
 import { ConnectSheet } from "./ConnectSheet";
 import { ConnectOrderSheet } from "./ConnectOrderSheet";
 import { ImportOrders } from "./ImportOrders";
@@ -34,9 +34,9 @@ export function TemplateMapDialog({ entry, sources, apiKey, appId, onClose }: Pr
   const t = entry.template;
   const forOrders = t.id === ORDERS_TEMPLATE_ID;
   // Đã có nguồn đơn hàng tải lên thì mẫu dùng luôn, không cần tải lại.
-  const hasOrders = forOrders && sources.some((s) => isUploadId(s.spreadsheet_id));
+  const hasOrders = forOrders && sources.some((s) => s.spreadsheet_id === ORDERS_SPREADSHEET_ID);
   // Mẫu đơn hàng dùng nguồn "Đơn hàng đa kênh" (file tải lên); các mẫu khác mặc định nguồn mới nhất.
-  const [sourceId, setSourceId] = useState((forOrders ? sources.find((s) => isUploadId(s.spreadsheet_id)) : undefined)?.id ?? sources[0]?.id ?? "");
+  const [sourceId, setSourceId] = useState((forOrders ? sources.find((s) => s.spreadsheet_id === ORDERS_SPREADSHEET_ID) : undefined)?.id ?? sources[0]?.id ?? "");
   const [mapping, setMapping] = useState<Mapping>({});
   const [ruleKeys, setRuleKeys] = useState<Set<string>>(new Set());
   const [aiKeys, setAiKeys] = useState<Set<string>>(new Set());
