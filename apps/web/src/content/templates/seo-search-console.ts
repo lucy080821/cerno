@@ -36,7 +36,7 @@ export const SEO_SEARCH_CONSOLE: Template = Template.parse({
   slots: [
     { key: "ngay", label: "Ngày", type: "date", required: true,
       synonyms: ["date", "day", "ngày báo cáo"] },
-    { key: "truy_van", label: "Từ khóa", type: "string", required: true,
+    { key: "truy_van", label: "Từ khóa", type: "string", required: false,
       synonyms: ["truy vấn", "truy vấn hàng đầu", "từ khóa hàng đầu", "queries", "query", "top queries", "keyword"] },
     { key: "trang", label: "Trang", type: "string", required: false,
       synonyms: ["trang hàng đầu", "url", "pages", "page", "top pages"] },

@@ -76,3 +76,15 @@ export const TEMPLATE_VERTICAL: Record<string, VerticalId> = {
 };
 
 export const templatesOfVertical = (v: VerticalId): TemplateEntry[] => TEMPLATES.filter((t) => TEMPLATE_VERTICAL[t.template.id] === v);
+
+/**
+ * Mẫu hiện ở thư viện của một subdomain: mẫu của vertical đó + mẫu chung (chưa gắn vertical nào, vd Thu chi, Tồn kho).
+ * Host gốc (không có vertical) thấy tất cả. Vertical bán hàng không thấy mẫu quảng cáo/mạng xã hội/website và ngược lại.
+ */
+export function templatesForHost(v: VerticalId | null): TemplateEntry[] {
+  if (!v) return TEMPLATES;
+  return TEMPLATES.filter((t) => {
+    const owner = TEMPLATE_VERTICAL[t.template.id];
+    return owner === undefined || owner === v;
+  });
+}

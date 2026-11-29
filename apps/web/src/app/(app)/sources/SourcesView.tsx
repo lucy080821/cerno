@@ -3,6 +3,7 @@ import { ConnectSheet } from "../dashboards/ConnectSheet";
 import { ConnectOrderSheet } from "../dashboards/ConnectOrderSheet";
 import { ImportOrders } from "../dashboards/ImportOrders";
 import { UploadSource } from "../dashboards/UploadSource";
+import { ConnectYoutube } from "../dashboards/ConnectYoutube";
 import { AUTO_SYNC_MINUTES } from "@/lib/google/constants";
 import { MAX_ROWS } from "@/lib/google/sheet-data";
 import { MAX_SOURCES_PER_WORKSPACE } from "@/lib/limits";
@@ -30,7 +31,7 @@ function Glyph({ d }: { d: string }) {
 const nf = new Intl.NumberFormat("vi-VN");
 
 /** Giao diện trang Nguồn dữ liệu: tổng quan, danh sách nguồn đã kết nối và các cách thêm nguồn mới (không truy vấn gì, nhận dữ liệu đã đọc). */
-export function SourcesView({ sources, orderSheets, apiKey, appId }: { sources: SourceRow[]; orderSheets: OrderSheetRow[]; apiKey: string; appId: string }) {
+export function SourcesView({ sources, orderSheets, apiKey, appId, youtubeReady = true }: { sources: SourceRow[]; orderSheets: OrderSheetRow[]; apiKey: string; appId: string; youtubeReady?: boolean }) {
   // Số dòng chỉ cộng các nguồn lưu trong hệ thống: Sheet đơn hàng ghi vào nguồn "Đơn hàng đa kênh" nên cộng thêm sẽ bị đếm hai lần.
   const totalRows = sources.reduce((n, x) => n + (x.row_count ?? 0), 0);
   const stamps = [...sources.map((x) => x.last_synced_at), ...orderSheets.map((x) => x.last_synced_at)].filter((x): x is string => !!x).sort();
@@ -111,6 +112,13 @@ export function SourcesView({ sources, orderSheets, apiKey, appId }: { sources: 
               <p>Dùng cho dữ liệu quảng cáo, mạng xã hội, website... Dòng đầu là tên cột; Cerno tự nhận diện kiểu cột (số, ngày, chữ) và cho xem trước trước khi lưu.</p>
               <dl className={s.cMeta}><dt>Định dạng</dt><dd>{`.xlsx, .csv (tối đa ${MAX_UPLOAD_BYTES / (1024 * 1024)} MB)`}</dd></dl>
               <div className={s.cAction}><UploadSource label="Tải file dữ liệu" /></div>
+            </div>
+            <div className={s.connector}>
+              <div className={s.cHead}><span className={s.cIcon}><Glyph d={ICON.link} /></span><span className={`${s.cTag} ${s.cTagAuto}`}>Tự động cập nhật</span></div>
+              <h4>Kênh YouTube (công khai)</h4>
+              <p>Dán link kênh để lấy số liệu công khai của các video: lượt xem, thích, bình luận, thời lượng. Không cần đăng nhập thêm.</p>
+              <dl className={s.cMeta}><dt>Định kỳ</dt><dd>Mỗi ngày hoặc bấm Cập nhật</dd></dl>
+              <div className={s.cAction}><ConnectYoutube ready={youtubeReady} /></div>
             </div>
           </div>
         </section>

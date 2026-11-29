@@ -2,6 +2,8 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { syncDueSources } from "@/lib/google/sync";
 import { syncDueOrderSheets } from "@/lib/orders/sheet-sync";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { syncDueYoutube } from "@/lib/youtube/source";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +20,7 @@ function authorized(request: NextRequest): boolean {
 }
 
 /**
- * Bộ hẹn giờ gọi định kỳ (vd mỗi 30 phút): tự cập nhật các nguồn Google Sheets và các Sheet đơn hàng đã quá chu kỳ (mặc định 2 giờ).
+ * Bộ hẹn giờ gọi định kỳ (vd mỗi 30 phút): tự cập nhật các nguồn Google Sheets và các Sheet đơn hàng đã quá chu kỳ (mặc định 2 giờ) và các kênh YouTube đã kết nối (24 giờ).
  * Bảo vệ bằng `Authorization: Bearer <CRON_SECRET>`. Chạy lặp không gây hại: nguồn chưa đến hạn thì bị bỏ qua.
  */
 async function handle(request: NextRequest) {
@@ -27,10 +29,11 @@ async function handle(request: NextRequest) {
   }
   if (!authorized(request)) return NextResponse.json({ error: "Không có quyền." }, { status: 401 });
   try {
-    // Hai việc độc lập: lỗi ở một bên không được làm hỏng bên kia.
+    // Ba việc độc lập: lỗi ở một bên không được làm hỏng bên kia.
     const sources = await syncDueSources().catch((e) => ({ error: e instanceof Error ? e.message : "Lỗi" }));
     const orderSheets = await syncDueOrderSheets().catch((e) => ({ error: e instanceof Error ? e.message : "Lỗi" }));
-    return NextResponse.json({ ...sources, orderSheets });
+    const youtube = await syncDueYoutube(createAdminClient()).catch((e) => ({ error: e instanceof Error ? e.message : "Lỗi" }));
+    return NextResponse.json({ ...sources, orderSheets, youtube });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Lỗi" }, { status: 500 });
   }

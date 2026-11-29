@@ -102,6 +102,21 @@ export default function PrivacyPage() {
           Google, các cam kết ở mục 4 áp dụng cho nó. Ngắt kết nối Sheet ở trang Nguồn dữ liệu là dừng việc đọc; dữ liệu đã nhập được giữ
           cho đến khi bạn xóa nguồn hoặc xóa tài khoản.
         </p>
+      
+        <h3>2.7. File dữ liệu bất kỳ và kênh YouTube</h3>
+        <p>
+          Bạn có thể tải lên file Excel/CSV bất kỳ (ví dụ báo cáo quảng cáo hay số liệu mạng xã hội) làm nguồn dữ liệu. Máy chủ đọc file để
+          nhận diện kiểu cột; <strong>file gốc không được lưu</strong>, chỉ các dòng và cột của bảng bạn chọn nhập được lưu trong cơ sở dữ liệu
+          để vẽ biểu đồ. Hãy không đưa thông tin cá nhân của người khác vào file nếu không cần.
+        </p>
+        <p>
+          Nếu bạn kết nối một kênh YouTube bằng link, Cerno dùng <strong>YouTube API Services</strong> để đọc số liệu <strong>công khai</strong> của
+          kênh đó (tiêu đề, ngày đăng, lượt xem, lượt thích, số bình luận, thời lượng của các video) và lưu bản sao, cập nhật mỗi ngày. Cerno không
+          truy cập tài khoản YouTube của bạn. Bằng việc dùng tính năng này, bạn đồng ý bị ràng buộc bởi{" "}
+          <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">Điều khoản Dịch vụ của YouTube</a> và{" "}
+          <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Chính sách quyền riêng tư của Google</a>. Bạn có thể xóa
+          nguồn bất kỳ lúc nào ở trang Nguồn dữ liệu để xóa bản sao.
+        </p>
       </Section>
 
       <Section id="muc-dich" title="3. Chúng tôi dùng dữ liệu để làm gì">
@@ -171,6 +186,7 @@ export default function PrivacyPage() {
               <tr><td>Groq</td><td>Trợ lý AI (khi bạn dùng)</td><td>Bản tóm tắt dashboard ở mục 5. Groq xử lý theo thỏa thuận dịch vụ và chính sách riêng của họ: <a href="https://groq.com/privacy-policy" target="_blank" rel="noreferrer">groq.com/privacy-policy</a></td></tr>
               <tr><td>Anthropic</td><td>Trợ lý AI và AI viết báo cáo, chỉ dùng khi dịch vụ AI miễn phí hết hạn mức (dự phòng, trả phí)</td><td>Bản tóm tắt như mục 5. Anthropic xử lý theo chính sách riêng của họ: <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noreferrer">anthropic.com/legal/privacy</a></td></tr>
               <tr><td>Google (Gmail)</td><td>Gửi email mời chia sẻ dashboard, mã đăng nhập một lần cho người được mời, và báo cáo định kỳ cho người nhận</td><td>Email người nhận; tên và email của người mời, tên dashboard, vai trò, link mở dashboard; nội dung báo cáo (số liệu, phân tích, ảnh biểu đồ)</td></tr>
+              <tr><td>Google (YouTube API Services)</td><td>Đọc số liệu công khai của kênh YouTube khi bạn kết nối kênh</td><td>Link/mã kênh bạn nhập; chỉ nhận về thông tin công khai của kênh và video</td></tr>
               <tr><td>Nhà cung cấp hosting</td><td>Chạy ứng dụng web</td><td>Dữ liệu đi qua máy chủ khi bạn dùng dịch vụ; nhật ký truy cập</td></tr>
             </tbody>
           </table>

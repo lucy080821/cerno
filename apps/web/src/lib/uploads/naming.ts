@@ -8,3 +8,6 @@ export function nameFromFile(filename: string): string {
   const base = filename.replace(/^.*[\\/]/, "").replace(/\.(xlsx|csv|txt)$/i, "").replace(/[_]+/g, " ").trim();
   return base.slice(0, 120) || "Dữ liệu tải lên";
 }
+
+/** Nguồn tải lên mà nội dung được THAY bằng lần tải/lấy mới: file bất kỳ, kênh YouTube... (không gồm nguồn đơn hàng đa kênh, vốn được gộp). */
+export const isReplaceableUpload = (id: string | null | undefined): boolean => !!id && id.startsWith("upload:") && id !== "upload:orders";

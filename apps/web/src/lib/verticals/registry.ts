@@ -13,17 +13,22 @@ export interface Vertical {
   blurb: string;
   /** Màu nhấn của vertical (thay cho `--brand-a` trong khung của vertical đó). */
   accent: string;
-  /** `live` = đã dùng được; `soon` = có subdomain nhưng chưa làm xong. */
+  /** `live` = đã dùng được; `soon` = có subdomain nhưng chưa làm xong (hiện mờ "Sắp có" ở bảng chọn ứng dụng). */
   status: "live" | "soon";
-  /** Trang đầu tiên khi vào vertical. */
+  /**
+   * Trang chủ của subdomain: `app` = người đã đăng nhập vào thẳng `entry` (app đầy đủ, vd ecom);
+   * `landing` = trang giới thiệu riêng của vertical ở `/` cho mọi người (app/vertical/[id]), từ đó mới vào công cụ.
+   */
+  home: "app" | "landing";
+  /** Trang đầu tiên khi vào vertical (`landing` thì là "/"). */
   entry: string;
 }
 
 export const VERTICALS: readonly Vertical[] = [
-  { id: "ecom", name: "Bán hàng", blurb: "Lãi từng đơn Shopee, TikTok Shop, Lazada, Facebook", accent: "#6d5efc", status: "live", entry: "/overview" },
-  { id: "ad", name: "Quảng cáo", blurb: "Chi phí, CTR, CPA, ROAS theo chiến dịch", accent: "#2563eb", status: "soon", entry: "/" },
-  { id: "social", name: "Mạng xã hội", blurb: "Người theo dõi, tiếp cận, tương tác, bài tốt nhất", accent: "#db2777", status: "soon", entry: "/" },
-  { id: "digital", name: "Website và SEO", blurb: "Lượt truy cập, từ khóa, tỷ lệ thoát, chuyển đổi", accent: "#0891b2", status: "soon", entry: "/" },
+  { id: "ecom", name: "Bán hàng", blurb: "Lãi từng đơn Shopee, TikTok Shop, Lazada, Facebook", accent: "#6d5efc", status: "live", home: "app", entry: "/overview" },
+  { id: "ad", name: "Quảng cáo", blurb: "Chi phí, CTR, CPA, ROAS theo chiến dịch", accent: "#2563eb", status: "live", home: "landing", entry: "/" },
+  { id: "social", name: "Mạng xã hội", blurb: "Người theo dõi, tiếp cận, tương tác, bài tốt nhất", accent: "#db2777", status: "live", home: "landing", entry: "/" },
+  { id: "digital", name: "Website và SEO", blurb: "Lượt truy cập, từ khóa, tỷ lệ thoát, chuyển đổi", accent: "#0891b2", status: "live", home: "landing", entry: "/" },
 ];
 
 const IDS = new Set<string>(VERTICALS.map((v) => v.id));

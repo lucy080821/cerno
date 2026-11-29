@@ -60,8 +60,8 @@ export async function middleware(request: NextRequest) {
   if (vertical) request.headers.set("x-vertical", vertical);
   else request.headers.delete("x-vertical");
   const shared = sharedCookieOptions(host);
-  // Subdomain đã có subdomain nhưng ứng dụng chưa làm xong: trang chủ của nó là trang "Sắp có".
-  const soon = vertical && verticalById(vertical).status === "soon" && request.nextUrl.pathname === "/";
+  // Vertical có trang giới thiệu riêng (ad./social./digital.): "/" của nó là trang đó, cho cả người đã đăng nhập (từ đó mới vào công cụ).
+  const soon = vertical && verticalById(vertical).home === "landing" && request.nextUrl.pathname === "/";
   const next = () => {
     if (!soon) return NextResponse.next({ request });
     const to = request.nextUrl.clone();
@@ -110,7 +110,7 @@ export async function middleware(request: NextRequest) {
   // đầu của nó; còn lại vào bảng chọn ứng dụng. (/apps không bị chuyển ngược về đây nên không có vòng lặp.)
   if (user && (path === "/login" || (path === "/" && !soon))) {
     const v = vertical ? verticalById(vertical) : null;
-    if (v && v.status === "live" && path === "/") return NextResponse.redirect(new URL(v.entry, currentOrigin(request)));
+    if (v && v.home === "app" && path === "/") return NextResponse.redirect(new URL(v.entry, currentOrigin(request)));
     return NextResponse.redirect(new URL("/apps", publicOrigin(request)));
   }
   return response;

@@ -9,10 +9,11 @@ import { ShellFrame } from "./ShellFrame";
  * Màu nhấn theo subdomain (ecom/ad/social/digital): middleware gắn header `x-vertical`, ở đây đổi thành `data-vertical` (xem globals.css).
  */
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const v = (await headers()).get("x-vertical");
+  const h = (await headers()).get("x-vertical");
+  const v = isVerticalId(h) ? h : null;
   return (
-    <div data-vertical={isVerticalId(v) ? v : undefined} style={{ display: "contents" }}>
-      <ShellFrame>{children}</ShellFrame>
+    <div data-vertical={v ?? undefined} style={{ display: "contents" }}>
+      <ShellFrame vertical={v}>{children}</ShellFrame>
     </div>
   );
 }

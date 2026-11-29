@@ -7,7 +7,7 @@ import { evaluateAlertsAfterChange } from "@/lib/server/alerts/after-change";
 import { writeSourceRows } from "@/lib/server/source-write";
 import { MAX_ROWS_PER_WORKSPACE, MAX_SOURCES_PER_WORKSPACE } from "@/lib/limits";
 import { tableFromRaw, type UploadTable } from "./table";
-import { FILE_SOURCE_PREFIX, nameFromFile } from "./naming";
+import { FILE_SOURCE_PREFIX, isReplaceableUpload, nameFromFile } from "./naming";
 
 export class UploadError extends Error {
   constructor(message: string, readonly status: number) {
@@ -54,6 +54,8 @@ export async function importTable(args: {
   name: string;
   sheetName: string;
   replaceId?: string;
+  /** Mã nguồn cố định khi tạo mới (vd kênh YouTube: một kênh một nguồn); mặc định là mã ngẫu nhiên của nguồn tải file. */
+  spreadsheetId?: string;
 }): Promise<ImportedFile> {
   const { user, admin, userId, workspaceId, table } = args;
   const name = args.name.trim().slice(0, 120) || "Dữ liệu tải lên";
@@ -72,7 +74,7 @@ export async function importTable(args: {
   let created = false;
   if (sourceId) {
     const { data: src } = await user.from("data_sources").select("id, spreadsheet_id").eq("id", sourceId).eq("workspace_id", workspaceId).maybeSingle();
-    if (!src || !String(src.spreadsheet_id).startsWith(FILE_SOURCE_PREFIX)) throw new UploadError("Không tìm thấy nguồn tải file cần thay.", 404);
+    if (!src || !isReplaceableUpload(String(src.spreadsheet_id))) throw new UploadError("Không tìm thấy nguồn tải file cần thay.", 404);
   } else {
     const { count } = await user.from("data_sources").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId);
     if ((count ?? 0) >= MAX_SOURCES_PER_WORKSPACE) throw new UploadError(`Đã đạt giới hạn ${MAX_SOURCES_PER_WORKSPACE} nguồn dữ liệu (bản miễn phí).`, 403);
@@ -80,7 +82,7 @@ export async function importTable(args: {
       .from("data_sources")
       .insert({
         workspace_id: workspaceId,
-        spreadsheet_id: `${FILE_SOURCE_PREFIX}${randomUUID()}`,
+        spreadsheet_id: args.spreadsheetId ?? `${FILE_SOURCE_PREFIX}${randomUUID()}`,
         sheet_name: args.sheetName.slice(0, 120) || "Sheet1",
         name,
         created_by: userId,
@@ -88,7 +90,7 @@ export async function importTable(args: {
       })
       .select("id")
       .single();
-    if (ins.error) throw new UploadError(ins.error.message, 500);
+    if (ins.error) throw new UploadError(ins.error.code === "23505" ? "Nguồn này đã được kết nối rồi." : ins.error.message, ins.error.code === "23505" ? 409 : 500);
     sourceId = ins.data.id as string;
     created = true;
   }

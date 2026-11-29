@@ -2,29 +2,130 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppIcon } from "@/components/apps/AppIcons";
-import apps from "@/components/apps/apps.module.css";
 import { Brand } from "@/components/Brand";
 import { LangSwitch } from "@/components/i18n/LangSwitch";
+import css from "@/components/verticals/vertical-home.module.css";
+import { templatesOfVertical } from "@/content/templates";
+import { createClient } from "@/lib/supabase/server";
+import { VERTICAL_COPY } from "@/lib/verticals/copy";
 import { isVerticalId, verticalById } from "@/lib/verticals/registry";
 
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+export const dynamic = "force-dynamic";
 
-/** Trang chủ của subdomain vertical chưa làm xong (middleware rewrite "/" của ad./social./digital. về đây). */
-export default async function VerticalSoon({ params }: { params: Promise<{ id: string }> }) {
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const v = isVerticalId(id) ? verticalById(id) : null;
+  return { title: v ? `Cerno ${v.name}` : "Cerno", description: v?.blurb };
+}
+
+/**
+ * Trang chủ của subdomain vertical (ad., social., digital.): middleware rewrite "/" về đây. Công khai: ai cũng xem được mẫu và tải
+ * file mẫu; đăng nhập mới tải dữ liệu và tạo dashboard. Màu nhấn lấy từ `data-vertical` (globals.css).
+ */
+export default async function VerticalHome({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isVerticalId(id)) notFound();
   const v = verticalById(id);
+  const copy = VERTICAL_COPY[id];
+  if (v.home !== "landing" || !copy) notFound();
+
+  let signedIn = false;
+  try {
+    const supabase = await createClient();
+    signedIn = !!(await supabase.auth.getUser()).data.user;
+  } catch {
+    /* chưa cấu hình Supabase: coi như chưa đăng nhập */
+  }
+  const templates = templatesOfVertical(id);
+  const start = signedIn ? "/sources" : "/login";
+
   return (
-    <main className={apps.soon} data-vertical={v.id}>
-      <LangSwitch floating />
-      <div className={apps.soonCard}>
-        <Brand size={26} tone="strong" />
-        <span className={apps.icon}><AppIcon id={v.id} c={v.accent} /></span>
-        <h1>{v.name}</h1>
-        <p>{v.blurb}</p>
-        <p>Ứng dụng này đang được xây dựng.</p>
-        <p>Subdomain đã sẵn sàng, tính năng sẽ mở sau. Bạn vẫn dùng được các ứng dụng khác bằng cùng một tài khoản.</p>
-        <Link className={apps.cta} href="/apps">Về bảng chọn ứng dụng</Link>
+    <main className={css.page} data-vertical={id}>
+      <header className={css.top}>
+        <Link href="/apps"><Brand size={26} tone="strong" /></Link>
+        <span className={css.spacer} />
+        <LangSwitch compact />
+        <Link className={css.ghost} href="/apps">Tất cả ứng dụng</Link>
+        {signedIn ? <Link className={css.cta} href="/dashboards">Dashboard của bạn</Link> : <Link className={css.cta} href="/login">Đăng nhập</Link>}
+      </header>
+
+      <div className={css.wrap}>
+        <section className={css.hero}>
+          <span className={css.badge}>
+            <span className={css.badgeIcon}><AppIcon id={id} c={v.accent} /></span>
+            {v.name}
+          </span>
+          <h1>{copy.headline}</h1>
+          <p>{copy.lead}</p>
+          <div className={css.heroActions}>
+            <Link className={css.cta} href={start}>{signedIn ? "Tải dữ liệu của bạn" : "Bắt đầu miễn phí"}</Link>
+            {templates[0] && <a className={css.ghost} href={`/api/templates/${templates[0].template.id}/sample`}>Tải file Excel mẫu</a>}
+          </div>
+        </section>
+
+        <section className={css.section} aria-labelledby="steps-h">
+          <h2 id="steps-h">Bắt đầu trong 3 bước</h2>
+          <p className={css.sub}>Không cần cài đặt hay viết công thức.</p>
+          <div className={css.steps}>
+            <div className={css.step}><div className={css.stepNo}>1</div><h3>Tải file mẫu</h3><p>Mở file Excel mẫu, thay các dòng ví dụ bằng số liệu của bạn. Tên cột đã đặt sẵn để Cerno tự nhận.</p></div>
+            <div className={css.step}><div className={css.stepNo}>2</div><h3>Tải dữ liệu lên</h3><p>Vào Nguồn dữ liệu, bấm Tải file dữ liệu và chọn file Excel hoặc CSV. Xem trước các cột rồi lưu.</p></div>
+            <div className={css.step}><div className={css.stepNo}>3</div><h3>Chọn mẫu dashboard</h3><p>Chọn mẫu bên dưới, Cerno tự ghép cột và tạo dashboard để bạn chỉnh tiếp, chia sẻ hoặc đặt báo cáo định kỳ.</p></div>
+          </div>
+        </section>
+
+        <section className={css.section} aria-labelledby="tpl-h">
+          <h2 id="tpl-h">Mẫu dashboard</h2>
+          <p className={css.sub}>Xem thử dashboard chạy thật trên dữ liệu mẫu trước khi dùng.</p>
+          <div className={css.templates}>
+            {templates.map((e) => (
+              <article key={e.template.id} className={css.tpl}>
+                {e.previewImage && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className={css.tplImg} src={e.previewImage} alt="" loading="lazy" />
+                )}
+                <div className={css.tplBody}>
+                  <h3>{e.template.name}</h3>
+                  <p>{e.template.description}</p>
+                  <div className={css.tplLinks}>
+                    <a href={`/template-preview/${e.template.id}`} target="_blank" rel="noopener">Xem thử</a>
+                    <a href={`/api/templates/${e.template.id}/sample`}>File Excel mẫu</a>
+                    <a href={`/api/templates/${e.template.id}/sample?format=csv`}>CSV</a>
+                    <Link className={css.use} href={signedIn ? `/templates?use=${e.template.id}` : "/login"}>Dùng mẫu này</Link>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {copy.extra && (
+          <section className={css.section}>
+            <div className={css.extra}>
+              <div>
+                <h3>{copy.extra.title}</h3>
+                <p>{copy.extra.body}</p>
+              </div>
+              <Link className={css.cta} href={signedIn ? copy.extra.href : "/login"}>{copy.extra.cta}</Link>
+            </div>
+          </section>
+        )}
+
+        <section className={css.section} aria-labelledby="src-h">
+          <h2 id="src-h">Dữ liệu lấy từ đâu</h2>
+          <p className={css.sub}>Xuất báo cáo từ công cụ bạn đang dùng rồi tải lên.</p>
+          <div className={css.sources}>
+            {copy.sources.map((s) => (
+              <div key={s.name} className={css.src}><b>{s.name}</b><span>{s.what}</span></div>
+            ))}
+          </div>
+          <p className={css.tip}>{copy.tip}</p>
+        </section>
+
+        <footer className={css.foot}>
+          <Link href="/privacy">Quyền riêng tư</Link>
+          <Link href="/terms">Điều khoản</Link>
+          <Link href="/guide">Hướng dẫn sử dụng</Link>
+        </footer>
       </div>
     </main>
   );

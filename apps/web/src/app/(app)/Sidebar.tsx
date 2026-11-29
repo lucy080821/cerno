@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { NavIcon } from "@/components/shell/NavIcon";
-import { activeKey, NAV } from "@/lib/shell/nav";
+import { activeKey, navFor } from "@/lib/shell/nav";
+import type { VerticalId } from "@/lib/verticals/registry";
 import { badgeText, initialsOf, usageRatio } from "@/lib/shell/sidebar";
 import { pendingCount, useDoneTodos } from "@/lib/profit/todos-done";
 import { useShell } from "@/lib/shell/store";
@@ -36,9 +37,10 @@ const TREE_KEY = "cerno.shell.tree";
 /** Mục có cây con: Dashboard (các dashboard mới sửa) và Nguồn dữ liệu. */
 const TREE_PARENTS = new Set(["dashboards", "sources"]);
 
-export function Sidebar() {
+export function Sidebar({ vertical = null }: { vertical?: VerticalId | null }) {
   const pathname = usePathname();
-  const active = activeKey(pathname);
+  const nav = navFor(vertical);
+  const active = activeKey(pathname, nav);
   const sb = useSidebarData(pathname);
   const closeSide = useShell((s) => s.closeSide);
   const doneTodos = useDoneTodos();
@@ -88,7 +90,7 @@ export function Sidebar() {
         )}
       </Link>
       <nav className={styles.nav} aria-label="Điều hướng">
-        {NAV.map((n, i) => {
+        {nav.map((n, i) => {
           if ("group" in n) return <div key={i} className={styles.group}>{n.group}</div>;
           const badge = n.badge && sb ? badgeText(n.badge === "todos" && sb.todoIds ? pendingCount(sb.todoIds, doneTodos) : sb[n.badge]) : null;
           const on = n.key === active;

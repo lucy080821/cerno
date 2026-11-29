@@ -1,4 +1,5 @@
 import type { NavIconName } from "@/components/shell/NavIcon";
+import { verticalById, type VerticalId } from "@/lib/verticals/registry";
 
 /** Mục điều hướng của thanh bên (dùng chung giữ chỗ khi đang tải và bản thật). */
 export type BadgeKey = "todos" | "alertsFiring";
@@ -32,9 +33,28 @@ export const NAV: NavEntry[] = [
   { key: "sharing", href: "/sharing", label: "Chia sẻ và nhúng", icon: "share" },
 ];
 
+/**
+ * Menu của vertical không bán hàng (ad, social, digital): bỏ các trang chỉ có nghĩa với đơn hàng (Đơn hàng, Sản phẩm và giá vốn, Chi phí,
+ * Lãi lỗ, Hoàn và hủy, Việc cần làm), thêm trang chủ riêng của vertical. Công cụ dùng chung (nguồn dữ liệu, dashboard, AI, cảnh báo,
+ * báo cáo, mẫu, chia sẻ) giữ nguyên.
+ */
+const ECOM_ONLY = new Set(["overview", "orders", "products", "costs", "profit", "returns", "todos"]);
+export function navFor(vertical: VerticalId | null): NavEntry[] {
+  if (!vertical || verticalById(vertical).home === "app") return NAV;
+  const kept = NAV.filter((n) => "group" in n || !ECOM_ONLY.has(n.key));
+  // Bỏ nhóm không còn mục nào (nhóm đứng liền trước một nhóm khác hoặc cuối danh sách).
+  const out: NavEntry[] = [];
+  kept.forEach((n, i) => {
+    if ("group" in n && (i === kept.length - 1 || "group" in kept[i + 1]!)) return;
+    out.push(n);
+  });
+  return [{ key: "home", href: "/", label: verticalById(vertical).name, icon: "home" }, ...out];
+}
+
 /** Mục nào đang mở theo đường dẫn hiện tại (trang con cũng tính, vd /orders?filter=… cùng /orders). */
-export function activeKey(pathname: string | null): string | null {
+export function activeKey(pathname: string | null, nav: NavEntry[] = NAV): string | null {
   if (!pathname) return null;
-  const hit = NAV.find((n): n is NavItem => "href" in n && (pathname === n.href || pathname.startsWith(`${n.href}/`)));
+  if (pathname === "/") return nav.some((n) => "key" in n && n.key === "home") ? "home" : null;
+  const hit = nav.find((n): n is NavItem => "href" in n && (pathname === n.href || pathname.startsWith(`${n.href}/`)));
   return hit?.key ?? null;
 }
