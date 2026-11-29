@@ -45,7 +45,7 @@ export function EmailLogin({ next }: { next?: string }) {
       setBusy(false);
       return;
     }
-    window.location.assign(next ?? "/dashboards");
+    window.location.assign(next ?? "/apps");
   }
 
   return step === "email" ? (

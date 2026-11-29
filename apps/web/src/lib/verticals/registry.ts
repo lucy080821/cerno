@@ -1,0 +1,107 @@
+/**
+ * Registry các vertical (nguồn duy nhất): tên, màu nhấn, trạng thái, trang vào. Bảng chọn ứng dụng, theme, middleware
+ * đều đọc từ đây. Kế hoạch đầy đủ ở docs/verticals.md.
+ *
+ * Màu nhấn tránh xanh lá/đỏ/vàng cam vì các màu đó đang mang nghĩa lãi/lỗ/cảnh báo trong KPI và biểu đồ.
+ */
+export type VerticalId = "ecom" | "ad" | "social" | "digital";
+
+export interface Vertical {
+  id: VerticalId;
+  /** Tên hiển thị (tiếng Việt; bản tiếng Anh ở lib/i18n/en/apps.ts). */
+  name: string;
+  blurb: string;
+  /** Màu nhấn của vertical (thay cho `--brand-a` trong khung của vertical đó). */
+  accent: string;
+  /** `live` = đã dùng được; `soon` = có subdomain nhưng chưa làm xong. */
+  status: "live" | "soon";
+  /** Trang đầu tiên khi vào vertical. */
+  entry: string;
+}
+
+export const VERTICALS: readonly Vertical[] = [
+  { id: "ecom", name: "Bán hàng", blurb: "Lãi từng đơn Shopee, TikTok Shop, Lazada, Facebook", accent: "#6d5efc", status: "live", entry: "/overview" },
+  { id: "ad", name: "Quảng cáo", blurb: "Chi phí, CTR, CPA, ROAS theo chiến dịch", accent: "#2563eb", status: "soon", entry: "/" },
+  { id: "social", name: "Mạng xã hội", blurb: "Người theo dõi, tiếp cận, tương tác, bài tốt nhất", accent: "#db2777", status: "soon", entry: "/" },
+  { id: "digital", name: "Website và SEO", blurb: "Lượt truy cập, từ khóa, tỷ lệ thoát, chuyển đổi", accent: "#0891b2", status: "soon", entry: "/" },
+];
+
+const IDS = new Set<string>(VERTICALS.map((v) => v.id));
+
+export function isVerticalId(v: unknown): v is VerticalId {
+  return typeof v === "string" && IDS.has(v);
+}
+
+export function verticalById(id: VerticalId): Vertical {
+  return VERTICALS.find((v) => v.id === id)!;
+}
+
+/** Bỏ cổng và chữ hoa: "Ecom.Cerno.Cloud:443" → "ecom.cerno.cloud". */
+export function cleanHost(host: string | null | undefined): string {
+  return (host ?? "").split(",")[0]!.trim().toLowerCase().replace(/:\d+$/, "");
+}
+
+/** Tên miền gốc của một host: dev (`*.localhost`) → "localhost"; ngược lại lấy từ cấu hình, host lạ thì null. */
+export function rootOf(host: string, configuredRoot: string | null): string | null {
+  const h = cleanHost(host);
+  if (h === "localhost" || h.endsWith(".localhost")) return "localhost";
+  const root = configuredRoot ? cleanHost(configuredRoot) : null;
+  if (root && (h === root || h.endsWith(`.${root}`))) return root;
+  return null;
+}
+
+/**
+ * Tên miền gốc cấu hình: NEXT_PUBLIC_ROOT_DOMAIN, không có thì lấy host của NEXT_PUBLIC_SITE_URL (trừ localhost).
+ * Truyền `env` để test.
+ */
+export function configuredRootDomain(env: Record<string, string | undefined> = process.env): string | null {
+  const explicit = env.NEXT_PUBLIC_ROOT_DOMAIN?.trim();
+  if (explicit) return cleanHost(explicit);
+  const site = env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (!site) return null;
+  try {
+    const h = new URL(site).hostname.toLowerCase();
+    return h === "localhost" || /^[\d.]+$/.test(h) ? null : h;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Vertical của một host. `forced` là biến môi trường VERTICAL cho kịch bản "mỗi subdomain một website" (cùng repo, nhiều lần
+ * build): có thì luôn thắng host. Host gốc hoặc host lạ → null.
+ */
+export function verticalFromHost(host: string | null | undefined, root: string | null, forced?: string | null): VerticalId | null {
+  if (isVerticalId(forced)) return forced;
+  const h = cleanHost(host);
+  const r = rootOf(h, root);
+  if (!r || h === r) return null;
+  const sub = h.slice(0, h.length - r.length - 1);
+  return isVerticalId(sub) ? sub : null;
+}
+
+export interface Loc {
+  protocol: string;
+  hostname: string;
+  /** Cổng, rỗng nếu mặc định. */
+  port?: string;
+}
+
+/**
+ * Đường dẫn tuyệt đối tới một trang của vertical (hoặc của host gốc khi `id` null), giữ nguyên giao thức và cổng đang dùng.
+ * Host hiện tại không thuộc tên miền gốc (IP, bản xem trước...) thì trả null: người gọi dùng đường dẫn tương đối.
+ */
+export function appHref(id: VerticalId | null, path: string, loc: Loc, configuredRoot: string | null): string | null {
+  const root = rootOf(loc.hostname, configuredRoot);
+  if (!root) return null;
+  const host = id ? `${id}.${root}` : root;
+  const port = loc.port ? `:${loc.port}` : "";
+  return `${loc.protocol.replace(/:?$/, ":")}//${host}${port}${path}`;
+}
+
+/** Thuộc tính cookie dùng chung mọi subdomain (".cerno.cloud"); null khi chạy ở localhost/host lạ (cookie riêng từng host). */
+export function sharedCookieDomain(host: string | null | undefined, configuredRoot: string | null): string | null {
+  const root = rootOf(cleanHost(host), configuredRoot);
+  // Cookie `.localhost` bị nhiều trình duyệt từ chối; dev dùng cookie riêng từng host.
+  return root && root !== "localhost" ? `.${root}` : null;
+}

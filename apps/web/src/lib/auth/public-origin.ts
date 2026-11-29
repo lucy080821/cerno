@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { configuredRootDomain, verticalFromHost } from "@/lib/verticals/registry";
 
 /**
  * Địa chỉ công khai của app (https://cerno.cloud), dùng khi chuyển hướng.
@@ -56,4 +57,17 @@ export function publicOrigin(request: NextRequest): string {
     return `${proto}://${host}`;
   }
   return request.nextUrl.origin;
+}
+
+/**
+ * Như `publicOrigin` nhưng giữ nguyên subdomain vertical đang dùng (ecom.cerno.cloud): dùng khi chuyển hướng TRONG cùng vertical.
+ * Đăng nhập vẫn luôn ở host gốc (`publicOrigin`), cookie phiên dùng chung nên sang lại vertical vẫn đăng nhập.
+ */
+export function currentOrigin(request: NextRequest): string {
+  const host = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() || request.headers.get("host") || "";
+  if (host && verticalFromHost(host, configuredRootDomain())) {
+    const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || (host.includes("localhost") ? "http" : "https");
+    return `${proto}://${host}`;
+  }
+  return publicOrigin(request);
 }

@@ -1,7 +1,13 @@
-# Kế hoạch: subdomain theo vertical (CHƯA LÀM, đã chốt thiết kế ngày 26–29/11/2026)
+# Kế hoạch: subdomain theo vertical (đã chốt thiết kế 26–29/11/2026; khung bước 0–2 đã làm 29/11/2026)
 
 Mục tiêu: tách Cerno thành nhiều "ứng dụng" theo mục đích, mỗi cái một subdomain với giao diện đặc thù riêng, dùng chung tài khoản và hạ tầng.
 Phiên mới (hoặc người mới) đọc file này TRƯỚC khi làm. Việc đầu tiên khi bắt đầu: xác nhận với người dùng rồi làm theo mục "Thứ tự làm".
+
+## Trạng thái (29/11/2026)
+- **Bước 0 xong**: `hosting_websites_add-domain` (subdomain, `usePublicDirectory: true`) tạo được cả bốn `ecom|ad|social|digital.cerno.cloud`; DNS tự có, SSL tự cấp sau ~1–3 phút, trả đúng app Next.js (header `x-powered-by: Next.js`). Dùng chung thư mục `public_html` với `cerno.cloud` nên chỉ một lần deploy. Gỡ bằng `hosting_websites_remove-domain`. CHƯA kiểm: header `x-forwarded-host` có tới middleware trên production không (code đã dùng cả `x-forwarded-host` lẫn `host`; kiểm bằng cách mở `https://ad.cerno.cloud/` sau khi deploy, phải ra trang "Sắp có").
+- **Bước 1–2 xong ở mức khung**: xem mục "Subdomain theo vertical" trong CLAUDE.md. Code nằm ở nhánh làm việc, chỉ lên production khi merge vào `main` (Hostinger tự deploy từ `main`).
+- **Việc người dùng phải tự làm sau khi deploy**: (1) đặt `NEXT_PUBLIC_SITE_URL=https://cerno.cloud` TRƯỚC khi build (registry suy ra tên miền gốc từ đây, thiếu thì mọi thứ về host riêng từng trang); (2) đăng nhập lại MỘT lần (cookie phiên đổi sang dùng chung); (3) không cần thêm Redirect URL cho subdomain vì đăng nhập luôn ở `cerno.cloud`.
+- **Chưa làm**: bước 3 (tải CSV/Excel bất kỳ, `social` + YouTube), bước 4 (`ad`), bước 5 (`digital`), file mẫu Excel/Google Sheet, nối chi phí quảng cáo vào lãi của ecom, ghim/sắp xếp ô trong bảng chọn ứng dụng, theme cho editor (nằm ngoài nhóm `(app)`).
 
 ## Lý do
 App hiện chỉ có luồng tải file ĐƠN HÀNG bán hàng (cộng Google Sheet), nên mất khách ở các mảng khác (vd người theo dõi kênh YouTube). Editor dashboard, biểu đồ, bộ lọc, trường tính toán, dự báo, báo cáo, cảnh báo đều không phụ thuộc đơn hàng, nên dùng lại được cho mọi vertical.

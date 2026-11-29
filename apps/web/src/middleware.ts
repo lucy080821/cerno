@@ -3,13 +3,17 @@ import { NextResponse, type NextRequest } from "next/server";
 import { frameAncestors } from "@/lib/embed/domains";
 import { TOKEN_RE } from "@/lib/embed/token";
 import { safeNext } from "@/lib/auth/next";
-import { publicOrigin } from "@/lib/auth/public-origin";
+import { currentOrigin, publicOrigin } from "@/lib/auth/public-origin";
+import { hostOnlyExpiry, sharedCookieOptions } from "@/lib/supabase/cookie-options";
+import { configuredRootDomain, verticalById, verticalFromHost } from "@/lib/verticals/registry";
 
 /**
  * Làm mới phiên Supabase ở mỗi request và chặn trang cần đăng nhập.
- * Cả /dashboards và /editor đều yêu cầu đăng nhập. Người đã đăng nhập vào / hoặc /login thì chuyển tới /dashboards.
+ * Cả /dashboards và /editor đều yêu cầu đăng nhập. Người đã đăng nhập vào / hoặc /login thì chuyển tới /apps (bảng chọn ứng dụng),
+ * hoặc tới trang đầu của vertical nếu đang ở subdomain của nó (ecom.cerno.cloud → /overview).
+ * Subdomain vertical được nhận ra từ host (lib/verticals/registry.ts) và truyền cho trang qua header `x-vertical`.
  */
-const PROTECTED = ["/dashboards", "/editor", "/account", "/d", "/orders", "/products", "/profit", "/returns", "/todos", "/overview", "/sources", "/costs", "/ai", "/alerts", "/reports", "/templates", "/sharing"];
+const PROTECTED = ["/apps", "/dashboards", "/editor", "/account", "/d", "/orders", "/products", "/profit", "/returns", "/todos", "/overview", "/sources", "/costs", "/ai", "/alerts", "/reports", "/templates", "/sharing"];
 const isProtected = (path: string) => PROTECTED.some((p) => path === p || path.startsWith(`${p}/`));
 
 /**
@@ -49,22 +53,40 @@ export async function middleware(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (request.nextUrl.pathname.startsWith("/embed/")) return embedResponse(request, url, anon);
+
+  // Vertical theo host. Luôn đặt lại header (kể cả xoá) để trình duyệt không giả mạo được `x-vertical`.
+  const host = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() || request.headers.get("host");
+  const vertical = verticalFromHost(host, configuredRootDomain(), process.env.VERTICAL);
+  if (vertical) request.headers.set("x-vertical", vertical);
+  else request.headers.delete("x-vertical");
+  const shared = sharedCookieOptions(host);
+  // Subdomain đã có subdomain nhưng ứng dụng chưa làm xong: trang chủ của nó là trang "Sắp có".
+  const soon = vertical && verticalById(vertical).status === "soon" && request.nextUrl.pathname === "/";
+  const next = () => {
+    if (!soon) return NextResponse.next({ request });
+    const to = request.nextUrl.clone();
+    to.pathname = `/vertical/${vertical}`;
+    return NextResponse.rewrite(to, { request });
+  };
   // Chưa cấu hình Supabase: trang chủ vẫn chạy, trang cần đăng nhập thì chuyển về /login báo thiếu cấu hình.
   if (!url || !anon) {
     if (isProtected(request.nextUrl.pathname)) {
       return NextResponse.redirect(new URL("/login?error=config", publicOrigin(request)));
     }
-    return NextResponse.next();
+    return next();
   }
 
-  let response = NextResponse.next({ request });
+  let response = next();
   const supabase = createServerClient(url, anon, {
+    cookieOptions: shared,
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(list) {
         for (const { name, value } of list) request.cookies.set(name, value);
-        response = NextResponse.next({ request });
-        for (const { name, value, options } of list) response.cookies.set(name, value, options);
+        response = next();
+        for (const { name, value, options } of list) response.cookies.set(name, value, shared ? { ...options, ...shared } : options);
+        // Cookie dùng chung thay cookie cũ chỉ của một host: xoá bản cũ, nếu không nó che mất phiên mới.
+        if (shared) for (const c of hostOnlyExpiry(list.map((x) => x.name))) response.headers.append("set-cookie", c);
       },
     },
   });
@@ -80,13 +102,20 @@ export async function middleware(request: NextRequest) {
     if (safeNext(path)) login.searchParams.set("next", path);
     return NextResponse.redirect(login);
   }
-  // Đã đăng nhập (phiên còn trong cookie): bỏ qua trang chủ và trang đăng nhập, vào thẳng danh sách dashboard.
-  if (user && (path === "/login" || path === "/")) {
-    return NextResponse.redirect(new URL("/dashboards", publicOrigin(request)));
+  // Đăng nhập luôn ở host gốc (một nơi duy nhất cho Google OAuth); cookie dùng chung nên quay lại subdomain vẫn đăng nhập.
+  if (!user && vertical && path === "/login") {
+    return NextResponse.redirect(new URL(`/login${request.nextUrl.search}`, publicOrigin(request)));
+  }
+  // Đã đăng nhập (phiên còn trong cookie): bỏ qua trang chủ và trang đăng nhập. Ở subdomain vertical đã làm xong thì vào trang
+  // đầu của nó; còn lại vào bảng chọn ứng dụng. (/apps không bị chuyển ngược về đây nên không có vòng lặp.)
+  if (user && (path === "/login" || (path === "/" && !soon))) {
+    const v = vertical ? verticalById(vertical) : null;
+    if (v && v.status === "live" && path === "/") return NextResponse.redirect(new URL(v.entry, currentOrigin(request)));
+    return NextResponse.redirect(new URL("/apps", publicOrigin(request)));
   }
   return response;
 }
 
 export const config = {
-  matcher: ["/", "/dashboards/:path*", "/editor/:path*", "/account/:path*", "/d/:path*", "/orders/:path*", "/products/:path*", "/profit/:path*", "/returns/:path*", "/todos/:path*", "/overview/:path*", "/sources/:path*", "/costs/:path*", "/ai/:path*", "/alerts/:path*", "/reports/:path*", "/templates/:path*", "/sharing/:path*", "/login", "/embed/:path*"],
+  matcher: ["/", "/apps/:path*", "/dashboards/:path*", "/editor/:path*", "/account/:path*", "/d/:path*", "/orders/:path*", "/products/:path*", "/profit/:path*", "/returns/:path*", "/todos/:path*", "/overview/:path*", "/sources/:path*", "/costs/:path*", "/ai/:path*", "/alerts/:path*", "/reports/:path*", "/templates/:path*", "/sharing/:path*", "/login", "/embed/:path*"],
 };

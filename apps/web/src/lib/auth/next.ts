@@ -2,7 +2,7 @@
 export const NEXT_COOKIE = "cerno_next";
 
 // Chỉ cho quay lại những trang cần đăng nhập của chính app, tránh bị lợi dụng làm "open redirect".
-const ALLOWED = [/^\/editor\/[0-9a-f-]{36}$/i, /^\/d\/[0-9a-f-]{36}$/i, /^\/dashboards$/, /^\/account$/];
+const ALLOWED = [/^\/editor\/[0-9a-f-]{36}$/i, /^\/d\/[0-9a-f-]{36}$/i, /^\/dashboards$/, /^\/account$/, /^\/apps$/];
 
 /** Trả về đường dẫn an toàn để chuyển hướng tới, hoặc null nếu không hợp lệ. */
 export function safeNext(value: string | null | undefined): string | null {

@@ -12,9 +12,10 @@ import { EN_SHELL } from "./en/shell";
 import { EN_AI } from "./en/ai";
 import { EN_SEARCH } from "./en/search";
 import { EN_FEES } from "./en/fees";
+import { EN_APPS } from "./en/apps";
 
 /** Toàn bộ từ điển Việt → Anh. Thêm chữ mới ở giao diện thì thêm vào một trong các file `en/*`. */
-export const EN_DICT: Dict = { ...EN_COMMON, ...EN_EDITOR, ...EN_LANDING, ...EN_LEGAL, ...EN_ENGINE, ...EN_TEMPLATES, ...EN_NOTIFY, ...EN_ORDERS, ...EN_PROFIT, ...EN_SHELL, ...EN_FEES, ...EN_AI, ...EN_SEARCH };
+export const EN_DICT: Dict = { ...EN_COMMON, ...EN_EDITOR, ...EN_LANDING, ...EN_LEGAL, ...EN_ENGINE, ...EN_TEMPLATES, ...EN_NOTIFY, ...EN_ORDERS, ...EN_PROFIT, ...EN_SHELL, ...EN_FEES, ...EN_AI, ...EN_SEARCH, ...EN_APPS };
 
 export const translateToEnglish = makeTranslator(EN_DICT);
 

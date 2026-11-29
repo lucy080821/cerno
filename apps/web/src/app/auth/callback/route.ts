@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { saveRefreshToken } from "@/lib/google/api";
 import { NEXT_COOKIE, safeNext } from "@/lib/auth/next";
 import { publicOrigin } from "@/lib/auth/public-origin";
+import { hostOnlyExpiry, sharedCookieOptions } from "@/lib/supabase/cookie-options";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,9 +29,14 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(`${origin}/login?error=token_store`);
     }
   }
-  // Quay lại trang người dùng định vào (link được mời), nếu hợp lệ; ngược lại về danh sách dashboard.
-  const target = safeNext(request.cookies.get(NEXT_COOKIE)?.value) ?? "/dashboards";
+  // Quay lại trang người dùng định vào (link được mời), nếu hợp lệ; ngược lại về bảng chọn ứng dụng.
+  const target = safeNext(request.cookies.get(NEXT_COOKIE)?.value) ?? "/apps";
   const res = NextResponse.redirect(`${origin}${target}`);
   res.cookies.set(NEXT_COOKIE, "", { path: "/", maxAge: 0 });
+  // Cookie phiên nay dùng chung mọi subdomain: xoá bản cũ chỉ của host này (nếu có) để nó không che phiên mới.
+  if (sharedCookieOptions(request.headers.get("x-forwarded-host") ?? request.headers.get("host"))) {
+    const old = request.cookies.getAll().map((c) => c.name).filter((n) => n.startsWith("sb-"));
+    for (const c of hostOnlyExpiry(old)) res.headers.append("set-cookie", c);
+  }
   return res;
 }

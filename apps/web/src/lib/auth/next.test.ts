@@ -8,6 +8,7 @@ describe("safeNext", () => {
     expect(safeNext(`/editor/${ID}`)).toBe(`/editor/${ID}`);
     expect(safeNext(encodeURIComponent(`/d/${ID}`))).toBe(`/d/${ID}`);
     expect(safeNext("/dashboards")).toBe("/dashboards");
+    expect(safeNext("/apps")).toBe("/apps");
   });
   it("từ chối địa chỉ ngoài, giao thức lạ, đường dẫn lạ", () => {
     for (const bad of [

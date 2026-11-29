@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Brand } from "@/components/Brand";
 import { LangSwitch } from "@/components/i18n/LangSwitch";
+import { AppGridLink } from "@/components/apps/AppLauncher";
 import { NavIcon } from "@/components/shell/NavIcon";
 import { createClient } from "@/lib/supabase/client";
 import { useShell } from "@/lib/shell/store";
@@ -60,6 +61,7 @@ export function GlobalBar({ hideChat = false }: { hideChat?: boolean }) {
           </button>
         )}
         <LangSwitch compact />
+        <AppGridLink />
         <div className={styles.account} ref={menuRef}>
           <button type="button" className={styles.avatarBtn} onClick={() => setMenu((o) => !o)} aria-haspopup="menu" aria-expanded={menu} aria-label="Tài khoản">
             {sb?.avatar ? (
