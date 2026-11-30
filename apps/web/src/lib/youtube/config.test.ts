@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { youtubeKeyStatus } from "./config";
+import { envReach, youtubeKeyStatus } from "./config";
 
 describe("youtubeKeyStatus", () => {
   it("có khóa thì sẵn sàng, kể cả khi có dấu cách thừa quanh khóa", () => {
@@ -25,5 +25,12 @@ describe("youtubeKeyStatus", () => {
     const r = youtubeKeyStatus(env);
     expect(r.similar).toHaveLength(5);
     expect(r.similar.join("")).not.toContain("<");
+  });
+});
+
+describe("envReach", () => {
+  it("đếm biến có giá trị, bỏ qua biến trống, chỉ trả số đếm", () => {
+    const r = envReach({ A: "1", B: "", C: "  ", D: "x" }, ["A", "B", "C", "D", "E"]);
+    expect(r).toEqual({ seen: 2, total: 5 });
   });
 });

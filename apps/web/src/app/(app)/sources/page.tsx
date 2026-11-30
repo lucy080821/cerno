@@ -1,6 +1,7 @@
 import { AppShell } from "../AppShell";
 import { requirePageUser, workspaceIds } from "../page-user";
-import { youtubeKeyStatus } from "@/lib/youtube/config";
+import { headers } from "next/headers";
+import { envReach, REACH_PROBE, youtubeKeyStatus } from "@/lib/youtube/config";
 import { SourcesView } from "./SourcesView";
 import type { OrderSheetRow, SourceRow } from "./types";
 
@@ -33,6 +34,7 @@ export default async function SourcesPage() {
         apiKey={process.env.NEXT_PUBLIC_GOOGLE_API_KEY ?? ""}
         appId={process.env.NEXT_PUBLIC_GOOGLE_APP_ID ?? ""}
         youtubeStatus={youtubeKeyStatus(process.env)}
+        envHint={{ host: (await headers()).get("host") ?? "", ...envReach(process.env, REACH_PROBE) }}
       />
     </AppShell>
   );

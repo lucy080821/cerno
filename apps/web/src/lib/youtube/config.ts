@@ -22,3 +22,15 @@ export function youtubeKeyStatus(env: Record<string, string | undefined>): Youtu
     .slice(0, 5);
   return { ready: false, problem: similar.length ? "typo" : "missing", similar };
 }
+
+/**
+ * Máy chủ có nhận được các biến cấu hình đặt trong bảng hosting hay không: đếm xem bao nhiêu biến trong `names` đang có giá trị.
+ * Chỉ trả SỐ ĐẾM (không tên, không giá trị). Nếu hầu hết đều thiếu thì cả bảng biến không tới được tiến trình đang chạy
+ * (lỗi ở hosting), còn nếu chỉ riêng biến YouTube thiếu thì lỗi nằm ở chính biến đó.
+ */
+export function envReach(env: Record<string, string | undefined>, names: readonly string[]): { seen: number; total: number } {
+  return { seen: names.filter((n) => typeof env[n] === "string" && env[n]!.trim() !== "").length, total: names.length };
+}
+
+/** Các biến chỉ-server mà Cerno thường đặt cùng lúc với khóa YouTube (dùng cho `envReach`). */
+export const REACH_PROBE = ["ANTHROPIC_API_KEY", "UNSUBSCRIBE_SECRET", "AI_USER_DAILY_PAID", "AI_USER_MONTHLY_PAID", "AI_MONTHLY_BUDGET_USD"] as const;

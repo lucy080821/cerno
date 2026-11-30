@@ -244,4 +244,5 @@ export const EN_APPS: Dict = {
   "Máy chủ chưa có biến": "The server does not have the variable",
   ". Thêm biến này trong cấu hình hosting rồi triển khai lại.": ". Add it in your hosting settings and redeploy.",
   "Biến": "Variable",
+  "Chẩn đoán: máy chủ {0} nhận được {1} trên {2} biến cấu hình cùng loại.": "Diagnostics: server {0} received {1} of {2} similar configuration variables.",
 };

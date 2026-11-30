@@ -32,7 +32,7 @@ function Glyph({ d }: { d: string }) {
 const nf = new Intl.NumberFormat("vi-VN");
 
 /** Giao diện trang Nguồn dữ liệu: tổng quan, danh sách nguồn đã kết nối và các cách thêm nguồn mới (không truy vấn gì, nhận dữ liệu đã đọc). */
-export function SourcesView({ sources, orderSheets, apiKey, appId, youtubeStatus = { ready: true, problem: null, similar: [] } }: { sources: SourceRow[]; orderSheets: OrderSheetRow[]; apiKey: string; appId: string; youtubeStatus?: YoutubeKeyStatus }) {
+export function SourcesView({ sources, orderSheets, apiKey, appId, youtubeStatus = { ready: true, problem: null, similar: [] }, envHint }: { sources: SourceRow[]; orderSheets: OrderSheetRow[]; apiKey: string; appId: string; youtubeStatus?: YoutubeKeyStatus; envHint?: { host: string; seen: number; total: number } }) {
   // Số dòng chỉ cộng các nguồn lưu trong hệ thống: Sheet đơn hàng ghi vào nguồn "Đơn hàng đa kênh" nên cộng thêm sẽ bị đếm hai lần.
   const totalRows = sources.reduce((n, x) => n + (x.row_count ?? 0), 0);
   const stamps = [...sources.map((x) => x.last_synced_at), ...orderSheets.map((x) => x.last_synced_at)].filter((x): x is string => !!x).sort();
@@ -125,6 +125,7 @@ export function SourcesView({ sources, orderSheets, apiKey, appId, youtubeStatus
                   {youtubeStatus.problem === "empty" ? <>Biến <code data-i18n-skip>YOUTUBE_API_KEY</code> có trên máy chủ nhưng đang trống.</>
                     : youtubeStatus.problem === "typo" ? <>Máy chủ không thấy <code data-i18n-skip>YOUTUBE_API_KEY</code> nhưng có biến tên gần giống: <code data-i18n-skip>{youtubeStatus.similar.join(", ")}</code>. Hãy đổi đúng tên.</>
                     : <>Máy chủ chưa có biến <code data-i18n-skip>YOUTUBE_API_KEY</code>. Thêm biến này trong cấu hình hosting rồi triển khai lại.</>}
+                  {envHint && <><br />{`Chẩn đoán: máy chủ ${envHint.host} nhận được ${envHint.seen} trên ${envHint.total} biến cấu hình cùng loại.`}</>}
                 </p>
               )}
             </div>
