@@ -11,7 +11,9 @@ import { createRateLimiter } from "@/lib/server/rate-limit";
 import { membershipOf } from "@/lib/server/profit";
 import { computeAlert, summarize } from "@/lib/server/alerts/compute";
 import { checkRule } from "@/lib/server/alerts/validate";
-import { loadWorkspaceAlertCtx } from "@/lib/server/workspace-notify/context";
+import { loadWorkspaceAlertCtx, scopedSchema } from "@/lib/server/workspace-notify/context";
+import { requestVertical } from "@/lib/server/request-vertical";
+import { usesOrders } from "@/lib/notify/vertical-scope";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -45,12 +47,13 @@ async function context() {
   return { supabase, workspaceId: m.workspaceId, user: auth.user, email: (auth.user.email ?? "").toLowerCase(), isOwner: m.editable } as const;
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   const c = await context();
   if ("error" in c) return c.error;
   const { data, error } = await c.supabase.from("alert_rules").select(COLUMNS).eq("workspace_id", c.workspaceId).is("dashboard_id", null).order("created_at");
+  const vertical = requestVertical(req);
   if (error) {
-    if (needsMigration(error)) return NextResponse.json({ rules: [], legacy: [], migrationNeeded: true, isOwner: c.isOwner, me: c.email, schema: { sources: [], calc: [] } });
+    if (needsMigration(error)) return NextResponse.json({ rules: [], legacy: [], migrationNeeded: true, isOwner: c.isOwner, me: c.email, vertical, schema: { sources: [], calc: [] } });
     return fail("Không đọc được danh sách cảnh báo", 500);
   }
 
@@ -64,11 +67,15 @@ export async function GET() {
   }
 
   const ac = await loadWorkspaceAlertCtx(c.workspaceId);
+  const schema = scopedSchema(ac, vertical);
+  // Chỉ hiện luật đọc nguồn của subdomain này (luật ở subdomain khác vẫn chạy, quản lý ở subdomain đó).
+  const visible = new Set(schema.sources.map((x) => x.id));
+  const rules = (data ?? []).filter((r) => visible.has(String((r.metric as { sourceId?: unknown } | null)?.sourceId ?? "")));
   const plan = await planForWorkspace(c.workspaceId);
   const lim = limitsOf(plan);
   return NextResponse.json(
     {
-      rules: data ?? [],
+      rules,
       legacy: (old ?? []).map((r) => ({ ...r, dashboard_name: names.get(r.dashboard_id as string) ?? "Dashboard" })),
       isOwner: c.isOwner,
       me: c.email,
@@ -77,8 +84,10 @@ export async function GET() {
       plan,
       planLabel: lim.label,
       limits: { types: lim.alertTypes, aiParsePerMonth: lim.aiAlertParsePerMonth },
-      noOrders: !ac,
-      schema: ac ? { sources: [{ id: ac.ordersSourceId, name: "Đơn hàng đa kênh", columns: ac.sources[0].columns }], calc: ac.calc } : { sources: [], calc: [] },
+      vertical,
+      noOrders: usesOrders(vertical) && !schema.sources.length,
+      noData: !usesOrders(vertical) && !schema.sources.length,
+      schema,
     },
     { headers: { "cache-control": "private, no-store" } },
   );
@@ -92,13 +101,14 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
 
   const ac = await loadWorkspaceAlertCtx(c.workspaceId);
-  if (!ac) return fail("Cửa hàng chưa có dữ liệu đơn hàng. Hãy tải file đơn hàng hoặc nối Google Sheet đơn hàng ở trang Nguồn dữ liệu.", 409);
+  if (!ac) return fail("Chưa có nguồn dữ liệu. Hãy thêm nguồn ở trang Nguồn dữ liệu.", 409);
+  const sc = scopedSchema(ac, requestVertical(req));
 
   if (wantEval) {
     if (evalLimited(c.user.id)) return fail("Bạn thao tác quá nhanh, thử lại sau ít phút.", 429);
     const d = AlertDraft.safeParse(body);
     if (!d.success) return fail(d.error.issues[0]?.message ?? "Thông tin không hợp lệ", 400);
-    const errors = checkRule(d.data, ac.sources, ac.calc);
+    const errors = checkRule(d.data, sc.sources, sc.calc);
     if (errors.length) return fail(errors[0], 400, { errors });
     if (d.data.condition.type === "stale") return NextResponse.json({ summary: null, note: "stale" });
     try {
@@ -112,7 +122,7 @@ export async function POST(req: Request) {
   const parsed = AlertRuleInput.safeParse(body);
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Thông tin không hợp lệ", 400);
   const input = parsed.data;
-  const errors = checkRule(input, ac.sources, ac.calc);
+  const errors = checkRule(input, sc.sources, sc.calc);
   if (errors.length) return fail(errors[0], 400, { errors });
   if (!c.isOwner && (input.recipients.length !== 1 || input.recipients[0] !== c.email)) {
     return fail("Bạn chỉ tạo được cảnh báo gửi tới chính email của mình.", 403);
@@ -172,8 +182,9 @@ export async function PATCH(req: Request) {
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Thông tin không hợp lệ", 400);
   const input = parsed.data;
   const ac = await loadWorkspaceAlertCtx(c.workspaceId);
-  if (!ac) return fail("Cửa hàng chưa có dữ liệu đơn hàng.", 409);
-  const errors = checkRule(input, ac.sources, ac.calc);
+  if (!ac) return fail("Chưa có nguồn dữ liệu. Hãy thêm nguồn ở trang Nguồn dữ liệu.", 409);
+  const sc = scopedSchema(ac, requestVertical(req));
+  const errors = checkRule(input, sc.sources, sc.calc);
   if (errors.length) return fail(errors[0], 400, { errors });
   if (!c.isOwner && (input.recipients.length !== 1 || input.recipients[0] !== c.email)) {
     return fail("Bạn chỉ tạo được cảnh báo gửi tới chính email của mình.", 403);

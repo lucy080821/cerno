@@ -48,6 +48,10 @@ export interface AlertList {
   migrationNeeded?: boolean;
   /** Cửa hàng chưa có dữ liệu đơn hàng để đặt cảnh báo. */
   noOrders?: boolean;
+  /** Subdomain không bán hàng chưa có nguồn dữ liệu nào để đặt cảnh báo. */
+  noData?: boolean;
+  /** Subdomain của trang (cảnh báo theo cửa hàng). */
+  vertical?: "ecom" | "ad" | "social" | "digital" | null;
   isOwner: boolean;
   me: string;
   mailReady: boolean;

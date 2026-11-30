@@ -1,4 +1,8 @@
 import Link from "next/link";
+import { headers } from "next/headers";
+import { isVerticalId } from "@/lib/verticals/registry";
+import { alertsCopy } from "@/lib/verticals/notify-copy";
+import { sourcesForVertical } from "@/lib/notify/vertical-scope";
 import { Card } from "@/components/profit/Shared";
 import { NotifyManager } from "@/components/notify/NotifyManager";
 import { STATE_LABELS, stateKey } from "@/lib/notify/alert-form";
@@ -9,13 +13,13 @@ import styles from "@/components/profit/profit.module.css";
 export const dynamic = "force-dynamic";
 
 interface RuleRow {
-  id: string; name: string; dashboard_id: string | null; enabled: boolean; snooze_until: string | null;
+  id: string; name: string; dashboard_id: string | null; metric: { sourceId?: string } | null; enabled: boolean; snooze_until: string | null;
   last_state: "ok" | "firing" | "error" | "insufficient"; last_triggered_at: string | null; last_error: string | null;
 }
 
 const TONE: Record<string, string> = { firing: "bNeg", error: "bWarn", ok: "bPos" };
 
-const COLS = "id, name, dashboard_id, enabled, snooze_until, last_state, last_triggered_at, last_error";
+const COLS = "id, name, dashboard_id, metric, enabled, snooze_until, last_state, last_triggered_at, last_error";
 
 /**
  * Cảnh báo của cửa hàng (đọc dữ liệu bán hàng đa kênh, không gắn dashboard) và các cảnh báo gắn dashboard đã tạo trước đó (vẫn chạy).
@@ -36,16 +40,25 @@ export default async function AlertsPage() {
     if (old.error) unavailable = true;
     else rules = (old.data ?? []) as RuleRow[];
   } else unavailable = true;
+  // Subdomain: luật theo cửa hàng chỉ hiện khi đọc nguồn của subdomain này (đơn hàng ở ecom, nguồn khác ở ad/social/digital).
+  const h = (await headers()).get("x-vertical");
+  const vertical = isVerticalId(h) ? h : null;
+  const copy = alertsCopy(vertical);
+  if (wsIds.length && rules.some((r) => !r.dashboard_id)) {
+    const { data: srcs } = await supabase.from("data_sources").select("id, spreadsheet_id, sheet_name").in("workspace_id", wsIds);
+    const visible = new Set(sourcesForVertical((srcs ?? []) as { id: string; spreadsheet_id: string | null; sheet_name: string | null }[], vertical).map((x) => x.id));
+    rules = rules.filter((r) => r.dashboard_id || visible.has(r.metric?.sourceId ?? ""));
+  }
   const now = new Date();
   const firing = rules.filter((r) => stateKey(r, now) === "firing").length;
 
   return (
-    <AppShell userName={name} title="Cảnh báo" desc="Nhận email khi doanh thu, lãi, tỷ lệ hủy hoặc hoàn trả của cửa hàng vượt ngưỡng, thay đổi bất thường hoặc không có dữ liệu mới. Cerno kiểm tra sau mỗi lần dữ liệu cập nhật.">
+    <AppShell userName={name} title="Cảnh báo" desc={copy.desc}>
       <div className={styles.stack}>
         {unavailable && <div className={styles.warn}><span>Chưa đọc được danh sách cảnh báo: cần chạy migration <code>0012_reports_alerts.sql</code> và <code>0025_workspace_notify.sql</code> trên Supabase.</span></div>}
         <Card title="Cảnh báo của bạn" aside={rules.length ? `${rules.length} cảnh báo · ${firing} đang báo` : undefined}>
           {rules.length === 0 ? (
-            <p className={styles.small}>Chưa có cảnh báo nào. Ở phần cài đặt bên dưới, mô tả điều bạn muốn được báo (ví dụ "báo khi lãi hôm nay dưới 500 nghìn"), AI sẽ dựng luật để bạn xác nhận.</p>
+            <p className={styles.small}>{copy.empty}</p>
           ) : (
             <div className={styles.tableWrap}>
               <table className={styles.table}>
@@ -68,7 +81,7 @@ export default async function AlertsPage() {
             </div>
           )}
         </Card>
-        <NotifyManager kind="alerts" />
+        <NotifyManager kind="alerts" vertical={vertical} />
       </div>
     </AppShell>
   );

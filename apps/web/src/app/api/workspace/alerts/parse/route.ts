@@ -5,13 +5,16 @@ import { requireUser } from "@/lib/server/session-user";
 import { collectChat } from "@/lib/server/ai/collect";
 import { createRateLimiter } from "@/lib/server/rate-limit";
 import { computeAlert, summarize } from "@/lib/server/alerts/compute";
-import { ASK_TOOL, MAX_REQUEST_CHARS, PARSE_SYSTEM_STORE, PROPOSE_TOOL, buildParseMessage, interpretParse, type SourceForParse } from "@/lib/server/alerts/parse-ai";
+import { ASK_TOOL, MAX_REQUEST_CHARS, PARSE_SYSTEM, PARSE_SYSTEM_STORE, PROPOSE_TOOL, buildParseMessage, interpretParse, type SourceForParse } from "@/lib/server/alerts/parse-ai";
 import { liveChat } from "@/lib/server/reports/live";
 import { aiParseViolation } from "@/lib/plan";
 import { planForWorkspace, releaseAiParse, reserveAiParse } from "@/lib/server/plan";
 import { membershipOf } from "@/lib/server/profit";
 import { NOTIFY_CALC } from "@/lib/profit/notify-metrics";
-import { loadWorkspaceAlertCtx } from "@/lib/server/workspace-notify/context";
+import { loadWorkspaceAlertCtx, scopedSchema } from "@/lib/server/workspace-notify/context";
+import { requestVertical } from "@/lib/server/request-vertical";
+import { getSourceMeta, getSourceRows } from "@/lib/server/row-cache";
+import type { Row } from "@dashboard/chart-engine";
 import { enrichedOrderRows } from "@/lib/server/workspace-notify/exec";
 
 export const runtime = "nodejs";
@@ -35,19 +38,33 @@ export async function POST(req: Request) {
   if (!body.success) return fail("Hãy mô tả điều bạn muốn được báo (3–500 ký tự).", 400);
 
   const ac = await loadWorkspaceAlertCtx(m.workspaceId);
-  if (!ac) return fail("Cửa hàng chưa có dữ liệu đơn hàng để đặt cảnh báo.", 409);
+  const sc = scopedSchema(ac, requestVertical(req));
+  if (!ac || !sc.sources.length) return fail("Chưa có nguồn dữ liệu để đặt cảnh báo.", 409);
+  const isOrders = sc.sources.length === 1 && sc.sources[0].id === ac.ordersSourceId;
 
-  // Vài giá trị mẫu mỗi cột (không gửi dữ liệu người mua: bảng đơn hàng không có các cột đó).
-  const rows = (await enrichedOrderRows(m.workspaceId, ac.ordersSourceId)).slice(0, 300);
-  const forAi: SourceForParse[] = [{
-    id: ac.ordersSourceId,
-    name: "Đơn hàng đa kênh",
-    columns: ac.sources[0].columns.map((col) => ({
-      name: col.name,
-      type: col.type,
-      samples: rows.map((r) => r[col.name]).filter((v) => v !== null && v !== undefined && v !== "").slice(0, 3).map((v) => String(v)),
-    })),
-  }];
+  // Vài giá trị mẫu mỗi cột. Bảng đơn hàng không có dữ liệu người mua; nguồn khác chỉ lấy 3 giá trị khác rỗng mỗi cột.
+  const forAi: SourceForParse[] = [];
+  for (const src of sc.sources.slice(0, 5)) {
+    let rows: Row[] = [];
+    try {
+      if (src.id === ac.ordersSourceId) rows = (await enrichedOrderRows(m.workspaceId, src.id)).slice(0, 300);
+      else {
+        const meta = await getSourceMeta(src.id);
+        if (meta) rows = (await getSourceRows(src.id, meta)).slice(0, 300);
+      }
+    } catch {
+      /* không đọc được mẫu: vẫn gửi tên + kiểu cột */
+    }
+    forAi.push({
+      id: src.id,
+      name: src.name,
+      columns: src.columns.map((col) => ({
+        name: col.name,
+        type: col.type,
+        samples: rows.map((r) => r[col.name]).filter((v) => v !== null && v !== undefined && v !== "").slice(0, 3).map((v) => String(v)),
+      })),
+    });
+  }
 
   const plan = await planForWorkspace(m.workspaceId);
   if (!(await reserveAiParse(auth.user.id, plan))) {
@@ -56,8 +73,8 @@ export async function POST(req: Request) {
   }
 
   const outcome = await liveChat(ac.ownerId)({
-    system: PARSE_SYSTEM_STORE,
-    messages: [{ role: "user", content: buildParseMessage(body.data.text, forAi, NOTIFY_CALC.map((c) => ({ name: c.name, sourceId: ac.ordersSourceId, expression: c.expression }))) }],
+    system: isOrders ? PARSE_SYSTEM_STORE : PARSE_SYSTEM,
+    messages: [{ role: "user", content: buildParseMessage(body.data.text, forAi, isOrders ? NOTIFY_CALC.map((c) => ({ name: c.name, sourceId: ac.ordersSourceId!, expression: c.expression })) : []) }],
     tools: [PROPOSE_TOOL, ASK_TOOL],
   });
   if (!outcome.ok) {
@@ -66,7 +83,7 @@ export async function POST(req: Request) {
   }
   let result;
   try {
-    result = interpretParse(await collectChat(outcome.stream), ac.sources, ac.calc);
+    result = interpretParse(await collectChat(outcome.stream), sc.sources, sc.calc);
   } catch {
     return NextResponse.json({ ai: false, error: "Kết nối AI bị gián đoạn." });
   }

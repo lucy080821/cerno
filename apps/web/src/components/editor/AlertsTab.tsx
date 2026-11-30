@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { alertsCopy } from "@/lib/verticals/notify-copy";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   createAlert, deleteAlert, evaluateAlert, listAlerts, parseAlertText, snoozeAlert, updateAlert,
@@ -463,7 +464,8 @@ export function AlertsTab({ dashboardId, prefill }: { dashboardId: string | null
   // ---------------- Danh sách ----------------
   const full = data.rules.length >= data.limit;
   // Chưa chạy migration hoặc cửa hàng chưa có đơn hàng: xem được nhưng chưa tạo được.
-  const locked = full || !!data.migrationNeeded || !!data.noOrders;
+  const locked = full || !!data.migrationNeeded || !!data.noOrders || !!data.noData;
+  const copy = alertsCopy(data.vertical);
   const now = new Date();
   const calcNames = data.schema.calc.map((c) => c.name);
   return (
@@ -483,6 +485,7 @@ export function AlertsTab({ dashboardId, prefill }: { dashboardId: string | null
           Cửa hàng chưa có dữ liệu đơn hàng. <Link href="/sources">Tải file đơn hàng hoặc nối Google Sheet đơn hàng</Link> rồi quay lại đây để tạo cảnh báo.
         </p>
       )}
+      {data.noData && <p className={n.warn}>{copy.noData} <Link href="/sources">Mở trang Nguồn dữ liệu</Link></p>}
       {full && <p className={n.warn}>{dashboardId ? `Đã đạt giới hạn ${data.limit} cảnh báo cho dashboard này.` : `Đã đạt giới hạn ${data.limit} cảnh báo cho cửa hàng này.`}</p>}
 
       <div className={n.item}>
@@ -491,7 +494,7 @@ export function AlertsTab({ dashboardId, prefill }: { dashboardId: string | null
           <textarea value={text} maxLength={500} disabled={busy !== null || locked} rows={2}
             placeholder={dashboardId
               ? "Ví dụ: báo khi doanh thu hôm nay dưới 10 triệu · báo khi số đơn huỷ tăng bất thường · báo khi tỉnh nào doanh thu giảm hơn 20%"
-              : "Ví dụ: báo khi lãi hôm nay dưới 500 nghìn · báo khi tỷ lệ hủy tuần này trên 10% · báo khi kênh nào lãi giảm hơn 20% so với tuần trước"}
+              : copy.placeholder}
             onChange={(e) => setText(e.target.value)} />
         </label>
         {data.limits.aiParsePerMonth !== null && <p className={n.sub}>{`Tạo cảnh báo bằng AI: tối đa ${data.limits.aiParsePerMonth} lần mỗi tháng.`}</p>}
