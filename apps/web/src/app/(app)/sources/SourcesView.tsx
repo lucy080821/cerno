@@ -4,6 +4,7 @@ import { ConnectOrderSheet } from "../dashboards/ConnectOrderSheet";
 import { ImportOrders } from "../dashboards/ImportOrders";
 import { UploadSource } from "../dashboards/UploadSource";
 import { ConnectYoutube } from "../dashboards/ConnectYoutube";
+import type { YoutubeKeyStatus } from "@/lib/youtube/config";
 import { AUTO_SYNC_MINUTES } from "@/lib/google/constants";
 import { MAX_ROWS } from "@/lib/google/sheet-data";
 import { MAX_SOURCES_PER_WORKSPACE } from "@/lib/limits";
@@ -31,7 +32,7 @@ function Glyph({ d }: { d: string }) {
 const nf = new Intl.NumberFormat("vi-VN");
 
 /** Giao diện trang Nguồn dữ liệu: tổng quan, danh sách nguồn đã kết nối và các cách thêm nguồn mới (không truy vấn gì, nhận dữ liệu đã đọc). */
-export function SourcesView({ sources, orderSheets, apiKey, appId, youtubeReady = true }: { sources: SourceRow[]; orderSheets: OrderSheetRow[]; apiKey: string; appId: string; youtubeReady?: boolean }) {
+export function SourcesView({ sources, orderSheets, apiKey, appId, youtubeStatus = { ready: true, problem: null, similar: [] } }: { sources: SourceRow[]; orderSheets: OrderSheetRow[]; apiKey: string; appId: string; youtubeStatus?: YoutubeKeyStatus }) {
   // Số dòng chỉ cộng các nguồn lưu trong hệ thống: Sheet đơn hàng ghi vào nguồn "Đơn hàng đa kênh" nên cộng thêm sẽ bị đếm hai lần.
   const totalRows = sources.reduce((n, x) => n + (x.row_count ?? 0), 0);
   const stamps = [...sources.map((x) => x.last_synced_at), ...orderSheets.map((x) => x.last_synced_at)].filter((x): x is string => !!x).sort();
@@ -118,7 +119,14 @@ export function SourcesView({ sources, orderSheets, apiKey, appId, youtubeReady 
               <h4>Kênh YouTube (công khai)</h4>
               <p>Dán link kênh để lấy số liệu công khai của các video: lượt xem, thích, bình luận, thời lượng. Không cần đăng nhập thêm.</p>
               <dl className={s.cMeta}><dt>Định kỳ</dt><dd>Mỗi ngày hoặc bấm Cập nhật</dd></dl>
-              <div className={s.cAction}><ConnectYoutube ready={youtubeReady} /></div>
+              <div className={s.cAction}><ConnectYoutube ready={youtubeStatus.ready} /></div>
+              {!youtubeStatus.ready && (
+                <p className={s.cNote} role="note">
+                  {youtubeStatus.problem === "empty" ? <>Biến <code data-i18n-skip>YOUTUBE_API_KEY</code> có trên máy chủ nhưng đang trống.</>
+                    : youtubeStatus.problem === "typo" ? <>Máy chủ không thấy <code data-i18n-skip>YOUTUBE_API_KEY</code> nhưng có biến tên gần giống: <code data-i18n-skip>{youtubeStatus.similar.join(", ")}</code>. Hãy đổi đúng tên.</>
+                    : <>Máy chủ chưa có biến <code data-i18n-skip>YOUTUBE_API_KEY</code>. Thêm biến này trong cấu hình hosting rồi triển khai lại.</>}
+                </p>
+              )}
             </div>
           </div>
         </section>

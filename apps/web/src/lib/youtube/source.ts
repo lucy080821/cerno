@@ -2,12 +2,14 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { UploadTable } from "@/lib/uploads/table";
 import { importTable, UploadError } from "@/lib/uploads/file-source";
+import { youtubeKeyStatus } from "./config";
 import { channelIdFromSpreadsheetId, fetchChannel, isYoutubeSourceId, parseChannelInput, ytSpreadsheetId, YT_COLUMNS, YouTubeError, type ChannelData } from "./api";
 
-export const youtubeConfigured = (): boolean => !!process.env.YOUTUBE_API_KEY;
+export const youtubeConfigured = (): boolean => youtubeKeyStatus(process.env).ready;
 
 function key(): string {
-  const k = process.env.YOUTUBE_API_KEY;
+  // Cắt dấu cách/xuống dòng thừa khi dán khóa vào bảng cấu hình.
+  const k = process.env.YOUTUBE_API_KEY?.trim();
   if (!k) throw new YouTubeError("Chưa cấu hình khóa YouTube API trên máy chủ. Liên hệ quản trị.", 503);
   return k;
 }

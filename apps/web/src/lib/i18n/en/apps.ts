@@ -236,4 +236,12 @@ export const EN_APPS: Dict = {
   "{0} lượt hiển thị trong 28 ngày gần nhất. Bổ sung nội dung và liên kết nội bộ để lên trang 1.": "{0} impressions in the last 28 days. Add content and internal links to reach page 1.",
   "\"{0}\" hiển thị nhiều nhưng ít người nhấp (CTR {1})": "\"{0}\" shows often but gets few clicks (CTR {1})",
   "{0} lượt hiển thị, vị trí {1}. Viết lại tiêu đề và mô tả để thu hút nhấp.": "{0} impressions, position {1}. Rewrite the title and description to attract clicks.",
+  // Ghi chú khi máy chủ chưa cấu hình khóa YouTube
+  "có trên máy chủ nhưng đang trống.": "exists on the server but is empty.",
+  "Máy chủ không thấy": "The server does not see",
+  "nhưng có biến tên gần giống:": "but has a similarly named variable:",
+  ". Hãy đổi đúng tên.": ". Please rename it exactly.",
+  "Máy chủ chưa có biến": "The server does not have the variable",
+  ". Thêm biến này trong cấu hình hosting rồi triển khai lại.": ". Add it in your hosting settings and redeploy.",
+  "Biến": "Variable",
 };

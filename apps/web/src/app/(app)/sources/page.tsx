@@ -1,6 +1,6 @@
 import { AppShell } from "../AppShell";
 import { requirePageUser, workspaceIds } from "../page-user";
-import { youtubeConfigured } from "@/lib/youtube/source";
+import { youtubeKeyStatus } from "@/lib/youtube/config";
 import { SourcesView } from "./SourcesView";
 import type { OrderSheetRow, SourceRow } from "./types";
 
@@ -32,7 +32,7 @@ export default async function SourcesPage() {
         orderSheets={(sheetData ?? []) as OrderSheetRow[]}
         apiKey={process.env.NEXT_PUBLIC_GOOGLE_API_KEY ?? ""}
         appId={process.env.NEXT_PUBLIC_GOOGLE_APP_ID ?? ""}
-        youtubeReady={youtubeConfigured()}
+        youtubeStatus={youtubeKeyStatus(process.env)}
       />
     </AppShell>
   );
