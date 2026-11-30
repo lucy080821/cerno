@@ -1,7 +1,7 @@
 /** Icon nét mảnh cho thanh bên (SVG 24×24, nét theo currentColor). */
 export type NavIconName =
   | "home" | "database" | "list" | "box" | "wallet" | "grid" | "trend" | "return" | "sparkle"
-  | "check" | "bell" | "mail" | "templates" | "share";
+  | "check" | "bell" | "mail" | "templates" | "share" | "megaphone" | "heart" | "globe";
 
 const PATHS: Record<NavIconName, string[]> = {
   home: ["M3 10.5 12 3l9 7.5", "M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"],
@@ -17,6 +17,9 @@ const PATHS: Record<NavIconName, string[]> = {
   bell: ["M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z", "M10 21h4"],
   mail: ["M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z", "M3.5 7l8.5 6 8.5-6"],
   templates: ["M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"],
+  megaphone: ["M3 11v2a1 1 0 0 0 1 1h3l8 4V6L7 10H4a1 1 0 0 0-1 1Z", "M18.5 9a4 4 0 0 1 0 6", "M7 14l1.5 5.5h2.2L9.4 15"],
+  heart: ["M12 20.5S4 15.6 4 9.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.6c0 6-8 10.9-8 10.9Z"],
+  globe: ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z", "M3 12h18", "M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3Z"],
   share: ["M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z", "M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z", "M18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z", "M8.6 13.5l6.8 4", "M15.4 6.5l-6.8 4"],
 };
 

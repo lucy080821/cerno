@@ -1,28 +1,69 @@
 import { describe, expect, it } from "vitest";
-import { NAV, activeKey, navFor, type NavItem } from "./nav";
+import { NAV, activeKey, navFor, verticalSubtitle, type NavItem } from "./nav";
+import { VERTICALS } from "@/lib/verticals/registry";
 
 const items = (n: ReturnType<typeof navFor>) => n.filter((x): x is NavItem => "href" in x);
+const OTHERS = VERTICALS.filter((v) => v.id !== "ecom").map((v) => v.id);
+/** Trang có thật trong nhóm (app) để menu không trỏ vào ngõ cụt. */
+const PAGES = new Set(["/", "/sources", "/templates", "/dashboards", "/ai", "/todos", "/alerts", "/reports", "/sharing"]);
 
 describe("navFor", () => {
   it("host gốc và ecom giữ menu đầy đủ", () => {
     expect(navFor(null)).toBe(NAV);
     expect(navFor("ecom")).toBe(NAV);
   });
-  it("vertical không bán hàng bỏ các trang chỉ dành cho đơn hàng, thêm trang chủ riêng", () => {
-    const keys = items(navFor("ad")).map((i) => i.key);
-    expect(keys[0]).toBe("home");
-    for (const k of ["orders", "products", "costs", "profit", "returns", "todos", "overview"]) expect(keys).not.toContain(k);
-    for (const k of ["sources", "dashboards", "ai", "alerts", "reports", "templates", "sharing"]) expect(keys).toContain(k);
+  it("mỗi subdomain có thanh bên riêng: trang chủ đứng đầu, không có trang chỉ dành cho đơn hàng", () => {
+    for (const v of OTHERS) {
+      const keys = items(navFor(v)).map((i) => i.key);
+      expect(keys[0], v).toBe("home");
+      for (const k of ["orders", "products", "costs", "profit", "returns", "overview"]) expect(keys, v).not.toContain(k);
+    }
   });
-  it("không còn nhóm trống (nhóm liền nhau hoặc nằm cuối)", () => {
-    const n = navFor("social");
-    n.forEach((e, i) => {
-      if ("group" in e) expect(i < n.length - 1 && "href" in n[i + 1]!, e.group).toBe(true);
-    });
+  it("subdomain nào cũng có Việc cần làm (kèm huy hiệu), cảnh báo, dashboard, nguồn dữ liệu và hỏi AI", () => {
+    for (const v of OTHERS) {
+      const n = items(navFor(v));
+      for (const k of ["todos", "alerts", "dashboards", "sources", "ai", "reports", "sharing", "templates"]) expect(n.map((i) => i.key), v).toContain(k);
+      expect(n.find((i) => i.key === "todos")!.badge, v).toBe("todos");
+      expect(n.find((i) => i.key === "alerts")!.badge, v).toBe("alertsFiring");
+    }
+  });
+  it("thiết kế theo đặc thù: tên nhóm và tên mục khác nhau giữa các subdomain", () => {
+    const labels = (v: (typeof OTHERS)[number]) => items(navFor(v)).map((i) => i.label).join("|");
+    expect(new Set(OTHERS.map(labels)).size).toBe(OTHERS.length);
+    const todo = (v: (typeof OTHERS)[number]) => items(navFor(v)).find((i) => i.key === "todos")!.label;
+    expect(new Set(OTHERS.map(todo)).size).toBe(OTHERS.length);
+    const groups = (v: (typeof OTHERS)[number]) => navFor(v).filter((e) => "group" in e).map((e) => (e as { group: string }).group).join("|");
+    expect(new Set(OTHERS.map(groups)).size).toBe(OTHERS.length);
+  });
+  it("mục luôn trỏ tới trang có thật, khoá không trùng, mỗi nhóm có ít nhất một mục", () => {
+    for (const v of OTHERS) {
+      const n = navFor(v);
+      const keys = items(n).map((i) => i.key);
+      expect(new Set(keys).size, v).toBe(keys.length);
+      for (const i of items(n)) expect(PAGES.has(i.href), `${v} ${i.href}`).toBe(true);
+      n.forEach((e, i) => {
+        if ("group" in e) expect(i < n.length - 1 && "href" in n[i + 1]!, `${v} ${e.group}`).toBe(true);
+      });
+    }
+  });
+  it("khoá giữ nguyên menu gốc để thanh bên mở cây con và tính huy hiệu đúng", () => {
+    const base = new Map(items(NAV).map((i) => [i.key, i.href]));
+    for (const v of OTHERS) for (const i of items(navFor(v))) if (i.key !== "home") expect(base.get(i.key), `${v} ${i.key}`).toBe(i.href);
   });
   it("activeKey: '/' là trang chủ vertical, trang con theo đường dẫn", () => {
     expect(activeKey("/", navFor("digital"))).toBe("home");
     expect(activeKey("/", NAV)).toBeNull();
     expect(activeKey("/sources/x", navFor("digital"))).toBe("sources");
+    expect(activeKey("/todos", navFor("ad"))).toBe("todos");
+  });
+});
+
+describe("verticalSubtitle", () => {
+  it("nói về dữ liệu của chính subdomain, kể cả khi chưa có nguồn nào", () => {
+    for (const v of OTHERS) {
+      expect(verticalSubtitle(v, 0), v).not.toBe("");
+      expect(verticalSubtitle(v, 3), v).toContain("3");
+      expect(verticalSubtitle(v, 0)).not.toContain("đơn hàng");
+    }
   });
 });

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { NavIcon } from "@/components/shell/NavIcon";
-import { activeKey, navFor } from "@/lib/shell/nav";
+import { activeKey, navFor, verticalSubtitle } from "@/lib/shell/nav";
 import type { VerticalId } from "@/lib/verticals/registry";
 import { badgeText, initialsOf, usageRatio } from "@/lib/shell/sidebar";
 import { pendingCount, useDoneTodos } from "@/lib/profit/todos-done";
@@ -41,7 +41,7 @@ export function Sidebar({ vertical = null }: { vertical?: VerticalId | null }) {
   const pathname = usePathname();
   const nav = navFor(vertical);
   const active = activeKey(pathname, nav);
-  const sb = useSidebarData(pathname);
+  const sb = useSidebarData(pathname, vertical);
   const closeSide = useShell((s) => s.closeSide);
   const doneTodos = useDoneTodos();
   const [open, setOpen] = useState<Record<string, boolean>>({ dashboards: true, sources: false });
@@ -76,7 +76,7 @@ export function Sidebar({ vertical = null }: { vertical?: VerticalId | null }) {
             <ShopAvatar url={sb.avatar} initials={initialsOf(sb.shop)} />
             <span className={styles.shopText}>
               <b data-i18n-skip>{sb.shop}</b>
-              {sb.channels ? <span data-i18n-skip>{sb.channels}</span> : <span>Chưa có dữ liệu đơn hàng</span>}
+              {vertical && vertical !== "ecom" ? <span>{verticalSubtitle(vertical, sb.sources)}</span> : sb.channels ? <span data-i18n-skip>{sb.channels}</span> : <span>Chưa có dữ liệu đơn hàng</span>}
             </span>
           </>
         ) : (

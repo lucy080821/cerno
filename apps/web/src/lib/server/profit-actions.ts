@@ -92,14 +92,15 @@ export async function createAction(args: { user: SupabaseClient; workspaceId: st
   const scope = scopeOf(kind, subjectKey);
   if (scope === "product" && !subjectKey) throw new ActionError("Thiếu sản phẩm", 400);
 
-  const [source, fees] = await Promise.all([findOrdersSource(user, workspaceId), loadFeeConfig(user, workspaceId)]);
-  if (!source) throw new ActionError("Chưa có dữ liệu đơn hàng", 404);
   const win = measureWindows(doneOn, days ?? 14);
-  const { summary: beforeSummary } = await computeProfitRange(source.id, fees, win.before);
-  const baseline = snapshotOf(beforeSummary, scope, subjectKey, win.before);
+  // Việc của subdomain khác (quảng cáo, mạng xã hội, website) không dựa trên đơn hàng: chỉ ghi nhận đã xong, không chụp số liệu lãi.
+  const ecom = kind !== "vertical_todo";
+  const [source, fees] = ecom ? await Promise.all([findOrdersSource(user, workspaceId), loadFeeConfig(user, workspaceId)]) : [null, undefined];
+  if (ecom && !source) throw new ActionError("Chưa có dữ liệu đơn hàng", 404);
+  const baseline = ecom && source ? snapshotOf((await computeProfitRange(source.id, fees, win.before)).summary, scope, subjectKey, win.before) : ({} as Snapshot);
 
   let expected: { profitPerOrder: number | null } | null = null;
-  if (input.source === "whatif") {
+  if (ecom && source && input.source === "whatif") {
     const { orders, summary } = await computeProfitRange(source.id, fees, win.before);
     const r = runScenario(orders, scenarioOf(kind, subjectKey, input.plan ?? {}), makeFeeEstimator(fees), summary);
     expected = { profitPerOrder: scope === "product" ? (r.products.find((p) => p.key === subjectKey)?.after.profitPerOrder ?? null) : r.after.avgProfit };

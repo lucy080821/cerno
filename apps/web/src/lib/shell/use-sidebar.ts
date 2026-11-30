@@ -12,11 +12,13 @@ let cache: { at: number; data: SidebarData } | null = null;
 const FRESH_MS = 30_000;
 const listeners = new Set<(d: SidebarData) => void>();
 let inflight: Promise<void> | null = null;
+/** Subdomain của tab này (một tab chỉ ở một subdomain): gửi kèm để thanh bên tính việc cần làm đúng subdomain. */
+let activeVertical: string | null = null;
 
 function load(force: boolean): Promise<void> {
   if (!force && cache && Date.now() - cache.at < FRESH_MS) return Promise.resolve();
   if (inflight) return inflight;
-  inflight = fetch("/api/shell/sidebar", { cache: "no-store", signal: AbortSignal.timeout(20_000) })
+  inflight = fetch(`/api/shell/sidebar${activeVertical ? `?vertical=${encodeURIComponent(activeVertical)}` : ""}`, { cache: "no-store", signal: AbortSignal.timeout(20_000) })
     .then((r) => (r.ok ? (r.json() as Promise<SidebarData>) : null))
     .then((d) => {
       if (!d) return;
@@ -32,7 +34,8 @@ function load(force: boolean): Promise<void> {
 
 export const refreshSidebar = () => load(true);
 
-export function useSidebarData(refetchKey?: string): SidebarData | null {
+export function useSidebarData(refetchKey?: string, vertical?: string | null): SidebarData | null {
+  if (vertical !== undefined) activeVertical = vertical;
   const [data, setData] = useState<SidebarData | null>(cache?.data ?? null);
   useEffect(() => {
     listeners.add(setData);

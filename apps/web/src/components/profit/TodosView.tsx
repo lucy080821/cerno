@@ -47,7 +47,7 @@ const PRI: Record<Todo["priority"], { label: string; cls: string }> = {
 
 const KIND_TITLE: Record<ActionRow["kind"], string> = {
   missing_cost: "Nhập giá vốn", loss_product: "Xử lý sản phẩm lỗ", ads_product: "Giảm quảng cáo", returns: "Giảm đơn hoàn và hủy", thin: "Nâng biên lãi các đơn lãi mỏng",
-  whatif_price: "Đổi giá bán", whatif_cost: "Giá vốn mới", whatif_ads: "Đổi chi phí quảng cáo",
+  whatif_price: "Đổi giá bán", whatif_cost: "Giá vốn mới", whatif_ads: "Đổi chi phí quảng cáo", vertical_todo: "Việc cần làm",
 };
 
 const signedPct = (n: number) => `${n > 0 ? "+" : ""}${n.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`;
@@ -114,7 +114,8 @@ export function TodosView() {
   if (!data.source) return <NoOrders />;
   const todos = data.todos ?? [];
   const serverOn = !!acts.data?.available && !!acts.data?.editable;
-  const actions = acts.data?.actions ?? [];
+  // Bảng việc đã làm dùng chung cho mọi subdomain: ở đây chỉ hiện việc bán hàng.
+  const actions = (acts.data?.actions ?? []).filter((a) => a.kind !== "vertical_todo");
   const serverDone = new Map(actions.filter((a) => a.source === "todo" && a.todoKey).map((a) => [a.todoKey as string, a]));
   const doneIds = [...legacyDone, ...serverDone.keys()];
   const { open, closed } = splitTodos(todos, doneIds);

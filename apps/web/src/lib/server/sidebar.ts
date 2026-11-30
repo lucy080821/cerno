@@ -5,6 +5,8 @@ import { buildTodos } from "@/lib/profit/todos";
 import { channelLine, shopName } from "@/lib/shell/sidebar";
 import { computeProfitFor, findOrdersSource } from "./profit";
 import { doneTodoKeys } from "./profit-actions";
+import { loadVerticalTodos } from "./vertical-todos";
+import type { VerticalId } from "@/lib/verticals/registry";
 
 export interface SidebarData {
   shop: string;
@@ -42,7 +44,9 @@ async function attempt<T>(label: string, fn: () => Promise<T>, fallback: T): Pro
  * Số liệu cho thanh bên của các trang sau đăng nhập (đọc qua RLS bằng client của người dùng): tên cửa hàng, các kênh có
  * đơn, số việc cần làm, số cảnh báo đang báo, gói và số nguồn đã dùng. Lãi từng đơn dùng chung bộ nhớ đệm của computeProfit.
  */
-export async function loadSidebar(supabase: SupabaseClient, userId: string, userName: string, avatar: string | null = null): Promise<SidebarData> {
+export async function loadSidebar(supabase: SupabaseClient, userId: string, userName: string, avatar: string | null = null, vertical: VerticalId | null = null): Promise<SidebarData> {
+  // Subdomain không bán hàng (ad, social, digital): không tính lãi từng đơn, việc cần làm tính từ báo cáo của vertical đó.
+  const ecom = !vertical || vertical === "ecom";
   const base: SidebarData = {
     shop: shopName(null, userName), avatar, channels: "", todos: 0, todoIds: [], alertsFiring: 0,
     plan: "free", planLabel: PLAN_LIMITS.free.label, sources: 0, maxSources: MAX_SOURCES_PER_WORKSPACE,
@@ -82,6 +86,7 @@ export async function loadSidebar(supabase: SupabaseClient, userId: string, user
       return count ?? 0;
     }, 0),
     attempt("profit", async () => {
+      if (!ecom) return null;
       const src = await findOrdersSource(supabase, mem);
       if (!src) return null;
       return (await computeProfitFor(supabase, mem, src.id)).summary;
@@ -90,7 +95,8 @@ export async function loadSidebar(supabase: SupabaseClient, userId: string, user
     attempt("todo actions", () => doneTodoKeys(supabase, mem), [] as string[]),
   ]);
   const doneSet = new Set(doneKeys);
-  const todoIds = profit ? buildTodos(profit).map((t) => t.id).filter((id) => !doneSet.has(id)) : [];
+  const verticalTodos = ecom ? null : await attempt("vertical todos", () => loadVerticalTodos(supabase, mem, vertical!), null);
+  const todoIds = (verticalTodos ? verticalTodos.todos.map((t) => t.id) : profit ? buildTodos(profit).map((t) => t.id) : []).filter((id) => !doneSet.has(id));
 
   return {
     ...base,

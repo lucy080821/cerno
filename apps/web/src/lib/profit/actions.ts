@@ -10,9 +10,9 @@ import type { TodoKind } from "./todos";
  * Chỉ là so sánh trước/sau: nhiều thứ đổi cùng lúc (mùa vụ, khuyến mãi, giá sàn) nên KHÔNG khẳng định thay đổi gây ra kết quả.
  */
 
-export type ActionKind = TodoKind | "whatif_price" | "whatif_cost" | "whatif_ads";
+export type ActionKind = TodoKind | "whatif_price" | "whatif_cost" | "whatif_ads" | "vertical_todo";
 
-export const ACTION_KINDS = ["missing_cost", "loss_product", "ads_product", "returns", "thin", "whatif_price", "whatif_cost", "whatif_ads"] as const satisfies readonly ActionKind[];
+export const ACTION_KINDS = ["missing_cost", "loss_product", "ads_product", "returns", "thin", "whatif_price", "whatif_cost", "whatif_ads", "vertical_todo"] as const satisfies readonly ActionKind[];
 export const MEASURE_DAYS = [7, 14, 30] as const;
 export type MeasureDays = (typeof MEASURE_DAYS)[number];
 export const DEFAULT_MEASURE_DAYS: MeasureDays = 14;
@@ -22,7 +22,7 @@ export const MIN_ORDERS_TO_JUDGE = 3;
 export const MAX_WAIT_DAYS = 14;
 
 /** Việc nhập giá vốn là việc về dữ liệu, không có chỉ số để đo trước/sau. */
-export const isMeasurable = (kind: ActionKind): boolean => kind !== "missing_cost";
+export const isMeasurable = (kind: ActionKind): boolean => kind !== "missing_cost" && kind !== "vertical_todo";
 
 /** Phạm vi số liệu của một loại việc: một sản phẩm hay cả cửa hàng. */
 export const scopeOf = (kind: ActionKind, subjectKey: string | null): "product" | "store" =>
@@ -142,6 +142,8 @@ export const ActionInput = z
     if (v.source === "todo" && !v.todoKey) ctx.addIssue({ code: "custom", message: "todoKey_required" });
     if (v.source === "whatif" && !v.kind.startsWith("whatif_")) ctx.addIssue({ code: "custom", message: "kind_mismatch" });
     if (v.source === "todo" && v.kind.startsWith("whatif_")) ctx.addIssue({ code: "custom", message: "kind_mismatch" });
+    // Việc cần làm của subdomain (ad, social, digital) có mã dạng "<vertical>:<loại>:<đối tượng>" và không có số liệu lãi để chụp/đo.
+    if (v.kind === "vertical_todo" && !/^(ad|social|digital):[a-z0-9_]+:/.test(v.todoKey ?? "")) ctx.addIssue({ code: "custom", message: "todoKey_invalid" });
     if (v.source === "whatif" && !v.plan) ctx.addIssue({ code: "custom", message: "plan_required" });
   });
 export type ActionInput = z.infer<typeof ActionInput>;

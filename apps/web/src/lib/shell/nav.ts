@@ -1,5 +1,5 @@
 import type { NavIconName } from "@/components/shell/NavIcon";
-import { verticalById, type VerticalId } from "@/lib/verticals/registry";
+import type { VerticalId } from "@/lib/verticals/registry";
 
 /** Mục điều hướng của thanh bên (dùng chung giữ chỗ khi đang tải và bản thật). */
 export type BadgeKey = "todos" | "alertsFiring";
@@ -34,21 +34,49 @@ export const NAV: NavEntry[] = [
 ];
 
 /**
- * Menu của vertical không bán hàng (ad, social, digital): bỏ các trang chỉ có nghĩa với đơn hàng (Đơn hàng, Sản phẩm và giá vốn, Chi phí,
- * Lãi lỗ, Hoàn và hủy, Việc cần làm), thêm trang chủ riêng của vertical. Công cụ dùng chung (nguồn dữ liệu, dashboard, AI, cảnh báo,
- * báo cáo, mẫu, chia sẻ) giữ nguyên.
+ * Menu thiết kế riêng cho từng subdomain: cùng khung (trang chủ → nguồn dữ liệu → phân tích → việc cần làm → chia sẻ) nhưng tên nhóm,
+ * tên mục và icon theo nghiệp vụ của vertical đó. Mục luôn trỏ tới trang có thật và GIỮ NGUYÊN `key` của menu gốc (thanh bên dùng key để
+ * mở cây con của Dashboard/Nguồn dữ liệu và để tính huy hiệu). Bán hàng (ecom) và host gốc dùng `NAV` đầy đủ. Mọi chữ cần bản dịch ở
+ * lib/i18n/en/apps.ts.
  */
-const ECOM_ONLY = new Set(["overview", "orders", "products", "costs", "profit", "returns", "todos"]);
+type Spec = [key: string, href: string, label: string, icon: NavIconName, badge?: BadgeKey];
+const build = (home: [label: string, icon: NavIconName], groups: [string, Spec[]][]): NavEntry[] => [
+  { key: "home", href: "/", label: home[0], icon: home[1] },
+  ...groups.flatMap(([group, specs]): NavEntry[] => [{ group }, ...specs.map(([key, href, label, icon, badge]): NavItem => ({ key, href, label, icon, ...(badge ? { badge } : {}) }))]),
+];
+
+const VERTICAL_NAV: Record<Exclude<VerticalId, "ecom">, NavEntry[]> = {
+  ad: build(["Quảng cáo", "megaphone"], [
+    ["Báo cáo quảng cáo", [["sources", "/sources", "Báo cáo đã tải", "database"], ["templates", "/templates", "Mẫu báo cáo quảng cáo", "templates"]]],
+    ["Hiệu quả", [["dashboards", "/dashboards", "Dashboard hiệu quả", "grid"], ["ai", "/ai", "Hỏi AI về quảng cáo", "sparkle"]]],
+    ["Tối ưu", [["todos", "/todos", "Việc cần tối ưu", "check", "todos"], ["alerts", "/alerts", "Cảnh báo chi tiêu", "bell", "alertsFiring"], ["reports", "/reports", "Báo cáo gửi khách", "mail"]]],
+    ["Chia sẻ", [["sharing", "/sharing", "Chia sẻ và nhúng", "share"]]],
+  ]),
+  social: build(["Mạng xã hội", "heart"], [
+    ["Kênh của bạn", [["sources", "/sources", "Kênh và số liệu", "database"], ["templates", "/templates", "Mẫu dashboard kênh", "templates"]]],
+    ["Tăng trưởng", [["dashboards", "/dashboards", "Dashboard kênh", "grid"], ["ai", "/ai", "Hỏi AI về nội dung", "sparkle"]]],
+    ["Hành động", [["todos", "/todos", "Việc cần làm cho kênh", "check", "todos"], ["alerts", "/alerts", "Cảnh báo tương tác", "bell", "alertsFiring"], ["reports", "/reports", "Báo cáo tuần", "mail"]]],
+    ["Chia sẻ", [["sharing", "/sharing", "Chia sẻ với đội", "share"]]],
+  ]),
+  digital: build(["Website và SEO", "globe"], [
+    ["Nguồn dữ liệu", [["sources", "/sources", "GA4 và Search Console", "database"], ["templates", "/templates", "Mẫu website và SEO", "templates"]]],
+    ["Phân tích", [["dashboards", "/dashboards", "Dashboard website", "grid"], ["ai", "/ai", "Hỏi AI về lượt truy cập", "sparkle"]]],
+    ["Cải thiện", [["todos", "/todos", "Việc cần làm SEO", "check", "todos"], ["alerts", "/alerts", "Cảnh báo lượt truy cập", "bell", "alertsFiring"], ["reports", "/reports", "Báo cáo hằng tuần", "mail"]]],
+    ["Chia sẻ", [["sharing", "/sharing", "Chia sẻ với khách hàng", "share"]]],
+  ]),
+};
+
 export function navFor(vertical: VerticalId | null): NavEntry[] {
-  if (!vertical || verticalById(vertical).home === "app") return NAV;
-  const kept = NAV.filter((n) => "group" in n || !ECOM_ONLY.has(n.key));
-  // Bỏ nhóm không còn mục nào (nhóm đứng liền trước một nhóm khác hoặc cuối danh sách).
-  const out: NavEntry[] = [];
-  kept.forEach((n, i) => {
-    if ("group" in n && (i === kept.length - 1 || "group" in kept[i + 1]!)) return;
-    out.push(n);
-  });
-  return [{ key: "home", href: "/", label: verticalById(vertical).name, icon: "home" }, ...out];
+  if (!vertical || vertical === "ecom") return NAV;
+  return VERTICAL_NAV[vertical];
+}
+
+/** Dòng phụ dưới tên trong thẻ đầu thanh bên: bán hàng hiện các kênh có đơn, các subdomain khác nói về dữ liệu của chính nó. */
+export function verticalSubtitle(vertical: VerticalId, sources: number): string {
+  if (vertical === "ad") return sources > 0 ? `${sources} nguồn báo cáo quảng cáo` : "Chưa tải báo cáo quảng cáo";
+  if (vertical === "social") return sources > 0 ? `${sources} nguồn dữ liệu kênh` : "Chưa có dữ liệu kênh";
+  if (vertical === "digital") return sources > 0 ? `${sources} nguồn dữ liệu website` : "Chưa có dữ liệu website";
+  return "";
 }
 
 /** Mục nào đang mở theo đường dẫn hiện tại (trang con cũng tính, vd /orders?filter=… cùng /orders). */
