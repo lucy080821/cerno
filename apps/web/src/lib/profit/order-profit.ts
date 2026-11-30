@@ -147,12 +147,20 @@ export function buildOrders(rows: Row[], estimateFee?: FeeEstimator, estimateShi
       }
     }
     if (estimateShip) o.shipCost = estimateShip(o);
-    if (o.valid && !o.costKnown) continue;
-    o.profit = o.revenue + o.shippingIn - o.fee - o.cost - o.adCost - o.shipCost;
-    o.margin = o.revenue > 0 ? o.profit / o.revenue : null;
-    if (o.profit < 0) o.reason = lossReason(o);
+    settle(o);
   }
   return order;
+}
+
+/** Tính (lại) lãi, biên lãi và lý do lỗ của một đơn từ các khoản đã có trên đơn. Đơn hợp lệ còn thiếu giá vốn thì không có lãi. */
+export function settle(o: OrderProfit): void {
+  o.profit = null;
+  o.margin = null;
+  o.reason = null;
+  if (o.valid && !o.costKnown) return;
+  o.profit = o.revenue + o.shippingIn - o.fee - o.cost - o.adCost - o.shipCost;
+  o.margin = o.revenue > 0 ? o.profit / o.revenue : null;
+  if (o.profit < 0) o.reason = lossReason(o);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

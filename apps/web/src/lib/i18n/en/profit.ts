@@ -409,4 +409,21 @@ export const EN_PROFIT: Dict = {
   "Tăng giá, giảm voucher hoặc quảng cáo cho sản phẩm này.": "Raise the price or cut vouchers and ads for this product.",
   "Mở Sản phẩm và giá vốn": "Open Products and cost prices",
   "Xem đơn hàng": "View orders",
+  // Giá bán để đạt biên lãi mong muốn (mô phỏng)
+  "Giá bán để đạt biên lãi mong muốn": "Selling price for a target margin",
+  "mô phỏng · không thay đổi dữ liệu": "simulation · changes no data",
+  "Biên lãi mong muốn (% trên doanh thu)": "Target margin (% of revenue)",
+  "Nhập từ {0} đến {1}.": "Enter a value from {0} to {1}.",
+  "Đang tính…": "Calculating…",
+  "Tính giá bán": "Calculate price",
+  "Không tính được, thử lại sau.": "Could not calculate, try again later.",
+  "Cerno tính lại phí sàn, quảng cáo và ship với giá mới rồi tìm giá bán trung bình mỗi cái để sản phẩm đạt biên lãi này. Kết quả ở cột \"Giá để đạt biên lãi\" của bảng Sản phẩm. Giả định số đơn không đổi khi đổi giá (thực tế tăng giá thường làm đơn giảm), chỉ có với sản phẩm đã đủ giá vốn.":
+    "Cerno recalculates marketplace fees, ads and shipping at the new price, then finds the average selling price per unit that reaches this margin. Results appear in the \"Price for target margin\" column of the Products table. It assumes order volume stays the same when the price changes (in reality a higher price usually lowers orders) and only covers products with a complete cost price.",
+  "Chưa tính {0} sản phẩm do quá thời gian, hãy thử lại.": "{0} products were not calculated because it took too long, please try again.",
+  "Giá để đạt biên lãi {0}%": "Price for {0}% margin",
+  "Phí, giá vốn và quảng cáo quá cao: không mức giá nào đạt biên lãi này": "Fees, cost price and ads are too high: no price reaches this margin",
+  "Không đạt được": "Not reachable",
+  "{0}{1}% so với giá hiện tại": "{0}{1}% vs current price",
+  "Thông số mô phỏng không hợp lệ": "Invalid simulation parameters",
+  "Không mô phỏng được, thử lại sau.": "Could not run the simulation, try again later.",
 };

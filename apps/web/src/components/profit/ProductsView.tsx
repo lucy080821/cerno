@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { parseNumber } from "@/lib/google/parse-number";
 import { costKey, parentKeys, parseCostPaste, type CostEntry } from "@/lib/profit/catalog";
 import type { ProductProfit } from "@/lib/profit/order-profit";
+import { MAX_TARGET_MARGIN, MIN_TARGET_MARGIN, type TargetPriceResult } from "@/lib/profit/simulate";
 import { count, signed, vnd } from "./format";
 import {
   DEFAULT_FEE_SETTINGS, FEE_PLATFORMS, INFRA_FEE_VND, MAX_AFFILIATE_PCT, PROCESSING_FEE_PCT, SELLER_TYPES, TIKTOK_DEFAULT_RATE_PCT, TIKTOK_PROCESSING_VND, TIKTOK_TRANSACTION_PCT,
@@ -49,7 +50,14 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
   const aiAbort = useRef<AbortController | null>(null);
   /** Lần chạy AI vừa rồi dừng vì hết lượt/ngân sách: hiện nút liên hệ nâng cấp cạnh thông báo lỗi. */
   const [aiQuota, setAiQuota] = useState(false);
+  // Giá bán để đạt biên lãi mục tiêu (mô phỏng, chỉ đọc): ô nhập %, kết quả theo sản phẩm, trạng thái tính.
+  const [marginText, setMarginText] = useState("15");
+  const [target, setTarget] = useState<{ margin: number; targets: Record<string, TargetPriceResult>; skipped: number } | null>(null);
+  const [targetBusy, setTargetBusy] = useState(false);
+  const [targetError, setTargetError] = useState("");
   const fees = data?.fees;
+  // Dữ liệu đổi (lưu giá vốn, tải file, đổi cài đặt phí) thì kết quả đã tính không còn đúng.
+  useEffect(() => setTarget(null), [data]);
   useEffect(() => {
     if (fees?.settings) {
       setFeeForm(fees.settings);
@@ -111,6 +119,25 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
     const r = rows.find((x) => x.key === key);
     return r && v.trim() !== toInput(r.catalogCost);
   });
+
+  const marginValue = parseNumber(marginText);
+  const marginOk = marginValue !== null && marginValue >= MIN_TARGET_MARGIN * 100 && marginValue <= MAX_TARGET_MARGIN * 100;
+
+  async function computeTarget() {
+    if (!marginOk || marginValue === null) return;
+    setTargetBusy(true);
+    setTargetError("");
+    try {
+      const res = await fetch("/api/profit/simulate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "target", margin: marginValue / 100 }) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) setTargetError(json.error ?? "Không tính được, thử lại sau.");
+      else setTarget({ margin: json.margin, targets: json.targets ?? {}, skipped: json.skipped ?? 0 });
+    } catch {
+      setTargetError("Lỗi mạng, thử lại sau.");
+    } finally {
+      setTargetBusy(false);
+    }
+  }
 
   async function save() {
     const upserts: { sku: string; name?: string; unitCost: number }[] = [];
@@ -423,13 +450,35 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
       {saveError && <ErrorBox message={saveError} />}
       {saveError && aiQuota && <p className={styles.small}><Link href="/upgrade" target="_blank">Liên hệ để nâng hạn mức hoặc nâng cấp gói</Link></p>}
 
+      <Card title="Giá bán để đạt biên lãi mong muốn" aside="mô phỏng · không thay đổi dữ liệu">
+        <div className={styles.toolbar}>
+          <label className={styles.small} htmlFor="target-margin">Biên lãi mong muốn (% trên doanh thu)</label>
+          <input
+            id="target-margin"
+            className={`${styles.input} ${styles.costInput}`}
+            value={marginText}
+            inputMode="decimal"
+            aria-invalid={!marginOk}
+            onChange={(e) => setMarginText(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") void computeTarget(); }}
+          />
+          <button className={`${styles.btn} ${styles.primary}`} disabled={!marginOk || targetBusy} onClick={() => void computeTarget()}>{targetBusy ? "Đang tính…" : "Tính giá bán"}</button>
+          {!marginOk && <span className={styles.small}>{`Nhập từ ${MIN_TARGET_MARGIN * 100} đến ${MAX_TARGET_MARGIN * 100}.`}</span>}
+        </div>
+        <p className={styles.small} style={{ margin: "0 0 4px" }}>
+          Cerno tính lại phí sàn, quảng cáo và ship với giá mới rồi tìm giá bán trung bình mỗi cái để sản phẩm đạt biên lãi này. Kết quả ở cột &quot;Giá để đạt biên lãi&quot; của bảng Sản phẩm. Giả định số đơn không đổi khi đổi giá (thực tế tăng giá thường làm đơn giảm), chỉ có với sản phẩm đã đủ giá vốn.
+        </p>
+        {targetError && <ErrorBox message={targetError} />}
+        {target && target.skipped > 0 && <p className={styles.small}>{`Chưa tính ${count(target.skipped)} sản phẩm do quá thời gian, hãy thử lại.`}</p>}
+      </Card>
+
       <Card title="Sản phẩm" aside={`${count(shown.length)} sản phẩm · giá vốn là giá mỗi cái`}>
         <div className={styles.tableWrap}>
           <table className={styles.table}>
             <thead>
               <tr>
                 <th style={{ minWidth: 210 }}>Sản phẩm</th><th>Sàn</th><th className={styles.r}>Đã bán</th><th className={styles.r}>Giá bán TB</th><th className={styles.r}>Giá vốn / cái</th>
-                <th className={styles.r}>Phí sàn / đơn</th><th className={styles.r}>Quảng cáo / đơn</th><th className={styles.r}>Lãi mỗi đơn</th><th className={styles.r}>Giá hòa vốn</th><th>Tình trạng</th>
+                <th className={styles.r}>Phí sàn / đơn</th><th className={styles.r}>Quảng cáo / đơn</th><th className={styles.r}>Lãi mỗi đơn</th><th className={styles.r}>Giá hòa vốn</th>{target && <th className={styles.r}>{`Giá để đạt biên lãi ${Math.round(target.margin * 1000) / 10}%`}</th>}<th>Tình trạng</th>
               </tr>
             </thead>
             <tbody>
@@ -458,6 +507,16 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
                     <td className={`${styles.r} ${styles.muted}`}>{p && p.orders ? vnd(p.adCost / p.orders) : "—"}</td>
                     <td className={styles.r}>{p?.profitPerOrder !== null && p?.profitPerOrder !== undefined ? <b className={p.profitPerOrder < 0 ? styles.neg : styles.pos}>{signed(p.profitPerOrder)}</b> : "—"}</td>
                     <td className={styles.r}>{vnd(p?.breakEvenPrice)}</td>
+                    {target && (
+                      <td className={styles.r}>
+                        {(() => {
+                          const t = target.targets[r.key];
+                          if (!t) return "—";
+                          if (!t.ok) return <span className={styles.muted} title={t.reason === "unreachable" ? "Phí, giá vốn và quảng cáo quá cao: không mức giá nào đạt biên lãi này" : undefined}>{t.reason === "unreachable" ? "Không đạt được" : "—"}</span>;
+                          return <><b>{vnd(t.price)}</b><span className={styles.sub}>{`${t.deltaPct >= 0 ? "+" : ""}${Math.round(t.deltaPct * 10) / 10}% so với giá hiện tại`}</span></>;
+                        })()}
+                      </td>
+                    )}
                     <td>
                       {isMissing ? <span className={`${styles.badge} ${styles.bWarn}`}>Thiếu giá vốn</span>
                         : losing(r) ? <span className={`${styles.badge} ${styles.bNeg}`}>Lỗ mỗi đơn</span>
@@ -469,7 +528,7 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
                   </tr>
                 );
               })}
-              {shown.length === 0 && <tr><td colSpan={10} className={styles.muted} style={{ textAlign: "center", padding: 28 }}>Không có sản phẩm nào.</td></tr>}
+              {shown.length === 0 && <tr><td colSpan={target ? 11 : 10} className={styles.muted} style={{ textAlign: "center", padding: 28 }}>Không có sản phẩm nào.</td></tr>}
             </tbody>
           </table>
         </div>
