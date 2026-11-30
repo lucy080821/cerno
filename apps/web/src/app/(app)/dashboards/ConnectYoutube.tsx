@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Spinner } from "@/components/Spinner";
+import { appHref, cleanHost, configuredRootDomain } from "@/lib/verticals/registry";
 import dash from "./dashboards.module.css";
 import tpl from "./templates.module.css";
 import styles from "./import-orders.module.css";
@@ -20,6 +21,16 @@ export function ConnectYoutube({ label = "Kết nối kênh YouTube", ready = tr
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState<Connected | null>(null);
+  // Khóa YouTube chỉ cấu hình ở tên miền chính: ở subdomain chưa có khóa thì nút đưa người dùng sang tên miền chính để kết nối
+  // (nguồn lưu theo tài khoản nên dùng được ở mọi subdomain).
+  const [rootHref, setRootHref] = useState<string | null>(null);
+  useEffect(() => {
+    if (ready) return;
+    const { protocol, hostname, port } = window.location;
+    const root = configuredRootDomain();
+    const href = appHref(null, "/sources", { protocol, hostname, port }, root);
+    setRootHref(href && root && cleanHost(hostname) !== root ? href : null);
+  }, [ready]);
 
   const close = () => {
     if (busy) return;
@@ -63,7 +74,11 @@ export function ConnectYoutube({ label = "Kết nối kênh YouTube", ready = tr
 
   return (
     <>
-      <button className={dash.ghost} onClick={() => setOpen(true)} disabled={!ready} title={ready ? undefined : "Chưa bật tính năng này trên máy chủ"}>{label}</button>
+      {!ready && rootHref ? (
+        <a className={dash.ghost} href={rootHref} style={{ textDecoration: "none" }}>Kết nối ở tên miền chính</a>
+      ) : (
+        <button className={dash.ghost} onClick={() => setOpen(true)} disabled={!ready} title={ready ? undefined : "Chưa bật tính năng này trên máy chủ"}>{label}</button>
+      )}
       {open && (
         <div className={tpl.backdrop} onMouseDown={(e) => e.target === e.currentTarget && close()}>
           <div className={tpl.dialog} role="dialog" aria-modal="true" aria-labelledby="yt-title">

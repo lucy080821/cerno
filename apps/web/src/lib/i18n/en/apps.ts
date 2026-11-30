@@ -245,4 +245,6 @@ export const EN_APPS: Dict = {
   ". Thêm biến này trong cấu hình hosting rồi triển khai lại.": ". Add it in your hosting settings and redeploy.",
   "Biến": "Variable",
   "Chẩn đoán: máy chủ {0} nhận được {1} trên {2} biến cấu hình cùng loại.": "Diagnostics: server {0} received {1} of {2} similar configuration variables.",
+  "Kết nối ở tên miền chính": "Connect on the main domain",
+  "Khóa YouTube chỉ được cấu hình ở tên miền chính. Bấm nút trên để kết nối ở đó; nguồn tạo ra dùng được ở mọi subdomain.": "The YouTube key is only configured on the main domain. Press the button above to connect there; the source it creates works on every subdomain.",
 };

@@ -2,6 +2,7 @@ import { AppShell } from "../AppShell";
 import { requirePageUser, workspaceIds } from "../page-user";
 import { headers } from "next/headers";
 import { envReach, REACH_PROBE, youtubeKeyStatus } from "@/lib/youtube/config";
+import { cleanHost, configuredRootDomain } from "@/lib/verticals/registry";
 import { SourcesView } from "./SourcesView";
 import type { OrderSheetRow, SourceRow } from "./types";
 
@@ -34,8 +35,15 @@ export default async function SourcesPage() {
         apiKey={process.env.NEXT_PUBLIC_GOOGLE_API_KEY ?? ""}
         appId={process.env.NEXT_PUBLIC_GOOGLE_APP_ID ?? ""}
         youtubeStatus={youtubeKeyStatus(process.env)}
-        envHint={{ host: (await headers()).get("host") ?? "", ...envReach(process.env, REACH_PROBE) }}
+        envHint={await envHintOf()}
       />
     </AppShell>
   );
+}
+
+/** Tên máy chủ đang phục vụ trang, số biến cấu hình thấy được và đây có phải tên miền chính không (subdomain dùng khóa của tên miền chính). */
+async function envHintOf() {
+  const host = (await headers()).get("host") ?? "";
+  const root = configuredRootDomain();
+  return { host, onRootHost: !root || cleanHost(host) === root, ...envReach(process.env, REACH_PROBE) };
 }

@@ -32,7 +32,7 @@ function Glyph({ d }: { d: string }) {
 const nf = new Intl.NumberFormat("vi-VN");
 
 /** Giao diện trang Nguồn dữ liệu: tổng quan, danh sách nguồn đã kết nối và các cách thêm nguồn mới (không truy vấn gì, nhận dữ liệu đã đọc). */
-export function SourcesView({ sources, orderSheets, apiKey, appId, youtubeStatus = { ready: true, problem: null, similar: [] }, envHint }: { sources: SourceRow[]; orderSheets: OrderSheetRow[]; apiKey: string; appId: string; youtubeStatus?: YoutubeKeyStatus; envHint?: { host: string; seen: number; total: number } }) {
+export function SourcesView({ sources, orderSheets, apiKey, appId, youtubeStatus = { ready: true, problem: null, similar: [] }, envHint }: { sources: SourceRow[]; orderSheets: OrderSheetRow[]; apiKey: string; appId: string; youtubeStatus?: YoutubeKeyStatus; envHint?: { host: string; onRootHost: boolean; seen: number; total: number } }) {
   // Số dòng chỉ cộng các nguồn lưu trong hệ thống: Sheet đơn hàng ghi vào nguồn "Đơn hàng đa kênh" nên cộng thêm sẽ bị đếm hai lần.
   const totalRows = sources.reduce((n, x) => n + (x.row_count ?? 0), 0);
   const stamps = [...sources.map((x) => x.last_synced_at), ...orderSheets.map((x) => x.last_synced_at)].filter((x): x is string => !!x).sort();
@@ -120,7 +120,10 @@ export function SourcesView({ sources, orderSheets, apiKey, appId, youtubeStatus
               <p>Dán link kênh để lấy số liệu công khai của các video: lượt xem, thích, bình luận, thời lượng. Không cần đăng nhập thêm.</p>
               <dl className={s.cMeta}><dt>Định kỳ</dt><dd>Mỗi ngày hoặc bấm Cập nhật</dd></dl>
               <div className={s.cAction}><ConnectYoutube ready={youtubeStatus.ready} /></div>
-              {!youtubeStatus.ready && (
+              {!youtubeStatus.ready && envHint && !envHint.onRootHost && (
+                <p className={s.cNote} role="note">Khóa YouTube chỉ được cấu hình ở tên miền chính. Bấm nút trên để kết nối ở đó; nguồn tạo ra dùng được ở mọi subdomain.</p>
+              )}
+              {!youtubeStatus.ready && !(envHint && !envHint.onRootHost) && (
                 <p className={s.cNote} role="note">
                   {youtubeStatus.problem === "empty" ? <>Biến <code data-i18n-skip>YOUTUBE_API_KEY</code> có trên máy chủ nhưng đang trống.</>
                     : youtubeStatus.problem === "typo" ? <>Máy chủ không thấy <code data-i18n-skip>YOUTUBE_API_KEY</code> nhưng có biến tên gần giống: <code data-i18n-skip>{youtubeStatus.similar.join(", ")}</code>. Hãy đổi đúng tên.</>
