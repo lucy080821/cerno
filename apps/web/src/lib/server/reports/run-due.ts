@@ -30,6 +30,8 @@ export interface DueSub {
   link_mode: "view_link" | "login";
   /** Thiếu ở dữ liệu cũ (trước migration 0016) = compare. */
   report_type?: "compare" | "overview";
+  /** Báo cáo theo workspace: subdomain đặt báo cáo (migration 0028). */
+  vertical?: string | null;
   last_error: string | null;
 }
 

@@ -48,3 +48,46 @@ export const ALERTS_COPY: Record<VerticalId, AlertsCopy> = {
 };
 
 export const alertsCopy = (v: VerticalId | null | undefined): AlertsCopy => ALERTS_COPY[v ?? "ecom"];
+
+/** Chữ của trang Báo cáo định kỳ theo từng subdomain (bản dịch ở `lib/i18n/en/apps.ts`). */
+export interface ReportsCopy {
+  desc: string;
+  cardTitle: string;
+  aside: string;
+  /** Lời giới thiệu ở đầu danh sách: chủ (quản lý mọi người nhận) và thành viên (chỉ cho email của mình). */
+  intro: string;
+  introSelf: string;
+}
+
+export const REPORTS_COPY: Record<VerticalId, ReportsCopy> = {
+  ecom: {
+    desc: "Cerno gửi email tóm tắt kết quả bán hàng theo lịch: doanh thu, lãi, hủy/hoàn, kênh và sản phẩm tăng giảm, kèm biểu đồ.",
+    cardTitle: "Báo cáo của cửa hàng",
+    aside: "theo dữ liệu bán hàng đa kênh",
+    intro: "Gửi báo cáo số liệu bán hàng của cửa hàng (doanh thu, lãi, hủy/hoàn, kênh, sản phẩm) qua email theo lịch. Mỗi người nhận có thể có yêu cầu riêng.",
+    introSelf: "Đăng ký nhận báo cáo bán hàng của cửa hàng này qua email của chính bạn.",
+  },
+  ad: {
+    desc: "Cerno gửi email tóm tắt hiệu quả quảng cáo theo lịch: chi phí, hiển thị, nhấp, chuyển đổi, CPA, ROAS và chiến dịch tăng giảm, kèm biểu đồ.",
+    cardTitle: "Báo cáo quảng cáo",
+    aside: "theo dữ liệu quảng cáo của bạn",
+    intro: "Gửi báo cáo hiệu quả quảng cáo (chi phí, chuyển đổi, CPA, ROAS, chiến dịch) qua email theo lịch. Mỗi người nhận có thể có yêu cầu riêng.",
+    introSelf: "Đăng ký nhận báo cáo quảng cáo qua email của chính bạn.",
+  },
+  social: {
+    desc: "Cerno gửi email tóm tắt kết quả kênh theo lịch: lượt xem, người theo dõi, tiếp cận, tương tác và nội dung nổi bật, kèm biểu đồ.",
+    cardTitle: "Báo cáo của kênh",
+    aside: "theo dữ liệu kênh của bạn",
+    intro: "Gửi báo cáo kênh (lượt xem, người theo dõi, tương tác, nội dung nổi bật) qua email theo lịch. Mỗi người nhận có thể có yêu cầu riêng.",
+    introSelf: "Đăng ký nhận báo cáo kênh qua email của chính bạn.",
+  },
+  digital: {
+    desc: "Cerno gửi email tóm tắt kết quả website theo lịch: lượt truy cập, chuyển đổi, tỷ lệ thoát, lượt nhấp từ Google và trang/từ khóa tăng giảm, kèm biểu đồ.",
+    cardTitle: "Báo cáo website",
+    aside: "theo dữ liệu website của bạn",
+    intro: "Gửi báo cáo website (lượt truy cập, chuyển đổi, tỷ lệ thoát, từ khóa) qua email theo lịch. Mỗi người nhận có thể có yêu cầu riêng.",
+    introSelf: "Đăng ký nhận báo cáo website qua email của chính bạn.",
+  },
+};
+
+export const reportsCopy = (v: VerticalId | null | undefined): ReportsCopy => REPORTS_COPY[v ?? "ecom"];

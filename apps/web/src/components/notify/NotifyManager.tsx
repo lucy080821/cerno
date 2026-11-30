@@ -1,7 +1,7 @@
 "use client";
 
 import type { VerticalId } from "@/lib/verticals/registry";
-import { alertsCopy } from "@/lib/verticals/notify-copy";
+import { alertsCopy, reportsCopy } from "@/lib/verticals/notify-copy";
 import { Card } from "@/components/profit/Shared";
 import { AlertsTab } from "@/components/editor/AlertsTab";
 import { ReportsTab } from "@/components/editor/NotifyDialog";
@@ -15,10 +15,10 @@ import editor from "@/components/editor/editor.module.css";
  * ở bảng đầu trang; muốn sửa chúng thì mở dashboard.
  */
 export function NotifyManager({ kind, vertical = null }: { kind: "alerts" | "reports"; vertical?: VerticalId | null }) {
-  const copy = alertsCopy(vertical);
+  const copy = kind === "alerts" ? alertsCopy(vertical) : reportsCopy(vertical);
   return (
     <div id="manage" className={profit.stack}>
-      <Card title={kind === "alerts" ? copy.cardTitle : "Báo cáo của cửa hàng"} aside={kind === "alerts" ? copy.aside : "theo dữ liệu bán hàng đa kênh"}>
+      <Card title={copy.cardTitle} aside={copy.aside}>
         <div className={editor.scope}>{kind === "alerts" ? <AlertsTab dashboardId={null} /> : <ReportsTab dashboardId={null} widgets={[]} />}</div>
       </Card>
     </div>

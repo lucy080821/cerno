@@ -12,6 +12,11 @@ import { getSourceMeta } from "@/lib/server/row-cache";
 import { mailAllowedForScope, planForDashboard, planForWorkspace } from "@/lib/server/plan";
 import { composeStoreReport, type StoreComposeDeps } from "@/lib/server/workspace-notify/report-compose";
 import { loadStoreInfo, storeSummarize } from "@/lib/server/workspace-notify/store-data";
+import { composeVerticalReport, isReportVertical, type VerticalComposeDeps } from "@/lib/server/workspace-notify/vertical-compose";
+import { isOrdersSource } from "@/lib/notify/vertical-scope";
+import type { ColumnInfo } from "@dashboard/schema";
+import { appHref, configuredRootDomain } from "@/lib/verticals/registry";
+import type { ReportConfig, ComposeCaches as Caches, ComposeResult } from "./compose";
 import type { ComposeDeps, LoadedDashboard } from "./compose";
 import type { DueSub, RunDeps } from "./run-due";
 
@@ -92,12 +97,64 @@ export function liveStoreDeps(origin: string): StoreComposeDeps {
   };
 }
 
+/** Phụ thuộc thật cho báo cáo của subdomain không bán hàng (ad/social/digital). */
+export function liveVerticalDeps(origin: string): VerticalComposeDeps {
+  return {
+    async loadWorkspace(workspaceId) {
+      const admin = createAdminClient();
+      const { data: ws } = await admin.from("workspaces").select("owner_id").eq("id", workspaceId).maybeSingle();
+      if (!ws) return null;
+      const { data } = await admin
+        .from("data_sources")
+        .select("id, name, sheet_name, spreadsheet_id, columns, last_synced_at")
+        .eq("workspace_id", workspaceId)
+        .order("created_at", { ascending: false })
+        .limit(40);
+      const rows = (data ?? []).filter((r) => !isOrdersSource(r as { spreadsheet_id: string | null; sheet_name: string | null }) && Array.isArray(r.columns));
+      const times = rows.map((r) => r.last_synced_at as string | null).filter((t): t is string => !!t).sort();
+      return {
+        ownerId: ws.owner_id as string,
+        updatedAt: times.at(-1) ?? null,
+        sources: rows.map((r) => ({
+          id: r.id as string,
+          name: (r.name as string | null) || (r.sheet_name as string | null) || "Nguồn dữ liệu",
+          columns: (r.columns as { name: string; type: string }[]).map((c) => ({ name: c.name, type: c.type })) as ColumnInfo[],
+        })),
+      };
+    },
+    exec: liveExec,
+    chat: liveChat,
+    aiAllowed: async (_ownerId, workspaceId) => (await planForWorkspace(workspaceId)) === "paid",
+    origin,
+    openUrl(vertical) {
+      try {
+        const u = new URL(origin);
+        return appHref(vertical, "/dashboards", { protocol: u.protocol, hostname: u.hostname, port: u.port }, configuredRootDomain()) ?? `${origin}/dashboards`;
+      } catch {
+        return `${origin}/dashboards`;
+      }
+    },
+  };
+}
+
+/** Báo cáo theo workspace (không gắn dashboard): bán hàng (mặc định) hoặc subdomain ad/social/digital theo `cfg.vertical`. */
+export function composeWorkspaceReport(
+  origin: string,
+  workspaceId: string,
+  cfg: ReportConfig,
+  opts: { now: Date; caches: Caches; unsubscribeUrl: string },
+): Promise<ComposeResult> {
+  return isReportVertical(cfg.vertical)
+    ? composeVerticalReport(liveVerticalDeps(origin), workspaceId, cfg.vertical, cfg, opts)
+    : composeStoreReport(liveStoreDeps(origin), workspaceId, cfg, opts);
+}
+
 /** Phụ thuộc cho cron: nhận báo cáo đến hạn, gửi mail thật, ghi nhật ký và lịch. */
 export function liveRunDeps(origin: string): RunDeps {
   const admin = createAdminClient();
   return {
     compose: liveComposeDeps(origin),
-    composeStore: (workspaceId, cfg, opts) => composeStoreReport(liveStoreDeps(origin), workspaceId, cfg, opts),
+    composeStore: (workspaceId, cfg, opts) => composeWorkspaceReport(origin, workspaceId, cfg, opts),
     async claim(limit) {
       const { data, error } = await admin.rpc("claim_due_reports", { p_limit: limit });
       if (error) throw new Error(`claim_due_reports: ${error.message}`);

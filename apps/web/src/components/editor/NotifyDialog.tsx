@@ -1,5 +1,7 @@
 "use client";
 
+import { reportsCopy } from "@/lib/verticals/notify-copy";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { enableLink } from "@/lib/embed/api";
 import {
@@ -381,11 +383,11 @@ export function ReportsTab({ dashboardId, widgets }: { dashboardId: string | nul
               ? "Gửi báo cáo số liệu của dashboard qua email theo lịch. Mỗi người nhận có thể có yêu cầu riêng."
               : "Đăng ký nhận báo cáo của dashboard này qua email của chính bạn."
             : data.isOwner
-              ? "Gửi báo cáo số liệu bán hàng của cửa hàng (doanh thu, lãi, hủy/hoàn, kênh, sản phẩm) qua email theo lịch. Mỗi người nhận có thể có yêu cầu riêng."
-              : "Đăng ký nhận báo cáo bán hàng của cửa hàng này qua email của chính bạn."}{" "}
+              ? reportsCopy(data.vertical).intro
+              : reportsCopy(data.vertical).introSelf}{" "}
           <span>Gói:</span> <span className={n.tag}>{data.planLabel}</span>
         </p>
-        <button className={`${s.btn} ${s.btnActive}`} onClick={openNew} disabled={full || !!data.migrationNeeded || busy !== null}>
+        <button className={`${s.btn} ${s.btnActive}`} onClick={openNew} disabled={full || !!data.migrationNeeded || !!data.verticalMigrationNeeded || !!data.noData || busy !== null}>
           <Icon name="plus" size={13} /> Thêm
         </button>
       </div>
@@ -396,6 +398,8 @@ export function ReportsTab({ dashboardId, widgets }: { dashboardId: string | nul
         <p className={n.warn}>Máy chủ chưa cấu hình gửi email nên các báo cáo chưa được gửi đi. Bạn vẫn có thể tạo lịch và xem trước.</p>
       )}
       {data.migrationNeeded && <p className={n.warn}>Cần chạy migration 0025_workspace_notify.sql trên Supabase trước khi tạo báo cáo theo cửa hàng.</p>}
+      {data.verticalMigrationNeeded && <p className={n.warn}>Cần chạy migration 0028_report_vertical.sql trên Supabase trước khi đặt báo cáo định kỳ ở subdomain này.</p>}
+      {data.noData && <p className={n.warn}>{data.noData} <Link href="/sources">Mở trang Nguồn dữ liệu</Link></p>}
       {full && <p className={n.warn}>{dashboardId ? `Đã đạt giới hạn ${data.limit} người nhận cho dashboard này.` : `Đã đạt giới hạn ${data.limit} người nhận cho cửa hàng này.`}</p>}
       {msg && <p className={msg.kind === "ok" ? n.ok : n.err} role={msg.kind === "ok" ? "status" : "alert"}>{msg.text}</p>}
 

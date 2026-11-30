@@ -33,6 +33,8 @@ export interface ComposeDeps {
   origin: string;
   /** Có cho AI viết báo cáo không (hạn mức gói). Mặc định có. */
   aiAllowed?(ownerId: string, dashboardId: string): Promise<boolean>;
+  /** Link nút "Mở" trong email khi báo cáo không phải của một dashboard thật (báo cáo theo subdomain). Có thì bỏ qua `link_mode`. */
+  openUrl?(dashboardId: string): string;
 }
 
 /** Cấu hình của MỘT người nhận (một dòng report_subscriptions, hoặc bản nháp khi xem trước). */
@@ -45,6 +47,8 @@ export interface ReportConfig {
   link_mode: "view_link" | "login";
   /** compare (mặc định) hoặc overview. Thiếu = compare (đăng ký tạo trước migration 0016). */
   report_type?: ReportType;
+  /** Báo cáo theo workspace: subdomain đặt báo cáo (ad/social/digital); null/thiếu = bán hàng. Cần migration 0028. */
+  vertical?: string | null;
 }
 
 export interface ComposeCaches {
@@ -125,8 +129,8 @@ export async function composeReport(
 
   // Link mở dashboard.
   let linkFallback = false;
-  let url = `${deps.origin}/d/${dashboardId}`;
-  if (cfg.link_mode === "view_link") {
+  let url = deps.openUrl ? deps.openUrl(dashboardId) : `${deps.origin}/d/${dashboardId}`;
+  if (!deps.openUrl && cfg.link_mode === "view_link") {
     const token = await deps.viewToken(dashboardId);
     if (token) url = `${deps.origin}/view/${token}`;
     else {

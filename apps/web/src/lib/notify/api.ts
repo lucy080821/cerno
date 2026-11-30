@@ -56,6 +56,12 @@ export interface ReportList {
   plan: "free" | "paid";
   planLabel: string;
   limits: { frequencies: ReportFrequency[]; aiReports: boolean };
+  /** Báo cáo theo workspace: subdomain đang xem (null = bán hàng). */
+  vertical?: "ad" | "social" | "digital" | null;
+  /** Chưa có dữ liệu để làm báo cáo ở subdomain này (câu thông báo), null = có. */
+  noData?: string | null;
+  /** Subdomain không bán hàng cần migration 0028 trước khi tạo báo cáo. */
+  verticalMigrationNeeded?: boolean;
 }
 
 export interface PreviewResult {
