@@ -9,6 +9,7 @@ import { evaluateStaleRules } from "@/lib/server/alerts/evaluate";
 import { liveAlertDeps } from "@/lib/server/alerts/live";
 import { purgeOldReportImages } from "@/lib/server/mail/hosted-images";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { measureDueActions } from "@/lib/server/profit-actions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -66,7 +67,14 @@ async function handle(request: NextRequest) {
     } catch {
       /* bỏ qua */
     }
-    return NextResponse.json({ ...summary, sync, stale, purgedImages: purged });
+    // Đo kết quả các việc đã làm đến hạn (so lãi trước/sau; làm hết sức, không ảnh hưởng kết quả).
+    let actions: unknown = null;
+    try {
+      actions = await measureDueActions(createAdminClient());
+    } catch {
+      actions = { error: "actions_failed" };
+    }
+    return NextResponse.json({ ...summary, sync, stale, purgedImages: purged, actions });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Lỗi" }, { status: 500 });
   }

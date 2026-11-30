@@ -4,6 +4,7 @@ import { normalizePlan, type Plan } from "@/lib/plan";
 import { buildTodos } from "@/lib/profit/todos";
 import { channelLine, shopName } from "@/lib/shell/sidebar";
 import { computeProfitFor, findOrdersSource } from "./profit";
+import { doneTodoKeys } from "./profit-actions";
 
 export interface SidebarData {
   shop: string;
@@ -53,7 +54,7 @@ export async function loadSidebar(supabase: SupabaseClient, userId: string, user
   }, null);
   if (!mem) return base;
 
-  const [ws, sourceRows, dashboardRows, alertsFiring, profit] = await Promise.all([
+  const [ws, sourceRows, dashboardRows, alertsFiring, profit, doneKeys] = await Promise.all([
     attempt("plan", async () => {
       const { data, error } = await supabase.from("workspaces").select("name, plan").eq("id", mem).maybeSingle();
       if (error) {
@@ -85,14 +86,18 @@ export async function loadSidebar(supabase: SupabaseClient, userId: string, user
       if (!src) return null;
       return (await computeProfitFor(supabase, mem, src.id)).summary;
     }, null),
+    // Việc gợi ý đã đánh dấu xong (lưu ở máy chủ, migration 0027); chưa có bảng thì coi như chưa việc nào xong.
+    attempt("todo actions", () => doneTodoKeys(supabase, mem), [] as string[]),
   ]);
+  const doneSet = new Set(doneKeys);
+  const todoIds = profit ? buildTodos(profit).map((t) => t.id).filter((id) => !doneSet.has(id)) : [];
 
   return {
     ...base,
     shop: shopName(ws.name, userName),
     channels: profit ? channelLine(profit.channels) : "",
-    todos: profit ? buildTodos(profit).length : 0,
-    todoIds: profit ? buildTodos(profit).map((t) => t.id) : [],
+    todos: todoIds.length,
+    todoIds,
     alertsFiring,
     plan: ws.plan,
     planLabel: PLAN_LIMITS[ws.plan].label,

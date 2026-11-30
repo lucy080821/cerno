@@ -15,6 +15,7 @@ import { CategoryDialog, ratePctText } from "./CategoryDialog";
 import { autoCategoryCount, Card, ErrorBox, FeeEstimateNote, Loading, NoOrders } from "./Shared";
 import { useProfitSummary } from "./useProfit";
 import { PlatformLogo } from "./PlatformLogo";
+import { WhatIfHost, type WhatIfPreset } from "./WhatIfDialog";
 import styles from "./profit.module.css";
 
 type Filter = "all" | "missing" | "loss";
@@ -55,6 +56,8 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
   const [target, setTarget] = useState<{ margin: number; targets: Record<string, TargetPriceResult>; skipped: number } | null>(null);
   const [targetBusy, setTargetBusy] = useState(false);
   const [targetError, setTargetError] = useState("");
+  /** Hộp thoại "Thử thay đổi" (mô phỏng): thông số điền sẵn, null = đóng. */
+  const [whatIf, setWhatIf] = useState<WhatIfPreset | null>(null);
   const fees = data?.fees;
   // Dữ liệu đổi (lưu giá vốn, tải file, đổi cài đặt phí) thì kết quả đã tính không còn đúng.
   useEffect(() => setTarget(null), [data]);
@@ -446,6 +449,7 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
         </Card>
       )}
       <FeeEstimateNote count={data.summary?.feeEstimated ?? 0} auto={autoCategoryCount(fees)} />
+      {whatIf && <WhatIfHost products={data.summary?.products ?? []} preset={whatIf} onClose={() => setWhatIf(null)} />}
       {message && <div className={styles.note}>{message}</div>}
       {saveError && <ErrorBox message={saveError} />}
       {saveError && aiQuota && <p className={styles.small}><Link href="/upgrade" target="_blank">Liên hệ để nâng hạn mức hoặc nâng cấp gói</Link></p>}
@@ -464,6 +468,7 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
           />
           <button className={`${styles.btn} ${styles.primary}`} disabled={!marginOk || targetBusy} onClick={() => void computeTarget()}>{targetBusy ? "Đang tính…" : "Tính giá bán"}</button>
           {!marginOk && <span className={styles.small}>{`Nhập từ ${MIN_TARGET_MARGIN * 100} đến ${MAX_TARGET_MARGIN * 100}.`}</span>}
+          <button className={styles.btn} style={{ marginLeft: "auto" }} onClick={() => setWhatIf({})}>Thử thay đổi giá, giá vốn, quảng cáo</button>
         </div>
         <p className={styles.small} style={{ margin: "0 0 4px" }}>
           Cerno tính lại phí sàn, quảng cáo và ship với giá mới rồi tìm giá bán trung bình mỗi cái để sản phẩm đạt biên lãi này. Kết quả ở cột &quot;Giá để đạt biên lãi&quot; của bảng Sản phẩm. Giả định số đơn không đổi khi đổi giá (thực tế tăng giá thường làm đơn giảm), chỉ có với sản phẩm đã đủ giá vốn.
@@ -524,6 +529,7 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
                         : p && p.orders === 0 ? <span className={styles.badge}>Chỉ có đơn hủy/hoàn</span>
                         : p && p.missingCostOrders > 0 ? <span className={styles.badge}>Chờ giá vốn sản phẩm khác</span>
                         : <span className={styles.badge}>Chưa bán</span>}
+                      {p && p.profit !== null && p.orders > 0 && <button type="button" className={styles.btn} style={{ marginTop: 6, padding: "4px 10px", fontSize: "0.8rem" }} onClick={() => setWhatIf({ key: p.key })}>Thử thay đổi</button>}
                     </td>
                   </tr>
                 );
