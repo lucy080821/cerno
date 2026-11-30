@@ -1,4 +1,5 @@
 import { parseEvent, splitLines, type Msg } from "./client";
+import type { VerticalId } from "@/lib/verticals/registry";
 import type { Visual } from "./visual";
 
 /**
@@ -12,6 +13,8 @@ export interface StreamRequest {
   lang: "vi" | "en";
   /** Mô tả trang đang xem, chỉ là gợi ý ngữ cảnh cho AI. */
   context?: string;
+  /** Subdomain đang dùng, để AI dùng đúng kiến thức nghiệp vụ. */
+  vertical?: VerticalId | null;
 }
 
 export interface StreamHandlers {
@@ -32,7 +35,7 @@ export async function streamAnswer(req: StreamRequest, on: StreamHandlers, signa
     const res = await fetch("/api/ai/chat", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ chatId: req.chatId, question: req.question, sourceIds: req.sourceIds, lang: req.lang, ...(req.context ? { context: req.context } : {}) }),
+      body: JSON.stringify({ chatId: req.chatId, question: req.question, sourceIds: req.sourceIds, lang: req.lang, ...(req.context ? { context: req.context } : {}), ...(req.vertical ? { vertical: req.vertical } : {}) }),
       signal,
     });
     if (!res.ok || !res.body) {

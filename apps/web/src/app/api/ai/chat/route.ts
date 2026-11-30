@@ -25,6 +25,8 @@ const Body = z.object({
   lang: z.enum(["vi", "en"]).default("vi"),
   /** Mô tả trang đang xem (khung chat bên phải mọi trang); chỉ là gợi ý ngữ cảnh. */
   context: z.string().max(400).optional(),
+  /** Subdomain đang dùng (bán hàng, quảng cáo, mạng xã hội, website): chọn lời nhắc nghiệp vụ cho AI. */
+  vertical: z.enum(["ecom", "ad", "social", "digital"]).optional(),
 });
 
 const fail = (message: string, status: number) => NextResponse.json({ error: message }, { status });
@@ -53,7 +55,7 @@ export async function POST(req: Request) {
   }
   const parsed = Body.safeParse(json);
   if (!parsed.success) return fail(parsed.error.issues[0]?.path[0] === "question" ? "Câu hỏi trống hoặc quá dài." : "Yêu cầu không hợp lệ", 400);
-  const { chatId, question, sourceIds, lang, context } = parsed.data;
+  const { chatId, question, sourceIds, lang, context, vertical } = parsed.data;
 
   const member = await membershipOf(supabase, user.id);
   if (!member) return fail("Bạn chưa có workspace", 403);
@@ -90,7 +92,7 @@ export async function POST(req: Request) {
       };
       send({ t: "chat", id: chatRow.id, title: chatRow.title });
       try {
-        for await (const ev of runChat({ history, question, sources, lang, pageContext: context, signal: req.signal }, { caller, tools }) as AsyncGenerator<RunEvent>) {
+        for await (const ev of runChat({ history, question, sources, lang, pageContext: context, vertical, signal: req.signal }, { caller, tools }) as AsyncGenerator<RunEvent>) {
           if (ev.t === "final") {
             const meta = { ...ev.meta, sources: sources.map((s) => s.name), lang };
             const msg = await addMessage(supabase, chatRow.id, "assistant", ev.text, meta);

@@ -100,11 +100,21 @@ export const sourceLabel = (s: SourceOption) => (s.name || s.sheet_name || "Ngu�
 
 export const MAX_SOURCES = 5;
 
-/** Chọn nguồn khi mở trang: nguồn đã lưu còn tồn tại, nếu không có thì nguồn đơn hàng (nếu có), nếu không thì nguồn đầu tiên. */
-export function defaultSelection(saved: string[], sources: SourceOption[]): string[] {
-  const exist = new Set(sources.map((s) => s.id));
+/**
+ * Chọn nguồn khi mở trang: nguồn đã lưu còn tồn tại; nếu không có thì ở subdomain bán hàng là nguồn đơn hàng (nếu có), còn các subdomain
+ * khác (quảng cáo, mạng xã hội, website) là các nguồn KHÔNG phải đơn hàng (tối đa MAX_SOURCES); cuối cùng là nguồn đầu tiên.
+ * Nguồn đã lưu ở subdomain không bán hàng bỏ nguồn đơn hàng đi (nguồn đó không liên quan tới dữ liệu của subdomain này).
+ */
+export function defaultSelection(saved: string[], sources: SourceOption[], vertical: string | null = null): string[] {
+  const other = !!vertical && vertical !== "ecom";
+  const usable = other ? sources.filter((s) => !isOrdersSource(s)) : sources;
+  const exist = new Set(usable.map((s) => s.id));
   const keep = saved.filter((id) => exist.has(id)).slice(0, MAX_SOURCES);
   if (keep.length) return keep;
+  if (other) {
+    const picks = usable.slice(0, MAX_SOURCES).map((s) => s.id);
+    return picks.length ? picks : sources[0] ? [sources[0].id] : [];
+  }
   const orders = sources.find(isOrdersSource);
   return orders ? [orders.id] : sources[0] ? [sources[0].id] : [];
 }

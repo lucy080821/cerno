@@ -1,4 +1,5 @@
-import { NAV, type NavItem } from "@/lib/shell/nav";
+import { NAV, navFor, type NavItem } from "@/lib/shell/nav";
+import type { VerticalId } from "@/lib/verticals/registry";
 
 /**
  * Danh sách trang và hành động mà ô tìm kiếm gợi ý. `label` là chữ hiện ra (có bản dịch tiếng Anh ở `lib/i18n/en/search.ts`);
@@ -76,3 +77,91 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
   ...EXTRA_PAGES,
   ...ACTIONS,
 ];
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Theo subdomain: quảng cáo, mạng xã hội, website và SEO có trang và lối tắt riêng (không có đơn hàng, lãi lỗ, giá vốn...).
+
+type NonEcom = Exclude<VerticalId, "ecom">;
+
+/** Mô tả và từ khoá của các trang trong menu riêng của từng subdomain (ghi đè bản của bán hàng). */
+const VERTICAL_PAGE: Record<NonEcom, Record<string, { hint: string; keywords: string }>> = {
+  ad: {
+    home: { hint: "Tổng quan quảng cáo", keywords: "quang cao ads trang chu home tong quan" },
+    sources: { hint: "Tải báo cáo Meta, Google, TikTok, Shopee Ads", keywords: "bao cao quang cao nguon du lieu meta facebook google tiktok shopee ads tai file csv excel import" },
+    todos: { hint: "Chiến dịch cần xử lý: không ra đơn, lỗ, CPA tăng", keywords: "viec can lam todo viec can toi uu chien dich khong ra don lo roas cpa tang ctr thap goi y" },
+    dashboards: { hint: "Dashboard chi phí, CTR, CPA, ROAS", keywords: "dashboard hieu qua quang cao chi phi ctr cpa roas bieu do" },
+    ai: { hint: "Hỏi AI về chiến dịch và ngân sách", keywords: "hoi ai quang cao chien dich ngan sach roas cpa phan tich" },
+    alerts: { hint: "Báo khi chi phí tăng hoặc ROAS tụt", keywords: "canh bao chi tieu chi phi tang roas giam cpa tang nguong" },
+    reports: { hint: "Báo cáo email gửi khách hoặc đội", keywords: "bao cao gui khach email dinh ky hang tuan agency" },
+    templates: { hint: "Mẫu dashboard quảng cáo đa nền tảng", keywords: "mau bao cao quang cao template meta google tiktok shopee" },
+    sharing: { hint: "Chia sẻ link, nhúng, mời khách xem", keywords: "chia se nhung embed link moi khach hang" },
+  },
+  social: {
+    home: { hint: "Tổng quan kênh mạng xã hội", keywords: "mang xa hoi kenh trang chu home tong quan social" },
+    sources: { hint: "Kết nối kênh YouTube, tải số liệu Facebook, TikTok", keywords: "kenh so lieu nguon du lieu youtube facebook tiktok instagram ket noi tai file" },
+    todos: { hint: "Việc nên làm: mất người theo dõi, tương tác giảm", keywords: "viec can lam todo cho kenh nguoi theo doi tuong tac giam tiep can dang bai goi y" },
+    dashboards: { hint: "Dashboard kênh, video, tương tác", keywords: "dashboard kenh video tuong tac luot xem bieu do" },
+    ai: { hint: "Hỏi AI về video, nội dung, tăng trưởng", keywords: "hoi ai noi dung video tang truong tuong tac phan tich" },
+    alerts: { hint: "Báo khi tương tác hoặc tiếp cận giảm", keywords: "canh bao tuong tac tiep can giam nguoi theo doi nguong" },
+    reports: { hint: "Báo cáo tuần gửi email", keywords: "bao cao tuan email dinh ky gui doi" },
+    templates: { hint: "Mẫu dashboard kênh YouTube, mạng xã hội", keywords: "mau dashboard kenh youtube mang xa hoi template" },
+    sharing: { hint: "Chia sẻ dashboard với đội", keywords: "chia se doi nhom link nhung embed moi" },
+  },
+  digital: {
+    home: { hint: "Tổng quan website và SEO", keywords: "website seo trang chu home tong quan" },
+    sources: { hint: "Tải báo cáo Google Analytics 4, Search Console", keywords: "nguon du lieu ga4 google analytics search console tai bao cao csv excel import" },
+    todos: { hint: "Việc cải thiện: truy cập giảm, từ khóa đáng đẩy", keywords: "viec can lam todo seo cai thien luot truy cap giam ty le thoat tu khoa trang 1 goi y" },
+    dashboards: { hint: "Dashboard lượt truy cập, từ khóa, chuyển đổi", keywords: "dashboard website luot truy cap tu khoa chuyen doi bieu do" },
+    ai: { hint: "Hỏi AI về lượt truy cập và từ khóa", keywords: "hoi ai luot truy cap tu khoa seo phan tich traffic" },
+    alerts: { hint: "Báo khi lượt truy cập hoặc nhấp giảm", keywords: "canh bao luot truy cap traffic giam nhap chuot nguong" },
+    reports: { hint: "Báo cáo hằng tuần gửi email", keywords: "bao cao hang tuan email dinh ky khach hang" },
+    templates: { hint: "Mẫu dashboard website (GA4) và SEO", keywords: "mau website ga4 seo search console template" },
+    sharing: { hint: "Chia sẻ dashboard với khách hàng", keywords: "chia se khach hang link nhung embed moi" },
+  },
+};
+
+/** Hành động riêng của từng subdomain (chỉ đi tới nơi thao tác). */
+const VERTICAL_ACTIONS: Record<NonEcom, SearchEntry[]> = {
+  ad: [
+    { id: "act:ad-upload", kind: "action", label: "Tải báo cáo quảng cáo Meta, Google, TikTok, Shopee Ads", hint: "Đi tới Báo cáo đã tải", href: "/sources", keywords: "tai bao cao quang cao meta google tiktok shopee ads facebook ads import upload csv xlsx" },
+    { id: "act:ad-template", kind: "action", label: "Tạo dashboard quảng cáo từ mẫu", hint: "Đi tới Mẫu báo cáo quảng cáo", href: "/templates", keywords: "tao dashboard quang cao tu mau template roas cpa ctr" },
+  ],
+  social: [
+    { id: "act:so-youtube", kind: "action", label: "Kết nối kênh YouTube bằng link", hint: "Đi tới Kênh và số liệu", href: "/sources", keywords: "ket noi kenh youtube link kenh lay so lieu video" },
+    { id: "act:so-upload", kind: "action", label: "Tải số liệu Facebook, TikTok, Instagram", hint: "Đi tới Kênh và số liệu", href: "/sources", keywords: "tai so lieu facebook tiktok instagram meta business suite tiktok studio csv xlsx" },
+    { id: "act:so-template", kind: "action", label: "Tạo dashboard kênh từ mẫu", hint: "Đi tới Mẫu dashboard kênh", href: "/templates", keywords: "tao dashboard kenh tu mau youtube mang xa hoi template" },
+  ],
+  digital: [
+    { id: "act:web-ga4", kind: "action", label: "Tải báo cáo Google Analytics 4", hint: "Đi tới GA4 và Search Console", href: "/sources", keywords: "tai bao cao ga4 google analytics luot truy cap nguon truy cap csv xlsx" },
+    { id: "act:web-gsc", kind: "action", label: "Tải báo cáo Search Console", hint: "Đi tới GA4 và Search Console", href: "/sources", keywords: "tai bao cao search console hieu suat tu khoa nhap chuot hien thi vi tri seo" },
+    { id: "act:web-template", kind: "action", label: "Tạo dashboard website hoặc SEO từ mẫu", hint: "Đi tới Mẫu website và SEO", href: "/templates", keywords: "tao dashboard website seo tu mau template ga4 search console" },
+  ],
+};
+
+/** Hành động dùng chung của mọi subdomain (không dính tới đơn hàng). */
+const SHARED_ACTION_IDS = ["act:new-dashboard", "act:alert", "act:report", "act:share", "act:lang", "act:signout"];
+
+/** Mục tìm kiếm của một subdomain: bán hàng/host gốc dùng đầy đủ; các subdomain khác chỉ có trang trong menu của chúng, lối tắt riêng và lối tắt chung. */
+export function entriesFor(vertical: VerticalId | null | undefined): SearchEntry[] {
+  if (!vertical || vertical === "ecom") return SEARCH_ENTRIES;
+  const overrides = VERTICAL_PAGE[vertical];
+  const pages = navFor(vertical)
+    .filter((n): n is NavItem => "href" in n)
+    .map<SearchEntry>((n) => ({ id: `page:${n.key}`, kind: "page", label: n.label, hint: overrides[n.key]?.hint, href: n.href, keywords: overrides[n.key]?.keywords ?? "" }));
+  const shared = SHARED_ACTION_IDS.map((id) => ACTIONS.find((a) => a.id === id)).filter((e): e is SearchEntry => !!e);
+  return [...pages, ...EXTRA_PAGES, ...VERTICAL_ACTIONS[vertical], ...shared];
+}
+
+/** Gợi ý khi chưa gõ gì: trang chủ, việc cần làm, dashboard, Hỏi AI và lối tắt đầu tiên của subdomain. */
+export function suggestedIdsFor(vertical: VerticalId | null | undefined): string[] {
+  if (!vertical || vertical === "ecom") return ["page:overview", "page:profit", "page:orders", "page:products", "page:ai", "act:import-orders"];
+  return ["page:home", "page:todos", "page:dashboards", "page:ai", VERTICAL_ACTIONS[vertical][0]!.id];
+}
+
+/** Dòng chữ gợi ý trong ô tìm kiếm theo subdomain. */
+export function searchPlaceholder(vertical: VerticalId | null | undefined): string {
+  if (vertical === "ad") return "Tìm trang, tính năng, dashboard, báo cáo quảng cáo…";
+  if (vertical === "social") return "Tìm trang, tính năng, dashboard, kênh, video…";
+  if (vertical === "digital") return "Tìm trang, tính năng, dashboard, website, từ khóa…";
+  return "Tìm trang, tính năng, dashboard, sản phẩm, mã đơn…";
+}

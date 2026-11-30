@@ -21,12 +21,12 @@ export function ShellFrame({ children, vertical = null }: { children: ReactNode;
   const fullChat = pathname === "/ai";
   return (
     <div className={styles.frame} data-side={side} data-chat={chat && !fullChat ? "1" : "0"}>
-      <GlobalBar hideChat={fullChat} home={vertical && verticalById(vertical).home === "landing" ? "/" : "/overview"} />
+      <GlobalBar hideChat={fullChat} vertical={vertical} home={vertical && verticalById(vertical).home === "landing" ? "/" : "/overview"} />
       <div className={styles.row}>
         <Sidebar vertical={vertical} />
         <div className={styles.backdrop} onClick={() => useShell.getState().closeSide()} aria-hidden />
         <div className={styles.main}>{children}</div>
-        <aside className={styles.dock} aria-label="Hỏi AI"><ChatDock /></aside>
+        <aside className={styles.dock} aria-label="Hỏi AI"><ChatDock vertical={vertical} /></aside>
       </div>
     </div>
   );

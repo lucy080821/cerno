@@ -10,6 +10,7 @@ import { stripHighlights } from "@/lib/ai-chat/highlight";
 import { streamAnswer } from "@/lib/ai-chat/stream";
 import type { Visual } from "@/lib/ai-chat/visual";
 import { useShell } from "@/lib/shell/store";
+import type { VerticalId } from "@/lib/verticals/registry";
 import { Composer } from "./Composer";
 import { HistoryPanel } from "./HistoryPanel";
 import { MessageList } from "./MessageList";
@@ -25,15 +26,17 @@ export interface AiChatProps {
   context?: string;
   /** Nhận câu hỏi từ ô tìm kiếm ("Hỏi AI: ..."). Chỉ MỘT khung được nhận cùng lúc. */
   listenAsk?: boolean;
+  /** Subdomain đang dùng: quyết định lời giới thiệu, câu gợi ý, nguồn mặc định và kiến thức nghiệp vụ của AI. */
+  vertical?: VerticalId | null;
   onClose?: () => void;
 }
 
-export function AiChat({ variant = "page", context, listenAsk = true, onClose }: AiChatProps = {}) {
+export function AiChat({ variant = "page", context, listenAsk = true, vertical = null, onClose }: AiChatProps = {}) {
   const dock = variant === "dock";
   const ask = useShell((st) => st.ask);
   const clearAsk = useShell((st) => st.clearAsk);
   const dialog = useDialog();
-  const { chats, setChats, sources, selected, setSelected, loadFailed, loadAll, refreshChats, pick, resetSelection, byId } = useChatLists();
+  const { chats, setChats, sources, selected, setSelected, loadFailed, loadAll, refreshChats, pick, resetSelection, byId } = useChatLists(vertical);
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -121,7 +124,7 @@ export function AiChat({ variant = "page", context, listenAsk = true, onClose }:
     const ctl = new AbortController();
     abortRef.current = ctl;
     await streamAnswer(
-      { chatId: activeId, question, sourceIds: selected, lang, context },
+      { chatId: activeId, question, sourceIds: selected, lang, context, vertical },
       {
         onChat: (id, title) => {
           setActiveId(id);
@@ -192,7 +195,7 @@ export function AiChat({ variant = "page", context, listenAsk = true, onClose }:
           {loadingChat ? (
             <div className={styles.center}><Spinner size={28} label="Đang tải…" /></div>
           ) : empty ? (
-            <Welcome noSources={sources !== null && sources.length === 0} onAsk={(q) => void send(q)} />
+            <Welcome noSources={sources !== null && sources.length === 0} onAsk={(q) => void send(q)} vertical={vertical} />
           ) : (
             <MessageList
               messages={messages}
@@ -220,6 +223,7 @@ export function AiChat({ variant = "page", context, listenAsk = true, onClose }:
           sources={sources}
           selected={selected}
           onPickSource={pick}
+          vertical={vertical}
         />
       </section>
     </div>

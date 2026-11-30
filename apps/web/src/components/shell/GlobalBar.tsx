@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useShell } from "@/lib/shell/store";
 import { useSidebarData } from "@/lib/shell/use-sidebar";
 import { initialsOf } from "@/lib/shell/sidebar";
+import type { VerticalId } from "@/lib/verticals/registry";
 import { SearchBox } from "./SearchBox";
 import styles from "./shellbar.module.css";
 
@@ -17,7 +18,7 @@ import styles from "./shellbar.module.css";
  * Thanh trên cùng của mọi trang sau đăng nhập (nằm ở layout nên không bị dựng lại khi chuyển trang): nút 3 gạch ẩn/hiện thanh bên,
  * logo, ô tìm kiếm, nút mở khung chat AI, đổi ngôn ngữ và menu tài khoản.
  */
-export function GlobalBar({ hideChat = false, home = "/overview" }: { hideChat?: boolean; home?: string }) {
+export function GlobalBar({ hideChat = false, home = "/overview", vertical = null }: { hideChat?: boolean; home?: string; vertical?: VerticalId | null }) {
   const sb = useSidebarData();
   const toggleSide = useShell((s) => s.toggleSide);
   const side = useShell((s) => s.side);
@@ -52,7 +53,7 @@ export function GlobalBar({ hideChat = false, home = "/overview" }: { hideChat?:
         </svg>
       </button>
       <Link href={home} className={styles.logo}><Brand size={24} tone="strong" /></Link>
-      <SearchBox />
+      <SearchBox vertical={vertical} />
       <div className={styles.right}>
         {!hideChat && (
           <button type="button" className={`${styles.chatBtn} ${chat ? styles.chatOn : ""}`} onClick={() => setChat(!chat)} aria-pressed={chat} title="Mở / đóng khung chat AI">

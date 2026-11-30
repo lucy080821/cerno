@@ -5,7 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useLang } from "@/lib/i18n/store";
 import { searchEntries, suggestedEntries } from "@/lib/search/match";
-import type { SearchEntry } from "@/lib/search/entries";
+import { entriesFor, searchPlaceholder, type SearchEntry } from "@/lib/search/entries";
+import type { VerticalId } from "@/lib/verticals/registry";
 import type { SearchHits } from "@/app/api/search/route";
 import { useShell } from "@/lib/shell/store";
 import { NavIcon, type NavIconName } from "./NavIcon";
@@ -62,7 +63,9 @@ function pushRecent(r: Recent) {
  * và tiếng Anh); dashboard, nguồn, sản phẩm, mã đơn hỏi server sau khi ngừng gõ ~200ms. Dòng cuối luôn là "Hỏi AI: ..." để chuyển
  * câu vừa gõ sang khung chat. Phím: Ctrl/⌘+K để mở, ↑ ↓ chọn, Enter mở, Esc đóng.
  */
-export function SearchBox() {
+export function SearchBox({ vertical = null }: { vertical?: VerticalId | null }) {
+  const ecom = !vertical || vertical === "ecom";
+  const entries = useMemo(() => entriesFor(vertical), [vertical]);
   const router = useRouter();
   const askAi = useShell((s) => s.askAi);
   const closeSide = useShell((s) => s.closeSide);
@@ -128,18 +131,19 @@ export function SearchBox() {
     if (!query) {
       const r: Item[] = recent.map((x) => ({ id: x.id, group: GROUP.recent, label: x.label, icon: x.icon, data: x.data, href: x.href }));
       const seen = new Set(r.map((x) => x.id));
-      return [...r, ...suggestedEntries().filter((e) => !seen.has(e.id)).map((e) => fromEntry(e, GROUP.suggest))];
+      return [...r, ...suggestedEntries(vertical).filter((e) => !seen.has(e.id)).map((e) => fromEntry(e, GROUP.suggest))];
     }
-    const out: Item[] = searchEntries(query, 7).map((e) => fromEntry(e, e.kind === "page" ? GROUP.page : GROUP.action));
+    const out: Item[] = searchEntries(query, 7, entries).map((e) => fromEntry(e, e.kind === "page" ? GROUP.page : GROUP.action));
     if (hits) {
       for (const d of hits.dashboards) out.push({ id: `d:${d.id}`, group: GROUP.dashboard, label: d.name, icon: "grid", data: true, href: `/editor/${d.id}` });
       for (const s of hits.sources) out.push({ id: `s:${s.id}`, group: GROUP.source, label: s.name, icon: "database", data: true, href: "/sources" });
-      for (const p of hits.products) out.push({ id: `p:${p.key}`, group: GROUP.product, label: p.name, hint: p.key, icon: "box", data: true, href: `/orders?q=${encodeURIComponent(p.key)}` });
-      for (const o of hits.orders) out.push({ id: `o:${o.channel}:${o.id}`, group: GROUP.order, label: o.id, hint: o.channel, icon: "list", data: true, href: `/orders?q=${encodeURIComponent(o.id)}` });
+      // Sản phẩm và mã đơn chỉ có ở subdomain bán hàng.
+      for (const p of ecom ? hits.products : []) out.push({ id: `p:${p.key}`, group: GROUP.product, label: p.name, hint: p.key, icon: "box", data: true, href: `/orders?q=${encodeURIComponent(p.key)}` });
+      for (const o of ecom ? hits.orders : []) out.push({ id: `o:${o.channel}:${o.id}`, group: GROUP.order, label: o.id, hint: o.channel, icon: "list", data: true, href: `/orders?q=${encodeURIComponent(o.id)}` });
     }
     out.push({ id: "ask", group: GROUP.ai, label: "Hỏi AI", hint: query, hintData: true, icon: "sparkle", run: "ask", text: query });
     return out;
-  }, [query, hits, recent]);
+  }, [query, hits, recent, vertical, entries, ecom]);
 
   useEffect(() => setActive(0), [query, hits]);
 
@@ -211,7 +215,7 @@ export function SearchBox() {
         className={styles.searchInput}
         type="search"
         value={q}
-        placeholder="Tìm trang, tính năng, dashboard, sản phẩm, mã đơn…"
+        placeholder={searchPlaceholder(vertical)}
         aria-label="Tìm kiếm"
         role="combobox"
         aria-expanded={open}

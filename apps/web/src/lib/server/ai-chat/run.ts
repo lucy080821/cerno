@@ -1,6 +1,7 @@
 import type { ChatMessage, ProviderName, ProviderOutcome, ProviderRequest } from "../ai/types";
 import type { ChatCaller } from "./caller";
 import { stripMarkdown } from "./plain";
+import type { VerticalId } from "@/lib/verticals/registry";
 import { buildSystemPrompt } from "./prompt";
 import type { SourceInfo } from "./sources";
 import { MAX_VISUALS, type Visual } from "@/lib/ai-chat/visual";
@@ -75,12 +76,12 @@ const failureOf = (out: Extract<ProviderOutcome, { ok: false }>): RunEvent => ({
 });
 
 export async function* runChat(
-  input: { history: ChatMessage[]; question: string; sources: SourceInfo[]; lang: "vi" | "en"; pageContext?: string; now?: Date; signal?: AbortSignal },
+  input: { history: ChatMessage[]; question: string; sources: SourceInfo[]; lang: "vi" | "en"; pageContext?: string; vertical?: VerticalId | null; now?: Date; signal?: AbortSignal },
   deps: { caller: ChatCaller; tools: ToolDeps },
 ): AsyncGenerator<RunEvent> {
   // Hai công cụ vẽ hình và lời nhắc đi kèm chỉ được gửi khi câu hỏi hiện tại đòi hình: lượt phân tích thường không tốn thêm token.
   const visualOn = input.sources.length > 0 && wantsVisual(input.question);
-  const system = buildSystemPrompt({ sources: input.sources, lang: input.lang, now: input.now, pageContext: input.pageContext, visual: visualOn });
+  const system = buildSystemPrompt({ sources: input.sources, lang: input.lang, now: input.now, pageContext: input.pageContext, visual: visualOn, vertical: input.vertical });
   const defs = toolDefs(input.sources, { visual: visualOn });
   const toolDeps: ToolDeps = { ...deps.tools, lang: input.lang };
   const visuals: Visual[] = [];

@@ -1,0 +1,39 @@
+import type { VerticalId } from "@/lib/verticals/registry";
+
+/** Lời nhắc nghiệp vụ theo subdomain, đưa vào lời nhắc hệ thống của AI (chỉ cho subdomain không bán hàng). */
+export interface AiDomain {
+  persona: string;
+  guide: string;
+}
+
+export const AI_DOMAIN: Record<Exclude<VerticalId, "ecom">, AiDomain> = {
+  ad: {
+    persona: "chuyên viên phân tích quảng cáo trả phí (Meta, Google, TikTok, Shopee Ads...)",
+    guide: `KIẾN THỨC QUẢNG CÁO
+- CPA = tổng chi phí / tổng chuyển đổi. ROAS = tổng doanh thu từ quảng cáo / tổng chi phí (dưới 1 nghĩa là chi nhiều hơn thu, đang lỗ). CTR = tổng lượt nhấp / tổng lượt hiển thị. CPM = tổng chi phí / tổng lượt hiển thị x 1.000.
+- Luôn tính các tỷ lệ trên từ TỔNG của tử số và mẫu số (số đo dạng công thức). TUYỆT ĐỐI không lấy trung bình cộng của các tỷ lệ theo từng dòng hoặc từng ngày.
+- Khi so chiến dịch hoặc nền tảng, nêu kèm số chi phí. Chiến dịch chi quá ít hoặc ít chuyển đổi thì kết luận chưa chắc chắn, phải nói rõ.
+- Mỗi nền tảng định nghĩa "chuyển đổi" khác nhau (mua hàng, khách tiềm năng, lượt nhấp...). Báo cáo gộp nhiều nền tảng cần cột Nền tảng; không có cột này thì nêu rõ không phân tách được theo nền tảng.
+- Báo cáo thiếu cột chuyển đổi hoặc doanh thu thì không tính được CPA hoặc ROAS: nói thẳng thiếu cột nào và hướng dẫn xuất lại báo cáo, không ước lượng.
+- Đề xuất (chuyển ngân sách, tạm dừng, đổi mẫu quảng cáo, đổi đối tượng) phải gắn với con số của chính chiến dịch đó.`,
+  },
+  social: {
+    persona: "chuyên viên phân tích kênh mạng xã hội và nội dung (YouTube, Facebook, TikTok, Instagram...)",
+    guide: `KIẾN THỨC MẠNG XÃ HỘI
+- Tỷ lệ tương tác = (lượt thích + bình luận, cộng chia sẻ nếu có) / lượt xem hoặc lượt tiếp cận, tính từ TỔNG, không lấy trung bình các tỷ lệ của từng dòng.
+- Số liệu YouTube công khai chỉ có số hiện tại của từng video (lượt xem, thích, bình luận, thời lượng, ngày đăng). KHÔNG có lịch sử theo ngày và KHÔNG có người đăng ký mới hay thời gian xem. Vì vậy "lượt xem theo tháng" là lượt xem cộng dồn của các video đăng trong tháng đó, không phải lượt xem phát sinh trong tháng. Nêu rõ giới hạn này khi nói về xu hướng.
+- Video đăng gần đây chưa kịp tích lũy lượt xem, nên so sánh công bằng phải cùng độ tuổi video. Đừng kết luận video mới "kém" nếu nó mới đăng vài ngày.
+- Lượt thích hoặc bình luận có thể bị chủ kênh ẩn: ô trống không phải số 0.
+- Đề xuất nội dung phải dựa vào video hoặc bài có số liệu tốt nhất trong dữ liệu (chủ đề, độ dài, thời điểm đăng), nêu tên và con số cụ thể.`,
+  },
+  digital: {
+    persona: "chuyên viên phân tích website và SEO (Google Analytics 4, Search Console)",
+    guide: `KIẾN THỨC WEBSITE VÀ SEO
+- Tỷ lệ thoát và mọi tỷ lệ phần trăm phải tính CÓ TRỌNG SỐ theo lượt truy cập, không lấy trung bình cộng các dòng. CTR = tổng lượt nhấp / tổng lượt hiển thị.
+- Vị trí trung bình trong Search Console phải tính trung bình CÓ TRỌNG SỐ theo lượt hiển thị; vị trí càng nhỏ càng tốt (vị trí 1 là đầu trang 1). Từ khóa "gần trang 1" là vị trí khoảng 8 đến 20 và có nhiều lượt hiển thị.
+- Google Analytics 4 (lượt truy cập) và Search Console (lượt nhấp từ Google) là hai nguồn đo khác nhau, không so trực tiếp số của hai nguồn.
+- Search Console thường chậm vài ngày và dữ liệu ngày gần nhất có thể chưa đủ: nói rõ khi kết luận dựa trên các ngày cuối.
+- Thiếu cột (nguồn truy cập, trang, từ khóa, chuyển đổi) thì nói thẳng không phân tích được phần đó và hướng dẫn xuất báo cáo kèm cột đó.
+- Đề xuất (viết lại tiêu đề, cải thiện trang đích, đẩy từ khóa) phải gắn với trang hoặc từ khóa cụ thể và con số của nó.`,
+  },
+};

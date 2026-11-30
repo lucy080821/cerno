@@ -9,7 +9,7 @@ import { readSavedSources, writeSavedSources } from "@/lib/ai-chat/selection";
  * Dữ liệu nền của khung chat: lịch sử các cuộc trò chuyện, danh sách nguồn và nguồn đang chọn (nhớ ở trình duyệt).
  * Tải lỗi/quá hạn thì `loadFailed` bật để giao diện báo và cho thử lại (`loadAll`), không để vòng quay chạy mãi.
  */
-export function useChatLists() {
+export function useChatLists(vertical: string | null = null) {
   const [chats, setChats] = useState<ChatSummary[] | null>(null);
   const [sources, setSources] = useState<SourceOption[] | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
@@ -28,10 +28,10 @@ export function useChatLists() {
     const [chatsOk, src] = await Promise.all([refreshChats(), getJson<{ sources: SourceOption[] }>("/api/sources")]);
     if (src) {
       setSources(src.sources);
-      setSelected(defaultSelection(readSavedSources(), src.sources));
+      setSelected(defaultSelection(readSavedSources(), src.sources, vertical));
     }
     if (!chatsOk || !src) setLoadFailed(true);
-  }, [refreshChats]);
+  }, [refreshChats, vertical]);
 
   useEffect(() => {
     void loadAll();
@@ -46,7 +46,7 @@ export function useChatLists() {
   }, []);
 
   /** Về nguồn mặc định (đã lưu hoặc nguồn đơn hàng) khi bắt đầu cuộc trò chuyện mới. */
-  const resetSelection = useCallback(() => setSelected(defaultSelection(readSavedSources(), sources ?? [])), [sources]);
+  const resetSelection = useCallback(() => setSelected(defaultSelection(readSavedSources(), sources ?? [], vertical)), [sources, vertical]);
 
   const byId = useMemo(() => new Map((sources ?? []).map((s) => [s.id, s])), [sources]);
 

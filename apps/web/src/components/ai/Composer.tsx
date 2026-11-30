@@ -2,6 +2,8 @@
 
 import { useEffect, type RefObject } from "react";
 import type { SourceOption } from "@/lib/ai-chat/client";
+import { aiCopy } from "@/lib/verticals/ai";
+import type { VerticalId } from "@/lib/verticals/registry";
 import { SourcePicker } from "./SourcePicker";
 import styles from "./ai.module.css";
 
@@ -15,6 +17,7 @@ interface Props {
   sources: SourceOption[] | null;
   selected: string[];
   onPickSource(id: string): void;
+  vertical?: VerticalId | null;
 }
 
 /** Chiều cao tối đa của ô nhập khi gõ nhiều dòng (px); quá thì cuộn trong ô. */
@@ -24,7 +27,7 @@ const MAX_INPUT_PX = 160;
  * Ô nhập dạng thẻ, thấp gọn: chữ ở trên (một dòng, tự cao dần khi gõ nhiều dòng), thanh công cụ (chọn nguồn + Gửi/Dừng) ở dưới.
  * Enter gửi, Shift+Enter xuống dòng.
  */
-export function Composer({ value, onChange, onSend, onStop, busy, textareaRef, sources, selected, onPickSource }: Props) {
+export function Composer({ value, onChange, onSend, onStop, busy, textareaRef, sources, selected, onPickSource, vertical = null }: Props) {
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
@@ -41,7 +44,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, textareaRef, s
           rows={1}
           value={value}
           maxLength={2000}
-          placeholder="Hỏi về doanh thu, lãi lỗ, sản phẩm, kênh bán, chi phí…"
+          placeholder={aiCopy(vertical).placeholder}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {

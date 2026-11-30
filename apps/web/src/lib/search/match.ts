@@ -1,5 +1,6 @@
 import { normalizeText } from "@dashboard/schema";
-import { SEARCH_ENTRIES, type SearchEntry } from "./entries";
+import { SEARCH_ENTRIES, entriesFor, suggestedIdsFor, type SearchEntry } from "./entries";
+import type { VerticalId } from "@/lib/verticals/registry";
 
 /**
  * Tìm trang/hành động theo từ khoá, không phân biệt dấu và hoa thường ("loi nhuan" ra "Lãi lỗ"). Hàm thuần.
@@ -65,4 +66,7 @@ export function searchEntries(query: string, limit = 8, entries: SearchEntry[] =
 
 /** Gợi ý khi chưa gõ gì: các trang hay dùng. */
 export const SUGGESTED_IDS = ["page:overview", "page:profit", "page:orders", "page:products", "page:ai", "act:import-orders"];
-export const suggestedEntries = (): SearchEntry[] => SUGGESTED_IDS.map((id) => SEARCH_ENTRIES.find((e) => e.id === id)).filter((e): e is SearchEntry => !!e);
+export const suggestedEntries = (vertical: VerticalId | null = null): SearchEntry[] => {
+  const all = entriesFor(vertical);
+  return suggestedIdsFor(vertical).map((id) => all.find((e) => e.id === id)).filter((e): e is SearchEntry => !!e);
+};
