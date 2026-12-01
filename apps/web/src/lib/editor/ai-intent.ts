@@ -85,6 +85,9 @@ const INSIGHT_WORDS = [
   "tăng trưởng", "xu hướng", "xu thế", "video nào", "bài nào", "nội dung nào", "chủ đề", "từ khoá", "từ khóa", "tiêu đề",
   "độ dài", "thứ mấy", "ngày nào", "khi nào đăng", "giờ nào", "nhịp đăng", "tần suất", "hiệu quả", "kém", "phân tích kênh",
   "gợi ý", "đề xuất", "nền tảng nào", "tương tác", "người đăng ký", "người theo dõi", "tiếp cận", "viral", "bứt phá",
+  "roas", "cpa", "ctr", "ngân sách", "chiến dịch", "quảng cáo", "thất thoát", "lãng phí", "thu về", "chi bao nhiêu", "lượt truy cập", "nguồn truy cập",
+  "tỷ lệ thoát", "trang nào", "seo", "lên top", "lượt nhấp", "dồn ngân sách", "đầu tư thêm",
+  "budget", "campaign", "campaigns", "ad spend", "wasted", "traffic", "bounce", "ranking", "return on",
   "insight", "insights", "keyword", "keywords", "growth", "trend", "what should", "which video", "best time", "when to post", "how to grow", "improve", "title",
 ];
 const INSIGHT_RE = wordRe(INSIGHT_WORDS);

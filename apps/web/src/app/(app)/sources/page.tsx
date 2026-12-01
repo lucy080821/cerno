@@ -2,7 +2,8 @@ import { AppShell } from "../AppShell";
 import { requirePageUser, workspaceIds } from "../page-user";
 import { headers } from "next/headers";
 import { envReach, REACH_PROBE, youtubeKeyStatus } from "@/lib/youtube/config";
-import { cleanHost, configuredRootDomain } from "@/lib/verticals/registry";
+import { cleanHost, configuredRootDomain, isVerticalId } from "@/lib/verticals/registry";
+import { sourceVertical } from "@/lib/verticals/source-vertical";
 import { SourcesView } from "./SourcesView";
 import { googleYoutube } from "@/lib/oauth/google";
 import type { OrderSheetRow, SourceRow } from "./types";
@@ -28,10 +29,13 @@ export default async function SourcesPage() {
         .in("workspace_id", wsIds)
         .order("created_at", { ascending: false })
     : { data: [] };
+  const sources = ((data ?? []) as SourceRow[]).map((x) => ({ ...x, vertical: sourceVertical(x.spreadsheet_id, x.columns as never) }));
+  const host = (await headers()).get("x-vertical");
   return (
     <AppShell userName={name} title="Nguồn dữ liệu">
       <SourcesView
-        sources={(data ?? []) as SourceRow[]}
+        current={isVerticalId(host) ? host : null}
+        sources={sources}
         orderSheets={(sheetData ?? []) as OrderSheetRow[]}
         apiKey={process.env.NEXT_PUBLIC_GOOGLE_API_KEY ?? ""}
         appId={process.env.NEXT_PUBLIC_GOOGLE_APP_ID ?? ""}

@@ -100,6 +100,19 @@ describe("wantsInsights: câu hỏi cần bản phân tích kênh", () => {
       "when to post on Facebook",
     ]) expect(hasInsightIntent(q), q).toBe(true);
   });
+  it("nhận câu về tiền quảng cáo, website và SEO", () => {
+    for (const q of [
+      "Chiến dịch nào đang lãng phí tiền?",
+      "ROAS của tôi thế nào?",
+      "Nên dồn ngân sách sang đâu?",
+      "Nếu chi 30 triệu thì thu về bao nhiêu?",
+      "Nguồn truy cập nào chuyển đổi tốt?",
+      "Trang nào có tỷ lệ thoát cao?",
+      "Từ khoá nào nên đẩy lên top?",
+      "Which campaigns are wasted spend?",
+      "How is my SEO ranking?",
+    ]) expect(hasInsightIntent(q), q).toBe(true);
+  });
   it("câu không liên quan không bật công cụ (tiết kiệm token)", () => {
     for (const q of ["chào bạn", "cảm ơn", "đổi màu cột sang xanh", "xin chào, bạn là ai"]) expect(hasInsightIntent(q), q).toBe(false);
   });

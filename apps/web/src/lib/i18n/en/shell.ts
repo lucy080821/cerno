@@ -156,4 +156,13 @@ export const EN_SHELL: Dict = {
   "Chọn một mẫu ở trên hoặc tạo dashboard trống để bắt đầu.": "Pick a template above or create a blank dashboard to get started.",
   "Nguồn dữ liệu quản lý ở": "Manage data sources in",
   ", mẫu theo ngành ở": ", industry templates in",
+
+  // Trang Nguồn dữ liệu: nhóm theo subdomain
+  "Chưa phân loại": "Uncategorised",
+  "Lọc theo subdomain": "Filter by subdomain",
+  "Dùng cho các trang Tổng quan, Đơn hàng, Lãi lỗ, Sản phẩm và giá vốn": "Used by the Overview, Orders, Profit, and Products and costs pages",
+  "Báo cáo quảng cáo: phân tích chi tiêu, ROAS, CPA, ước lượng theo ngân sách": "Ad reports: spend analysis, ROAS, CPA, budget estimates",
+  "Số liệu kênh YouTube, Facebook, TikTok...: phân tích kênh, video, nội dung": "YouTube, Facebook, TikTok... channel data: channel, video and content analysis",
+  "Báo cáo Google Analytics 4, Search Console: phân tích website và SEO": "Google Analytics 4 and Search Console reports: website and SEO analysis",
+  "Chưa nhận ra loại dữ liệu: vẫn dùng được cho dashboard tự thiết kế. Đặt tên cột giống file mẫu để Cerno nhận ra": "Data type not recognised: it can still be used for custom dashboards. Name the columns like the sample file so Cerno can recognise it",
 };

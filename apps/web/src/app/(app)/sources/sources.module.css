@@ -524,3 +524,18 @@ a.btn {
   background: rgba(20, 22, 43, 0.06);
   color: var(--text);
 }
+
+/* Nhóm theo subdomain */
+.filters { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; }
+.chip:hover { border-color: var(--brand-a); }
+.chipOn { border-color: var(--brand-a); background: color-mix(in srgb, var(--brand-a) 9%, #fff); font-weight: 600; }
+.groupRow td { padding: 9px 16px; background: color-mix(in srgb, var(--text) 4%, transparent); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 13px; }
+.groupRow b { margin-right: 8px; }
+.groupDot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; flex: none; vertical-align: middle; }
+.groupCount { color: var(--muted); font-size: 12px; margin-right: 10px; }
+.groupHint { color: var(--muted); font-size: 12px; }
+@media (max-width: 640px) {
+  .table tr.groupRow, .table tr.groupRow > td { display: block; width: 100%; }
+}
+.chipCount { color: var(--muted); font-weight: 400; }

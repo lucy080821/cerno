@@ -14,6 +14,8 @@ import { UploadSource } from "../dashboards/UploadSource";
 import { createClient } from "@/lib/supabase/client";
 import { ImportOrders } from "../dashboards/ImportOrders";
 import { SourcePreview } from "../dashboards/SourcePreview";
+import { VERTICALS, verticalById, type VerticalId } from "@/lib/verticals/registry";
+import { groupSources, type SourceGroup } from "./groups";
 import type { OrderSheetRow, SourceRow } from "./types";
 import s from "./sources.module.css";
 
@@ -186,10 +188,53 @@ function OrderSheetLine({ sheet }: { sheet: OrderSheetRow }) {
   );
 }
 
-/** Bảng các nguồn dữ liệu: loại, quy mô, lần cập nhật, chế độ, trạng thái và thao tác. */
-export function SourcesTable({ sources, orderSheets }: { sources: SourceRow[]; orderSheets: OrderSheetRow[] }) {
+/** Mô tả ngắn dữ liệu nhóm này dùng ở đâu (tên subdomain lấy từ registry). */
+const GROUP_HINT: Record<VerticalId | "none", string> = {
+  ecom: "Dùng cho các trang Tổng quan, Đơn hàng, Lãi lỗ, Sản phẩm và giá vốn",
+  ad: "Báo cáo quảng cáo: phân tích chi tiêu, ROAS, CPA, ước lượng theo ngân sách",
+  social: "Số liệu kênh YouTube, Facebook, TikTok...: phân tích kênh, video, nội dung",
+  digital: "Báo cáo Google Analytics 4, Search Console: phân tích website và SEO",
+  none: "Chưa nhận ra loại dữ liệu: vẫn dùng được cho dashboard tự thiết kế. Đặt tên cột giống file mẫu để Cerno nhận ra",
+};
+
+function GroupHeader({ group }: { group: SourceGroup }) {
+  const v = group.vertical ? verticalById(group.vertical) : null;
+  return (
+    <tr className={s.groupRow}>
+      <td colSpan={COLS}>
+        <span className={s.groupDot} style={{ background: v?.accent ?? "#9ca3af" }} aria-hidden />
+        <b>{v ? v.name : "Chưa phân loại"}</b>
+        <span className={s.groupCount}>{`${group.count} nguồn`}</span>
+        <span className={s.groupHint}>{GROUP_HINT[group.key]}</span>
+      </td>
+    </tr>
+  );
+}
+
+/** Bảng các nguồn dữ liệu, chia nhóm theo subdomain mà dữ liệu thuộc về (có bộ lọc), kèm loại, quy mô, lần cập nhật, chế độ, trạng thái và thao tác. */
+export function SourcesTable({ sources, orderSheets, current = null }: { sources: SourceRow[]; orderSheets: OrderSheetRow[]; current?: VerticalId | null }) {
+  const [filter, setFilter] = useState<VerticalId | "none" | "all">("all");
+  const groups = groupSources(sources, orderSheets, current);
+  const shown = filter === "all" ? groups : groups.filter((g) => g.key === filter);
+  const total = sources.length + orderSheets.length;
   return (
     <div className={s.tableWrap}>
+      {groups.length > 1 && (
+        <div className={s.filters} role="group" aria-label="Lọc theo subdomain">
+          <button type="button" className={`${s.chip} ${filter === "all" ? s.chipOn : ""}`} onClick={() => setFilter("all")}><span>Tất cả</span>
+            <span className={s.chipCount}>{`(${total})`}</span></button>
+          {groups.map((g) => {
+            const v = g.vertical ? VERTICALS.find((x) => x.id === g.vertical) : null;
+            return (
+              <button key={g.key} type="button" className={`${s.chip} ${filter === g.key ? s.chipOn : ""}`} onClick={() => setFilter(g.key)}>
+                <span className={s.groupDot} style={{ background: v?.accent ?? "#9ca3af" }} aria-hidden />
+                <span>{v ? v.name : "Chưa phân loại"}</span>
+                <span className={s.chipCount}>{`(${g.count})`}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
       <table className={s.table}>
         <thead>
           <tr>
@@ -203,13 +248,16 @@ export function SourcesTable({ sources, orderSheets }: { sources: SourceRow[]; o
           </tr>
         </thead>
         <tbody>
-          {orderSheets.length === 0 && sources.length === 0 ? (
+          {total === 0 ? (
             <tr><td colSpan={COLS} className={s.emptyCell}><b>Chưa có nguồn dữ liệu nào</b><span>Chọn một cách kết nối ở phần &quot;Thêm nguồn mới&quot; bên dưới để bắt đầu.</span></td></tr>
           ) : (
-            <>
-              {orderSheets.map((x) => <OrderSheetLine key={x.id} sheet={x} />)}
-              {sources.map((x) => <SourceLine key={x.id} source={x} />)}
-            </>
+            shown.map((g) => (
+              <Fragment key={g.key}>
+                <GroupHeader group={g} />
+                {g.sheets.map((x) => <OrderSheetLine key={x.id} sheet={x} />)}
+                {g.sources.map((x) => <SourceLine key={x.id} source={x} />)}
+              </Fragment>
+            ))
           )}
         </tbody>
       </table>

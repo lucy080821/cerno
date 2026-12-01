@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { CHART_GUIDE, SHOW_CHART_DEF, TOOL_DEFS } from "@/lib/editor/ai-tools";
 import { createClient } from "@/lib/supabase/server";
 import { loadSources } from "@/lib/server/ai-chat/sources";
-import { EDITOR_INSIGHT_PROMPT, editorInsightDefs, MAX_INSIGHT_SOURCES, recognise } from "@/lib/server/ai-chat/tools/editor-insights";
+import { requestVertical } from "@/lib/server/request-vertical";
+import { editorInsightDefs, editorInsightPrompt, MAX_INSIGHT_SOURCES, recognise } from "@/lib/server/ai-chat/tools/editor-insights";
 import { callAnthropic } from "@/lib/server/ai/anthropic";
 import { callGroq } from "@/lib/server/ai/groq";
 import { QUOTA_MESSAGES, recordPaid, releasePaid, reservePaid } from "@/lib/server/ai/quota";
@@ -156,8 +157,9 @@ export async function POST(req: Request) {
   if (typeof parsed === "string") return fail(parsed, 400);
 
   // Công cụ phân tích kênh: chỉ khi client xin (câu hỏi về xu hướng, nên làm gì...) và nguồn của dashboard là số liệu kênh nhận ra được.
-  const insightDefs = parsed.insightSources.length ? editorInsightDefs(recognise(await loadSources(supabase, parsed.insightSources))) : [];
-  const system = `${BASE_PROMPT}${parsed.lang === "en" ? EN_PROMPT : ""}${parsed.charts ? CHART_PROMPT : ""}${parsed.tools ? TOOLS_PROMPT : ""}${insightDefs.length ? EDITOR_INSIGHT_PROMPT : ""}\n\n<dashboard_context>\n${parsed.context}\n</dashboard_context>`;
+  const rec = parsed.insightSources.length ? recognise(await loadSources(supabase, parsed.insightSources), requestVertical(req)) : null;
+  const insightDefs = rec ? editorInsightDefs(rec) : [];
+  const system = `${BASE_PROMPT}${parsed.lang === "en" ? EN_PROMPT : ""}${parsed.charts ? CHART_PROMPT : ""}${parsed.tools ? TOOLS_PROMPT : ""}${insightDefs.length ? editorInsightPrompt(rec?.vertical) : ""}\n\n<dashboard_context>\n${parsed.context}\n</dashboard_context>`;
   // Công cụ chỉ gửi khi câu hỏi cần (client quyết định, vì mỗi lần tốn ~1.800 token): show_chart chỉ đọc dữ liệu nên luôn
   // được phép khi vẽ; các công cụ sửa dashboard chỉ khi người dùng cho phép.
   const allTools = [...(parsed.charts ? [SHOW_CHART_DEF, ...(parsed.tools ? TOOL_DEFS : [])] : []), ...insightDefs] as ToolDef[];

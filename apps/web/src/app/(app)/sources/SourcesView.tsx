@@ -12,6 +12,7 @@ import { MAX_SOURCES_PER_WORKSPACE } from "@/lib/limits";
 import { MAX_UPLOAD_BYTES } from "@/lib/orders/canonical";
 import { vnDateTime } from "@/lib/format/vn-time";
 import { SourcesTable } from "./SourcesTable";
+import type { VerticalId } from "@/lib/verticals/registry";
 import type { OrderSheetRow, SourceRow } from "./types";
 import s from "./sources.module.css";
 
@@ -33,7 +34,7 @@ function Glyph({ d }: { d: string }) {
 const nf = new Intl.NumberFormat("vi-VN");
 
 /** Giao diện trang Nguồn dữ liệu: tổng quan, danh sách nguồn đã kết nối và các cách thêm nguồn mới (không truy vấn gì, nhận dữ liệu đã đọc). */
-export function SourcesView({ sources, orderSheets, apiKey, appId, youtubeStatus = { ready: true, problem: null, similar: [] }, analyticsReady = false, envHint }: { analyticsReady?: boolean; sources: SourceRow[]; orderSheets: OrderSheetRow[]; apiKey: string; appId: string; youtubeStatus?: YoutubeKeyStatus; envHint?: { host: string; onRootHost: boolean; seen: number; total: number } }) {
+export function SourcesView({ current = null, sources, orderSheets, apiKey, appId, youtubeStatus = { ready: true, problem: null, similar: [] }, analyticsReady = false, envHint }: { current?: VerticalId | null; analyticsReady?: boolean; sources: SourceRow[]; orderSheets: OrderSheetRow[]; apiKey: string; appId: string; youtubeStatus?: YoutubeKeyStatus; envHint?: { host: string; onRootHost: boolean; seen: number; total: number } }) {
   // Số dòng chỉ cộng các nguồn lưu trong hệ thống: Sheet đơn hàng ghi vào nguồn "Đơn hàng đa kênh" nên cộng thêm sẽ bị đếm hai lần.
   const totalRows = sources.reduce((n, x) => n + (x.row_count ?? 0), 0);
   const stamps = [...sources.map((x) => x.last_synced_at), ...orderSheets.map((x) => x.last_synced_at)].filter((x): x is string => !!x).sort();
@@ -78,7 +79,7 @@ export function SourcesView({ sources, orderSheets, apiKey, appId, youtubeStatus
             <h3>Danh sách nguồn</h3>
             <span className={s.panelNote}>{`${sources.length + orderSheets.length} mục`}</span>
           </div>
-          <SourcesTable sources={sources} orderSheets={orderSheets} />
+          <SourcesTable sources={sources} orderSheets={orderSheets} current={current} />
         </section>
 
         <section className={s.panel}>

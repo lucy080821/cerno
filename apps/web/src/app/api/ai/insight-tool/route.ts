@@ -3,6 +3,7 @@ import { z } from "zod";
 import { sameOrigin } from "@/lib/account-utils";
 import { createClient } from "@/lib/supabase/server";
 import { createRateLimiter } from "@/lib/server/rate-limit";
+import { requestVertical } from "@/lib/server/request-vertical";
 import { requireUser } from "@/lib/server/session-user";
 import { liveToolDeps } from "@/lib/server/ai-chat/live";
 import { loadSources } from "@/lib/server/ai-chat/sources";
@@ -40,6 +41,6 @@ export async function POST(req: Request) {
   const parsed = Body.safeParse(json);
   if (!parsed.success) return NextResponse.json({ error: "Yêu cầu không hợp lệ" }, { status: 400 });
   const sources = await loadSources(supabase, parsed.data.sources);
-  const out = await runEditorInsightTool(parsed.data.tool, parsed.data.args, sources, liveToolDeps(supabase));
+  const out = await runEditorInsightTool(parsed.data.tool, parsed.data.args, sources, liveToolDeps(supabase), requestVertical(req));
   return NextResponse.json(out, { headers: { "cache-control": "private, no-store" } });
 }
