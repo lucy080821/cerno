@@ -7,7 +7,7 @@ import { categoryOfProduct, loadFeeConfig } from "../fees";
 import { computeProfitRange } from "../profit";
 import { executeQuery } from "../query-service";
 import { getSourceMeta } from "../row-cache";
-import { insightsForSource } from "../vertical-insights";
+import { insightsForSource, videosForSource } from "../vertical-insights";
 import type { ToolDeps } from "./tools";
 
 /** Nhà cung cấp AI + hạn mức cho trang Hỏi AI. Thứ tự riêng (AI_CHAT_ORDER, mặc định Claude trước): vòng tra cứu nhiều lượt và báo cáo dài không hợp với hạn mức 8.000 token/phút của Groq miễn phí. */
@@ -36,6 +36,7 @@ export function liveToolDeps(db: SupabaseClient): ToolDeps {
     },
     // Phân tích kênh chỉ có ở subdomain social; engine chọn hồ sơ theo cột của nguồn (nguồn không khớp thì trả null).
     insights: (source) => insightsForSource(source.id, source.workspaceId, source.columns as never, "social"),
+    videos: (source) => videosForSource(source.id, source.workspaceId, source.columns as never, "social"),
     profit: async (source, range) => {
       const fees = await loadFeeConfig(db, source.workspaceId);
       const r = await computeProfitRange(source.id, fees, range);

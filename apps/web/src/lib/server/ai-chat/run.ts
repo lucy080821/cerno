@@ -82,7 +82,7 @@ export async function* runChat(
   // Hai công cụ vẽ hình và lời nhắc đi kèm chỉ được gửi khi câu hỏi hiện tại đòi hình: lượt phân tích thường không tốn thêm token.
   const visualOn = input.sources.length > 0 && wantsVisual(input.question);
   const system = buildSystemPrompt({ sources: input.sources, lang: input.lang, now: input.now, pageContext: input.pageContext, visual: visualOn, vertical: input.vertical });
-  const defs = toolDefs(input.sources, { visual: visualOn, insights: input.vertical === "social" && !!deps.tools.insights });
+  const defs = toolDefs(input.sources, { visual: visualOn, insights: input.vertical === "social" && !!deps.tools.insights, videos: input.vertical === "social" && !!deps.tools.videos });
   const toolDeps: ToolDeps = { ...deps.tools, lang: input.lang };
   const visuals: Visual[] = [];
   const messages: ChatMessage[] = [...input.history, { role: "user", content: input.question }];

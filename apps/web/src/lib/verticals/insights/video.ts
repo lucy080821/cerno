@@ -17,7 +17,7 @@ export const DURATION_BUCKETS = [
 ] as const;
 export const durationBucket = (seconds: number): string => DURATION_BUCKETS.find((b) => seconds <= b.max)!.key;
 
-interface Vid {
+export interface Vid {
   title: string;
   date: string;
   views: number;
@@ -66,13 +66,50 @@ const jaccard = (a: Set<number>, b: Set<number>): number => {
   return inter / (a.size + b.size - inter || 1);
 };
 
-const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+export interface TopicCandidate {
+  g: string;
+  /** Chỉ số (trong danh sách đã đưa vào) của các video có cụm từ này. */
+  s: Set<number>;
+  ratio: number;
+  withMed: number;
+  withoutMed: number;
+}
 
 /**
- * Phân tích danh sách video của một kênh YouTube (một dòng một video). Mọi so sánh dùng TRUNG VỊ lượt xem và chỉ các video đã đủ
- * `MATURE_DAYS` ngày, chỉ nêu nhận định khi mỗi nhóm so sánh có đủ video (ngưỡng ghi ngay tại từng phép).
+ * Các cụm từ 1–2 từ trong tiêu đề kèm "lift" = trung vị lượt xem của video CÓ cụm so với video KHÔNG có. Chỉ lấy cụm có ít nhất
+ * `minCount` video và không quá một nửa số video (cụm có ở hầu hết video thì không phân biệt được gì).
  */
-export function analyzeVideos(ctx: Ctx): InsightReport {
+export function topicCandidates(titled: Vid[], minCount: number): TopicCandidate[] {
+  const med = (xs: Vid[]) => median(xs.map((v) => v.views));
+  const sets = new Map<string, Set<number>>();
+  titled.forEach((v, i) => {
+    for (const g of ngramsOf(v.title)) (sets.get(g) ?? sets.set(g, new Set()).get(g)!).add(i);
+  });
+  return [...sets.entries()]
+    .filter(([, s]) => s.size >= minCount && s.size <= titled.length * 0.5)
+    .map(([g, s]) => {
+      const withV = titled.filter((_, i) => s.has(i));
+      const withoutV = titled.filter((_, i) => !s.has(i));
+      const mo = med(withoutV);
+      return { g, s, ratio: mo > 0 ? med(withV) / mo : 0, withMed: med(withV), withoutMed: mo };
+    })
+    .filter((c) => c.ratio > 0);
+}
+
+/** Lấy tối đa `max` cụm đầu danh sách mà các video của chúng không trùng quá 60% với cụm đã chọn (tránh "review" và "review iphone" chiếm hai chỗ). */
+export function pickDistinct(list: TopicCandidate[], max: number): TopicCandidate[] {
+  const chosen: TopicCandidate[] = [];
+  for (const c of list) {
+    if (chosen.length >= max) break;
+    if (chosen.every((x) => jaccard(x.s, c.s) < 0.6)) chosen.push(c);
+  }
+  return chosen;
+}
+
+const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+/** Đọc các dòng của nguồn video thành danh sách video (mới nhất trước). Dòng không có ngày đăng hoặc lượt xem bị bỏ. */
+export function parseVideos(ctx: Ctx): Vid[] {
   const { col, rows, today } = ctx;
   const vids: Vid[] = [];
   for (const r of rows) {
@@ -95,6 +132,16 @@ export function analyzeVideos(ctx: Ctx): InsightReport {
     });
   }
   vids.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  return vids;
+}
+
+/**
+ * Phân tích danh sách video của một kênh YouTube (một dòng một video). Mọi so sánh dùng TRUNG VỊ lượt xem và chỉ các video đã đủ
+ * `MATURE_DAYS` ngày, chỉ nêu nhận định khi mỗi nhóm so sánh có đủ video (ngưỡng ghi ngay tại từng phép).
+ */
+export function analyzeVideos(ctx: Ctx): InsightReport {
+  const { today } = ctx;
+  const vids = parseVideos(ctx);
   const report: InsightReport = { profile: "youtube", asOf: ctx.dataMax, tiles: [], insights: [], blocks: [], notes: [] };
   if (vids.length === 0) return report;
 
@@ -238,27 +285,8 @@ export function analyzeVideos(ctx: Ctx): InsightReport {
   // ----- Chủ đề (cụm từ hay gặp trong tiêu đề) -----
   if (pool.length >= 15) {
     const titled = withTitle(pool);
-    const sets = new Map<string, Set<number>>();
-    titled.forEach((v, i) => {
-      for (const g of ngramsOf(v.title)) (sets.get(g) ?? sets.set(g, new Set()).get(g)!).add(i);
-    });
-    const cands = [...sets.entries()]
-      .filter(([, s]) => s.size >= 4 && s.size <= titled.length * 0.5)
-      .map(([g, s]) => {
-        const withV = titled.filter((_, i) => s.has(i));
-        const withoutV = titled.filter((_, i) => !s.has(i));
-        const mo = medViews(withoutV);
-        return { g, s, ratio: mo > 0 ? medViews(withV) / mo : 0, withMed: medViews(withV), withoutMed: mo };
-      })
-      .filter((c) => c.ratio > 0);
-    const pick = (list: typeof cands, max: number) => {
-      const chosen: typeof cands = [];
-      for (const c of list) {
-        if (chosen.length >= max) break;
-        if (chosen.every((x) => jaccard(x.s, c.s) < 0.6)) chosen.push(c);
-      }
-      return chosen;
-    };
+    const cands = topicCandidates(titled, 4);
+    const pick = (list: TopicCandidate[], max: number) => pickDistinct(list, max);
     const ups = pick(cands.filter((c) => c.ratio >= 1.5).sort((a, b) => b.ratio - a.ratio || b.s.size - a.s.size), 2);
     const downs = pick(cands.filter((c) => c.ratio <= 0.6).sort((a, b) => a.ratio - b.ratio || b.s.size - a.s.size), 1);
     for (const c of [...ups, ...downs]) {

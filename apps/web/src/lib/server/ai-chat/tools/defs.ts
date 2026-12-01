@@ -120,13 +120,42 @@ export const CHANNEL_INSIGHTS_DEF: ToolDef = {
   },
 };
 
+export const VIDEO_PERFORMANCE_DEF: ToolDef = {
+  type: "function",
+  function: {
+    name: "video_performance",
+    description:
+      "Phân tích SÂU danh sách video YouTube (chỉ nguồn là bảng video). Đã chuẩn hoá theo tuổi video, so trung vị, kèm số video của từng nhóm. 4 chế độ (view): " +
+      "videos = bảng từng video với vs_normal (lượt xem so với mức bình thường của kênh), thứ hạng, tỷ lệ tương tác, người đăng ký mỗi 1.000 lượt xem, độ dài, thứ đăng; sắp xếp/lọc theo từ khoá. " +
+      "keywords = từ khoá/cụm từ trong tiêu đề hiệu quả nhất và kém nhất (lift = trung vị lượt xem khi có cụm so với khi không). " +
+      "factors = so sánh theo độ dài video, thứ đăng, kiểu tiêu đề (có số, câu hỏi, ngoặc, IN HOA, dài). " +
+      "video = một video cụ thể (tham số title): vị trí so với cả kênh, từ khoá của nó và các video giống nhất. " +
+      "Dùng khi người dùng hỏi video nào hiệu quả/kém và vì sao, từ khoá nào nên dùng, nên làm video dài bao nhiêu, đăng thứ mấy, hoặc nên làm gì để phát triển kênh. Kết hợp với channel_insights và query_data.",
+    parameters: {
+      type: "object",
+      properties: {
+        source: SOURCE_PARAM,
+        view: { type: "string", enum: ["videos", "keywords", "factors", "video"] },
+        sort: { type: "string", enum: ["views_desc", "views_asc", "vs_normal_desc", "vs_normal_asc", "engagement_desc", "subs_desc", "recent"], description: "Chỉ cho view=videos (mặc định vs_normal_desc = hiệu quả nhất so với bình thường). vs_normal_asc = kém nhất." },
+        limit: { type: "integer", description: "Số dòng tối đa (1-20, mặc định 10; keywords tối đa 12 mỗi nhóm, mặc định 8)." },
+        keyword: { type: "string", description: "view=videos: chỉ video có từ/cụm này trong tiêu đề." },
+        title: { type: "string", description: "view=video: tên hoặc một phần tên video." },
+        include_young: { type: "boolean", description: "view=videos: gồm cả video đăng chưa đủ 21 ngày (mặc định không, vì lượt xem chưa chín)." },
+        min_videos: { type: "integer", description: "view=keywords: số video tối thiểu của một cụm (3-10, mặc định 4)." },
+      },
+      required: ["source", "view"],
+    },
+  },
+};
+
 /** `visual`: chỉ true ở lượt người dùng đang yêu cầu hình (xem `wantsVisual`), để các lượt khác không tốn thêm token cho hai công cụ vẽ. */
-export function toolDefs(sources: SourceInfo[], opts: { visual?: boolean; insights?: boolean } = {}): ToolDef[] {
+export function toolDefs(sources: SourceInfo[], opts: { visual?: boolean; insights?: boolean; videos?: boolean } = {}): ToolDef[] {
   if (!sources.length) return [];
   const defs = [QUERY_DATA_DEF, COLUMN_INFO_DEF, SAMPLE_ROWS_DEF];
   if (sources.some((s) => s.kind === "orders")) defs.push(PROFIT_REPORT_DEF);
   // Chỉ subdomain social, và chỉ khi có nguồn mà engine phân tích nhận ra (nếu không thì công cụ chỉ tốn token).
   if (opts.insights && sources.some((s) => s.kind === "sheet" && insightProfile("social", s.columns as never))) defs.push(CHANNEL_INSIGHTS_DEF);
+  if (opts.videos && sources.some((s) => s.kind === "sheet" && insightProfile("social", s.columns as never)?.id === "youtube")) defs.push(VIDEO_PERFORMANCE_DEF);
   if (opts.visual) defs.push(SHOW_CHART_DEF, SHOW_KPI_DEF);
   return defs;
 }

@@ -52,3 +52,14 @@ export const ProfitArgs = z.object({
 
 
 export const InsightsArgs = z.object({ source: z.string().max(100) });
+
+export const VideoArgs = z.object({
+  source: z.string().max(100),
+  view: z.enum(["videos", "keywords", "factors", "video"]),
+  sort: z.enum(["views_desc", "views_asc", "vs_normal_desc", "vs_normal_asc", "engagement_desc", "subs_desc", "recent"]).optional(),
+  limit: z.number().int().min(1).max(20).optional(),
+  keyword: z.string().max(100).optional(),
+  title: z.string().max(200).optional(),
+  include_young: z.boolean().optional(),
+  min_videos: z.number().int().min(3).max(10).optional(),
+});
