@@ -256,3 +256,44 @@ describe("buildReportEmail: báo cáo tổng quan", () => {
     expect(cmp.html).toContain("Tháng 09/2025");
   });
 });
+
+describe("nhận định về kênh trong email", () => {
+  const insights = {
+    url: "https://social.cerno.cloud/insights",
+    items: [
+      { tone: "good" as const, vi: { title: "Video <b>review</b> được xem nhiều hơn", detail: "Trung vị 14,4 nghìn lượt xem.", tryIt: "Làm thêm video review." }, en: { title: "Review videos get more views", detail: "Median 14.4K views.", tryIt: "Make more review videos." } },
+      { tone: "warn" as const, vi: { title: "Bạn đang đăng ít video hơn", detail: "9 video trong 90 ngày.", tryIt: "Đặt lịch cố định." }, en: { title: "You are posting less", detail: "9 videos in 90 days.", tryIt: "Set a fixed schedule." } },
+    ],
+  };
+  it("có khối ở cả hai ngôn ngữ, kèm Nên thử, link trang phân tích, và thoát HTML", () => {
+    for (const withAi of [true, false]) {
+      const m = buildReportEmail({ ...base, body: withAi ? body : null, insights });
+      expect(m.html).toContain("Nhận định về kênh");
+      expect(m.html).toContain("Channel insights");
+      expect(m.html).toContain("Nên thử");
+      expect(m.html).toContain("Try this");
+      expect(m.html).toContain("Review videos get more views");
+      expect(m.html).toContain("https://social.cerno.cloud/insights");
+      // Chữ do engine/dữ liệu luôn được thoát: thẻ <b> trong tiêu đề không được thành thẻ thật.
+      expect(m.html).toContain("&lt;b&gt;review&lt;/b&gt;");
+      expect(m.html).not.toContain("<b>review</b>");
+      expect(m.text).toContain("NHẬN ĐỊNH VỀ KÊNH");
+      expect(m.text).toContain("CHANNEL INSIGHTS");
+      expect(m.text).toContain("Make more review videos.");
+      expect(m.text).toContain("https://social.cerno.cloud/insights");
+    }
+  });
+  it("tiếng Việt nằm ở phần tiếng Việt, tiếng Anh ở phần tiếng Anh", () => {
+    const m = buildReportEmail({ ...base, insights });
+    const split = m.html.indexOf("ENGLISH VERSION");
+    expect(m.html.indexOf("Bạn đang đăng ít video hơn")).toBeLessThan(split);
+    expect(m.html.indexOf("You are posting less")).toBeGreaterThan(split);
+  });
+  it("không truyền hoặc rỗng thì không có khối nào", () => {
+    for (const ins of [undefined, null, { url: "x", items: [] }]) {
+      const m = buildReportEmail({ ...base, insights: ins });
+      expect(m.html).not.toContain("Nhận định về kênh");
+      expect(m.text).not.toContain("CHANNEL INSIGHTS");
+    }
+  });
+});

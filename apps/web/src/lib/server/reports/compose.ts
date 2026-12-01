@@ -1,5 +1,5 @@
 import { Dashboard, type ReportFrequency, type ReportType } from "@dashboard/schema";
-import { buildReportEmail } from "@/lib/server/mail/report-email";
+import { buildReportEmail, type ReportEmailInsights } from "@/lib/server/mail/report-email";
 import type { BuiltEmail } from "@/lib/server/mail/invite-email";
 import type { InlineImage } from "@/lib/server/mail";
 import { buildReportFacts, type Executor, type ReportFacts } from "./facts";
@@ -35,6 +35,8 @@ export interface ComposeDeps {
   aiAllowed?(ownerId: string, dashboardId: string): Promise<boolean>;
   /** Link nút "Mở" trong email khi báo cáo không phải của một dashboard thật (báo cáo theo subdomain). Có thì bỏ qua `link_mode`. */
   openUrl?(dashboardId: string): string;
+  /** Nhận định về kênh kèm theo email (báo cáo của subdomain mạng xã hội). Lỗi hoặc null thì email không có khối này, không làm hỏng báo cáo. */
+  insights?(dashboardId: string, cfg: ReportConfig): Promise<ReportEmailInsights | null>;
 }
 
 /** Cấu hình của MỘT người nhận (một dòng report_subscriptions, hoặc bản nháp khi xem trước). */
@@ -139,6 +141,15 @@ export async function composeReport(
     }
   }
 
+  let insights: ReportEmailInsights | null = null;
+  if (deps.insights) {
+    try {
+      insights = await deps.insights(dashboardId, cfg);
+    } catch (err) {
+      console.error("[report] insights failed", err instanceof Error ? err.message : err);
+    }
+  }
+
   const email = buildReportEmail({
     appName: opts.appName ?? "Cerno",
     dashboardName: loaded.name || doc.name,
@@ -149,6 +160,7 @@ export async function composeReport(
     dashboardUrl: url,
     unsubscribeUrl: opts.unsubscribeUrl,
     notes: [...notes, ...imageNotes],
+    insights,
   });
 
   const meta: ComposeMeta = {

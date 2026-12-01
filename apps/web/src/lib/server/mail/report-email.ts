@@ -13,6 +13,23 @@ import { clean, escapeHtml, type BuiltEmail } from "./invite-email";
  * Phần AI tiếng Anh lấy từ `body.en`; thiếu thì phần tiếng Anh chỉ có số liệu (bảng, nhóm tăng giảm) và nhãn.
  */
 
+/** Một nhận định về kênh (subdomain mạng xã hội) đã soạn sẵn chữ cho cả hai ngôn ngữ. Chữ do engine phân tích tạo, không do AI. */
+export interface EmailInsightText {
+  title: string;
+  detail: string;
+  tryIt: string;
+}
+export interface EmailInsight {
+  tone: "good" | "warn" | "info";
+  vi: EmailInsightText;
+  en: EmailInsightText;
+}
+export interface ReportEmailInsights {
+  items: EmailInsight[];
+  /** Link trang Phân tích kênh đầy đủ. */
+  url: string;
+}
+
 export interface ReportEmailImage {
   cid: string;
   title: string;
@@ -33,6 +50,8 @@ export interface ReportEmailInput {
   unsubscribeUrl: string;
   /** Ghi chú hiển thị cuối thư (ảnh bị bỏ, link dự phòng...). Tiếng Anh lấy từ từ điển, không có thì giữ nguyên. */
   notes?: string[];
+  /** Nhận định về kênh (chỉ báo cáo của subdomain mạng xã hội, hằng tuần/tháng). Không có thì không có khối này. */
+  insights?: ReportEmailInsights | null;
 }
 
 type Lang = "vi" | "en";
@@ -52,6 +71,7 @@ const L = {
     why: "Bạn nhận email này vì được đăng ký nhận báo cáo định kỳ của dashboard này.", unsub: "Huỷ nhận email này",
     noData: "không có dữ liệu", prevWord: "kỳ trước", chartsInMail: (n: number) => `(Email có ${n} biểu đồ dạng ảnh; xem trong dashboard nếu không hiển thị.)`,
     band: "TIẾNG VIỆT",
+    insights: "Nhận định về kênh", tryLabel: "Nên thử", insightsNote: "Đây là mối liên hệ trong số liệu của bạn, chưa chắc là nguyên nhân: hãy thử rồi đo lại.", insightsMore: "Xem toàn bộ phân tích",
   },
   en: {
     greeting: (n: string) => (n ? `Dear ${n},` : "Dear reader,"),
@@ -66,6 +86,7 @@ const L = {
     why: "You are receiving this email because you were subscribed to this dashboard's scheduled reports.", unsub: "Unsubscribe from this email",
     noData: "no data", prevWord: "previous period", chartsInMail: (n: number) => `(This email has ${n} charts as images; see the dashboard if they don't display.)`,
     band: "ENGLISH VERSION",
+    insights: "Channel insights", tryLabel: "Try this", insightsNote: "These are patterns in your data, not proven causes: try them and measure again.", insightsMore: "See the full analysis",
   },
 } as const;
 
@@ -238,6 +259,32 @@ function topsBlock(f: ReportFacts, lang: Lang): string {
   );
 }
 
+const TONE_COLOR = { good: "#16a34a", warn: "#f59e0b", info: "#9ca3af" } as const;
+
+/** Nhận định về kênh: mỗi nhận định một thẻ có vạch màu theo sắc thái, kèm "Nên thử". */
+function insightsBlock(lang: Lang, ins: ReportEmailInsights | null | undefined): string {
+  if (!ins?.items.length) return "";
+  const t = L[lang];
+  const cards = ins.items
+    .map((it) => {
+      const x = it[lang];
+      return (
+        `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 8px;border-collapse:separate"><tr>` +
+        `<td style="padding:12px 14px;background:#ffffff;border:1px solid #e5e7eb;border-left:4px solid ${TONE_COLOR[it.tone]};border-radius:8px;${FONT}font-size:14px;line-height:1.55;color:#1f2937">` +
+        `<div style="font-weight:700;color:#14162b">${e(x.title)}</div>` +
+        `<div style="margin-top:3px;font-size:13px;color:#4b5563">${e(x.detail)}</div>` +
+        `<div style="margin-top:6px;font-size:13px"><strong style="color:#6d5efc">${e(t.tryLabel)}:</strong> ${e(x.tryIt)}</div>` +
+        `</td></tr></table>`
+      );
+    })
+    .join("");
+  return (
+    h2(t.insights) +
+    cards +
+    `<div style="margin:2px 0 0;${FONT}font-size:12px;line-height:1.5;color:#6b7280">${e(t.insightsNote)} <a href="${e(ins.url)}" style="color:#6d5efc">${e(t.insightsMore)}</a></div>`
+  );
+}
+
 function imagesBlock(images: ReportEmailImage[], url: string): string {
   return images
     .map(
@@ -259,8 +306,9 @@ function sectionsFor(lang: Lang, i: ReportEmailInput, dash: string, name: string
   const images = lang === "vi" && i.images.length ? h2(t.charts) + imagesBlock(i.images, i.dashboardUrl) : "";
   const imagesNote = lang === "en" && i.images.length ? p(`<span style="color:#6b7280">${e(t.chartsAbove)}</span>`) : "";
   const head = p(`<strong>${e(t.greeting(name))}</strong>`);
+  const insights = insightsBlock(lang, i.insights);
   if (!text) {
-    return [head, p(intro), kpiTable(f, lang), groupsBlock, images, imagesNote];
+    return [head, p(intro), kpiTable(f, lang), groupsBlock, insights, images, imagesNote];
   }
   return [
     head,
@@ -269,6 +317,7 @@ function sectionsFor(lang: Lang, i: ReportEmailInput, dash: string, name: string
     text.highlights.length ? h2(t.highlights) + markedList(text.highlights, "✓", "#16a34a", "#16a34a", "#f0fdf4") : "",
     text.concerns.length ? h2(t.concerns) + markedList(text.concerns, "!", "#b45309", "#f59e0b", "#fffbeb") : "",
     groupsBlock,
+    insights,
     images,
     imagesNote,
     text.analysis ? h2(t.analysis) + p(para(text.analysis)) : "",
@@ -306,6 +355,11 @@ function textFor(lang: Lang, i: ReportEmailInput, dash: string, name: string, te
     out.push(t.tops.toUpperCase());
     for (const x of f.tops) out.push(nm(x.chart, lang), `  ${x.items.map((i) => `${i.name} (${i.value.text})`).join("; ")}`);
     out.push("");
+  }
+  if (i.insights?.items.length) {
+    out.push(t.insights.toUpperCase());
+    for (const it of i.insights.items) out.push(`- ${it[lang].title}`, `  ${it[lang].detail}`, `  ${t.tryLabel}: ${it[lang].tryIt}`);
+    out.push(`${t.insightsNote} ${t.insightsMore}: ${i.insights.url}`, "");
   }
   if (lang === "vi" && i.images.length) out.push(t.chartsInMail(i.images.length), "");
   if (text?.analysis) out.push(t.analysis.toUpperCase(), text.analysis, "");

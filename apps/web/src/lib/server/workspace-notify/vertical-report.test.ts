@@ -6,6 +6,8 @@ import { createComposeCaches, type ReportConfig } from "@/lib/server/reports/com
 import { buildReportFacts } from "@/lib/server/reports/facts";
 import { reportPeriods } from "@/lib/server/reports/period";
 import { buildVerticalDoc, type VerticalSourceIn } from "./vertical-doc";
+import { analyzeSocialDaily } from "@/lib/verticals/insights";
+import { dailyRows, sctx } from "@/lib/verticals/insights/fixtures";
 import { composeVerticalReport, isReportVertical, NO_VERTICAL_DATA, type VerticalComposeDeps } from "./vertical-compose";
 
 /** Nguồn giả lập đúng như người dùng tải file mẫu của một mẫu dashboard: cột = nhãn các vai, dòng = dữ liệu mẫu. */
@@ -86,5 +88,37 @@ describe("báo cáo định kỳ theo subdomain", () => {
     expect(isReportVertical("ecom")).toBe(false);
     expect(isReportVertical(null)).toBe(false);
     expect(isReportVertical("digital")).toBe(true);
+  });
+});
+
+describe("báo cáo theo subdomain: nhận định về kênh", () => {
+  const report = analyzeSocialDaily(sctx(dailyRows()));
+  const run = (vertical: "social" | "ad", frequency: ReportConfig["frequency"], insightReport?: VerticalComposeDeps["insightReport"]) => {
+    const d = sampleSource(vertical === "social" ? "mang-xa-hoi" : "quang-cao-da-nen-tang");
+    return composeVerticalReport({ ...deps([d]), insightReport }, "ws1", vertical, { ...cfg, frequency }, { now: afterData(d.rows), caches: createComposeCaches(), unsubscribeUrl: "u" });
+  };
+  const html = async (p: ReturnType<typeof run>) => {
+    const r = await p;
+    expect(r.ok).toBe(true);
+    return r.ok ? r.email.html : "";
+  };
+
+  it("social hằng tuần và hằng tháng có nhận định, link trỏ trang Phân tích kênh của subdomain", async () => {
+    for (const f of ["weekly", "monthly"] as const) {
+      const h = await html(run("social", f, async () => report));
+      expect(h, f).toContain("Nhận định về kênh");
+      expect(h).toContain("https://social.cerno.cloud/insights");
+    }
+  });
+  it("hằng ngày không có nhận định (nội dung đổi chậm, gửi hằng ngày chỉ lặp lại)", async () => {
+    expect(await html(run("social", "daily", async () => report))).not.toContain("Nhận định về kênh");
+  });
+  it("subdomain khác (ad) không có nhận định dù được truyền hàm", async () => {
+    expect(await html(run("ad", "weekly", async () => report))).not.toContain("Nhận định về kênh");
+  });
+  it("lỗi hoặc không có nhận định thì báo cáo vẫn gửi bình thường, chỉ thiếu khối", async () => {
+    expect(await html(run("social", "weekly", async () => { throw new Error("hỏng"); }))).not.toContain("Nhận định về kênh");
+    expect(await html(run("social", "weekly", async () => null))).not.toContain("Nhận định về kênh");
+    expect(await html(run("social", "weekly"))).not.toContain("Nhận định về kênh");
   });
 });

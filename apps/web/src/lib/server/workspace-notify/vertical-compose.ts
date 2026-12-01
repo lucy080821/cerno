@@ -1,8 +1,11 @@
+import type { ColumnInfo } from "@dashboard/schema";
+import { insightsSupported, type InsightReport } from "@/lib/verticals/insights";
 import type { VerticalId } from "@/lib/verticals/registry";
 import { scopeWording, type ScopeNoun } from "@/lib/server/mail/store-wording";
 import { composeReport, type ComposeCaches, type ComposeResult, type ReportConfig } from "@/lib/server/reports/compose";
 import type { Executor } from "@/lib/server/reports/facts";
 import type { ChatFn } from "@/lib/server/reports/write-report";
+import { buildEmailInsights, insightsFrequencies } from "./insights-email";
 import { buildVerticalDoc, type VerticalSourceIn } from "./vertical-doc";
 
 /**
@@ -44,6 +47,8 @@ export interface VerticalComposeDeps {
   aiAllowed?(ownerId: string, workspaceId: string): Promise<boolean>;
   /** Link "Mở Cerno" trong email (trang của subdomain). */
   openUrl(vertical: ReportVertical): string;
+  /** Báo cáo phân tích kênh của một nguồn (cùng engine với trang Phân tích kênh); thiếu thì email không có nhận định. */
+  insightReport?(sourceId: string, workspaceId: string, columns: ColumnInfo[]): Promise<InsightReport | null>;
 }
 
 export async function composeVerticalReport(
@@ -74,6 +79,22 @@ export async function composeVerticalReport(
       origin: deps.origin,
       aiAllowed: deps.aiAllowed ? (ownerId) => deps.aiAllowed!(ownerId, workspaceId) : undefined,
       openUrl: () => deps.openUrl(vertical),
+      // Nhận định về kênh: chỉ subdomain social, chỉ báo cáo hằng tuần/tháng (hằng ngày chỉ lặp lại cùng nội dung).
+      insights:
+        deps.insightReport && insightsSupported(vertical) && insightsFrequencies.has(cfg.frequency)
+          ? async () => {
+              const reports = (
+                await Promise.all(
+                  vd.used.map((u) => {
+                    const cols = ws.sources.find((x) => x.id === u.id)?.columns;
+                    return cols ? deps.insightReport!(u.id, workspaceId, cols).catch(() => null) : null;
+                  }),
+                )
+              ).filter((r): r is InsightReport => !!r);
+              const items = buildEmailInsights(reports);
+              return items.length ? { items, url: deps.openUrl(vertical).replace(/\/dashboards$/, "/insights") } : null;
+            }
+          : undefined,
     },
     key,
     // Không có dashboard thật: ảnh tự chọn theo mẫu, link luôn là trang của subdomain.

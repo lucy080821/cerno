@@ -9,6 +9,7 @@ import { sendMail } from "@/lib/server/mail";
 import { createNotifyToken, unsubscribeApiUrl, unsubscribeConfigured, unsubscribePageUrl } from "@/lib/server/notify/unsubscribe";
 import { executeQuery } from "@/lib/server/query-service";
 import { getSourceMeta } from "@/lib/server/row-cache";
+import { insightsForSource } from "@/lib/server/vertical-insights";
 import { mailAllowedForScope, planForDashboard, planForWorkspace } from "@/lib/server/plan";
 import { composeStoreReport, type StoreComposeDeps } from "@/lib/server/workspace-notify/report-compose";
 import { loadStoreInfo, storeSummarize } from "@/lib/server/workspace-notify/store-data";
@@ -126,6 +127,7 @@ export function liveVerticalDeps(origin: string): VerticalComposeDeps {
     chat: liveChat,
     aiAllowed: async (_ownerId, workspaceId) => (await planForWorkspace(workspaceId)) === "paid",
     origin,
+    insightReport: (sourceId, workspaceId, columns) => insightsForSource(sourceId, workspaceId, columns, "social"),
     openUrl(vertical) {
       try {
         const u = new URL(origin);
