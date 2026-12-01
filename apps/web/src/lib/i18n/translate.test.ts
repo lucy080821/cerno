@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeTranslator } from "./translate";
+import { localizeAmount, makeTranslator } from "./translate";
 import { translateToEnglish, tr } from "./index";
 
 describe("makeTranslator", () => {
@@ -38,6 +38,18 @@ describe("makeTranslator", () => {
   it("mẫu cụ thể hơn được ưu tiên", () => {
     const u = makeTranslator({ "{0}": "ANY", "Tổng {0} đơn": "Total {0} orders" });
     expect(u("Tổng 5 đơn")).toBe("Total 5 orders");
+  });
+});
+
+describe("localizeAmount", () => {
+  it("đổi số tiền kiểu Việt sang kiểu Anh, chỉ khi là số kèm đơn vị", () => {
+    expect(localizeAmount("7,5 triệu")).toBe("7.5M");
+    expect(localizeAmount("2,3 tỷ đồng")).toBe("2.3B VND");
+    expect(localizeAmount("8,3 nghìn")).toBe("8.3K");
+    expect(localizeAmount("12.500.000 đồng")).toBe("12,500,000 VND");
+    expect(localizeAmount("754")).toBe("754");
+    expect(localizeAmount("Mua giày 3 triệu")).toBe("Mua giày 3 triệu");
+    expect(localizeAmount("-1,2 triệu")).toBe("-1.2M");
   });
 });
 

@@ -87,6 +87,7 @@ type NonEcom = Exclude<VerticalId, "ecom">;
 const VERTICAL_PAGE: Record<NonEcom, Record<string, { hint: string; keywords: string }>> = {
   ad: {
     home: { hint: "Tổng quan quảng cáo", keywords: "quang cao ads trang chu home tong quan" },
+    insights: { hint: "Tiền thất thoát, nên dồn ngân sách đâu, ước lượng kết quả", keywords: "phan tich chi tieu quang cao tien that thoat lang phi dan ngan sach roas cpa uoc luong ngan sach chi bao nhieu thu ve bao nhieu uom du doan" },
     sources: { hint: "Tải báo cáo Meta, Google, TikTok, Shopee Ads", keywords: "bao cao quang cao nguon du lieu meta facebook google tiktok shopee ads tai file csv excel import" },
     todos: { hint: "Chiến dịch cần xử lý: không ra đơn, lỗ, CPA tăng", keywords: "viec can lam todo viec can toi uu chien dich khong ra don lo roas cpa tang ctr thap goi y" },
     dashboards: { hint: "Dashboard chi phí, CTR, CPA, ROAS", keywords: "dashboard hieu qua quang cao chi phi ctr cpa roas bieu do" },
@@ -110,6 +111,7 @@ const VERTICAL_PAGE: Record<NonEcom, Record<string, { hint: string; keywords: st
   },
   digital: {
     home: { hint: "Tổng quan website và SEO", keywords: "website seo trang chu home tong quan" },
+    insights: { hint: "Nguồn đáng đầu tư, trang mất khách, từ khoá đẩy lên top", keywords: "phan tich website seo nguon truy cap trang mat khach thoat tu khoa top 5 co hoi luot nhap them ctr thap ga4 search console" },
     sources: { hint: "Tải báo cáo Google Analytics 4, Search Console", keywords: "nguon du lieu ga4 google analytics search console tai bao cao csv excel import" },
     todos: { hint: "Việc cải thiện: truy cập giảm, từ khóa đáng đẩy", keywords: "viec can lam todo seo cai thien luot truy cap giam ty le thoat tu khoa trang 1 goi y" },
     dashboards: { hint: "Dashboard lượt truy cập, từ khóa, chuyển đổi", keywords: "dashboard website luot truy cap tu khoa chuyen doi bieu do" },

@@ -9,6 +9,7 @@ import profit from "@/components/profit/profit.module.css";
 import { useShell } from "@/lib/shell/store";
 import { headlines, type Insight, type InsightReport } from "@/lib/verticals/insights";
 import { BLOCK_TITLE, BlockView, blockKey } from "./InsightCharts";
+import { INSIGHT_COPY, type InsightVertical } from "./insight-copy";
 import { askAboutInsight, insightText, noteText, THEME_ORDER, THEME_TITLE, TILE_LABEL, tileView } from "./insight-text";
 import styles from "./insights.module.css";
 
@@ -49,13 +50,13 @@ function InsightCard({ insight }: { insight: Insight }) {
  * Trang Phân tích kênh của subdomain mạng xã hội: rút ra từ số liệu đã tải những điều đáng biết (xu hướng, nội dung nào hiệu quả,
  * nên đăng khi nào, nền tảng nào đáng đầu tư) kèm việc nên thử. Mọi con số tính bằng công thức cố định (không dùng AI) nên kiểm chứng được.
  */
-export function InsightsView() {
+export function InsightsView({ vertical = "social" }: { vertical?: InsightVertical }) {
   const [data, setData] = useState<Payload | null>(null);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/vertical/insights?vertical=social", { cache: "no-store" });
+      const res = await fetch(`/api/vertical/insights?vertical=${vertical}`, { cache: "no-store" });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) setError(json.error ?? "Không tải được phân tích.");
       else {
@@ -65,7 +66,7 @@ export function InsightsView() {
     } catch {
       setError("Lỗi mạng, thử lại sau.");
     }
-  }, []);
+  }, [vertical]);
 
   useEffect(() => {
     void load();
@@ -74,18 +75,19 @@ export function InsightsView() {
   if (!data && !error) return <Loading />;
   if (!data) return <ErrorBox message={error} retry={() => void load()} />;
 
-  return <InsightsBody data={data} />;
+  return <InsightsBody data={data} vertical={vertical} />;
 }
 
 /** Phần hiển thị (tách khỏi việc tải dữ liệu để kiểm thử và chụp giao diện bằng dữ liệu giả). */
-export function InsightsBody({ data }: { data: Payload }) {
+export function InsightsBody({ data, vertical = "social" }: { data: Payload; vertical?: InsightVertical }) {
   const [active, setActive] = useState(0);
+  const copy = INSIGHT_COPY[vertical];
   if (data.reports.length === 0) {
     return (
       <div className={profit.empty}>
-        <b style={{ color: "var(--text)", fontSize: "1.05rem" }}>Chưa có dữ liệu kênh để phân tích</b>
-        <span>Kết nối kênh YouTube bằng link, hoặc tải số liệu theo ngày từ Facebook, TikTok, Instagram (cần các cột Ngày, Nền tảng, Tiếp cận, Tương tác). Cerno sẽ tự tìm xu hướng, nội dung hiệu quả và thời điểm đăng tốt.</span>
-        <Link href="/sources" className={`${profit.btn} ${profit.primary}`}>Thêm dữ liệu kênh</Link>
+        <b style={{ color: "var(--text)", fontSize: "1.05rem" }}>{copy.emptyTitle}</b>
+        <span>{copy.emptyBody}</span>
+        <Link href="/sources" className={`${profit.btn} ${profit.primary}`}>{copy.emptyCta}</Link>
       </div>
     );
   }
@@ -107,7 +109,7 @@ export function InsightsBody({ data }: { data: Payload }) {
       )}
       <div className={profit.small}>
         <span data-i18n-skip>{cur.sourceName}</span>
-        {report.profile === "social" ? ` · Dữ liệu đến ngày ${dayText(report.asOf)}` : " · Tính đến hôm nay"}
+        {report.profile === "youtube" ? " · Tính đến hôm nay" : ` · Dữ liệu đến ngày ${dayText(report.asOf)}`}
       </div>
 
       {report.notes.map((n, i) => (
@@ -161,7 +163,7 @@ export function InsightsBody({ data }: { data: Payload }) {
       {report.blocks.length > 0 && (
         <div className={styles.charts}>
           {report.blocks.map((b) => (
-            <div key={blockKey(b)} className={b.type === "videos" || b.type === "platforms" ? styles.wide : undefined}>
+            <div key={blockKey(b)} className={b.type === "videos" || b.type === "platforms" || b.type === "campaigns" || b.type === "sources" || b.type === "pages" || b.type === "queries" || b.type === "budget" ? styles.wide : undefined}>
               <Card title={BLOCK_TITLE[blockKey(b)] ?? ""}>
                 <BlockView block={b} />
               </Card>
@@ -170,9 +172,7 @@ export function InsightsBody({ data }: { data: Payload }) {
         </div>
       )}
 
-      <p className={styles.method}>
-        Cách tính: so sánh trung vị (không bị lệch bởi vài video trúng), chỉ dùng video đã đăng từ 3 tuần trở lên và chỉ nêu nhận định khi mỗi nhóm có đủ mẫu. Đây là mối liên hệ trong dữ liệu của bạn, chưa chắc là nguyên nhân: hãy thử rồi đo lại. Số liệu cập nhật khi bạn tải dữ liệu mới.
-      </p>
+      <p className={styles.method}>{copy.method}</p>
     </div>
   );
 }

@@ -48,7 +48,7 @@ const build = (home: [label: string, icon: NavIconName], groups: [string, Spec[]
 const VERTICAL_NAV: Record<Exclude<VerticalId, "ecom">, NavEntry[]> = {
   ad: build(["Quảng cáo", "megaphone"], [
     ["Báo cáo quảng cáo", [["sources", "/sources", "Báo cáo đã tải", "database"], ["templates", "/templates", "Mẫu báo cáo quảng cáo", "templates"]]],
-    ["Hiệu quả", [["dashboards", "/dashboards", "Dashboard hiệu quả", "grid"], ["ai", "/ai", "Hỏi AI về quảng cáo", "sparkle"]]],
+    ["Hiệu quả", [["insights", "/insights", "Phân tích chi tiêu", "trend"], ["dashboards", "/dashboards", "Dashboard hiệu quả", "grid"], ["ai", "/ai", "Hỏi AI về quảng cáo", "sparkle"]]],
     ["Tối ưu", [["todos", "/todos", "Việc cần tối ưu", "check", "todos"], ["alerts", "/alerts", "Cảnh báo chi tiêu", "bell", "alertsFiring"], ["reports", "/reports", "Báo cáo gửi khách", "mail"]]],
     ["Chia sẻ", [["sharing", "/sharing", "Chia sẻ và nhúng", "share"]]],
   ]),
@@ -60,7 +60,7 @@ const VERTICAL_NAV: Record<Exclude<VerticalId, "ecom">, NavEntry[]> = {
   ]),
   digital: build(["Website và SEO", "globe"], [
     ["Nguồn dữ liệu", [["sources", "/sources", "GA4 và Search Console", "database"], ["templates", "/templates", "Mẫu website và SEO", "templates"]]],
-    ["Phân tích", [["dashboards", "/dashboards", "Dashboard website", "grid"], ["ai", "/ai", "Hỏi AI về lượt truy cập", "sparkle"]]],
+    ["Phân tích", [["insights", "/insights", "Phân tích website và SEO", "trend"], ["dashboards", "/dashboards", "Dashboard website", "grid"], ["ai", "/ai", "Hỏi AI về lượt truy cập", "sparkle"]]],
     ["Cải thiện", [["todos", "/todos", "Việc cần làm SEO", "check", "todos"], ["alerts", "/alerts", "Cảnh báo lượt truy cập", "bell", "alertsFiring"], ["reports", "/reports", "Báo cáo hằng tuần", "mail"]]],
     ["Chia sẻ", [["sharing", "/sharing", "Chia sẻ với khách hàng", "share"]]],
   ]),

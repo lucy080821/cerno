@@ -1,7 +1,8 @@
 import { HBars } from "@/components/profit/charts";
 import { compact, count, dayText, pct } from "@/components/profit/format";
 import profit from "@/components/profit/profit.module.css";
-import type { Block, PlatformRow } from "@/lib/verticals/insights";
+import type { Block, CampaignRow, PageRow, PlatformRow, QueryRow, SourceRow } from "@/lib/verticals/insights";
+import { BudgetEstimator } from "./BudgetEstimator";
 import { DURATION_AXIS, weekdayName } from "./insight-text";
 import styles from "./insights.module.css";
 
@@ -99,18 +100,120 @@ function PlatformsTable({ rows, days }: { rows: PlatformRow[]; days: number }) {
   );
 }
 
+const money = (x: number | null | undefined): string => (x === null || x === undefined ? "—" : `${compact(x)} đồng`);
+const two = (x: number): string => (Math.round(x * 100) / 100).toLocaleString("vi-VN");
+
+function Table({ head, children, note }: { head: { label: string; right?: boolean }[]; children: React.ReactNode; note?: string }) {
+  return (
+    <div className={profit.tableWrap}>
+      <table className={profit.table}>
+        <thead>
+          <tr>{head.map((h) => <th key={h.label} className={h.right ? profit.r : undefined}>{h.label}</th>)}</tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+      {note && <p className={profit.small} style={{ marginTop: 8 }}>{note}</p>}
+    </div>
+  );
+}
+
+function CampaignsTable({ rows, days }: { rows: CampaignRow[]; days: number }) {
+  const hasRev = rows.some((r) => r.revenue !== null);
+  const hasConv = rows.some((r) => r.conversions !== null);
+  return (
+    <Table
+      head={[{ label: "Chiến dịch" }, { label: "Chi phí", right: true }, { label: "So kỳ trước", right: true }, ...(hasRev ? [{ label: "Thu về trên mỗi đồng chi", right: true }] : []), ...(hasConv ? [{ label: "Chuyển đổi", right: true }, { label: "Chi phí mỗi chuyển đổi", right: true }] : []), { label: "Tỷ lệ nhấp", right: true }]}
+      note={`Số liệu ${count(days)} ngày gần nhất trong dữ liệu.`}
+    >
+      {rows.map((r) => (
+        <tr key={`${r.platform}-${r.name}`}>
+          <td data-i18n-skip><b>{r.name}</b>{r.platform && <span className={profit.muted}>{` · ${r.platform}`}</span>}</td>
+          <td className={profit.r}>{money(r.spend)}</td>
+          <td className={profit.r}><Delta cur={r.spend} prev={r.prevSpend} /></td>
+          {hasRev && <td className={`${profit.r} ${r.roas !== null && r.roas < 1 ? profit.neg : ""}`}>{r.roas === null ? "—" : `${two(r.roas)}×`}</td>}
+          {hasConv && <td className={profit.r}>{r.conversions === null ? "—" : count(Math.round(r.conversions))}</td>}
+          {hasConv && <td className={profit.r}>{money(r.cpa)}</td>}
+          <td className={profit.r}>{r.ctr === null ? "—" : pct(r.ctr, 2)}</td>
+        </tr>
+      ))}
+    </Table>
+  );
+}
+
+function SourcesTable({ rows, days }: { rows: SourceRow[]; days: number }) {
+  const hasConv = rows.some((r) => r.conversions !== null);
+  const hasRev = rows.some((r) => r.revenue !== null);
+  return (
+    <Table head={[{ label: "Nguồn" }, { label: "Lượt truy cập", right: true }, { label: "So kỳ trước", right: true }, ...(hasConv ? [{ label: "Chuyển đổi", right: true }, { label: "Tỷ lệ chuyển đổi", right: true }] : []), ...(hasRev ? [{ label: "Doanh thu", right: true }] : [])]} note={`Số liệu ${count(days)} ngày gần nhất trong dữ liệu.`}>
+      {rows.map((r) => (
+        <tr key={r.name}>
+          <td data-i18n-skip><b>{r.name}</b></td>
+          <td className={profit.r}>{count(Math.round(r.sessions))}</td>
+          <td className={profit.r}><Delta cur={r.sessions} prev={r.prevSessions} /></td>
+          {hasConv && <td className={profit.r}>{r.conversions === null ? "—" : count(Math.round(r.conversions))}</td>}
+          {hasConv && <td className={profit.r}>{r.cr === null ? "—" : pct(r.cr, 2)}</td>}
+          {hasRev && <td className={profit.r}>{money(r.revenue)}</td>}
+        </tr>
+      ))}
+    </Table>
+  );
+}
+
+function PagesTable({ rows, days }: { rows: PageRow[]; days: number }) {
+  const hasCr = rows.some((r) => r.cr !== null);
+  return (
+    <Table head={[{ label: "Trang" }, { label: "Lượt truy cập", right: true }, { label: "Tỷ lệ thoát", right: true }, ...(hasCr ? [{ label: "Tỷ lệ chuyển đổi", right: true }] : [])]} note={`Số liệu ${count(days)} ngày gần nhất trong dữ liệu.`}>
+      {rows.map((r) => (
+        <tr key={r.name}>
+          <td data-i18n-skip><span className={styles.vname} title={r.name}>{r.name}</span></td>
+          <td className={profit.r}>{count(Math.round(r.sessions))}</td>
+          <td className={profit.r}>{r.bounce === null ? "—" : pct(r.bounce, 0)}</td>
+          {hasCr && <td className={profit.r}>{r.cr === null ? "—" : pct(r.cr, 2)}</td>}
+        </tr>
+      ))}
+    </Table>
+  );
+}
+
+function QueriesTable({ rows, days }: { rows: QueryRow[]; days: number }) {
+  const hasPos = rows.some((r) => r.position !== null);
+  return (
+    <Table head={[{ label: "Từ khoá" }, { label: "Lượt nhấp", right: true }, { label: "So kỳ trước", right: true }, { label: "Lượt hiển thị", right: true }, { label: "Tỷ lệ nhấp", right: true }, ...(hasPos ? [{ label: "Vị trí", right: true }, { label: "Có thể thêm mỗi tháng", right: true }] : [])]} note={`Số liệu ${count(days)} ngày gần nhất trong dữ liệu. Cột "Có thể thêm mỗi tháng" là ước tính lượt nhấp nếu xử lý theo gợi ý.`}>
+      {rows.map((r) => (
+        <tr key={r.name}>
+          <td data-i18n-skip><span className={styles.vname} title={r.name}>{r.name}</span></td>
+          <td className={profit.r}>{count(Math.round(r.clicks))}</td>
+          <td className={profit.r}><Delta cur={r.clicks} prev={r.prevClicks} /></td>
+          <td className={profit.r}>{compact(r.impressions)}</td>
+          <td className={profit.r}>{pct(r.ctr, 2)}</td>
+          {hasPos && <td className={profit.r}>{r.position === null ? "—" : (Math.round(r.position * 10) / 10).toLocaleString("vi-VN")}</td>}
+          {hasPos && <td className={`${profit.r} ${r.gain ? profit.pos : ""}`}>{r.gain ? `+${count(r.gain)}` : "—"}</td>}
+        </tr>
+      ))}
+    </Table>
+  );
+}
+
 export const BLOCK_TITLE: Record<string, string> = {
   recent_videos: "Lượt xem của các video gần đây",
   duration: "Lượt xem trung vị theo độ dài video",
   weekday_videos: "Lượt xem trung vị theo ngày đăng",
   weekday_reach: "Tiếp cận trung vị theo ngày trong tuần",
   weekly_reach: "Tiếp cận theo tuần",
+  weekly_spend: "Chi phí quảng cáo theo tuần",
+  weekly_sessions: "Lượt truy cập theo tuần",
+  weekly_clicks: "Lượt nhấp từ Google theo tuần",
+  campaigns: "Từng chiến dịch",
+  sources: "Từng nguồn truy cập",
+  pages: "Các trang nhiều truy cập",
+  queries: "Từ khoá tìm kiếm",
+  budget: "Ước lượng theo ngân sách",
   top: "Video nổi bật nhất",
   weak: "Video đang thấp hơn mức cũ",
   platforms: "Từng nền tảng",
 };
 
-export const blockKey = (b: Block): string => (b.type === "platforms" ? "platforms" : b.key);
+export const blockKey = (b: Block): string => (b.type === "line" || b.type === "bars" || b.type === "hbars" || b.type === "videos" ? b.key : b.type);
 
 export function BlockView({ block }: { block: Block }) {
   switch (block.type) {
@@ -120,6 +223,16 @@ export function BlockView({ block }: { block: Block }) {
       return <WeeklyLine points={block.points} />;
     case "platforms":
       return <PlatformsTable rows={block.rows} days={block.days} />;
+    case "campaigns":
+      return <CampaignsTable rows={block.rows} days={block.days} />;
+    case "sources":
+      return <SourcesTable rows={block.rows} days={block.days} />;
+    case "pages":
+      return <PagesTable rows={block.rows} days={block.days} />;
+    case "queries":
+      return <QueriesTable rows={block.rows} days={block.days} />;
+    case "budget":
+      return <BudgetEstimator metric={block.metric} models={block.models} />;
     case "hbars":
       return (
         <HBars

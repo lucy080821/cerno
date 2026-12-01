@@ -1,5 +1,5 @@
 import type { ColumnInfo } from "@dashboard/schema";
-import { insightsSupported, type InsightReport } from "@/lib/verticals/insights";
+import { type InsightReport } from "@/lib/verticals/insights";
 import type { VerticalId } from "@/lib/verticals/registry";
 import { scopeWording, type ScopeNoun } from "@/lib/server/mail/store-wording";
 import { composeReport, type ComposeCaches, type ComposeResult, type ReportConfig } from "@/lib/server/reports/compose";
@@ -81,7 +81,7 @@ export async function composeVerticalReport(
       openUrl: () => deps.openUrl(vertical),
       // Nhận định về kênh: chỉ subdomain social, chỉ báo cáo hằng tuần/tháng (hằng ngày chỉ lặp lại cùng nội dung).
       insights:
-        deps.insightReport && insightsSupported(vertical) && insightsFrequencies.has(cfg.frequency)
+        deps.insightReport && vertical === "social" && insightsFrequencies.has(cfg.frequency)
           ? async () => {
               const reports = (
                 await Promise.all(

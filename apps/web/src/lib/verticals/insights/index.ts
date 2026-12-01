@@ -3,22 +3,30 @@ import type { Row } from "@dashboard/chart-engine";
 import type { VerticalId } from "../registry";
 import { bestProfile, PROFILES, type Ctx, type RoleMap } from "../todos";
 import { dayOf } from "../todos/helpers";
+import { analyzeAds } from "./ads";
 import { analyzeSocialDaily } from "./daily";
+import { analyzeSeo, analyzeWeb } from "./web";
 import { analyzeVideos } from "./video";
 import type { Insight, InsightReport } from "./types";
 
 export * from "./types";
 export { analyzeSocialDaily } from "./daily";
 export { analyzeVideos } from "./video";
+export { analyzeAds } from "./ads";
+export { analyzeSeo, analyzeWeb, expectedCtr } from "./web";
+export { fitBudgetModel, projectBudget } from "./ad-forecast";
 export { windowDays as windowDaysForTest } from "./daily";
 
-/** Hồ sơ nguồn có phân tích: hiện chỉ subdomain social (mạng xã hội theo ngày + danh sách video YouTube). */
+/** Hồ sơ nguồn có phân tích: social (mạng xã hội theo ngày + video YouTube), ad (quảng cáo), digital (GA4 + Search Console). Bán hàng có các trang lãi riêng. */
 const ANALYZERS: Record<string, (ctx: Ctx) => InsightReport> = {
   social: analyzeSocialDaily,
   youtube: analyzeVideos,
+  ad: analyzeAds,
+  web: analyzeWeb,
+  seo: analyzeSeo,
 };
 
-export const insightsSupported = (vertical: VerticalId): boolean => vertical === "social";
+export const insightsSupported = (vertical: VerticalId): boolean => vertical === "social" || vertical === "ad" || vertical === "digital";
 
 /** Hồ sơ khớp nhất của một nguồn mà có phân tích (null = không phân tích được). */
 export function insightProfile(vertical: VerticalId, columns: ColumnInfo[]): { id: string; map: RoleMap } | null {
