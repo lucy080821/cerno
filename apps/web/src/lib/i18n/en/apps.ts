@@ -66,7 +66,7 @@ export const EN_APPS: Dict = {
   "Xuất báo cáo từ công cụ bạn đang dùng rồi tải lên.": "Export a report from the tool you already use, then upload it.",
   "Báo cáo quảng cáo của bạn, trên một màn hình": "Your ad reports on one screen",
   "Dán link kênh (ví dụ youtube.com/@tenkenh). Cerno lấy số liệu công khai của các video (lượt xem, thích, bình luận, thời lượng) và tự cập nhật mỗi ngày. Không cần đăng nhập thêm.": "Paste the channel link (for example youtube.com/@yourchannel). Cerno reads the public numbers of the videos (views, likes, comments, duration) and refreshes them every day. No extra sign-in needed.",
-  "Kết nối bằng link kênh để lấy số liệu công khai, hoặc xuất bảng video từ YouTube Studio.": "Connect with the channel link to read public numbers, or export the video table from YouTube Studio.",
+  "Kết nối YouTube Analytics (đăng nhập Google, chỉ đọc) hoặc xuất bảng video từ YouTube Studio.": "Connect YouTube Analytics (Google sign-in, read-only) or export the video table from YouTube Studio.",
   "Kết nối kênh YouTube": "Connect a YouTube channel",
   "Số liệu kênh YouTube theo ngày (ảnh chụp mỗi ngày)": "YouTube channel numbers by day (daily snapshot)",
   "Người đăng ký": "Subscribers",

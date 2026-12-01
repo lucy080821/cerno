@@ -35,18 +35,11 @@ export const VERTICAL_COPY: Partial<Record<VerticalId, VerticalCopy>> = {
     headline: "Theo dõi kênh mạng xã hội của bạn",
     lead: "Xem tăng trưởng người theo dõi, tiếp cận, tương tác và video tốt nhất của Facebook, TikTok, Instagram và YouTube trong một dashboard.",
     sources: [
-      { name: "YouTube", what: "Kết nối bằng link kênh để lấy số liệu công khai, hoặc xuất bảng video từ YouTube Studio." },
+      { name: "YouTube", what: "Kết nối YouTube Analytics (đăng nhập Google, chỉ đọc) hoặc xuất bảng video từ YouTube Studio." },
       { name: "Facebook, Instagram", what: "Xuất số liệu theo ngày từ Meta Business Suite (CSV hoặc Excel)." },
       { name: "TikTok", what: "Xuất số liệu theo ngày hoặc theo video từ TikTok Studio." },
     ],
     tip: "Nhiều nền tảng thì thêm cột Nền tảng vào file để so sánh trên cùng một dashboard.",
-    extra: {
-      title: "Kết nối kênh YouTube bằng link",
-      body: "Dán link kênh (ví dụ youtube.com/@tenkenh). Cerno lấy số liệu công khai của các video (lượt xem, thích, bình luận, thời lượng) và tự cập nhật mỗi ngày. Không cần đăng nhập thêm.",
-      href: "/sources",
-      cta: "Kết nối kênh YouTube",
-      kind: "youtube",
-    },
   },
   digital: {
     headline: "Website và SEO trong một dashboard",

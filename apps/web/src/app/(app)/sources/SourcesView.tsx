@@ -3,9 +3,7 @@ import { ConnectSheet } from "../dashboards/ConnectSheet";
 import { ConnectOrderSheet } from "../dashboards/ConnectOrderSheet";
 import { ImportOrders } from "../dashboards/ImportOrders";
 import { UploadSource } from "../dashboards/UploadSource";
-import { ConnectYoutube } from "../dashboards/ConnectYoutube";
 import { ConnectYoutubeAnalytics } from "../dashboards/ConnectYoutubeAnalytics";
-import type { YoutubeKeyStatus } from "@/lib/youtube/config";
 import { AUTO_SYNC_MINUTES } from "@/lib/google/constants";
 import { MAX_ROWS } from "@/lib/google/sheet-data";
 import { MAX_SOURCES_PER_WORKSPACE } from "@/lib/limits";
@@ -34,7 +32,7 @@ function Glyph({ d }: { d: string }) {
 const nf = new Intl.NumberFormat("vi-VN");
 
 /** Giao diện trang Nguồn dữ liệu: tổng quan, danh sách nguồn đã kết nối và các cách thêm nguồn mới (không truy vấn gì, nhận dữ liệu đã đọc). */
-export function SourcesView({ current = null, sources, orderSheets, apiKey, appId, youtubeStatus = { ready: true, problem: null, similar: [] }, analyticsReady = false, envHint }: { current?: VerticalId | null; analyticsReady?: boolean; sources: SourceRow[]; orderSheets: OrderSheetRow[]; apiKey: string; appId: string; youtubeStatus?: YoutubeKeyStatus; envHint?: { host: string; onRootHost: boolean; seen: number; total: number } }) {
+export function SourcesView({ current = null, sources, orderSheets, apiKey, appId, analyticsReady = false }: { current?: VerticalId | null; analyticsReady?: boolean; sources: SourceRow[]; orderSheets: OrderSheetRow[]; apiKey: string; appId: string }) {
   // Số dòng chỉ cộng các nguồn lưu trong hệ thống: Sheet đơn hàng ghi vào nguồn "Đơn hàng đa kênh" nên cộng thêm sẽ bị đếm hai lần.
   const totalRows = sources.reduce((n, x) => n + (x.row_count ?? 0), 0);
   const stamps = [...sources.map((x) => x.last_synced_at), ...orderSheets.map((x) => x.last_synced_at)].filter((x): x is string => !!x).sort();
@@ -115,24 +113,6 @@ export function SourcesView({ current = null, sources, orderSheets, apiKey, appI
               <p>Dùng cho dữ liệu quảng cáo, mạng xã hội, website... Dòng đầu là tên cột; Cerno tự nhận diện kiểu cột (số, ngày, chữ) và cho xem trước trước khi lưu.</p>
               <dl className={s.cMeta}><dt>Định dạng</dt><dd>{`.xlsx, .csv (tối đa ${MAX_UPLOAD_BYTES / (1024 * 1024)} MB)`}</dd></dl>
               <div className={s.cAction}><UploadSource label="Tải file dữ liệu" /></div>
-            </div>
-            <div className={s.connector}>
-              <div className={s.cHead}><span className={s.cIcon}><Glyph d={ICON.link} /></span><span className={`${s.cTag} ${s.cTagAuto}`}>Tự động cập nhật</span></div>
-              <h4>Kênh YouTube (công khai)</h4>
-              <p>Dán link kênh để lấy số liệu công khai của các video: lượt xem, thích, bình luận, thời lượng. Không cần đăng nhập thêm.</p>
-              <dl className={s.cMeta}><dt>Định kỳ</dt><dd>Mỗi ngày hoặc bấm Cập nhật</dd></dl>
-              <div className={s.cAction}><ConnectYoutube ready={youtubeStatus.ready} /></div>
-              {!youtubeStatus.ready && envHint && !envHint.onRootHost && (
-                <p className={s.cNote} role="note">Khóa YouTube chỉ được cấu hình ở tên miền chính. Bấm nút trên để kết nối ở đó; nguồn tạo ra dùng được ở mọi subdomain.</p>
-              )}
-              {!youtubeStatus.ready && !(envHint && !envHint.onRootHost) && (
-                <p className={s.cNote} role="note">
-                  {youtubeStatus.problem === "empty" ? <>Biến <code data-i18n-skip>YOUTUBE_API_KEY</code> có trên máy chủ nhưng đang trống.</>
-                    : youtubeStatus.problem === "typo" ? <>Máy chủ không thấy <code data-i18n-skip>YOUTUBE_API_KEY</code> nhưng có biến tên gần giống: <code data-i18n-skip>{youtubeStatus.similar.join(", ")}</code>. Hãy đổi đúng tên.</>
-                    : <>Máy chủ chưa có biến <code data-i18n-skip>YOUTUBE_API_KEY</code>. Thêm biến này trong cấu hình hosting rồi triển khai lại.</>}
-                  {envHint && <><br />{`Chẩn đoán: máy chủ ${envHint.host} nhận được ${envHint.seen} trên ${envHint.total} biến cấu hình cùng loại.`}</>}
-                </p>
-              )}
             </div>
             <div className={s.connector}>
               <div className={s.cHead}><span className={s.cIcon}><Glyph d={ICON.link} /></span><span className={`${s.cTag} ${s.cTagAuto}`}>Tự động cập nhật</span></div>
