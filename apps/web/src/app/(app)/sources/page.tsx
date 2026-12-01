@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { envReach, REACH_PROBE, youtubeKeyStatus } from "@/lib/youtube/config";
 import { cleanHost, configuredRootDomain } from "@/lib/verticals/registry";
 import { SourcesView } from "./SourcesView";
+import { googleYoutube } from "@/lib/oauth/google";
 import type { OrderSheetRow, SourceRow } from "./types";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +36,7 @@ export default async function SourcesPage() {
         apiKey={process.env.NEXT_PUBLIC_GOOGLE_API_KEY ?? ""}
         appId={process.env.NEXT_PUBLIC_GOOGLE_APP_ID ?? ""}
         youtubeStatus={youtubeKeyStatus(process.env)}
+        analyticsReady={googleYoutube.configured(process.env) && !!process.env.TOKEN_ENCRYPTION_KEY}
         envHint={await envHintOf()}
       />
     </AppShell>

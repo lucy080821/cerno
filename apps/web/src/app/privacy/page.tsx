@@ -117,6 +117,9 @@ export default function PrivacyPage() {
           <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Chính sách quyền riêng tư của Google</a>. Bạn có thể xóa
           nguồn bất kỳ lúc nào ở trang Nguồn dữ liệu để xóa bản sao.
         </p>
+        <p>
+          Nếu bạn chọn kết nối YouTube Analytics, Cerno xin thêm hai quyền chỉ-đọc của Google: xem tài khoản YouTube của bạn và xem báo cáo YouTube Analytics. Cerno đọc số liệu riêng của kênh (thời gian xem, người đăng ký mới và mất, nguồn truy cập, số liệu từng video) rồi lưu bản sao thành nguồn dữ liệu, cập nhật mỗi ngày. Cerno không đăng, sửa hay xóa gì trên kênh của bạn. Quyền truy cập lâu dài (refresh token) được mã hóa trước khi lưu. Vì đây là dữ liệu đọc từ Google, các cam kết ở mục 4 áp dụng cho nó. Bạn ngắt kết nối bất kỳ lúc nào ở trang Nguồn dữ liệu (Cerno thu hồi quyền ở Google) hoặc ở trang Bảo mật tài khoản Google của bạn; dữ liệu đã lấy được giữ cho đến khi bạn xóa nguồn hoặc xóa tài khoản.
+        </p>
       </Section>
 
       <Section id="muc-dich" title="3. Chúng tôi dùng dữ liệu để làm gì">

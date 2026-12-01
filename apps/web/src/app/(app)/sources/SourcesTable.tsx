@@ -9,6 +9,7 @@ import { vnDateTime } from "@/lib/format/vn-time";
 import { ORDERS_SPREADSHEET_ID } from "@/lib/orders/canonical";
 import { isFileSourceId } from "@/lib/uploads/naming";
 import { isYoutubeDailySourceId, isYoutubeSourceId } from "@/lib/youtube/api";
+import { isYoutubeAnalyticsSourceId } from "@/lib/youtube/analytics";
 import { UploadSource } from "../dashboards/UploadSource";
 import { createClient } from "@/lib/supabase/client";
 import { ImportOrders } from "../dashboards/ImportOrders";
@@ -44,7 +45,8 @@ function SourceLine({ source }: { source: SourceRow }) {
   const upload = source.spreadsheet_id === ORDERS_SPREADSHEET_ID;
   const youtube = isYoutubeSourceId(source.spreadsheet_id);
   const fileSource = isFileSourceId(source.spreadsheet_id);
-  const ytDaily = isYoutubeDailySourceId(source.spreadsheet_id);
+  // Nguồn dựng từ ảnh chụp hằng ngày / từ YouTube Analytics: cập nhật cùng kết nối của chúng, không có nút Cập nhật riêng.
+  const ytDaily = isYoutubeDailySourceId(source.spreadsheet_id) || isYoutubeAnalyticsSourceId(source.spreadsheet_id);
   const title = source.name ?? source.sheet_name;
   const status: Status = source.last_error ? "error" : source.last_synced_at ? "ok" : "pending";
 
@@ -90,7 +92,7 @@ function SourceLine({ source }: { source: SourceRow }) {
   return (
     <Fragment>
       <tr className={s.row}>
-        <td><div className={s.name} data-i18n-skip>{title}</div><div className={s.sub}>{upload ? "Đơn hàng đa kênh (các sàn gộp một bảng)" : ytDaily ? "Số liệu kênh YouTube theo ngày (ảnh chụp mỗi ngày)" : youtube ? "Kênh YouTube (số liệu công khai)" : fileSource ? `Sheet: ${source.sheet_name}` : `Tab: ${source.sheet_name}`}</div></td>
+        <td><div className={s.name} data-i18n-skip>{title}</div><div className={s.sub}>{upload ? "Đơn hàng đa kênh (các sàn gộp một bảng)" : isYoutubeAnalyticsSourceId(source.spreadsheet_id) ? "YouTube Analytics (số liệu riêng của chủ kênh)" : ytDaily ? "Số liệu kênh YouTube theo ngày (ảnh chụp mỗi ngày)" : youtube ? "Kênh YouTube (số liệu công khai)" : fileSource ? `Sheet: ${source.sheet_name}` : `Tab: ${source.sheet_name}`}</div></td>
         <td><span className={s.type}>{youtube || ytDaily ? "YouTube" : upload || fileSource ? "File tải lên" : "Google Sheet"}</span></td>
         <td className={s.num}>{nf.format(source.row_count)}<div className={s.sub}>{`${source.columns.length} cột`}</div></td>
         <td className={s.when}>{vnDateTime(source.last_synced_at)}</td>

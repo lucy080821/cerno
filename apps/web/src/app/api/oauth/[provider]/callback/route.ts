@@ -1,0 +1,62 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { publicOrigin } from "@/lib/auth/public-origin";
+import { requireEditor } from "@/lib/orders/request";
+import { getProvider } from "@/lib/oauth/registry";
+import { stateSecret, verifyState } from "@/lib/oauth/state";
+import { saveConnection } from "@/lib/oauth/store";
+import { OAuthError } from "@/lib/oauth/types";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { inWorkspaceQueue } from "@/lib/server/workspace-queue";
+import { syncYoutubeAnalytics } from "@/lib/youtube/analytics-sync";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+/** Nhà cung cấp quay về đây với ?code=&state=. Kiểm state, đổi mã lấy token, lưu mã hoá, rồi quay lại trang người dùng đang dùng. */
+export async function GET(request: NextRequest, { params }: { params: Promise<{ provider: string }> }) {
+  const { provider: id } = await params;
+  const origin = publicOrigin(request);
+  const provider = getProvider(id);
+  if (!provider) return NextResponse.json({ error: "Nhà cung cấp không được hỗ trợ" }, { status: 404 });
+  const fail = (code: string, to = "/sources") => NextResponse.redirect(`${origin}${to}?oauth_error=${code}`);
+
+  const q = request.nextUrl.searchParams;
+  let state;
+  try {
+    state = verifyState(q.get("state"), stateSecret(process.env));
+  } catch {
+    return fail("not_configured");
+  }
+  if (!state || state.p !== provider.id) return fail("state");
+  if (q.get("error")) return fail(q.get("error") === "access_denied" ? "denied" : "failed", state.r);
+  const code = q.get("code");
+  if (!code || code.length > 2000) return fail("failed", state.r);
+
+  const auth = await requireEditor();
+  // `state` buộc với người bắt đầu: người khác mở link callback (hoặc phiên đã đổi) thì từ chối.
+  if (!auth.ok || auth.user.id !== state.u) return fail("session", state.r);
+
+  try {
+    const redirectUri = `${origin}/api/oauth/${provider.id}/callback`;
+    const tokens = await provider.exchange({ code, redirectUri, env: process.env });
+    // Người dùng có thể bỏ tích một số quyền trên màn hình đồng ý: thiếu quyền bắt buộc thì không lưu kết nối hỏng.
+    if (!provider.requiredScopes.every((s) => tokens.scopes.includes(s))) throw new OAuthError("Thiếu quyền bắt buộc.", "missing_scope");
+    const account = await provider.identify({ accessToken: tokens.accessToken });
+    const admin = createAdminClient();
+    const connectionId = await saveConnection(admin, { workspaceId: auth.workspaceId, userId: auth.user.id, provider: provider.id, account, tokens });
+    // Đồng bộ lần đầu ngay để người dùng thấy dữ liệu; lỗi ở đây không làm mất kết nối (cron sẽ thử lại, lỗi hiện ở trang Nguồn dữ liệu).
+    let synced = true;
+    try {
+      await inWorkspaceQueue(auth.workspaceId, () => syncYoutubeAnalytics(admin, connectionId));
+    } catch (e) {
+      synced = false;
+      console.error("[oauth/callback] sync", e instanceof Error ? e.message : e);
+    }
+    return NextResponse.redirect(`${origin}${state.r}?connected=${provider.id}${synced ? "" : "&sync=failed"}`);
+  } catch (e) {
+    if (e instanceof OAuthError) return fail(e.code, state.r);
+    console.error("[oauth/callback]", e instanceof Error ? e.message : e);
+    return fail("failed", state.r);
+  }
+}

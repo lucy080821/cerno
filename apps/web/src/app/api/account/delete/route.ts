@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { revokeGoogleAccess } from "@/lib/google/api";
+import { revokeAllForUser } from "@/lib/oauth/store";
 import { confirmMatches, sameOrigin } from "@/lib/account-utils";
 
 export const runtime = "nodejs";
@@ -50,6 +51,7 @@ export async function POST(request: NextRequest) {
 
   try {
     await revokeGoogleAccess(user.id); // làm hết sức, không chặn việc xóa nếu thất bại
+    await revokeAllForUser(createAdminClient(), user.id).catch(() => undefined); // thu hồi quyền YouTube Analytics... (làm hết sức)
     await deleteUserImages(user.id);
     const { error } = await createAdminClient().auth.admin.deleteUser(user.id);
     if (error) throw new Error(error.message);

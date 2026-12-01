@@ -4,6 +4,7 @@ import { syncDueSources } from "@/lib/google/sync";
 import { syncDueOrderSheets } from "@/lib/orders/sheet-sync";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { syncDueYoutube } from "@/lib/youtube/source";
+import { syncDueYoutubeAnalytics } from "@/lib/youtube/analytics-sync";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,11 +30,12 @@ async function handle(request: NextRequest) {
   }
   if (!authorized(request)) return NextResponse.json({ error: "Không có quyền." }, { status: 401 });
   try {
-    // Ba việc độc lập: lỗi ở một bên không được làm hỏng bên kia.
+    // Các việc độc lập: lỗi ở một bên không được làm hỏng bên kia.
     const sources = await syncDueSources().catch((e) => ({ error: e instanceof Error ? e.message : "Lỗi" }));
     const orderSheets = await syncDueOrderSheets().catch((e) => ({ error: e instanceof Error ? e.message : "Lỗi" }));
     const youtube = await syncDueYoutube(createAdminClient()).catch((e) => ({ error: e instanceof Error ? e.message : "Lỗi" }));
-    return NextResponse.json({ ...sources, orderSheets, youtube });
+    const youtubeAnalytics = await syncDueYoutubeAnalytics(createAdminClient()).catch((e) => ({ error: e instanceof Error ? e.message : "Lỗi" }));
+    return NextResponse.json({ ...sources, orderSheets, youtube, youtubeAnalytics });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Lỗi" }, { status: 500 });
   }
