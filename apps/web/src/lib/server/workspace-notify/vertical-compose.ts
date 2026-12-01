@@ -27,7 +27,7 @@ export const VERTICAL_NOUN: Record<ReportVertical, ScopeNoun> = {
 /** Thông báo khi workspace chưa có nguồn nào khớp mẫu của subdomain (dùng cả ở API, nên chữ cố định để dịch). */
 export const NO_VERTICAL_DATA: Record<ReportVertical, string> = {
   ad: "Chưa có dữ liệu quảng cáo nhận ra được để làm báo cáo. Hãy tải báo cáo quảng cáo (có cột Ngày, Chi phí...) ở trang Nguồn dữ liệu.",
-  social: "Chưa có dữ liệu kênh nhận ra được để làm báo cáo. Hãy kết nối kênh YouTube hoặc tải báo cáo mạng xã hội ở trang Nguồn dữ liệu.",
+  social: "Chưa có dữ liệu kênh nhận ra được để làm báo cáo. Hãy kết nối YouTube Analytics hoặc tải báo cáo mạng xã hội ở trang Nguồn dữ liệu.",
   digital: "Chưa có dữ liệu website nhận ra được để làm báo cáo. Hãy tải báo cáo GA4 hoặc Search Console ở trang Nguồn dữ liệu.",
 };
 

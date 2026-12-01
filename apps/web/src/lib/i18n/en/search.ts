@@ -75,7 +75,7 @@ export const EN_SEARCH: Dict = {
   "Báo cáo email gửi khách hoặc đội": "Email reports for clients or your team",
   "Mẫu dashboard quảng cáo đa nền tảng": "Multi-platform ad dashboard templates",
   "Chia sẻ link, nhúng, mời khách xem": "Share a link, embed, invite clients to view",
-  "Kết nối kênh YouTube, tải số liệu Facebook, TikTok": "Connect a YouTube channel, upload Facebook and TikTok data",
+  "Kết nối YouTube Analytics, tải số liệu Facebook, TikTok": "Connect YouTube Analytics, upload Facebook and TikTok data",
   "Dashboard kênh, video, tương tác": "Dashboards for channels, videos, engagement",
   "Hỏi AI về video, nội dung, tăng trưởng": "Ask AI about videos, content, growth",
   "Báo khi tương tác hoặc tiếp cận giảm": "Alert when engagement or reach falls",

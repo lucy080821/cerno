@@ -66,9 +66,8 @@ export default function GuidePage() {
       </section>
 
       <section>
-        <h2>Riêng ứng dụng Mạng xã hội: kết nối kênh YouTube</h2>
-        <p>Không cần file: ở Nguồn dữ liệu bấm <b>Kết nối kênh YouTube</b> và dán link kênh (dạng youtube.com/@tenkenh). Cerno lấy số liệu công khai của các video và tự cập nhật mỗi ngày. Lượt đăng ký mới và thời gian xem là số liệu riêng của chủ kênh nên không có ở cách này; muốn có thì xuất bảng từ YouTube Studio và tải file lên.</p>
-        {IMG("06-ket-noi-youtube", "Kết nối kênh YouTube bằng link")}
+        <h2>Riêng ứng dụng Mạng xã hội: kết nối YouTube Analytics</h2>
+        <p>Không cần file: ở Nguồn dữ liệu bấm <b>Kết nối YouTube Analytics</b>, đăng nhập Google (chỉ đọc) và chọn kênh của bạn. Cerno lấy số liệu riêng của chủ kênh (thời gian xem, người đăng ký mới và mất, nguồn truy cập, từng video) và tự cập nhật mỗi ngày. Nếu không muốn đăng nhập, hãy xuất bảng video từ YouTube Studio và tải file lên như với các nền tảng khác.</p>
       </section>
 
       <section className="faq">

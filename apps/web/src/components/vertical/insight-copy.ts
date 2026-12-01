@@ -15,7 +15,7 @@ export const INSIGHT_COPY: Record<InsightVertical, InsightCopy> = {
     title: "Phân tích kênh",
     desc: "Điều đáng biết từ số liệu kênh của bạn: xu hướng, nội dung nào hiệu quả, nên đăng khi nào, kèm việc nên thử.",
     emptyTitle: "Chưa có dữ liệu kênh để phân tích",
-    emptyBody: "Kết nối kênh YouTube bằng link, hoặc tải số liệu theo ngày từ Facebook, TikTok, Instagram (cần các cột Ngày, Nền tảng, Tiếp cận, Tương tác). Cerno sẽ tự tìm xu hướng, nội dung hiệu quả và thời điểm đăng tốt.",
+    emptyBody: "Kết nối YouTube Analytics, hoặc tải số liệu theo ngày từ Facebook, TikTok, Instagram (cần các cột Ngày, Nền tảng, Tiếp cận, Tương tác). Cerno sẽ tự tìm xu hướng, nội dung hiệu quả và thời điểm đăng tốt.",
     emptyCta: "Thêm dữ liệu kênh",
     method: "Cách tính: so sánh trung vị (không bị lệch bởi vài video trúng), chỉ dùng video đã đăng từ 3 tuần trở lên và chỉ nêu nhận định khi mỗi nhóm có đủ mẫu. Đây là mối liên hệ trong dữ liệu của bạn, chưa chắc là nguyên nhân: hãy thử rồi đo lại. Số liệu cập nhật khi bạn tải dữ liệu mới.",
   },

@@ -25,7 +25,7 @@ export function verticalTodoText(t: VTodo): VTodoText {
       return t.vertical === "ad"
         ? { title: "Tải báo cáo quảng cáo để nhận gợi ý", detail: "Xuất báo cáo chiến dịch (chia theo Ngày) từ Meta, Google, TikTok hoặc Shopee Ads rồi tải lên. Cerno sẽ tự tìm chiến dịch chi nhiều mà không ra đơn.", action: "Tải báo cáo" }
         : t.vertical === "social"
-          ? { title: "Kết nối kênh để nhận gợi ý", detail: "Dán link kênh YouTube hoặc tải số liệu theo ngày từ Facebook, TikTok, Instagram. Cerno sẽ báo khi tiếp cận hay tương tác giảm.", action: "Thêm dữ liệu kênh" }
+          ? { title: "Kết nối kênh để nhận gợi ý", detail: "Kết nối YouTube Analytics hoặc tải số liệu theo ngày từ Facebook, TikTok, Instagram. Cerno sẽ báo khi tiếp cận hay tương tác giảm.", action: "Thêm dữ liệu kênh" }
           : { title: "Tải số liệu website để nhận gợi ý", detail: "Tải báo cáo Google Analytics 4 hoặc Search Console (có cột Ngày). Cerno sẽ tìm từ khóa đáng đẩy và trang có vấn đề.", action: "Tải số liệu" };
     case "stale_data":
       return { title: `Tải báo cáo mới (dữ liệu dừng ở ngày ${dayText(s(t, "date"))})`, detail: `Báo cáo mới nhất là ngày ${dayText(s(t, "date"))}, cách đây ${count(n(t, "days"))} ngày. Tải bản mới để các gợi ý phản ánh tình hình hiện tại.`, action: "Tải báo cáo" };

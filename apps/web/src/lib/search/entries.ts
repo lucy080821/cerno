@@ -100,7 +100,7 @@ const VERTICAL_PAGE: Record<NonEcom, Record<string, { hint: string; keywords: st
   social: {
     home: { hint: "Tổng quan kênh mạng xã hội", keywords: "mang xa hoi kenh trang chu home tong quan social" },
     insights: { hint: "Xu hướng, nội dung hiệu quả, nên đăng khi nào", keywords: "phan tich kenh insight xu huong noi dung hieu qua gio dang ngay dang tang truong video tot nhat so sanh nen tang" },
-    sources: { hint: "Kết nối kênh YouTube, tải số liệu Facebook, TikTok", keywords: "kenh so lieu nguon du lieu youtube facebook tiktok instagram ket noi tai file" },
+    sources: { hint: "Kết nối YouTube Analytics, tải số liệu Facebook, TikTok", keywords: "kenh so lieu nguon du lieu youtube facebook tiktok instagram ket noi tai file" },
     todos: { hint: "Việc nên làm: mất người theo dõi, tương tác giảm", keywords: "viec can lam todo cho kenh nguoi theo doi tuong tac giam tiep can dang bai goi y" },
     dashboards: { hint: "Dashboard kênh, video, tương tác", keywords: "dashboard kenh video tuong tac luot xem bieu do" },
     ai: { hint: "Hỏi AI về video, nội dung, tăng trưởng", keywords: "hoi ai noi dung video tang truong tuong tac phan tich" },
@@ -130,7 +130,7 @@ const VERTICAL_ACTIONS: Record<NonEcom, SearchEntry[]> = {
     { id: "act:ad-template", kind: "action", label: "Tạo dashboard quảng cáo từ mẫu", hint: "Đi tới Mẫu báo cáo quảng cáo", href: "/templates", keywords: "tao dashboard quang cao tu mau template roas cpa ctr" },
   ],
   social: [
-    { id: "act:so-youtube", kind: "action", label: "Kết nối kênh YouTube bằng link", hint: "Đi tới Kênh và số liệu", href: "/sources", keywords: "ket noi kenh youtube link kenh lay so lieu video" },
+    { id: "act:so-youtube", kind: "action", label: "Kết nối YouTube Analytics", hint: "Đi tới Kênh và số liệu", href: "/sources", keywords: "ket noi kenh youtube analytics lay so lieu video" },
     { id: "act:so-upload", kind: "action", label: "Tải số liệu Facebook, TikTok, Instagram", hint: "Đi tới Kênh và số liệu", href: "/sources", keywords: "tai so lieu facebook tiktok instagram meta business suite tiktok studio csv xlsx" },
     { id: "act:so-template", kind: "action", label: "Tạo dashboard kênh từ mẫu", hint: "Đi tới Mẫu dashboard kênh", href: "/templates", keywords: "tao dashboard kenh tu mau youtube mang xa hoi template" },
   ],

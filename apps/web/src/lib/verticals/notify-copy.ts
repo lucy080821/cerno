@@ -35,7 +35,7 @@ export const ALERTS_COPY: Record<VerticalId, AlertsCopy> = {
     aside: "theo dữ liệu kênh của bạn",
     placeholder: "Ví dụ: báo khi lượt xem tuần này giảm hơn 30% · báo khi tương tác tăng bất thường · báo khi không có dữ liệu mới trong 48 giờ",
     empty: "Chưa có cảnh báo nào. Ở phần cài đặt bên dưới, mô tả điều bạn muốn được báo (ví dụ \"báo khi lượt xem tuần này giảm hơn 30%\"), AI sẽ dựng luật để bạn xác nhận.",
-    noData: "Chưa có dữ liệu kênh. Hãy kết nối kênh YouTube hoặc tải báo cáo mạng xã hội ở trang Nguồn dữ liệu rồi quay lại đây để tạo cảnh báo.",
+    noData: "Chưa có dữ liệu kênh. Hãy kết nối YouTube Analytics hoặc tải báo cáo mạng xã hội ở trang Nguồn dữ liệu rồi quay lại đây để tạo cảnh báo.",
   },
   digital: {
     desc: "Nhận email khi lượt truy cập, chuyển đổi, tỷ lệ thoát hay lượt nhấp từ Google vượt ngưỡng, thay đổi bất thường hoặc không có dữ liệu mới. Cerno kiểm tra sau mỗi lần dữ liệu cập nhật.",

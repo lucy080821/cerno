@@ -18,7 +18,7 @@ export const EN_INSIGHTS: Dict = {
   "Nên thử:": "Try this:",
   "Điểm chính": "Key points",
   "Chưa có dữ liệu kênh để phân tích": "No channel data to analyse yet",
-  "Kết nối kênh YouTube bằng link, hoặc tải số liệu theo ngày từ Facebook, TikTok, Instagram (cần các cột Ngày, Nền tảng, Tiếp cận, Tương tác). Cerno sẽ tự tìm xu hướng, nội dung hiệu quả và thời điểm đăng tốt.": "Connect a YouTube channel by link, or upload daily numbers from Facebook, TikTok or Instagram (needs the columns Date, Platform, Reach, Engagement). Cerno will find trends, content that works and good times to post.",
+  "Kết nối YouTube Analytics, hoặc tải số liệu theo ngày từ Facebook, TikTok, Instagram (cần các cột Ngày, Nền tảng, Tiếp cận, Tương tác). Cerno sẽ tự tìm xu hướng, nội dung hiệu quả và thời điểm đăng tốt.": "Connect YouTube Analytics, or upload daily numbers from Facebook, TikTok or Instagram (needs the columns Date, Platform, Reach, Engagement). Cerno will find trends, content that works and the best times to post.",
   "Thêm dữ liệu kênh": "Add channel data",
   "Chưa thấy điều gì nổi bật": "Nothing stands out yet",
   "Số liệu của bạn đang ổn định, hoặc chưa đủ khác biệt để kết luận. Thêm dữ liệu mới rồi quay lại.": "Your numbers are steady, or the differences aren't big enough to conclude anything. Add new data and come back.",

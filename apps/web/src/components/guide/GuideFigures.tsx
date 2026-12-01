@@ -5,8 +5,6 @@ import vh from "@/components/verticals/vertical-home.module.css";
 import { Brand } from "@/components/Brand";
 import { getTemplateEntry } from "@/content/templates";
 import { appTiles } from "@/lib/verticals/tiles";
-import { YT_COLUMNS } from "@/lib/youtube/api";
-import { matchColumns } from "@dashboard/schema";
 import g from "./guide.module.css";
 
 /**
@@ -241,33 +239,6 @@ export function FigDashboard({ id, step, title, sub, image, url, legend, filterL
         <Pin n={2} style={{ left: 250, top: 106 }} />
         <Pin n={3} style={{ left: 1010, top: 208 }} />
       </Frame>
-    </Fig>
-  );
-}
-
-export function FigYoutube() {
-  const t = getTemplateEntry("youtube-kenh")!.template;
-  const m = matchColumns(t.slots, YT_COLUMNS);
-  return (
-    <Fig id="fig-06-ket-noi-youtube" step="MẠNG XÃ HỘI" title="Kết nối kênh YouTube bằng link" sub="Không cần file: dán link kênh, Cerno lấy số liệu công khai của các video và tự cập nhật mỗi ngày." legend={["Nguồn dữ liệu > Kênh YouTube (công khai) > Kết nối kênh YouTube, rồi dán link dạng youtube.com/@tenkenh.", "Bấm Kết nối. Cerno báo số video đã lấy.", "Vào Mẫu dashboard, chọn Kênh YouTube: các cột đã tự khớp, tạo dashboard ngay."]} hint="Cerno chỉ đọc thông tin công khai của kênh (lượt xem, thích, bình luận, thời lượng), không truy cập tài khoản YouTube của bạn.">
-      <div className={`${g.row} ${g.row2}`}>
-        <div className={g.dlg}>
-          <h3>Kết nối kênh YouTube</h3>
-          <p>Dán link kênh, ví dụ youtube.com/@tenkenh. Cerno chỉ đọc số liệu công khai của kênh.</p>
-          <div className={g.input} style={{ position: "relative" }}>youtube.com/@tenkenh<Pin n={1} style={{ right: -14, top: -16 }} /></div>
-          <div className={g.btns} style={{ position: "relative" }}>
-            <span className={g.btn}>Hủy</span><span className={`${g.btn} ${g.primary}`}>Kết nối<Pin n={2} style={{ right: -12, top: -14 }} /></span>
-          </div>
-        </div>
-        <div className={g.dlg} style={{ position: "relative" }}>
-          <h3>Đã kết nối</h3>
-          <p>Đã kết nối kênh "Kênh của bạn" với 120 video. Các cột khớp mẫu Kênh YouTube:</p>
-          {t.slots.filter((s) => m.mapping[s.key]).map((s) => (
-            <div key={s.key} className={g.field} style={{ margin: "4px 0" }}><span style={{ width: 130 }}>{s.label}</span><div className={`${g.input} ${g.ok}`} style={{ padding: "5px 10px" }}>{m.mapping[s.key]}<b className={g.tick}>✓</b></div></div>
-          ))}
-          <Pin n={3} style={{ left: -14, top: -14 }} />
-        </div>
-      </div>
     </Fig>
   );
 }
