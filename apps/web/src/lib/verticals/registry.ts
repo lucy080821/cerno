@@ -59,7 +59,11 @@ export function rootOf(host: string, configuredRoot: string | null): string | nu
  * Tên miền gốc cấu hình: NEXT_PUBLIC_ROOT_DOMAIN, không có thì lấy host của NEXT_PUBLIC_SITE_URL (trừ localhost).
  * Truyền `env` để test.
  */
-export function configuredRootDomain(env: Record<string, string | undefined> = process.env): string | null {
+export function configuredRootDomain(
+  // Phải viết đúng dạng `process.env.NEXT_PUBLIC_X` thì Next mới nhúng giá trị vào bundle trình duyệt; truyền cả `process.env` làm mặc định
+  // thì ở trình duyệt nó là `{}` và hàm này luôn trả null (link ô ứng dụng rơi về đường dẫn tương đối).
+  env: Record<string, string | undefined> = { NEXT_PUBLIC_ROOT_DOMAIN: process.env.NEXT_PUBLIC_ROOT_DOMAIN, NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL },
+): string | null {
   const explicit = env.NEXT_PUBLIC_ROOT_DOMAIN?.trim();
   if (explicit) return cleanHost(explicit);
   const site = env.NEXT_PUBLIC_SITE_URL?.trim();

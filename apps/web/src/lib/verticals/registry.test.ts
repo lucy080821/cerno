@@ -32,6 +32,18 @@ describe("tên miền gốc và cookie dùng chung", () => {
     expect(configuredRootDomain({ NEXT_PUBLIC_ROOT_DOMAIN: "Example.com", NEXT_PUBLIC_SITE_URL: "https://x.io" })).toBe("example.com");
     expect(configuredRootDomain({})).toBeNull();
   });
+
+  it("mặc định đọc NEXT_PUBLIC_ROOT_DOMAIN / NEXT_PUBLIC_SITE_URL từ process.env", () => {
+    const old = { r: process.env.NEXT_PUBLIC_ROOT_DOMAIN, s: process.env.NEXT_PUBLIC_SITE_URL };
+    try {
+      delete process.env.NEXT_PUBLIC_ROOT_DOMAIN;
+      process.env.NEXT_PUBLIC_SITE_URL = "https://cerno.cloud";
+      expect(configuredRootDomain()).toBe("cerno.cloud");
+    } finally {
+      if (old.r === undefined) delete process.env.NEXT_PUBLIC_ROOT_DOMAIN; else process.env.NEXT_PUBLIC_ROOT_DOMAIN = old.r;
+      if (old.s === undefined) delete process.env.NEXT_PUBLIC_SITE_URL; else process.env.NEXT_PUBLIC_SITE_URL = old.s;
+    }
+  });
   it("chỉ đặt domain cookie khi host thuộc tên miền gốc thật", () => {
     expect(sharedCookieDomain("ecom.cerno.cloud", ROOT)).toBe(".cerno.cloud");
     expect(sharedCookieDomain("cerno.cloud:443", ROOT)).toBe(".cerno.cloud");

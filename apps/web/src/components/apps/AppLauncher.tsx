@@ -15,6 +15,7 @@ const LAST_COOKIE = "cerno_last_app";
  */
 export function AppLauncher({ loc, cookieDomain }: { loc: Loc; cookieDomain: string | null }) {
   const root = configuredRootDomain();
+  // Link tính từ `loc` (server truyền xuống) và tên miền gốc đã nhúng lúc build: server và trình duyệt cho cùng kết quả, không lệch khi hydrate.
   const [last, setLast] = useState<string | null>(null);
   useEffect(() => {
     const m = document.cookie.match(new RegExp(`(?:^|; )${LAST_COOKIE}=([^;]*)`));

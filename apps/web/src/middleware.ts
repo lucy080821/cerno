@@ -106,8 +106,10 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(login);
   }
   // Đăng nhập luôn ở host gốc (một nơi duy nhất cho Google OAuth); cookie dùng chung nên quay lại subdomain vẫn đăng nhập.
+  // Chỉ chuyển khi đích thật sự là host khác: nếu địa chỉ công khai chưa cấu hình mà trùng chính host này thì để trang đăng nhập hiện luôn, tránh vòng lặp.
   if (!user && vertical && path === "/login") {
-    return NextResponse.redirect(new URL(`/login${request.nextUrl.search}`, publicOrigin(request)));
+    const root = new URL(`/login${request.nextUrl.search}`, publicOrigin(request));
+    if (root.host.toLowerCase() !== (host ?? "").toLowerCase()) return NextResponse.redirect(root);
   }
   // Đã đăng nhập (phiên còn trong cookie): bỏ qua trang chủ và trang đăng nhập. Ở subdomain vertical đã làm xong thì vào trang
   // đầu của nó; còn lại vào bảng chọn ứng dụng. (/apps không bị chuyển ngược về đây nên không có vòng lặp.)

@@ -42,10 +42,10 @@ export default async function VerticalHome({ params }: { params: Promise<{ id: s
   return (
     <main className={css.page} data-vertical={id}>
       <header className={css.top}>
-        <Link href="/apps"><Brand size={26} tone="strong" /></Link>
+        <Link href="/apps" prefetch={false}><Brand size={26} tone="strong" /></Link>
         <span className={css.spacer} />
         <LangSwitch compact />
-        <Link className={css.ghost} href="/apps">Tất cả ứng dụng</Link>
+        <Link className={css.ghost} href="/apps" prefetch={false}>Tất cả ứng dụng</Link>
         {signedIn ? <Link className={css.cta} href="/dashboards">Dashboard của bạn</Link> : <Link className={css.cta} href="/login">Đăng nhập</Link>}
       </header>
 
