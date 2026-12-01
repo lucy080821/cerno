@@ -103,6 +103,7 @@ export const EN_AI: Dict = {
   "Chiến dịch nào đang chi nhiều nhưng không ra chuyển đổi?": "Which campaigns spend a lot but get no conversions?",
   "So sánh ROAS và CPA giữa các nền tảng trong 30 ngày gần nhất.": "Compare ROAS and CPA across platforms over the last 30 days.",
   "Chiến dịch nào có ROAS dưới 1, tức là đang lỗ?": "Which campaigns have ROAS below 1, meaning they lose money?",
+  "Nếu tôi chi 30 triệu trong 30 ngày thì thu về khoảng bao nhiêu?": "If I spend 30 million in 30 days, roughly how much would I get back?",
   "CPA tuần này tăng hay giảm so với tuần trước? Chiến dịch nào kéo lên?": "Did CPA rise or fall this week compared with last week? Which campaign drove it?",
   "Nên chuyển bớt ngân sách từ chiến dịch nào sang chiến dịch nào?": "Which campaign should lose budget and which should get it?",
   "Chiến dịch nào có CTR thấp và cần đổi mẫu quảng cáo?": "Which campaigns have a low CTR and need new creatives?",

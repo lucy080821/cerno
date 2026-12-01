@@ -26,7 +26,7 @@ export const AI_COPY: Record<VerticalId, AiVerticalCopy> = {
     suggestions: [
       "Chiến dịch nào đang chi nhiều nhưng không ra chuyển đổi?",
       "So sánh ROAS và CPA giữa các nền tảng trong 30 ngày gần nhất.",
-      "Chiến dịch nào có ROAS dưới 1, tức là đang lỗ?",
+      "Nếu tôi chi 30 triệu trong 30 ngày thì thu về khoảng bao nhiêu?",
       "CPA tuần này tăng hay giảm so với tuần trước? Chiến dịch nào kéo lên?",
       "Nên chuyển bớt ngân sách từ chiến dịch nào sang chiến dịch nào?",
       "Chiến dịch nào có CTR thấp và cần đổi mẫu quảng cáo?",

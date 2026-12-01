@@ -1,6 +1,7 @@
 import type { QueryResult, QuerySpec } from "@dashboard/chart-engine";
 import type { Visual } from "@/lib/ai-chat/visual";
 import type { InsightReport } from "@/lib/verticals/insights";
+import type { VerticalId } from "@/lib/verticals/registry";
 import type { Prepared } from "@/lib/verticals/insights/video-deep";
 import type { OrderProfit, ProductProfit, ProfitSummary } from "@/lib/profit/order-profit";
 import type { SourceInfo } from "../sources";
@@ -31,7 +32,9 @@ export interface ToolDeps {
   /** Có khi nguồn đơn hàng được chọn; `range` null = toàn bộ thời gian. */
   profit?: (source: SourceInfo, range: { from: string; to: string } | null) => Promise<ProfitData>;
   /** Báo cáo phân tích kênh của một nguồn (subdomain social); cùng engine và số liệu với trang Phân tích kênh. Thiếu = công cụ channel_insights không có. */
-  insights?: (source: SourceInfo) => Promise<InsightReport | null>;
+  insights?: (source: SourceInfo, vertical: VerticalId) => Promise<InsightReport | null>;
+  /** Subdomain đang hỏi (quyết định cách chọn hồ sơ phân tích của nguồn). */
+  vertical?: VerticalId | null;
   /** Danh sách video đã chuẩn bị của một nguồn YouTube (cho video_performance); null nếu nguồn không phải danh sách video. */
   videos?: (source: SourceInfo) => Promise<Prepared | null>;
   /** Ngôn ngữ giao diện: số trên thẻ KPI được định dạng theo kiểu Việt hoặc kiểu Anh. */

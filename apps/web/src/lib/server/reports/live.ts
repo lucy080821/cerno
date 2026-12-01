@@ -127,7 +127,7 @@ export function liveVerticalDeps(origin: string): VerticalComposeDeps {
     chat: liveChat,
     aiAllowed: async (_ownerId, workspaceId) => (await planForWorkspace(workspaceId)) === "paid",
     origin,
-    insightReport: (sourceId, workspaceId, columns) => insightsForSource(sourceId, workspaceId, columns, "social"),
+    insightReport: (sourceId, workspaceId, columns, vertical) => insightsForSource(sourceId, workspaceId, columns, vertical),
     openUrl(vertical) {
       try {
         const u = new URL(origin);

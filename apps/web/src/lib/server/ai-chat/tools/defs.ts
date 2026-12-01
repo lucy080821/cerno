@@ -1,5 +1,6 @@
 import type { ToolDef } from "../../ai/types";
 import { insightProfile } from "@/lib/verticals/insights";
+import type { VerticalId } from "@/lib/verticals/registry";
 import type { SourceInfo } from "../sources";
 import { SHOW_CHART_DEF, SHOW_KPI_DEF } from "../visual";
 
@@ -120,6 +121,39 @@ export const CHANNEL_INSIGHTS_DEF: ToolDef = {
   },
 };
 
+const AD_INSIGHTS_DEF: ToolDef = {
+  type: "function",
+  function: {
+    name: "channel_insights",
+    description:
+      "Đọc bản PHÂN TÍCH CHI TIÊU QUẢNG CÁO mà Cerno đã tính sẵn cho một nguồn báo cáo quảng cáo (cùng nội dung trang Phân tích chi tiêu): tiền đang thất thoát (chiến dịch không ra kết quả hoặc lỗ), nên dồn ngân sách từ đâu sang đâu và thu thêm khoảng bao nhiêu, so sánh nền tảng, xu hướng chi và hiệu quả, chiến dịch bị nhàm, ngày hiệu quả nhất, bảng từng chiến dịch. " +
+      "GỌI CÔNG CỤ NÀY TRƯỚC khi trả lời câu hỏi về tiền quảng cáo đi đâu, chiến dịch nào nên giảm hoặc tăng, hoặc về một nhận định trên trang Phân tích chi tiêu. " +
+      "Muốn ước tính 'chi X đồng trong N ngày thì thu về khoảng bao nhiêu' thì truyền budget (tổng tiền, đồng) và days: công cụ trả KHOẢNG thấp–cao theo mô hình khớp từ chính số liệu chi tiêu của người dùng, kèm mức tin cậy.",
+    parameters: {
+      type: "object",
+      properties: {
+        source: SOURCE_PARAM,
+        budget: { type: "number", description: "Tuỳ chọn: tổng tiền định chi (đồng) để ước tính doanh thu hoặc chuyển đổi thu về." },
+        days: { type: "integer", description: "Tuỳ chọn: số ngày chi khoản budget đó (1-365, mặc định 30)." },
+      },
+      required: ["source"],
+    },
+  },
+};
+
+const DIGITAL_INSIGHTS_DEF: ToolDef = {
+  type: "function",
+  function: {
+    name: "channel_insights",
+    description:
+      "Đọc bản PHÂN TÍCH WEBSITE VÀ SEO mà Cerno đã tính sẵn cho một nguồn báo cáo Google Analytics 4 hoặc Search Console (cùng nội dung trang Phân tích website và SEO): nguồn truy cập đáng đầu tư hoặc đang kém, trang đang để mất khách, truy cập tăng mà chuyển đổi không tăng, từ khoá gần top có thể thêm bao nhiêu lượt nhấp, từ khoá đã ở trang 1 mà ít người bấm, từ khoá đang mất lượt nhấp, kèm bảng nguồn, trang, từ khoá. " +
+      "GỌI CÔNG CỤ NÀY TRƯỚC khi trả lời câu hỏi về lượt truy cập, chuyển đổi, nguồn nào tốt, trang nào cần sửa, từ khoá nào nên đẩy, hoặc về một nhận định trên trang Phân tích website và SEO.",
+    parameters: { type: "object", properties: { source: SOURCE_PARAM }, required: ["source"] },
+  },
+};
+
+export const channelInsightsDef = (vertical: VerticalId | null | undefined): ToolDef => (vertical === "ad" ? AD_INSIGHTS_DEF : vertical === "digital" ? DIGITAL_INSIGHTS_DEF : CHANNEL_INSIGHTS_DEF);
+
 export const VIDEO_PERFORMANCE_DEF: ToolDef = {
   type: "function",
   function: {
@@ -149,12 +183,13 @@ export const VIDEO_PERFORMANCE_DEF: ToolDef = {
 };
 
 /** `visual`: chỉ true ở lượt người dùng đang yêu cầu hình (xem `wantsVisual`), để các lượt khác không tốn thêm token cho hai công cụ vẽ. */
-export function toolDefs(sources: SourceInfo[], opts: { visual?: boolean; insights?: boolean; videos?: boolean } = {}): ToolDef[] {
+export function toolDefs(sources: SourceInfo[], opts: { visual?: boolean; insights?: boolean | VerticalId; videos?: boolean } = {}): ToolDef[] {
   if (!sources.length) return [];
   const defs = [QUERY_DATA_DEF, COLUMN_INFO_DEF, SAMPLE_ROWS_DEF];
   if (sources.some((s) => s.kind === "orders")) defs.push(PROFIT_REPORT_DEF);
-  // Chỉ subdomain social, và chỉ khi có nguồn mà engine phân tích nhận ra (nếu không thì công cụ chỉ tốn token).
-  if (opts.insights && sources.some((s) => s.kind === "sheet" && insightProfile("social", s.columns as never))) defs.push(CHANNEL_INSIGHTS_DEF);
+  // Chỉ subdomain có phân tích (social, ad, digital; `true` = social), và chỉ khi có nguồn mà engine nhận ra (nếu không thì công cụ chỉ tốn token).
+  const iv: VerticalId | null = opts.insights === true ? "social" : opts.insights ? opts.insights : null;
+  if (iv && sources.some((s) => s.kind === "sheet" && insightProfile(iv, s.columns as never))) defs.push(channelInsightsDef(iv));
   if (opts.videos && sources.some((s) => s.kind === "sheet" && insightProfile("social", s.columns as never)?.id === "youtube")) defs.push(VIDEO_PERFORMANCE_DEF);
   if (opts.visual) defs.push(SHOW_CHART_DEF, SHOW_KPI_DEF);
   return defs;

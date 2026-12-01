@@ -1,5 +1,5 @@
 import type { ColumnInfo } from "@dashboard/schema";
-import { type InsightReport } from "@/lib/verticals/insights";
+import { insightsSupported, type InsightReport } from "@/lib/verticals/insights";
 import type { VerticalId } from "@/lib/verticals/registry";
 import { scopeWording, type ScopeNoun } from "@/lib/server/mail/store-wording";
 import { composeReport, type ComposeCaches, type ComposeResult, type ReportConfig } from "@/lib/server/reports/compose";
@@ -39,6 +39,18 @@ export interface VerticalWorkspace {
   sources: VerticalSourceIn[];
 }
 
+/** Tiêu đề và ghi chú của khối nhận định theo subdomain (social dùng chữ mặc định "Nhận định về kênh"). */
+const EMAIL_FRAME: Partial<Record<ReportVertical, { heading: { vi: string; en: string }; note: { vi: string; en: string } }>> = {
+  ad: {
+    heading: { vi: "Nhận định về chi tiêu quảng cáo", en: "Ad spend insights" },
+    note: { vi: "Các khoản \"có thể thêm\" là ước tính kèm giả định, không phải cam kết: hãy thử từng bước nhỏ rồi đo lại.", en: "The \"could gain\" amounts are estimates with stated assumptions, not promises: try small steps and measure again." },
+  },
+  digital: {
+    heading: { vi: "Nhận định về website và SEO", en: "Website and SEO insights" },
+    note: { vi: "Số lượt \"có thể thêm\" là ước tính, và đây là mối liên hệ trong số liệu của bạn chứ chưa chắc là nguyên nhân: hãy thử rồi đo lại.", en: "The \"could gain\" figures are estimates, and these are patterns in your data, not proven causes: try them and measure again." },
+  },
+};
+
 export interface VerticalComposeDeps {
   loadWorkspace(workspaceId: string): Promise<VerticalWorkspace | null>;
   exec: Executor;
@@ -47,8 +59,8 @@ export interface VerticalComposeDeps {
   aiAllowed?(ownerId: string, workspaceId: string): Promise<boolean>;
   /** Link "Mở Cerno" trong email (trang của subdomain). */
   openUrl(vertical: ReportVertical): string;
-  /** Báo cáo phân tích kênh của một nguồn (cùng engine với trang Phân tích kênh); thiếu thì email không có nhận định. */
-  insightReport?(sourceId: string, workspaceId: string, columns: ColumnInfo[]): Promise<InsightReport | null>;
+  /** Báo cáo phân tích của một nguồn (cùng engine với trang Phân tích của subdomain); thiếu thì email không có nhận định. */
+  insightReport?(sourceId: string, workspaceId: string, columns: ColumnInfo[], vertical: ReportVertical): Promise<InsightReport | null>;
 }
 
 export async function composeVerticalReport(
@@ -79,20 +91,20 @@ export async function composeVerticalReport(
       origin: deps.origin,
       aiAllowed: deps.aiAllowed ? (ownerId) => deps.aiAllowed!(ownerId, workspaceId) : undefined,
       openUrl: () => deps.openUrl(vertical),
-      // Nhận định về kênh: chỉ subdomain social, chỉ báo cáo hằng tuần/tháng (hằng ngày chỉ lặp lại cùng nội dung).
+      // Nhận định theo subdomain (kênh, chi tiêu quảng cáo, website/SEO): chỉ báo cáo hằng tuần/tháng (hằng ngày chỉ lặp lại cùng nội dung).
       insights:
-        deps.insightReport && vertical === "social" && insightsFrequencies.has(cfg.frequency)
+        deps.insightReport && insightsSupported(vertical) && insightsFrequencies.has(cfg.frequency)
           ? async () => {
               const reports = (
                 await Promise.all(
                   vd.used.map((u) => {
                     const cols = ws.sources.find((x) => x.id === u.id)?.columns;
-                    return cols ? deps.insightReport!(u.id, workspaceId, cols).catch(() => null) : null;
+                    return cols ? deps.insightReport!(u.id, workspaceId, cols, vertical).catch(() => null) : null;
                   }),
                 )
               ).filter((r): r is InsightReport => !!r);
               const items = buildEmailInsights(reports);
-              return items.length ? { items, url: deps.openUrl(vertical).replace(/\/dashboards$/, "/insights") } : null;
+              return items.length ? { items, url: deps.openUrl(vertical).replace(/\/dashboards$/, "/insights"), ...EMAIL_FRAME[vertical] } : null;
             }
           : undefined,
     },

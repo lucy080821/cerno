@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { insightText } from "@/components/vertical/insight-text";
-import { analyzeSocialDaily, analyzeVideos } from "@/lib/verticals/insights";
-import { dailyRows, sctx, vctx, videoRows } from "@/lib/verticals/insights/fixtures";
+import { analyzeAds, analyzeSeo, analyzeSocialDaily, analyzeVideos, analyzeWeb } from "@/lib/verticals/insights";
+import { adCtx, adRows, dailyRows, qctx, sctx, seoRows, vctx, videoRows, wctx, webRows } from "@/lib/verticals/insights/fixtures";
 import { buildSystemPrompt } from "./prompt";
 import type { SourceInfo } from "./sources";
 import { runTool, toolDefs, type ToolDeps } from "./tools";
@@ -34,7 +34,7 @@ describe("channel_insights: có khi nào", () => {
     const p = buildSystemPrompt({ sources: [yt], lang: "vi", vertical: "social" });
     expect(p).toContain("channel_insights");
     expect(p).toContain("tương quan");
-    expect(buildSystemPrompt({ sources: [yt], lang: "vi", vertical: "ad" })).not.toContain("channel_insights");
+    expect(buildSystemPrompt({ sources: [yt], lang: "vi", vertical: "ecom" })).not.toContain("channel_insights");
   });
 });
 
@@ -75,5 +75,102 @@ describe("channel_insights: kết quả", () => {
     const r = await runTool("channel_insights", JSON.stringify({ source: "s1" }), [yt], deps);
     expect(JSON.parse(r.content).findings.length).toBeLessThanOrEqual(14);
     expect(r.content.length).toBeLessThan(7000);
+  });
+});
+
+const adCols = [
+  { name: "Ngày", type: "date" }, { name: "Nền tảng", type: "string" }, { name: "Chiến dịch", type: "string" }, { name: "Chi phí", type: "number" },
+  { name: "Lượt hiển thị", type: "number" }, { name: "Lượt nhấp", type: "number" }, { name: "Lượt chuyển đổi", type: "number" }, { name: "Doanh thu từ quảng cáo", type: "number" },
+];
+const gscCols = [
+  { name: "Ngày", type: "date" }, { name: "Từ khóa", type: "string" }, { name: "Lượt nhấp", type: "number" }, { name: "Lượt hiển thị", type: "number" }, { name: "Vị trí trung bình", type: "number" },
+];
+const ga4Cols = [
+  { name: "Ngày", type: "date" }, { name: "Nguồn truy cập", type: "string" }, { name: "Trang", type: "string" }, { name: "Lượt truy cập", type: "number" },
+  { name: "Tỷ lệ thoát (%)", type: "number" }, { name: "Chuyển đổi", type: "number" },
+];
+const adSrc = mk("s5", "Báo cáo Ads", adCols);
+const gscSrc = mk("s6", "Search Console", gscCols);
+const ga4Src = mk("s7", "GA4", ga4Cols);
+const adReport = analyzeAds(adCtx(adRows()));
+const seoReport = analyzeSeo(qctx(seoRows()));
+const webReport = analyzeWeb(wctx(webRows()));
+const moneyDeps = (vertical: "ad" | "digital"): ToolDeps => ({
+  query: async () => { throw new Error("không dùng"); },
+  vertical,
+  insights: async (s, v) => { expect(v).toBe(vertical); return s.alias === "s5" ? adReport : s.alias === "s6" ? seoReport : s.alias === "s7" ? webReport : null; },
+});
+
+describe("channel_insights cho ad và digital", () => {
+  it("gửi công cụ đúng subdomain, mô tả riêng, chỉ khi có nguồn engine nhận ra", () => {
+    const ad = toolDefs([adSrc], { insights: "ad" }).find((d) => d.function.name === "channel_insights");
+    expect(ad?.function.description).toContain("CHI TIÊU QUẢNG CÁO");
+    expect(Object.keys((ad!.function.parameters as { properties: object }).properties)).toEqual(["source", "budget", "days"]);
+    const dg = toolDefs([gscSrc, ga4Src], { insights: "digital" }).find((d) => d.function.name === "channel_insights");
+    expect(dg?.function.description).toContain("WEBSITE VÀ SEO");
+    expect(Object.keys((dg!.function.parameters as { properties: object }).properties)).toEqual(["source"]);
+    expect(names(toolDefs([plain], { insights: "digital" }))).not.toContain("channel_insights");
+    expect(names(toolDefs([adSrc], { insights: "ad" }))).toContain("channel_insights");
+    expect(names(toolDefs([plain], { insights: "ad" }))).not.toContain("channel_insights");
+    expect(names(toolDefs([adSrc], { insights: "ecom" }))).not.toContain("channel_insights");
+    expect(names(toolDefs([adSrc]))).not.toContain("channel_insights");
+  });
+  it("lời nhắc của ad nhắc gọi công cụ trước và cách ướm theo ngân sách; digital nhắc tương quan", () => {
+    const ad = buildSystemPrompt({ sources: [adSrc], lang: "vi", vertical: "ad" });
+    expect(ad).toContain("channel_insights");
+    expect(ad).toContain("budget");
+    expect(ad).toContain("KHOẢNG");
+    const dg = buildSystemPrompt({ sources: [gscSrc], lang: "vi", vertical: "digital" });
+    expect(dg).toContain("channel_insights");
+    expect(dg).toContain("tương quan");
+  });
+  it("ad: trả nhận định tiền thất thoát, bảng chiến dịch và mô hình ngân sách", async () => {
+    const r = await runTool("channel_insights", JSON.stringify({ source: "s5" }), [adSrc], moneyDeps("ad"));
+    expect(r.ok).toBe(true);
+    const j = JSON.parse(r.content);
+    expect(j.kind).toContain("quảng cáo");
+    expect(j.findings[0].title).toBe(insightText(adReport.insights[0]!).title);
+    expect(j.metrics.map((m: { name: string }) => m.name)).toContain("Chi phí quảng cáo");
+    expect(j.tables.map((t: { name: string }) => t.name)).toEqual(expect.arrayContaining(["tung_chien_dich", "mo_hinh_uoc_luong_ngan_sach"]));
+    expect(j.budget_estimate).toBeUndefined();
+    expect(j.reading_notes).toContain("ƯỚC TÍNH");
+    expect(r.content).not.toMatch(/undefined|NaN|Infinity/);
+  });
+  it("ad: có budget thì trả KHOẢNG thấp–cao và mức tin cậy cho từng phạm vi; ngân sách gấp đôi thì kém chắc chắn", async () => {
+    const usual = (await runTool("channel_insights", JSON.stringify({ source: "s5", budget: 30_000_000, days: 30 }), [adSrc], moneyDeps("ad")));
+    const j = JSON.parse(usual.content);
+    const all = j.budget_estimate.scopes[0];
+    expect(all.scope).toBe("toàn bộ quảng cáo");
+    expect(all.low).toBeLessThan(all.expected);
+    expect(all.expected).toBeLessThan(all.high);
+    expect(["khá chắc", "tương đối", "kém chắc chắn"]).toContain(all.confidence);
+    expect(j.budget_estimate.caveat).toContain("KHOẢNG");
+    const big = JSON.parse((await runTool("channel_insights", JSON.stringify({ source: "s5", budget: 90_000_000, days: 30 }), [adSrc], moneyDeps("ad"))).content).budget_estimate.scopes[0];
+    expect(big.above_ever_spent_per_day).toBe(true);
+    expect(big.confidence).toBe("kém chắc chắn");
+    expect(big.return_per_dong).toBeLessThan(all.return_per_dong);
+  });
+  it("ad: budget sai (âm, quá lớn) bị từ chối; thiếu dữ liệu để ước tính thì nói rõ thay vì bịa", async () => {
+    expect((await runTool("channel_insights", JSON.stringify({ source: "s5", budget: -5 }), [adSrc], moneyDeps("ad"))).ok).toBe(false);
+    expect((await runTool("channel_insights", JSON.stringify({ source: "s5", budget: 1e15 }), [adSrc], moneyDeps("ad"))).ok).toBe(false);
+    const short = analyzeAds(adCtx(adRows(10)));
+    const r = await runTool("channel_insights", JSON.stringify({ source: "s5", budget: 5_000_000 }), [adSrc], { ...moneyDeps("ad"), insights: async () => short });
+    expect(JSON.parse(r.content).budget_estimate.error).toContain("14 ngày");
+  });
+  it("digital: Search Console và GA4 trả bảng từ khoá, nguồn, trang và nhận định có số lượt có thể thêm", async () => {
+    const seo = JSON.parse((await runTool("channel_insights", JSON.stringify({ source: "s6" }), [gscSrc], moneyDeps("digital"))).content);
+    expect(seo.kind).toContain("Search Console");
+    expect(seo.tables.find((t: { name: string }) => t.name === "tu_khoa_tim_kiem").queries[0].query).toBeTruthy();
+    expect(seo.findings.some((f: { title: string }) => f.title.includes("lên top 5"))).toBe(true);
+    const web = JSON.parse((await runTool("channel_insights", JSON.stringify({ source: "s7" }), [ga4Src], moneyDeps("digital"))).content);
+    expect(web.tables.map((t: { name: string }) => t.name)).toEqual(expect.arrayContaining(["tung_nguon_truy_cap", "cac_trang_nhieu_truy_cap"]));
+    expect(web.budget_estimate).toBeUndefined();
+  });
+  it("nguồn không nhận ra: LỖI nêu đúng loại báo cáo cần có theo subdomain", async () => {
+    const bad = await runTool("channel_insights", JSON.stringify({ source: "s2" }), [plain], moneyDeps("ad"));
+    expect(bad.content).toMatch(/^LỖI/);
+    expect(bad.content).toContain("báo cáo quảng cáo");
+    const bad2 = await runTool("channel_insights", JSON.stringify({ source: "s2" }), [plain], moneyDeps("digital"));
+    expect(bad2.content).toContain("Search Console");
   });
 });

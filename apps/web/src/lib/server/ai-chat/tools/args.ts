@@ -51,7 +51,12 @@ export const ProfitArgs = z.object({
 });
 
 
-export const InsightsArgs = z.object({ source: z.string().max(100) });
+export const InsightsArgs = z.object({
+  source: z.string().max(100),
+  /** Quảng cáo: tổng tiền định chi (đồng) để ước tính doanh thu thu về, kèm số ngày chi (mặc định 30). */
+  budget: z.number().positive().max(1e12).optional(),
+  days: z.number().int().min(1).max(365).optional(),
+});
 
 export const VideoArgs = z.object({
   source: z.string().max(100),

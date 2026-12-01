@@ -34,8 +34,8 @@ export function liveToolDeps(db: SupabaseClient): ToolDeps {
       if (!meta) throw new Error("source_missing");
       return executeQuery(sourceId, meta, spec);
     },
-    // Phân tích kênh chỉ có ở subdomain social; engine chọn hồ sơ theo cột của nguồn (nguồn không khớp thì trả null).
-    insights: (source) => insightsForSource(source.id, source.workspaceId, source.columns as never, "social"),
+    // Phân tích của subdomain social, ad, digital; engine chọn hồ sơ theo cột của nguồn (nguồn không khớp thì trả null).
+    insights: (source, vertical) => insightsForSource(source.id, source.workspaceId, source.columns as never, vertical),
     videos: (source) => videosForSource(source.id, source.workspaceId, source.columns as never, "social"),
     profit: async (source, range) => {
       const fees = await loadFeeConfig(db, source.workspaceId);

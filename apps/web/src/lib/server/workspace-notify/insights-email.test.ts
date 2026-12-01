@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { analyzeSocialDaily, analyzeVideos } from "@/lib/verticals/insights";
-import { dailyRows, sctx, vctx, videoRows } from "@/lib/verticals/insights/fixtures";
+import { analyzeAds, analyzeSeo, analyzeSocialDaily, analyzeVideos, analyzeWeb } from "@/lib/verticals/insights";
+import { adCtx, adRows, dailyRows, qctx, sctx, seoRows, vctx, videoRows, wctx, webRows } from "@/lib/verticals/insights/fixtures";
 import { buildEmailInsights, enNumbers, MAX_EMAIL_INSIGHTS } from "./insights-email";
 
 describe("enNumbers", () => {
@@ -47,5 +47,35 @@ describe("buildEmailInsights", () => {
   it("không có nhận định nào thì trả danh sách rỗng", () => {
     expect(buildEmailInsights([])).toEqual([]);
     expect(buildEmailInsights([analyzeVideos(vctx(videoRows(4)))])).toEqual([]);
+  });
+});
+
+describe("nhận định của ad và digital trong email", () => {
+  // Tên chiến dịch/từ khoá/nguồn là dữ liệu người dùng (không dịch): bỏ chúng đi trước khi kiểm tra chữ Việt còn sót.
+  const DATA = /"[^"]*"|Nhận diện \(Google\)|Thử nghiệm \(Google\)|Bán chạy \(Facebook\)|Kéo khách \(Facebook\)|Trực tiếp/g;
+  const strip = (s: string) => s.replace(DATA, "");
+  const VI = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
+  const cases: [string, ReturnType<typeof analyzeAds>[]][] = [
+    ["ad", [analyzeAds(adCtx(adRows()))]],
+    ["web", [analyzeWeb(wctx(webRows()))]],
+    ["seo", [analyzeSeo(qctx(seoRows()))]],
+  ];
+  for (const [name, reports] of cases) {
+    it(`${name}: có điểm chính, đủ hai ngôn ngữ, tiếng Anh thật và số tiền kiểu Anh`, () => {
+      const items = buildEmailInsights(reports);
+      expect(items.length).toBeGreaterThan(0);
+      for (const it of items) {
+        const en = strip(`${it.en.title} ${it.en.detail} ${it.en.tryIt}`);
+        expect(en, en).not.toMatch(VI);
+        expect(en).not.toMatch(/triệu|nghìn|đồng|undefined|NaN/);
+        expect(`${it.vi.title}${it.vi.detail}`).not.toMatch(/undefined|NaN/);
+      }
+    });
+  }
+  it("ad: điểm chính đầu tiên là số tiền thất thoát, viết bằng VND ở bản tiếng Anh", () => {
+    const [first] = buildEmailInsights([analyzeAds(adCtx(adRows()))]);
+    expect(first!.vi.title).toContain("chi quảng cáo chưa mang lại kết quả");
+    expect(first!.en.title).toMatch(/of ad spend has brought no result/);
+    expect(first!.en.title).toMatch(/\d(\.\d)?M VND/);
   });
 });

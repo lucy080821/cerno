@@ -6,8 +6,8 @@ import { createComposeCaches, type ReportConfig } from "@/lib/server/reports/com
 import { buildReportFacts } from "@/lib/server/reports/facts";
 import { reportPeriods } from "@/lib/server/reports/period";
 import { buildVerticalDoc, type VerticalSourceIn } from "./vertical-doc";
-import { analyzeSocialDaily } from "@/lib/verticals/insights";
-import { dailyRows, sctx } from "@/lib/verticals/insights/fixtures";
+import { analyzeAds, analyzeSeo, analyzeSocialDaily, analyzeWeb } from "@/lib/verticals/insights";
+import { adCtx, adRows, dailyRows, qctx, sctx, seoRows, wctx, webRows } from "@/lib/verticals/insights/fixtures";
 import { composeVerticalReport, isReportVertical, NO_VERTICAL_DATA, type VerticalComposeDeps } from "./vertical-compose";
 
 /** Nguồn giả lập đúng như người dùng tải file mẫu của một mẫu dashboard: cột = nhãn các vai, dòng = dữ liệu mẫu. */
@@ -93,8 +93,8 @@ describe("báo cáo định kỳ theo subdomain", () => {
 
 describe("báo cáo theo subdomain: nhận định về kênh", () => {
   const report = analyzeSocialDaily(sctx(dailyRows()));
-  const run = (vertical: "social" | "ad", frequency: ReportConfig["frequency"], insightReport?: VerticalComposeDeps["insightReport"]) => {
-    const d = sampleSource(vertical === "social" ? "mang-xa-hoi" : "quang-cao-da-nen-tang");
+  const run = (vertical: "social" | "ad" | "digital", frequency: ReportConfig["frequency"], insightReport?: VerticalComposeDeps["insightReport"]) => {
+    const d = sampleSource(vertical === "social" ? "mang-xa-hoi" : vertical === "ad" ? "quang-cao-da-nen-tang" : "website-ga4");
     return composeVerticalReport({ ...deps([d]), insightReport }, "ws1", vertical, { ...cfg, frequency }, { now: afterData(d.rows), caches: createComposeCaches(), unsubscribeUrl: "u" });
   };
   const html = async (p: ReturnType<typeof run>) => {
@@ -113,8 +113,31 @@ describe("báo cáo theo subdomain: nhận định về kênh", () => {
   it("hằng ngày không có nhận định (nội dung đổi chậm, gửi hằng ngày chỉ lặp lại)", async () => {
     expect(await html(run("social", "daily", async () => report))).not.toContain("Nhận định về kênh");
   });
-  it("subdomain khác (ad) không có nhận định dù được truyền hàm", async () => {
-    expect(await html(run("ad", "weekly", async () => report))).not.toContain("Nhận định về kênh");
+  it("ad có khối Nhận định về chi tiêu quảng cáo (hằng tuần/tháng), link trỏ trang Phân tích của ad, không dùng chữ của social", async () => {
+    const adReport = analyzeAds(adCtx(adRows()));
+    for (const f of ["weekly", "monthly"] as const) {
+      const h = await html(run("ad", f, async () => adReport));
+      expect(h, f).toContain("Nhận định về chi tiêu quảng cáo");
+      expect(h).toContain("Ad spend insights");
+      expect(h).toContain("chi quảng cáo chưa mang lại kết quả");
+      expect(h).toContain("https://ad.cerno.cloud/insights");
+      expect(h).not.toContain("Nhận định về kênh");
+    }
+    expect(await html(run("ad", "daily", async () => adReport))).not.toContain("Nhận định về chi tiêu quảng cáo");
+  });
+  it("digital có khối Nhận định về website và SEO với báo cáo GA4 và Search Console", async () => {
+    const h = await html(run("digital", "weekly", async () => analyzeSeo(qctx(seoRows()))));
+    expect(h).toContain("Nhận định về website và SEO");
+    expect(h).toContain("Website and SEO insights");
+    expect(h).toContain("https://digital.cerno.cloud/insights");
+    const w = await html(run("digital", "weekly", async () => analyzeWeb(wctx(webRows()))));
+    expect(w).toContain("Nhận định về website và SEO");
+  });
+  it("hàm phân tích nhận đúng subdomain để chọn hồ sơ", async () => {
+    const seen: string[] = [];
+    await html(run("ad", "weekly", async (_s, _w, _c, v) => { seen.push(v); return null; }));
+    await html(run("digital", "weekly", async (_s, _w, _c, v) => { seen.push(v); return null; }));
+    expect(seen).toEqual(["ad", "digital"]);
   });
   it("lỗi hoặc không có nhận định thì báo cáo vẫn gửi bình thường, chỉ thiếu khối", async () => {
     expect(await html(run("social", "weekly", async () => { throw new Error("hỏng"); }))).not.toContain("Nhận định về kênh");

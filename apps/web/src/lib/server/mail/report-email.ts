@@ -26,8 +26,11 @@ export interface EmailInsight {
 }
 export interface ReportEmailInsights {
   items: EmailInsight[];
-  /** Link trang Phân tích kênh đầy đủ. */
+  /** Link trang Phân tích đầy đủ. */
   url: string;
+  /** Tiêu đề khối và ghi chú cuối khối theo subdomain (không có thì dùng chữ của "Nhận định về kênh"). */
+  heading?: { vi: string; en: string };
+  note?: { vi: string; en: string };
 }
 
 export interface ReportEmailImage {
@@ -279,9 +282,9 @@ function insightsBlock(lang: Lang, ins: ReportEmailInsights | null | undefined):
     })
     .join("");
   return (
-    h2(t.insights) +
+    h2(ins.heading?.[lang] ?? t.insights) +
     cards +
-    `<div style="margin:2px 0 0;${FONT}font-size:12px;line-height:1.5;color:#6b7280">${e(t.insightsNote)} <a href="${e(ins.url)}" style="color:#6d5efc">${e(t.insightsMore)}</a></div>`
+    `<div style="margin:2px 0 0;${FONT}font-size:12px;line-height:1.5;color:#6b7280">${e(ins.note?.[lang] ?? t.insightsNote)} <a href="${e(ins.url)}" style="color:#6d5efc">${e(t.insightsMore)}</a></div>`
   );
 }
 

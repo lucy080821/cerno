@@ -1,5 +1,6 @@
 import { insightText, noteText, THEME_TITLE, TILE_LABEL, tileView } from "@/components/vertical/insight-text";
-import type { Block, InsightReport } from "@/lib/verticals/insights";
+import { projectBudget, type Block, type InsightReport } from "@/lib/verticals/insights";
+import type { VerticalId } from "@/lib/verticals/registry";
 import type { SourceInfo } from "../sources";
 import { InsightsArgs } from "./args";
 import { findSource } from "./lookup";
@@ -9,20 +10,58 @@ import { ToolError } from "./util";
 /* ------------------------------ channel_insights ------------------------------ */
 
 const MAX_INSIGHTS = 14;
+const r0 = (x: number | null | undefined): number | null => (x === null || x === undefined || !Number.isFinite(x) ? null : Math.round(x));
+const r2 = (x: number | null | undefined): number | null => (x === null || x === undefined || !Number.isFinite(x) ? null : Math.round(x * 100) / 100);
+const r4 = (x: number | null | undefined): number | null => (x === null || x === undefined || !Number.isFinite(x) ? null : Math.round(x * 10000) / 10000);
+
+const KIND: Record<InsightReport["profile"], string> = {
+  youtube: "danh sách video YouTube",
+  social: "số liệu mạng xã hội theo ngày và nền tảng",
+  ad: "báo cáo quảng cáo theo ngày và chiến dịch",
+  web: "báo cáo website (Google Analytics 4) theo ngày",
+  seo: "báo cáo Search Console theo ngày và từ khoá",
+};
+
+const READING: Record<InsightReport["profile"], string> = {
+  youtube: "Các nhận định là TƯƠNG QUAN trong dữ liệu của người dùng, chưa chắc là nguyên nhân. So sánh dùng trung vị và chỉ video đã đăng từ 3 tuần trở lên. Không có nhận định nào về một chủ đề nghĩa là chưa đủ dữ liệu hoặc chưa thấy khác biệt, không phải là không có vấn đề.",
+  social: "Các nhận định là TƯƠNG QUAN trong dữ liệu của người dùng, chưa chắc là nguyên nhân. So sánh kỳ gần nhất với kỳ liền trước cùng độ dài. Không có nhận định nào về một chủ đề nghĩa là chưa đủ dữ liệu hoặc chưa thấy khác biệt, không phải là không có vấn đề.",
+  ad: "Số tiền 'có thể thêm' là ƯỚC TÍNH kèm giả định (hiệu quả thường giảm khi tăng ngân sách), không phải cam kết: nói là 'khoảng', nêu giả định, đề xuất thử từng bước nhỏ 10 đến 20% rồi đo lại. Kỳ so sánh là kỳ gần nhất với kỳ liền trước cùng độ dài. Không có nhận định nào nghĩa là chưa đủ dữ liệu hoặc chưa thấy khác biệt, không phải là không có vấn đề. Doanh thu từ quảng cáo chưa trừ giá vốn và phí.",
+  web: "Các nhận định là TƯƠNG QUAN trong dữ liệu của người dùng, chưa chắc là nguyên nhân. Số 'có thể thêm' là ước tính (đã chiết khấu hiệu quả khi mở rộng). Kỳ so sánh là kỳ gần nhất với kỳ liền trước cùng độ dài. Không có nhận định nào nghĩa là chưa đủ dữ liệu, không phải là không có vấn đề.",
+  seo: "Số lượt nhấp 'có thể thêm' là ƯỚC TÍNH theo tỷ lệ nhấp phổ biến ở từng vị trí tìm kiếm; kết quả thật phụ thuộc đối thủ và loại từ khoá, nói là 'khoảng' và đề xuất thử rồi đo lại. Kỳ so sánh là kỳ gần nhất với kỳ liền trước cùng độ dài. Không có nhận định nào nghĩa là chưa đủ dữ liệu, không phải là không có vấn đề.",
+};
+
+const WRONG_SOURCE: Record<VerticalId, string> = {
+  social: "không phải số liệu kênh mạng xã hội mà Cerno phân tích được (cần danh sách video có Tiêu đề, Ngày đăng, Lượt xem; hoặc số liệu theo ngày có Ngày, Nền tảng, Tiếp cận, Tương tác)",
+  ad: "không phải báo cáo quảng cáo mà Cerno phân tích được (cần các cột Ngày, Chiến dịch, Chi phí; thêm Doanh thu và Chuyển đổi để có đủ nhận định)",
+  digital: "không phải báo cáo Google Analytics 4 hoặc Search Console mà Cerno phân tích được (GA4 cần Ngày, Lượt truy cập; Search Console cần Ngày, Lượt nhấp, Lượt hiển thị)",
+  ecom: "không có phân tích riêng",
+};
 
 /**
- * Nội dung trả cho AI: đúng các nhận định, thẻ số liệu và bảng mà trang Phân tích kênh đang hiện (cùng engine, cùng câu chữ), để AI
- * giải thích và đào sâu thay vì tự tính lại. Gọn (≤ 14 nhận định); số đã làm tròn sẵn trong câu chữ.
+ * Nội dung trả cho AI: đúng các nhận định, thẻ số liệu và bảng mà trang Phân tích đang hiện (cùng engine, cùng câu chữ), để AI giải thích
+ * và đào sâu thay vì tự tính lại. Gọn (≤ 14 nhận định); số đã làm tròn sẵn trong câu chữ. Quảng cáo có thêm ước tính theo ngân sách khi người
+ * dùng hỏi "chi X thì thu về bao nhiêu" (`budget` + `days`).
  */
-export function insightsPayload(source: SourceInfo, report: InsightReport): Record<string, unknown> {
+export function insightsPayload(source: SourceInfo, report: InsightReport, opts: { budget?: number; days?: number } = {}): Record<string, unknown> {
   const blocks = (b: Block): unknown => {
     if (b.type === "videos") return { name: b.key === "top" ? "video_noi_bat" : "video_thap_hon_muc_cu", videos: b.items.map((v) => ({ title: v.title, date: v.date, views: v.views, vs_normal: v.index, engagement_rate: v.er })) };
     if (b.type === "platforms") return { name: "tung_nen_tang", days: b.days, platforms: b.rows.slice(0, 8).map((p) => ({ platform: p.platform, reach: Math.round(p.reach), prev_reach: Math.round(p.prevReach), engagement: Math.round(p.engagement), prev_engagement: Math.round(p.prevEngagement), new_followers: Math.round(p.followers), posts: Math.round(p.posts) })) };
+    if (b.type === "campaigns") return { name: "tung_chien_dich", days: b.days, campaigns: b.rows.slice(0, 10).map((c) => ({ campaign: c.name, platform: c.platform, spend: r0(c.spend), prev_spend: r0(c.prevSpend), revenue: r0(c.revenue), conversions: r0(c.conversions), roas: r2(c.roas), cost_per_conversion: r0(c.cpa), ctr: r4(c.ctr) })) };
+    if (b.type === "sources") return { name: "tung_nguon_truy_cap", days: b.days, sources: b.rows.slice(0, 8).map((x) => ({ source: x.name, sessions: r0(x.sessions), prev_sessions: r0(x.prevSessions), conversions: r0(x.conversions), conversion_rate: r4(x.cr), revenue: r0(x.revenue) })) };
+    if (b.type === "pages") return { name: "cac_trang_nhieu_truy_cap", days: b.days, pages: b.rows.slice(0, 8).map((x) => ({ page: x.name, sessions: r0(x.sessions), bounce_rate: r2(x.bounce), conversion_rate: r4(x.cr) })) };
+    if (b.type === "queries") return { name: "tu_khoa_tim_kiem", days: b.days, queries: b.rows.slice(0, 12).map((x) => ({ query: x.name, clicks: r0(x.clicks), prev_clicks: r0(x.prevClicks), impressions: r0(x.impressions), ctr: r4(x.ctr), position: r2(x.position), extra_clicks_per_month_if_improved: x.gain })) };
+    if (b.type === "budget") {
+      return {
+        name: "mo_hinh_uoc_luong_ngan_sach",
+        value_is: b.metric === "revenue" ? "doanh thu từ quảng cáo" : "số chuyển đổi",
+        scopes: b.models.map((m) => ({ scope: m.scope === "all" ? "toàn bộ quảng cáo" : m.label, days_used: m.days, avg_daily_spend: m.spend0, elasticity_b: m.b, elasticity_measured_from_data: m.fitted })),
+      };
+    }
     return null;
   };
-  return {
+  const out: Record<string, unknown> = {
     source: source.alias,
-    kind: report.profile === "youtube" ? "danh sách video YouTube" : "số liệu mạng xã hội theo ngày và nền tảng",
+    kind: KIND[report.profile],
     data_up_to: report.asOf,
     notes: report.notes.map(noteText),
     metrics: report.tiles.map((t) => {
@@ -34,15 +73,45 @@ export function insightsPayload(source: SourceInfo, report: InsightReport): Reco
       return { theme: THEME_TITLE[i.theme], tone: i.tone === "good" ? "tích cực" : i.tone === "warn" ? "cần chú ý" : "ghi nhận", title: x.title, detail: x.detail.join(" "), suggested_test: x.tryIt };
     }),
     tables: report.blocks.map(blocks).filter(Boolean),
-    reading_notes: "Các nhận định là TƯƠNG QUAN trong dữ liệu của người dùng, chưa chắc là nguyên nhân. So sánh dùng trung vị và chỉ video đã đăng từ 3 tuần trở lên. Không có nhận định nào về một chủ đề nghĩa là chưa đủ dữ liệu hoặc chưa thấy khác biệt, không phải là không có vấn đề.",
+    reading_notes: READING[report.profile],
   };
+  if (opts.budget) {
+    const days = opts.days ?? 30;
+    const b = report.blocks.find((x): x is Extract<Block, { type: "budget" }> => x.type === "budget");
+    if (!b) out.budget_estimate = { error: "Chưa ước tính được: cần báo cáo có ít nhất 14 ngày có chi tiêu và có cột Doanh thu từ quảng cáo hoặc Lượt chuyển đổi." };
+    else {
+      out.budget_estimate = {
+        budget: Math.round(opts.budget),
+        days,
+        value_is: b.metric === "revenue" ? "doanh thu từ quảng cáo (chưa trừ giá vốn và phí)" : "số chuyển đổi",
+        scopes: b.models.slice(0, 6).map((m) => {
+          const e = projectBudget(m, opts.budget!, days);
+          if (!e) return { scope: m.scope === "all" ? "toàn bộ quảng cáo" : m.label, error: "không tính được" };
+          return {
+            scope: m.scope === "all" ? "toàn bộ quảng cáo" : m.label,
+            expected: Math.round(e.expected),
+            low: Math.round(e.low),
+            high: Math.round(e.high),
+            return_per_dong: r2(e.perUnit),
+            confidence: e.confidence === "high" ? "khá chắc" : e.confidence === "medium" ? "tương đối" : "kém chắc chắn",
+            above_ever_spent_per_day: e.beyondRange,
+            ratio_to_usual_daily_spend: r2(e.ratioToUsual),
+          };
+        }),
+        caveat: "Ước tính từ ngày chi tiêu gần đây của chính người dùng, giả định hiệu quả mỗi đồng giảm dần khi tăng ngân sách. Luôn nêu KHOẢNG và mức tin cậy, không nói là cam kết.",
+      };
+    }
+  }
+  return out;
 }
 
 export async function channelInsights(raw: unknown, sources: SourceInfo[], deps: ToolDeps): Promise<ToolResult> {
   const a = InsightsArgs.parse(raw);
   const source = findSource(sources, a.source);
-  if (!deps.insights) throw new ToolError("Công cụ phân tích kênh chưa sẵn sàng.");
-  const report = await deps.insights(source);
-  if (!report) throw new ToolError(`Nguồn ${source.alias} không phải số liệu kênh mạng xã hội mà Cerno phân tích được (cần danh sách video có Tiêu đề, Ngày đăng, Lượt xem; hoặc số liệu theo ngày có Ngày, Nền tảng, Tiếp cận, Tương tác). Hãy dùng query_data cho nguồn này.`);
-  return { ok: true, content: JSON.stringify(insightsPayload(source, report)), status: "Đang đọc phân tích kênh…" };
+  if (!deps.insights) throw new ToolError("Công cụ phân tích chưa sẵn sàng.");
+  const vertical: VerticalId = deps.vertical ?? "social";
+  const report = await deps.insights(source, vertical);
+  if (!report) throw new ToolError(`Nguồn ${source.alias} ${WRONG_SOURCE[vertical]}. Hãy dùng query_data cho nguồn này.`);
+  const status = vertical === "ad" ? "Đang đọc phân tích chi tiêu quảng cáo…" : vertical === "digital" ? "Đang đọc phân tích website và SEO…" : "Đang đọc phân tích kênh…";
+  return { ok: true, content: JSON.stringify(insightsPayload(source, report, { budget: a.budget, days: a.days })), status };
 }
