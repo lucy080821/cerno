@@ -29,6 +29,10 @@ export const YT_SPREADSHEET_PREFIX = "upload:youtube-";
 export const ytSpreadsheetId = (channelId: string) => `${YT_SPREADSHEET_PREFIX}${channelId}`;
 export const isYoutubeSourceId = (id: string | null | undefined) => !!id && id.startsWith(YT_SPREADSHEET_PREFIX);
 export const channelIdFromSpreadsheetId = (id: string) => id.slice(YT_SPREADSHEET_PREFIX.length);
+/** Nguồn "theo ngày" dựng từ các ảnh chụp hằng ngày (tiền tố KHÁC `upload:youtube-` để không lẫn với nguồn danh sách video). */
+export const YT_DAILY_PREFIX = "upload:ytdaily-";
+export const ytDailySpreadsheetId = (channelId: string) => `${YT_DAILY_PREFIX}${channelId}`;
+export const isYoutubeDailySourceId = (id: string | null | undefined) => !!id && id.startsWith(YT_DAILY_PREFIX);
 
 /** Số video tối đa mỗi lần lấy (mỗi 50 video tốn 2 đơn vị hạn mức trong 10.000 đơn vị/ngày của khóa). */
 export const MAX_VIDEOS = 500;
@@ -89,11 +93,19 @@ async function call(key: string, path: string, params: Record<string, string>, f
   throw new YouTubeError("YouTube đang lỗi, thử lại sau.", 502);
 }
 
+/** Số liệu cấp kênh tại thời điểm lấy (công khai). `subscribers` null khi chủ kênh ẩn số người đăng ký. */
+export interface ChannelStats {
+  subscribers: number | null;
+  totalViews: number | null;
+  videoCount: number | null;
+}
+
 export interface ChannelData {
   channelId: string;
   title: string;
   rows: Row[];
   truncated: boolean;
+  stats: ChannelStats;
 }
 
 const day = (iso: string | undefined) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10) : null);
@@ -101,7 +113,7 @@ const count = (v: string | undefined): number | null => (v === undefined || v ==
 
 export async function fetchChannel(key: string, ref: ChannelRef, f: Fetch = fetch): Promise<ChannelData> {
   const q: Record<string, string> = ref.by === "id" ? { id: ref.value } : { forHandle: ref.value };
-  const ch = await call(key, "channels", { part: "snippet,contentDetails", ...q }, f);
+  const ch = await call(key, "channels", { part: "snippet,contentDetails,statistics", ...q }, f);
   const item = ch.items?.[0];
   if (!item) throw new YouTubeError("Không tìm thấy kênh này. Kiểm tra lại link.", 404);
   const uploads: string | undefined = item.contentDetails?.relatedPlaylists?.uploads;
@@ -140,5 +152,7 @@ export async function fetchChannel(key: string, ref: ChannelRef, f: Fetch = fetc
       });
     }
   }
-  return { channelId: String(item.id), title: String(item.snippet?.title ?? "Kênh YouTube").slice(0, 120), rows, truncated };
+  const st = item.statistics ?? {};
+  const stats: ChannelStats = { subscribers: st.hiddenSubscriberCount ? null : count(st.subscriberCount), totalViews: count(st.viewCount), videoCount: count(st.videoCount) };
+  return { channelId: String(item.id), title: String(item.snippet?.title ?? "Kênh YouTube").slice(0, 120), rows, truncated, stats };
 }

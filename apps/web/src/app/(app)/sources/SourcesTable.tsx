@@ -8,7 +8,7 @@ import { AUTO_SYNC_MINUTES } from "@/lib/google/constants";
 import { vnDateTime } from "@/lib/format/vn-time";
 import { ORDERS_SPREADSHEET_ID } from "@/lib/orders/canonical";
 import { isFileSourceId } from "@/lib/uploads/naming";
-import { isYoutubeSourceId } from "@/lib/youtube/api";
+import { isYoutubeDailySourceId, isYoutubeSourceId } from "@/lib/youtube/api";
 import { UploadSource } from "../dashboards/UploadSource";
 import { createClient } from "@/lib/supabase/client";
 import { ImportOrders } from "../dashboards/ImportOrders";
@@ -44,6 +44,7 @@ function SourceLine({ source }: { source: SourceRow }) {
   const upload = source.spreadsheet_id === ORDERS_SPREADSHEET_ID;
   const youtube = isYoutubeSourceId(source.spreadsheet_id);
   const fileSource = isFileSourceId(source.spreadsheet_id);
+  const ytDaily = isYoutubeDailySourceId(source.spreadsheet_id);
   const title = source.name ?? source.sheet_name;
   const status: Status = source.last_error ? "error" : source.last_synced_at ? "ok" : "pending";
 
@@ -89,11 +90,11 @@ function SourceLine({ source }: { source: SourceRow }) {
   return (
     <Fragment>
       <tr className={s.row}>
-        <td><div className={s.name} data-i18n-skip>{title}</div><div className={s.sub}>{upload ? "Đơn hàng đa kênh (các sàn gộp một bảng)" : youtube ? "Kênh YouTube (số liệu công khai)" : fileSource ? `Sheet: ${source.sheet_name}` : `Tab: ${source.sheet_name}`}</div></td>
-        <td><span className={s.type}>{youtube ? "YouTube" : upload || fileSource ? "File tải lên" : "Google Sheet"}</span></td>
+        <td><div className={s.name} data-i18n-skip>{title}</div><div className={s.sub}>{upload ? "Đơn hàng đa kênh (các sàn gộp một bảng)" : ytDaily ? "Số liệu kênh YouTube theo ngày (ảnh chụp mỗi ngày)" : youtube ? "Kênh YouTube (số liệu công khai)" : fileSource ? `Sheet: ${source.sheet_name}` : `Tab: ${source.sheet_name}`}</div></td>
+        <td><span className={s.type}>{youtube || ytDaily ? "YouTube" : upload || fileSource ? "File tải lên" : "Google Sheet"}</span></td>
         <td className={s.num}>{nf.format(source.row_count)}<div className={s.sub}>{`${source.columns.length} cột`}</div></td>
         <td className={s.when}>{vnDateTime(source.last_synced_at)}</td>
-        <td>{youtube ? "Tự động mỗi ngày" : upload || fileSource ? "Tải file thủ công" : `Tự động mỗi ${AUTO_SYNC_MINUTES / 60} giờ`}</td>
+        <td>{youtube || ytDaily ? "Tự động mỗi ngày" : upload || fileSource ? "Tải file thủ công" : `Tự động mỗi ${AUTO_SYNC_MINUTES / 60} giờ`}</td>
         <td><StatusCell status={status} /></td>
         <td className={s.actions}>
           <button className={s.btn} onClick={() => setOpen((o) => !o)} aria-expanded={open}>{open ? "Ẩn dữ liệu" : "Xem dữ liệu"}</button>
@@ -101,7 +102,7 @@ function SourceLine({ source }: { source: SourceRow }) {
             <ImportOrders label="Tải thêm file" />
           ) : fileSource ? (
             <UploadSource label="Thay bằng file mới" replaceId={source.id} replaceName={title} />
-          ) : (
+          ) : ytDaily ? null : (
             <button className={s.btn} onClick={sync} disabled={busy}>{busy ? <><Spinner size={12} inline />Đang xử lý…</> : "Cập nhật"}</button>
           )}
           <button className={`${s.btn} ${s.btnDanger}`} onClick={remove} disabled={busy}>Xóa</button>

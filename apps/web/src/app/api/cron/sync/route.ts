@@ -20,7 +20,7 @@ function authorized(request: NextRequest): boolean {
 }
 
 /**
- * Bộ hẹn giờ gọi định kỳ (vd mỗi 30 phút): tự cập nhật các nguồn Google Sheets và các Sheet đơn hàng đã quá chu kỳ (mặc định 2 giờ) và các kênh YouTube đã kết nối (24 giờ).
+ * Bộ hẹn giờ gọi định kỳ (vd mỗi 30 phút): tự cập nhật các nguồn Google Sheets và các Sheet đơn hàng đã quá chu kỳ (mặc định 2 giờ) và các kênh YouTube đã kết nối (mỗi ngày một lần, kèm ảnh chụp số liệu công khai theo ngày).
  * Bảo vệ bằng `Authorization: Bearer <CRON_SECRET>`. Chạy lặp không gây hại: nguồn chưa đến hạn thì bị bỏ qua.
  */
 async function handle(request: NextRequest) {

@@ -3,7 +3,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { UploadTable } from "@/lib/uploads/table";
 import { importTable, UploadError } from "@/lib/uploads/file-source";
 import { youtubeKeyStatus } from "./config";
-import { channelIdFromSpreadsheetId, fetchChannel, isYoutubeSourceId, parseChannelInput, ytSpreadsheetId, YT_COLUMNS, YouTubeError, type ChannelData } from "./api";
+import { startOfDayVn } from "@/lib/plan";
+import { channelIdFromSpreadsheetId, fetchChannel, isYoutubeSourceId, parseChannelInput, ytDailySpreadsheetId, ytSpreadsheetId, YT_COLUMNS, YouTubeError, type ChannelData } from "./api";
+import { buildDailyRows, DAILY_COLUMNS, MAX_SNAPSHOTS, vnDay, type Snapshot } from "./daily";
 
 export const youtubeConfigured = (): boolean => youtubeKeyStatus(process.env).ready;
 
@@ -15,6 +17,54 @@ function key(): string {
 }
 
 const toTable = (d: ChannelData): UploadTable => ({ columns: YT_COLUMNS, rows: d.rows, headerRow: 0, truncated: d.truncated, skippedBlank: 0 });
+
+/**
+ * Chụp số liệu công khai của kênh hôm nay (giờ VN) rồi dựng lại nguồn "theo ngày" từ các ảnh chụp.
+ * Làm hết sức: chưa chạy migration 0029, hết hạn mức nguồn hay lỗi bất kỳ đều KHÔNG được làm hỏng việc cập nhật danh sách video.
+ * Nguồn "theo ngày" chỉ được tạo khi đã có từ 2 ảnh chụp (một ảnh thì chưa có gì để so sánh, khỏi tốn một chỗ trong hạn mức nguồn).
+ */
+async function recordDaily(args: { user: SupabaseClient; admin: SupabaseClient; userId: string | null; workspaceId: string; data: ChannelData }): Promise<void> {
+  const { admin, workspaceId, data } = args;
+  const { stats } = data;
+  if (stats.totalViews === null || stats.videoCount === null) return;
+  try {
+    const up = await admin
+      .from("youtube_snapshots")
+      .upsert({ workspace_id: workspaceId, channel_id: data.channelId, day: vnDay(new Date()), subscribers: stats.subscribers, total_views: stats.totalViews, video_count: stats.videoCount }, { onConflict: "workspace_id,channel_id,day" });
+    if (up.error) return;
+    const { data: rows } = await admin
+      .from("youtube_snapshots")
+      .select("day, subscribers, total_views, video_count")
+      .eq("workspace_id", workspaceId)
+      .eq("channel_id", data.channelId)
+      .order("day", { ascending: false })
+      .limit(MAX_SNAPSHOTS);
+    const snaps: Snapshot[] = (rows ?? []).map((r) => ({ day: String(r.day), subscribers: r.subscribers === null ? null : Number(r.subscribers), totalViews: Number(r.total_views), videoCount: Number(r.video_count) }));
+    if (snaps.length < 2) return;
+    const table: UploadTable = { columns: DAILY_COLUMNS, rows: buildDailyRows(snaps), headerRow: 0, truncated: false, skippedBlank: 0 };
+    const spreadsheetId = ytDailySpreadsheetId(data.channelId);
+    const { data: existing } = await admin.from("data_sources").select("id").eq("workspace_id", workspaceId).eq("spreadsheet_id", spreadsheetId).maybeSingle();
+    let userId = args.userId;
+    if (!existing && !userId) {
+      // Chạy nền (không có người dùng): lấy người tạo nguồn video làm người tạo nguồn theo ngày.
+      const { data: src } = await admin.from("data_sources").select("created_by").eq("workspace_id", workspaceId).eq("spreadsheet_id", ytSpreadsheetId(data.channelId)).maybeSingle();
+      userId = (src?.created_by as string | null) ?? null;
+      if (!userId) return;
+    }
+    await importTable({
+      user: args.user,
+      admin,
+      userId: userId ?? "",
+      workspaceId,
+      table,
+      name: `YouTube theo ngày: ${data.title}`.slice(0, 120),
+      sheetName: "Theo ngày",
+      ...(existing ? { replaceId: existing.id as string } : { spreadsheetId }),
+    });
+  } catch (e) {
+    console.error("[youtube/daily]", e instanceof Error ? e.message : e);
+  }
+}
 
 export interface ConnectedChannel {
   sourceId: string;
@@ -37,6 +87,7 @@ export async function connectYoutube(args: { user: SupabaseClient; admin: Supaba
     sheetName: "Video",
     spreadsheetId: ytSpreadsheetId(data.channelId),
   });
+  await recordDaily({ user: args.user, admin: args.admin, userId: args.userId, workspaceId: args.workspaceId, data });
   return { sourceId: r.sourceId, channelTitle: data.title, videos: r.rowCount, truncated: data.truncated };
 }
 
@@ -54,16 +105,16 @@ export async function refreshYoutube(args: { db: SupabaseClient; admin: Supabase
     sheetName: "Video",
     replaceId: args.sourceId,
   });
+  await recordDaily({ user: args.db, admin: args.admin, userId: args.userId, workspaceId: args.workspaceId, data });
   return { videos: r.rowCount };
 }
-
-/** Chu kỳ tự cập nhật nguồn YouTube: 24 giờ (số liệu công khai đổi chậm, và mỗi lần lấy tốn hạn mức khóa API dùng chung). */
-export const YT_REFRESH_HOURS = 24;
 
 /** Cron: làm mới các kênh YouTube đã quá chu kỳ. Lỗi một kênh không ảnh hưởng kênh khác và được ghi vào `last_error` của nguồn. */
 export async function syncDueYoutube(admin: SupabaseClient, limit = 10): Promise<{ checked: number; refreshed: number; failed: number }> {
   if (!youtubeConfigured()) return { checked: 0, refreshed: 0, failed: 0 };
-  const cutoff = new Date(Date.now() - YT_REFRESH_HOURS * 3600_000).toISOString();
+  // Mỗi kênh được lấy MỘT lần mỗi ngày dương lịch (giờ VN), ngay từ lần cron đầu tiên sau nửa đêm: ảnh chụp hằng ngày
+  // cần rơi đúng từng ngày (chu kỳ "24 giờ" trôi dần nên sẽ có ngày bị bỏ sót). Mỗi lần lấy tốn hạn mức khóa API dùng chung.
+  const cutoff = startOfDayVn(new Date());
   const { data } = await admin
     .from("data_sources")
     .select("id, workspace_id, spreadsheet_id, last_synced_at")
