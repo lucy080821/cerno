@@ -19,6 +19,7 @@ const one = (x: number) => (Math.round(x * 10) / 10).toLocaleString("vi-VN");
 export function verticalTodoText(t: VTodo): VTodoText {
   const who = t.subject ?? "";
   const open = "Xem dashboard";
+  const analysis = "Xem phân tích";
   switch (t.kind) {
     case "connect_data":
       return t.vertical === "ad"
@@ -39,19 +40,19 @@ export function verticalTodoText(t: VTodo): VTodoText {
     case "ad_ctr_low":
       return { title: `CTR của ${who} chỉ ${pct(n(t, "ctr"), 2)}`, detail: `${compact(n(t, "impressions"))} lượt hiển thị nhưng ít người nhấp. Thử đổi hình ảnh, tiêu đề hoặc lời kêu gọi.`, action: open };
     case "so_followers_loss":
-      return { title: `${who} đang mất người theo dõi`, detail: `Số người theo dõi giảm ${count(Math.abs(n(t, "delta")))} trong 7 ngày gần nhất. Xem lại nội dung đã đăng và tần suất đăng.`, action: open };
+      return { title: `${who} đang mất người theo dõi`, detail: `Số người theo dõi giảm ${count(Math.abs(n(t, "delta")))} trong 7 ngày gần nhất. Xem lại nội dung đã đăng và tần suất đăng.`, action: analysis };
     case "so_reach_drop":
-      return { title: `Tiếp cận của ${who} giảm ${whole(n(t, "pct"))}%`, detail: `Tuần qua ${compact(n(t, "reach"))} lượt tiếp cận, tuần trước ${compact(n(t, "prevReach"))}. Xem bài nào kéo tiếp cận và đăng thêm dạng nội dung đó.`, action: open };
+      return { title: `Tiếp cận của ${who} giảm ${whole(n(t, "pct"))}%`, detail: `Tuần qua ${compact(n(t, "reach"))} lượt tiếp cận, tuần trước ${compact(n(t, "prevReach"))}. Xem bài nào kéo tiếp cận và đăng thêm dạng nội dung đó.`, action: analysis };
     case "so_engagement_drop":
-      return { title: `Tương tác trên ${who} giảm`, detail: `Tỷ lệ tương tác ${pct(n(t, "rate"), 1)} so với ${pct(n(t, "prevRate"), 1)} tuần trước. Thử bài có câu hỏi hoặc lời kêu gọi bình luận.`, action: open };
+      return { title: `Tương tác trên ${who} giảm`, detail: `Tỷ lệ tương tác ${pct(n(t, "rate"), 1)} so với ${pct(n(t, "prevRate"), 1)} tuần trước. Thử bài có câu hỏi hoặc lời kêu gọi bình luận.`, action: analysis };
     case "so_no_posts":
-      return { title: `${who} chưa có bài nào tuần này`, detail: `Tuần trước có ${count(n(t, "prevPosts"))} bài nhưng tuần này chưa đăng. Đăng đều giúp giữ tiếp cận.`, action: open };
+      return { title: `${who} chưa có bài nào tuần này`, detail: `Tuần trước có ${count(n(t, "prevPosts"))} bài nhưng tuần này chưa đăng. Đăng đều giúp giữ tiếp cận.`, action: analysis };
     case "yt_no_upload":
-      return { title: `Đã ${count(n(t, "days"))} ngày chưa đăng video mới`, detail: `Video gần nhất đăng ngày ${dayText(s(t, "date"))}. Kênh đăng đều thường giữ được lượt xem tốt hơn.`, action: open };
+      return { title: `Đã ${count(n(t, "days"))} ngày chưa đăng video mới`, detail: `Video gần nhất đăng ngày ${dayText(s(t, "date"))}. Kênh đăng đều thường giữ được lượt xem tốt hơn.`, action: analysis };
     case "yt_underperform":
-      return { title: "Video mới đang thấp hơn các video trước", detail: `3 video gần nhất có trung vị ${compact(n(t, "recent"))} lượt xem, so với ${compact(n(t, "baseline"))} của 10 video trước đó. Xem lại tiêu đề, ảnh bìa và chủ đề.`, action: open };
+      return { title: "Video mới đang thấp hơn các video trước", detail: `3 video gần nhất có trung vị ${compact(n(t, "recent"))} lượt xem, so với ${compact(n(t, "baseline"))} của 10 video trước đó. Xem lại tiêu đề, ảnh bìa và chủ đề.`, action: analysis };
     case "yt_best":
-      return { title: `Làm tiếp chủ đề của "${who}"`, detail: `Đây là video có nhiều lượt xem nhất trong 90 ngày gần nhất (${compact(n(t, "views"))} lượt xem). Thử làm phần tiếp theo hoặc video cùng chủ đề.`, action: open };
+      return { title: `Làm tiếp chủ đề của "${who}"`, detail: `Đây là video có nhiều lượt xem nhất trong 90 ngày gần nhất (${compact(n(t, "views"))} lượt xem). Thử làm phần tiếp theo hoặc video cùng chủ đề.`, action: analysis };
     case "web_traffic_drop":
       return { title: `Lượt truy cập tuần qua giảm ${whole(n(t, "pct"))}%`, detail: `${compact(n(t, "sessions"))} lượt so với ${compact(n(t, "prev"))} tuần trước. Xem nguồn nào giảm và website có thay đổi gì gần đây không.`, action: open };
     case "web_bounce_up":

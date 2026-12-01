@@ -21,20 +21,20 @@ export function detectSocial(ctx: Ctx): VTodo[] {
   for (const [plat, v] of [...c.entries()].sort((a, b) => b[1][0] - a[1][0])) {
     const pv = p.get(plat);
     if (col.nguoi_theo_doi_moi && v[2] < 0) {
-      out.push({ id: id("so_followers_loss", plat), vertical: "social", kind: "so_followers_loss", priority: "high", subject: plat, params: { delta: v[2] }, href: "/dashboards" });
+      out.push({ id: id("so_followers_loss", plat), vertical: "social", kind: "so_followers_loss", priority: "high", subject: plat, params: { delta: v[2] }, href: "/insights" });
     }
     if (pv && col.tiep_can && v[0] >= MIN_REACH && pv[0] >= MIN_REACH && v[0] <= pv[0] * REACH_DROP) {
-      out.push({ id: id("so_reach_drop", plat), vertical: "social", kind: "so_reach_drop", priority: "medium", subject: plat, params: { reach: v[0], prevReach: pv[0], pct: (1 - v[0] / pv[0]) * 100 }, href: "/dashboards" });
+      out.push({ id: id("so_reach_drop", plat), vertical: "social", kind: "so_reach_drop", priority: "medium", subject: plat, params: { reach: v[0], prevReach: pv[0], pct: (1 - v[0] / pv[0]) * 100 }, href: "/insights" });
     }
     if (pv && col.tiep_can && col.tuong_tac && v[0] >= MIN_REACH && pv[0] >= MIN_REACH && pv[1] > 0) {
       const rate = v[1] / v[0];
       const prevRate = pv[1] / pv[0];
       if (rate <= prevRate * ENGAGEMENT_DROP) {
-        out.push({ id: id("so_engagement_drop", plat), vertical: "social", kind: "so_engagement_drop", priority: "medium", subject: plat, params: { rate, prevRate }, href: "/dashboards" });
+        out.push({ id: id("so_engagement_drop", plat), vertical: "social", kind: "so_engagement_drop", priority: "medium", subject: plat, params: { rate, prevRate }, href: "/insights" });
       }
     }
     if (pv && col.bai_viet && pv[3] > 0 && v[3] === 0) {
-      out.push({ id: id("so_no_posts", plat), vertical: "social", kind: "so_no_posts", priority: "medium", subject: plat, params: { prevPosts: pv[3] }, href: "/dashboards" });
+      out.push({ id: id("so_no_posts", plat), vertical: "social", kind: "so_no_posts", priority: "medium", subject: plat, params: { prevPosts: pv[3] }, href: "/insights" });
     }
   }
   const rank = { data: 0, high: 1, medium: 2, low: 3 } as const;
@@ -59,7 +59,7 @@ export function detectYoutube(ctx: Ctx): VTodo[] {
   const idOf = (k: string, s = "") => `${ctx.vertical}:${k}:${slug(s) || "kenh"}`;
   const since = daysBetween(vids[0].date, today);
   if (since >= NO_UPLOAD_DAYS) {
-    out.push({ id: idOf("yt_no_upload"), vertical: "social", kind: "yt_no_upload", priority: "medium", params: { days: since, date: vids[0].date }, href: "/dashboards" });
+    out.push({ id: idOf("yt_no_upload"), vertical: "social", kind: "yt_no_upload", priority: "medium", params: { days: since, date: vids[0].date }, href: "/insights" });
   }
   const median = (xs: number[]) => {
     const s = [...xs].sort((a, b) => a - b);
@@ -69,13 +69,13 @@ export function detectYoutube(ctx: Ctx): VTodo[] {
     const recent = median(vids.slice(0, 3).map((v) => v.views));
     const base = median(vids.slice(3, 13).map((v) => v.views));
     if (base > 0 && recent < base * 0.5) {
-      out.push({ id: idOf("yt_underperform"), vertical: "social", kind: "yt_underperform", priority: "medium", params: { recent, baseline: base }, href: "/dashboards" });
+      out.push({ id: idOf("yt_underperform"), vertical: "social", kind: "yt_underperform", priority: "medium", params: { recent, baseline: base }, href: "/insights" });
     }
   }
   const since90 = addDays(vids[0].date, -90);
   const best = vids.filter((v) => v.date >= since90 && v.title).sort((a, b) => b.views - a.views)[0];
   if (best && best.views > 0 && vids.length >= 3) {
-    out.push({ id: idOf("yt_best", best.title), vertical: "social", kind: "yt_best", priority: "low", subject: best.title, params: { views: best.views }, href: "/dashboards" });
+    out.push({ id: idOf("yt_best", best.title), vertical: "social", kind: "yt_best", priority: "low", subject: best.title, params: { views: best.views }, href: "/insights" });
   }
   return out;
 }

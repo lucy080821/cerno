@@ -46,6 +46,7 @@ const IGNORE_FILES = [
   /lib\/orders\/(fixtures|fake-db)\.ts$/, // bảng mô phỏng file của sàn và DB giả, chỉ dùng trong test
   /components\/profit\/format\.ts$/, // định dạng số tiền (số/ngày luôn theo kiểu vi-VN)
   /lib\/fees\/match\.ts$/, // đường dẫn ngành trong biểu phí Shopee (dữ liệu của Shopee, giao diện hiện nguyên văn với data-i18n-skip)
+  /lib\/verticals\/insights\/(video|fixtures)\.ts$/, // video.ts: danh sách từ nối tiếng Việt để tách cụm từ trong tiêu đề; fixtures.ts: dữ liệu giả của test. Không hiển thị
   /server\/mail\//, // nội dung email mời tự có hai ngôn ngữ trong bộ soạn thư (chọn theo ngôn ngữ người mời)
 ];
 

@@ -54,7 +54,7 @@ const VERTICAL_NAV: Record<Exclude<VerticalId, "ecom">, NavEntry[]> = {
   ]),
   social: build(["Mạng xã hội", "heart"], [
     ["Kênh của bạn", [["sources", "/sources", "Kênh và số liệu", "database"], ["templates", "/templates", "Mẫu dashboard kênh", "templates"]]],
-    ["Tăng trưởng", [["dashboards", "/dashboards", "Dashboard kênh", "grid"], ["ai", "/ai", "Hỏi AI về nội dung", "sparkle"]]],
+    ["Tăng trưởng", [["insights", "/insights", "Phân tích kênh", "trend"], ["dashboards", "/dashboards", "Dashboard kênh", "grid"], ["ai", "/ai", "Hỏi AI về nội dung", "sparkle"]]],
     ["Hành động", [["todos", "/todos", "Việc cần làm cho kênh", "check", "todos"], ["alerts", "/alerts", "Cảnh báo tương tác", "bell", "alertsFiring"], ["reports", "/reports", "Báo cáo tuần", "mail"]]],
     ["Chia sẻ", [["sharing", "/sharing", "Chia sẻ với đội", "share"]]],
   ]),

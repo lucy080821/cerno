@@ -5,7 +5,10 @@ import { VERTICALS } from "@/lib/verticals/registry";
 const items = (n: ReturnType<typeof navFor>) => n.filter((x): x is NavItem => "href" in x);
 const OTHERS = VERTICALS.filter((v) => v.id !== "ecom").map((v) => v.id);
 /** Trang có thật trong nhóm (app) để menu không trỏ vào ngõ cụt. */
-const PAGES = new Set(["/", "/sources", "/templates", "/dashboards", "/ai", "/todos", "/alerts", "/reports", "/sharing"]);
+const PAGES = new Set(["/", "/sources", "/templates", "/dashboards", "/ai", "/todos", "/alerts", "/reports", "/sharing", "/insights"]);
+
+/** Mục chỉ có ở một subdomain (không có trong menu gốc). */
+const VERTICAL_ONLY = new Set(["insights"]);
 
 describe("navFor", () => {
   it("host gốc và ecom giữ menu đầy đủ", () => {
@@ -48,7 +51,7 @@ describe("navFor", () => {
   });
   it("khoá giữ nguyên menu gốc để thanh bên mở cây con và tính huy hiệu đúng", () => {
     const base = new Map(items(NAV).map((i) => [i.key, i.href]));
-    for (const v of OTHERS) for (const i of items(navFor(v))) if (i.key !== "home") expect(base.get(i.key), `${v} ${i.key}`).toBe(i.href);
+    for (const v of OTHERS) for (const i of items(navFor(v))) if (i.key !== "home" && !VERTICAL_ONLY.has(i.key)) expect(base.get(i.key), `${v} ${i.key}`).toBe(i.href);
   });
   it("activeKey: '/' là trang chủ vertical, trang con theo đường dẫn", () => {
     expect(activeKey("/", navFor("digital"))).toBe("home");
