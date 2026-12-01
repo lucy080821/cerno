@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { CHART_GUIDE, SHOW_CHART_DEF, TOOL_DEFS } from "@/lib/editor/ai-tools";
 import { createClient } from "@/lib/supabase/server";
+import { loadSources } from "@/lib/server/ai-chat/sources";
+import { EDITOR_INSIGHT_PROMPT, editorInsightDefs, MAX_INSIGHT_SOURCES, recognise } from "@/lib/server/ai-chat/tools/editor-insights";
 import { callAnthropic } from "@/lib/server/ai/anthropic";
 import { callGroq } from "@/lib/server/ai/groq";
 import { QUOTA_MESSAGES, recordPaid, releasePaid, reservePaid } from "@/lib/server/ai/quota";
@@ -19,7 +21,8 @@ export const dynamic = "force-dynamic";
 
 const MAX_MESSAGES = 40;
 const MAX_MESSAGE_CHARS = 4000;
-const MAX_TOOL_CHARS = 2000;
+// Kết quả công cụ phân tích kênh (đã rút gọn ở server, tối đa ~2.600 ký tự) cũng đi qua đây.
+const MAX_TOOL_CHARS = 3000;
 const MAX_CONTEXT_CHARS = 40_000;
 const MAX_TOOL_CALLS = 20;
 
@@ -80,9 +83,11 @@ Bạn có công cụ để SỬA dashboard (thêm/sửa/xoá widget, bộ lọc,
 
 const ID_RE = /^[\w.-]{1,64}$/;
 
-function parseBody(raw: unknown): { messages: ChatMessage[]; context: string; tools: boolean; charts: boolean; lang: "vi" | "en" } | string {
+const UUID_RE = /^[0-9a-f-]{36}$/i;
+
+function parseBody(raw: unknown): { messages: ChatMessage[]; context: string; tools: boolean; charts: boolean; lang: "vi" | "en"; insightSources: string[] } | string {
   if (!raw || typeof raw !== "object") return "Yêu cầu không hợp lệ.";
-  const { messages, context, tools, charts, lang } = raw as { messages?: unknown; context?: unknown; tools?: unknown; charts?: unknown; lang?: unknown };
+  const { messages, context, tools, charts, lang, insightSources } = raw as { messages?: unknown; context?: unknown; tools?: unknown; charts?: unknown; lang?: unknown; insightSources?: unknown };
   if (!Array.isArray(messages) || messages.length === 0) return "Thiếu nội dung câu hỏi.";
   if (messages.length > MAX_MESSAGES) return "Hội thoại quá dài, hãy bắt đầu cuộc trò chuyện mới.";
 
@@ -119,7 +124,9 @@ function parseBody(raw: unknown): { messages: ChatMessage[]; context: string; to
   if (last !== "user" && last !== "tool") return "Yêu cầu không hợp lệ.";
   const ctx = typeof context === "string" ? context : "";
   if (ctx.length > MAX_CONTEXT_CHARS) return "Dữ liệu gửi kèm quá lớn.";
-  return { messages: out, context: ctx, tools: tools === true, charts: charts === true || tools === true, lang: lang === "en" ? "en" : "vi" };
+  // Nguồn của dashboard để bật công cụ phân tích kênh (client chỉ gửi khi câu hỏi hợp); sai định dạng thì bỏ qua, không làm hỏng yêu cầu.
+  const ids = Array.isArray(insightSources) ? insightSources.filter((x): x is string => typeof x === "string" && UUID_RE.test(x)).slice(0, MAX_INSIGHT_SOURCES) : [];
+  return { messages: out, context: ctx, tools: tools === true, charts: charts === true || tools === true, lang: lang === "en" ? "en" : "vi", insightSources: ids };
 }
 
 const fail = (message: string, status: number) => NextResponse.json({ error: message }, { status });
@@ -130,9 +137,10 @@ export async function POST(req: Request) {
   if (!groqKey && !anthropicKey) return fail("Chưa cấu hình GROQ_API_KEY hoặc ANTHROPIC_API_KEY trên server.", 503);
 
   // Chỉ người đã đăng nhập mới được dùng AI (tránh bị lạm dụng hạn mức), và cần biết là ai để tính hạn mức AI trả phí.
+  const supabase = await createClient();
   const {
     data: { user },
-  } = await (await createClient()).auth.getUser();
+  } = await supabase.auth.getUser();
   if (!user) return fail("Bạn cần đăng nhập để dùng AI.", 401);
 
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
@@ -147,10 +155,13 @@ export async function POST(req: Request) {
   const parsed = parseBody(body);
   if (typeof parsed === "string") return fail(parsed, 400);
 
-  const system = `${BASE_PROMPT}${parsed.lang === "en" ? EN_PROMPT : ""}${parsed.charts ? CHART_PROMPT : ""}${parsed.tools ? TOOLS_PROMPT : ""}\n\n<dashboard_context>\n${parsed.context}\n</dashboard_context>`;
+  // Công cụ phân tích kênh: chỉ khi client xin (câu hỏi về xu hướng, nên làm gì...) và nguồn của dashboard là số liệu kênh nhận ra được.
+  const insightDefs = parsed.insightSources.length ? editorInsightDefs(recognise(await loadSources(supabase, parsed.insightSources))) : [];
+  const system = `${BASE_PROMPT}${parsed.lang === "en" ? EN_PROMPT : ""}${parsed.charts ? CHART_PROMPT : ""}${parsed.tools ? TOOLS_PROMPT : ""}${insightDefs.length ? EDITOR_INSIGHT_PROMPT : ""}\n\n<dashboard_context>\n${parsed.context}\n</dashboard_context>`;
   // Công cụ chỉ gửi khi câu hỏi cần (client quyết định, vì mỗi lần tốn ~1.800 token): show_chart chỉ đọc dữ liệu nên luôn
   // được phép khi vẽ; các công cụ sửa dashboard chỉ khi người dùng cho phép.
-  const tools = parsed.charts ? ([SHOW_CHART_DEF, ...(parsed.tools ? TOOL_DEFS : [])] as ToolDef[]) : null;
+  const allTools = [...(parsed.charts ? [SHOW_CHART_DEF, ...(parsed.tools ? TOOL_DEFS : [])] : []), ...insightDefs] as ToolDef[];
+  const tools = allTools.length ? allTools : null;
 
   const outcome = await routeChat(
     user.id,

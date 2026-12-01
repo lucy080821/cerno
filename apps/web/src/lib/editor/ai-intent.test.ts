@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasDataIntent, hasToolIntent, wantsData, wantsTools } from "./ai-intent";
+import { hasDataIntent, hasInsightIntent, hasToolIntent, wantsData, wantsInsights, wantsTools } from "./ai-intent";
 
 describe("hasToolIntent: câu phân tích thuần tuý không cần công cụ", () => {
   it("câu hỏi phân tích (như trong ảnh lỗi) KHÔNG cần công cụ", () => {
@@ -83,5 +83,29 @@ describe("wantsData: câu hỏi cần AI tự tính số liệu", () => {
     expect(wantsData(["so sánh Short và Long", "ok làm đi"])).toBe(true);
     expect(wantsData(["chào bạn", "ok"])).toBe(false);
     expect(wantsData([])).toBe(false);
+  });
+});
+
+describe("wantsInsights: câu hỏi cần bản phân tích kênh", () => {
+  it("nhận câu về xu hướng, nên làm gì, từ khoá, độ dài, ngày đăng, nền tảng", () => {
+    for (const q of [
+      "Tôi nên làm nội dung gì tiếp theo?",
+      "Video nào hiệu quả nhất và vì sao?",
+      "Từ khóa nào trong tiêu đề đang tốt?",
+      "Nên đăng vào thứ mấy?",
+      "Độ dài video bao nhiêu thì tốt?",
+      "Làm sao để phát triển kênh?",
+      "kênh đang tăng trưởng hay đi xuống",
+      "Which video performs best?",
+      "when to post on Facebook",
+    ]) expect(hasInsightIntent(q), q).toBe(true);
+  });
+  it("câu không liên quan không bật công cụ (tiết kiệm token)", () => {
+    for (const q of ["chào bạn", "cảm ơn", "đổi màu cột sang xanh", "xin chào, bạn là ai"]) expect(hasInsightIntent(q), q).toBe(false);
+  });
+  it("câu xác nhận ngắn theo câu hỏi phân tích trước đó", () => {
+    expect(wantsInsights(["nên làm video gì tiếp", "ok làm đi"])).toBe(true);
+    expect(wantsInsights(["chào bạn", "ok"])).toBe(false);
+    expect(wantsInsights([])).toBe(false);
   });
 });

@@ -1,8 +1,8 @@
 import { create } from "zustand";
-import type { Dashboard } from "@dashboard/schema";
+import { isStoredSource, type Dashboard } from "@dashboard/schema";
 import { applyAiActions, MAX_TOOL_CALLS_PER_TURN } from "./ai-actions";
 import { runShowChart, type ChartPreview } from "./ai-chart";
-import { wantsData, wantsTools } from "./ai-intent";
+import { wantsData, wantsInsights, wantsTools } from "./ai-intent";
 import { MAX_CONTEXT_LEVEL } from "./ai-context";
 import { tr } from "@/lib/i18n";
 import { useLang } from "@/lib/i18n/store";
@@ -61,6 +61,28 @@ interface ChatState {
 }
 
 const MAX_ROUNDS = 4;
+/** Công cụ phân tích kênh: chạy qua server (cần số liệu cả bảng, không phải bản tóm tắt gửi kèm). */
+const INSIGHT_TOOLS = new Set(["channel_insights", "video_performance"]);
+/** Kết quả công cụ phân tích đã được server rút gọn (≤ 2.600 ký tự); các kết quả khác vẫn cắt ở 1.800. */
+const INSIGHT_RESULT_CHARS = 2800;
+
+/** Gọi công cụ phân tích kênh ở server; lỗi mạng hay lỗi server thành "LỖI" để model báo lại cho người dùng. */
+async function runInsightTool(name: string, args: unknown, sources: string[], signal: AbortSignal): Promise<{ ok: boolean; message: string }> {
+  try {
+    const res = await fetch("/api/ai/insight-tool", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tool: name, args: args && typeof args === "object" && !Array.isArray(args) ? args : {}, sources }),
+      signal,
+    });
+    const j = (await res.json().catch(() => null)) as { ok?: boolean; content?: string; error?: string } | null;
+    if (res.ok && j && typeof j.content === "string") return { ok: j.ok === true, message: j.content };
+    return { ok: false, message: j?.error ?? "LỖI" };
+  } catch (e) {
+    if ((e as Error).name === "AbortError") throw e;
+    return { ok: false, message: "LỖI" };
+  }
+}
 let controller: AbortController | null = null;
 let seq = 0;
 const nid = () => `m${Date.now().toString(36)}${seq++}`;
@@ -168,8 +190,13 @@ export const useChat = create<ChatState>((set, get) => ({
     // Công cụ (vẽ chart, sửa dashboard) tốn ~1.800 token mỗi yêu cầu: chỉ gửi khi câu hỏi có ý định vẽ/sửa.
     const userTexts = get().messages.filter((m) => m.role === "user" && !m.error).map((m) => m.content);
     const intent = wantsTools([...userTexts, q]);
-    // Câu cần tính số liệu mới (so sánh, xếp hạng, tách theo nhóm): chỉ gửi công cụ ĐỌC (show_chart) để AI tự tính.
-    const dataIntent = !intent && wantsData([...userTexts, q]);
+    // Công cụ phân tích kênh: chỉ khi câu hỏi hợp (xu hướng, nên làm gì...) và không đang ra lệnh sửa/vẽ (giữ ngân sách token). Server
+    // tự kiểm nguồn có phải số liệu kênh không; nguồn không hợp thì không có công cụ nào được gửi.
+    const insightSources = useEditor.getState().doc.sources.filter(isStoredSource).map((x) => x.id).slice(0, 4);
+    const insightIntent = !intent && insightSources.length > 0 && wantsInsights([...userTexts, q]);
+    // Câu cần tính số liệu mới (so sánh, xếp hạng, tách theo nhóm): chỉ gửi công cụ ĐỌC (show_chart) để AI tự tính. Câu đã dùng công cụ
+    // phân tích kênh thì không gửi thêm show_chart ("nên làm gì tiếp theo" trùng từ khoá "theo"): hai bộ công cụ cùng lúc quá nặng với hạn mức token.
+    const dataIntent = !intent && !insightIntent && wantsData([...userTexts, q]);
     // Bị báo "quá lớn" thì lần lượt: rút gọn dữ liệu gửi kèm, bỏ công cụ sửa, bỏ hết công cụ.
     let shrink = 0;
 
@@ -189,12 +216,14 @@ export const useChat = create<ChatState>((set, get) => ({
         // Vòng gửi yêu cầu: tự xử lý hạn mức token/phút (chờ ít giây), lệnh sai định dạng (thử lại 1 lần) và yêu cầu quá lớn.
         for (;;) {
           // Có công cụ đi kèm thì ngữ cảnh phải gọn hơn ngay từ đầu (công cụ + lời nhắc ~3.000 token): nếu không sẽ vượt hạn mức.
-          const baseLevel = intent ? (get().canEdit ? 2 : 1) : dataIntent ? 1 : 0;
+          // Câu phân tích kênh dựa vào kết quả công cụ nên cần ít ngữ cảnh dashboard: rút gọn cấp 2 để chừa chỗ cho công cụ và kết quả (~2.600 ký tự).
+          const baseLevel = intent ? (get().canEdit ? 2 : 1) : insightIntent ? 2 : dataIntent ? 1 : 0;
           const payload = JSON.stringify({
             messages: api,
             context: await getContext(Math.min(MAX_CONTEXT_LEVEL, baseLevel + shrink)),
             tools: intent && get().canEdit && shrink < 2,
             charts: (intent || dataIntent) && shrink < 3,
+            ...(insightIntent && shrink < 3 ? { insightSources } : {}),
             lang: useLang.getState().lang,
           });
           res = await fetch("/api/chat", {
@@ -259,7 +288,11 @@ export const useChat = create<ChatState>((set, get) => ({
         const shows = await Promise.all(
           parsed.map((p) => (p.call.name === "show_chart" ? runShowChart(ed.doc, p.args, ed.filterValues) : null)),
         );
-        const editIdx = parsed.map((_, i) => i).filter((i) => !shows[i]);
+        // Công cụ phân tích kênh cũng chỉ ĐỌC (qua server), chạy song song và không tính là "thay đổi đã thực hiện".
+        const insightRes = await Promise.all(
+          parsed.map((p) => (INSIGHT_TOOLS.has(p.call.name) && p.args !== undefined ? runInsightTool(p.call.name, p.args, insightSources, controller!.signal) : null)),
+        );
+        const editIdx = parsed.map((_, i) => i).filter((i) => !shows[i] && !insightRes[i]);
         let doc = ed.doc;
         let filterOps: Array<{ id: string; value: FilterValue | null }> = [];
         if (editIdx.length) {
@@ -274,6 +307,9 @@ export const useChat = create<ChatState>((set, get) => ({
             applied.results.forEach((r, k) => { results[editIdx[k]] = r; });
           }
         }
+        insightRes.forEach((r, i) => {
+          if (r) results[i] = { ok: r.ok, label: parsed[i].call.name, message: r.message };
+        });
         shows.forEach((r, i) => {
           if (!r) return;
           results[i] = r;
@@ -289,7 +325,7 @@ export const useChat = create<ChatState>((set, get) => ({
           if (p.args === undefined) results[i] = { ...results[i], ok: false, message: "Tham số không phải JSON hợp lệ." };
         });
         // Biểu đồ vẽ trong chat hiện thành biểu đồ, không phải "thay đổi đã thực hiện".
-        results.forEach((r, i) => { if (!shows[i]) actions.push({ label: r.label, ok: r.ok }); });
+        results.forEach((r, i) => { if (!shows[i] && !insightRes[i]) actions.push({ label: r.label, ok: r.ok }); });
         shown += (roundText.trim() ? roundText.trim() + "\n\n" : "");
         patchReply({
           content: shown.trim(),
@@ -300,7 +336,7 @@ export const useChat = create<ChatState>((set, get) => ({
 
         api.push({ role: "assistant", content: roundText, tool_calls: calls.slice(0, MAX_TOOL_CALLS_PER_TURN + 5) });
         calls.slice(0, MAX_TOOL_CALLS_PER_TURN + 5).forEach((c, i) => {
-          api.push({ role: "tool", tool_call_id: c.id, content: `${results[i]?.ok ? "OK" : "LỖI"}: ${results[i]?.message ?? "không rõ"}`.slice(0, 1800) });
+          api.push({ role: "tool", tool_call_id: c.id, content: `${results[i]?.ok ? "OK" : "LỖI"}: ${results[i]?.message ?? "không rõ"}`.slice(0, insightRes[i] ? INSIGHT_RESULT_CHARS : 1800) });
         });
       }
       patchReply((m) => ({ content: (m.content + "\n\n" + tr("(Dừng vì đã gọi công cụ quá nhiều vòng.)", useLang.getState().lang)).trim() }));

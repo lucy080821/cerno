@@ -74,3 +74,27 @@ export function wantsData(userMessages: string[]): boolean {
   if (last.length <= 40 && CONFIRM.test(last)) return userMessages.slice(-4, -1).some(hasDataIntent);
   return false;
 }
+
+/**
+ * Từ khoá của câu hỏi cần BẢN PHÂN TÍCH KÊNH đã tính sẵn (xu hướng, nên làm nội dung gì, video/từ khoá nào hiệu quả, nên đăng khi nào,
+ * so sánh nền tảng). Chỉ khi hợp, client mới xin server gửi hai công cụ channel_insights/video_performance (~700 token); không hợp thì
+ * không tốn chỗ trong hạn mức token. Nghiêng về nhận diện hơi rộng, sai thì chỉ tốn thêm token ở lượt đó.
+ */
+const INSIGHT_WORDS = [
+  "nên làm", "nên đăng", "nên thử", "nên tập trung", "nên cải thiện", "làm gì", "làm sao để", "phát triển kênh", "phát triển",
+  "tăng trưởng", "xu hướng", "xu thế", "video nào", "bài nào", "nội dung nào", "chủ đề", "từ khoá", "từ khóa", "tiêu đề",
+  "độ dài", "thứ mấy", "ngày nào", "khi nào đăng", "giờ nào", "nhịp đăng", "tần suất", "hiệu quả", "kém", "phân tích kênh",
+  "gợi ý", "đề xuất", "nền tảng nào", "tương tác", "người đăng ký", "người theo dõi", "tiếp cận", "viral", "bứt phá",
+  "insight", "insights", "keyword", "keywords", "growth", "trend", "what should", "which video", "best time", "when to post", "how to grow", "improve", "title",
+];
+const INSIGHT_RE = wordRe(INSIGHT_WORDS);
+
+export const hasInsightIntent = (text: string): boolean => INSIGHT_RE.test(text.replace(NOT_COMMANDS, " "));
+
+export function wantsInsights(userMessages: string[]): boolean {
+  const last = userMessages[userMessages.length - 1]?.trim() ?? "";
+  if (!last) return false;
+  if (hasInsightIntent(last)) return true;
+  if (last.length <= 40 && CONFIRM.test(last)) return userMessages.slice(-4, -1).some(hasInsightIntent);
+  return false;
+}
