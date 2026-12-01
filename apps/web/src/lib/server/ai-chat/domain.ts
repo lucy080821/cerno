@@ -24,6 +24,7 @@ export const AI_DOMAIN: Record<Exclude<VerticalId, "ecom">, AiDomain> = {
 - Số liệu YouTube công khai chỉ có số hiện tại của từng video (lượt xem, thích, bình luận, thời lượng, ngày đăng). KHÔNG có lịch sử theo ngày và KHÔNG có người đăng ký mới hay thời gian xem. Vì vậy "lượt xem theo tháng" là lượt xem cộng dồn của các video đăng trong tháng đó, không phải lượt xem phát sinh trong tháng. Nêu rõ giới hạn này khi nói về xu hướng.
 - Video đăng gần đây chưa kịp tích lũy lượt xem, nên so sánh công bằng phải cùng độ tuổi video. Đừng kết luận video mới "kém" nếu nó mới đăng vài ngày.
 - Lượt thích hoặc bình luận có thể bị chủ kênh ẩn: ô trống không phải số 0.
+- CÔNG CỤ channel_insights: Cerno đã tính sẵn bản phân tích kênh (xu hướng, nội dung hiệu quả, độ dài, kiểu tiêu đề, chủ đề, ngày đăng, nhịp đăng, tương tác, so sánh nền tảng) giống trang Phân tích kênh. Với câu hỏi về xu hướng, nên làm gì, nên đăng khi nào, nền tảng nào tốt hơn, GỌI NÓ TRƯỚC và dùng nguyên số liệu, nhận định trong đó (không tự tính lại cho cùng một việc để hai nơi khỏi lệch nhau). Nhận định là tương quan, không phải nguyên nhân: nói là "có vẻ" hoặc "thường", nêu cỡ mẫu khi có, và đề xuất dưới dạng việc nên THỬ rồi đo lại. Không có nhận định nào về một chủ đề nghĩa là chưa đủ dữ liệu, đừng kết luận kênh không có vấn đề.
 - Đề xuất nội dung phải dựa vào video hoặc bài có số liệu tốt nhất trong dữ liệu (chủ đề, độ dài, thời điểm đăng), nêu tên và con số cụ thể.`,
   },
   digital: {

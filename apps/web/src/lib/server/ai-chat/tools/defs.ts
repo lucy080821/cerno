@@ -1,4 +1,5 @@
 import type { ToolDef } from "../../ai/types";
+import { insightProfile } from "@/lib/verticals/insights";
 import type { SourceInfo } from "../sources";
 import { SHOW_CHART_DEF, SHOW_KPI_DEF } from "../visual";
 
@@ -108,11 +109,24 @@ export const PROFIT_REPORT_DEF: ToolDef = {
   },
 };
 
+export const CHANNEL_INSIGHTS_DEF: ToolDef = {
+  type: "function",
+  function: {
+    name: "channel_insights",
+    description:
+      "Đọc bản PHÂN TÍCH KÊNH mà Cerno đã tính sẵn cho một nguồn số liệu mạng xã hội (cùng nội dung trang Phân tích kênh): xu hướng, video/nội dung hiệu quả (độ dài, kiểu tiêu đề, chủ đề), ngày đăng tốt, nhịp đăng, tương tác, so sánh nền tảng, ngày tiếp cận tăng vọt, kèm số liệu và việc nên thử. " +
+      "GỌI CÔNG CỤ NÀY TRƯỚC khi trả lời câu hỏi về xu hướng, nên làm nội dung gì, nên đăng khi nào, nền tảng nào tốt hơn, hoặc khi người dùng hỏi về một nhận định trên trang Phân tích kênh; rồi dùng query_data nếu cần đào sâu thêm. Chỉ dùng được cho nguồn là danh sách video YouTube hoặc số liệu theo ngày và nền tảng.",
+    parameters: { type: "object", properties: { source: SOURCE_PARAM }, required: ["source"] },
+  },
+};
+
 /** `visual`: chỉ true ở lượt người dùng đang yêu cầu hình (xem `wantsVisual`), để các lượt khác không tốn thêm token cho hai công cụ vẽ. */
-export function toolDefs(sources: SourceInfo[], opts: { visual?: boolean } = {}): ToolDef[] {
+export function toolDefs(sources: SourceInfo[], opts: { visual?: boolean; insights?: boolean } = {}): ToolDef[] {
   if (!sources.length) return [];
   const defs = [QUERY_DATA_DEF, COLUMN_INFO_DEF, SAMPLE_ROWS_DEF];
   if (sources.some((s) => s.kind === "orders")) defs.push(PROFIT_REPORT_DEF);
+  // Chỉ subdomain social, và chỉ khi có nguồn mà engine phân tích nhận ra (nếu không thì công cụ chỉ tốn token).
+  if (opts.insights && sources.some((s) => s.kind === "sheet" && insightProfile("social", s.columns as never))) defs.push(CHANNEL_INSIGHTS_DEF);
   if (opts.visual) defs.push(SHOW_CHART_DEF, SHOW_KPI_DEF);
   return defs;
 }

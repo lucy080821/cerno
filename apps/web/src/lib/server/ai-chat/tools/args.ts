@@ -50,3 +50,5 @@ export const ProfitArgs = z.object({
   limit: z.number().int().min(1).max(30).optional(),
 });
 
+
+export const InsightsArgs = z.object({ source: z.string().max(100) });

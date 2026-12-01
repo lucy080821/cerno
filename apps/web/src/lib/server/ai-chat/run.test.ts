@@ -6,6 +6,8 @@ import { ChatCaller } from "./caller";
 import { MAX_ROUNDS, runChat, type RunEvent } from "./run";
 import type { SourceInfo } from "./sources";
 import type { ToolDeps } from "./tools";
+import { analyzeVideos } from "@/lib/verticals/insights";
+import { vctx, videoRows } from "@/lib/verticals/insights/fixtures";
 
 const rows: Row[] = [
   { Kênh: "Shopee", "Doanh thu": 100_000 },
@@ -193,5 +195,39 @@ describe("runChat", () => {
     const { caller } = setup([{ calls: [call, call, call, call] }, { text: "ok" }]);
     const ev = await collect(runChat({ ...input, question: "Hiện thẻ KPI doanh thu" }, { caller, tools }));
     expect(ev.filter((e) => e.t === "visual")).toHaveLength(3);
+  });
+});
+
+describe("runChat: channel_insights (subdomain social)", () => {
+  const yt: SourceInfo = {
+    alias: "s1", id: "33333333-3333-3333-3333-333333333333", name: "Kênh YouTube", kind: "sheet", rowCount: 48, syncedAt: null, workspaceId: "w",
+    columns: [{ name: "Tiêu đề video", type: "string" }, { name: "Ngày đăng", type: "date" }, { name: "Lượt xem", type: "number" }],
+  };
+  const report = analyzeVideos(vctx(videoRows()));
+  const withInsights: ToolDeps = { query: async () => { throw new Error("không dùng"); }, insights: async () => report };
+  const ask = { history: [], question: "Tôi nên làm nội dung gì tiếp theo?", sources: [yt], lang: "vi" as const, now: new Date("2026-12-01T05:00:00Z"), vertical: "social" as const };
+
+  it("gửi công cụ cho model và đưa kết quả phân tích vào vòng sau", async () => {
+    const { caller, seen } = setup([
+      { calls: [{ name: "channel_insights", args: { source: "s1" } }] },
+      { text: "BÁO CÁO: nội dung" },
+    ]);
+    const ev = await collect(runChat(ask, { caller, tools: withInsights }));
+    expect(seen[0].tools?.map((t) => t.function.name)).toContain("channel_insights");
+    expect(seen[0].system).toContain("channel_insights");
+    const toolMsg = seen[1].messages.at(-1) as { role: string; content: string };
+    expect(toolMsg.role).toBe("tool");
+    expect(toolMsg.content).toContain("findings");
+    expect(toolMsg.content).toContain(report.insights[0]!.kind === "yt_trend" ? "Video gần đây" : "video");
+    expect((ev.at(-1) as Extract<RunEvent, { t: "final" }>).meta).toMatchObject({ tools: ["channel_insights"] });
+  });
+
+  it("không gửi công cụ ở subdomain khác hoặc khi không có hàm phân tích", async () => {
+    const a = setup([{ text: "ok" }]);
+    await collect(runChat({ ...ask, vertical: "ad" }, { caller: a.caller, tools: withInsights }));
+    expect(a.seen[0].tools?.map((t) => t.function.name) ?? []).not.toContain("channel_insights");
+    const b = setup([{ text: "ok" }]);
+    await collect(runChat(ask, { caller: b.caller, tools: { query: withInsights.query } }));
+    expect(b.seen[0].tools?.map((t) => t.function.name) ?? []).not.toContain("channel_insights");
   });
 });

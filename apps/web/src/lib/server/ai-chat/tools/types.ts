@@ -1,5 +1,6 @@
 import type { QueryResult, QuerySpec } from "@dashboard/chart-engine";
 import type { Visual } from "@/lib/ai-chat/visual";
+import type { InsightReport } from "@/lib/verticals/insights";
 import type { OrderProfit, ProductProfit, ProfitSummary } from "@/lib/profit/order-profit";
 import type { SourceInfo } from "../sources";
 
@@ -28,6 +29,8 @@ export interface ToolDeps {
   query: (sourceId: string, spec: QuerySpec) => Promise<QueryResult>;
   /** Có khi nguồn đơn hàng được chọn; `range` null = toàn bộ thời gian. */
   profit?: (source: SourceInfo, range: { from: string; to: string } | null) => Promise<ProfitData>;
+  /** Báo cáo phân tích kênh của một nguồn (subdomain social); cùng engine và số liệu với trang Phân tích kênh. Thiếu = công cụ channel_insights không có. */
+  insights?: (source: SourceInfo) => Promise<InsightReport | null>;
   /** Ngôn ngữ giao diện: số trên thẻ KPI được định dạng theo kiểu Việt hoặc kiểu Anh. */
   lang?: "vi" | "en";
 }

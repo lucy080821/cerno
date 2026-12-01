@@ -1,5 +1,6 @@
 import { z } from "@dashboard/schema";
 import type { SourceInfo } from "../sources";
+import { channelInsights } from "./channel-insights";
 import { columnInfo, sampleRows } from "./inspect";
 import { profitReport } from "./profit-report";
 import { queryData } from "./query-data";
@@ -14,7 +15,7 @@ import { fail, ToolError } from "./util";
  *
  * Mỗi công cụ một file: defs (mô tả cho AI), args (kiểm tham số), lookup (tra nguồn/cột), query-data, inspect, profit-report, show-visual.
  */
-export { toolDefs, QUERY_DATA_DEF, COLUMN_INFO_DEF, SAMPLE_ROWS_DEF, PROFIT_REPORT_DEF } from "./defs";
+export { toolDefs, CHANNEL_INSIGHTS_DEF, QUERY_DATA_DEF, COLUMN_INFO_DEF, SAMPLE_ROWS_DEF, PROFIT_REPORT_DEF } from "./defs";
 export type { ProfitData, ToolDeps, ToolResult } from "./types";
 
 const MAX_CONTENT_CHARS = 9000;
@@ -34,6 +35,7 @@ export async function runTool(name: string, rawArgs: string, sources: SourceInfo
     else if (name === "column_info") res = await columnInfo(args, sources, deps);
     else if (name === "sample_rows") res = await sampleRows(args, sources, deps);
     else if (name === "profit_report") res = await profitReport(args, sources, deps);
+    else if (name === "channel_insights") res = await channelInsights(args, sources, deps);
     else if (name === "show_chart") res = await showChart(args, sources, deps);
     else if (name === "show_kpi") res = await showKpi(args, sources, deps);
     else return fail(`Không có công cụ "${name}".`, "Công cụ không tồn tại.");

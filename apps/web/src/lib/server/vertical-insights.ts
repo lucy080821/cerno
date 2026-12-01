@@ -23,29 +23,37 @@ export interface VerticalInsightsResult {
 const MAX_SOURCES = 4;
 const memo = new Map<string, InsightReport | null>();
 
+/**
+ * Báo cáo phân tích của MỘT nguồn (null nếu nguồn không khớp hồ sơ nào hoặc không có dữ liệu). Dùng chung cho trang Phân tích kênh và
+ * công cụ `channel_insights` của Hỏi AI để hai nơi luôn ra CÙNG số liệu. Nhớ theo phiên bản dữ liệu và ngày.
+ */
+export async function insightsForSource(sourceId: string, workspaceId: string, columns: ColumnInfo[], vertical: VerticalId, now: Date = new Date()): Promise<InsightReport | null> {
+  const match = insightProfile(vertical, columns);
+  if (!match) return null;
+  const meta = await getSourceMeta(sourceId);
+  if (!meta || meta.workspaceId !== workspaceId) return null;
+  const today = todayVn(now);
+  const key = `${sourceId}|${meta.version}|${today}`;
+  let report = memo.get(key);
+  if (report === undefined) {
+    report = computeSourceInsights(match.id, await getSourceRows(sourceId, meta), match.map, today);
+    for (const k of memo.keys()) if (k.startsWith(`${sourceId}|`)) memo.delete(k);
+    memo.set(key, report);
+    if (memo.size > 60) memo.delete(memo.keys().next().value as string);
+  }
+  return report;
+}
+
 export async function loadVerticalInsights(db: SupabaseClient, workspaceId: string, vertical: VerticalId, now: Date = new Date()): Promise<VerticalInsightsResult> {
   if (!insightsSupported(vertical)) return { reports: [] };
   const { data } = await db.from("data_sources").select("id, name, sheet_name, spreadsheet_id, columns").eq("workspace_id", workspaceId).order("created_at", { ascending: false }).limit(40);
-  const today = todayVn(now);
   const reports: SourceInsights[] = [];
   for (const r of data ?? []) {
     if (reports.length >= MAX_SOURCES) break;
     if ((r.spreadsheet_id as string | null) === "upload:orders" || !Array.isArray(r.columns)) continue;
-    const match = insightProfile(vertical, r.columns as ColumnInfo[]);
-    if (!match) continue;
     const id = r.id as string;
     try {
-      const meta = await getSourceMeta(id);
-      if (!meta || meta.workspaceId !== workspaceId) continue;
-      // Nhớ theo phiên bản dữ liệu và ngày: cùng dữ liệu trong cùng ngày thì không tính lại.
-      const key = `${id}|${meta.version}|${today}`;
-      let report = memo.get(key);
-      if (report === undefined) {
-        report = computeSourceInsights(match.id, await getSourceRows(id, meta), match.map, today);
-        for (const k of memo.keys()) if (k.startsWith(`${id}|`)) memo.delete(k);
-        memo.set(key, report);
-        if (memo.size > 60) memo.delete(memo.keys().next().value as string);
-      }
+      const report = await insightsForSource(id, workspaceId, r.columns as ColumnInfo[], vertical, now);
       if (report) reports.push({ sourceId: id, sourceName: ((r.name as string | null) ?? (r.sheet_name as string | null) ?? "Nguồn dữ liệu").trim(), report });
     } catch (e) {
       console.error("[vertical-insights] source failed", e instanceof Error ? e.message : e);
