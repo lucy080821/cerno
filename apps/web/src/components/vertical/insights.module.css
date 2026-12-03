@@ -62,3 +62,16 @@
 /* Các thẻ biểu đồ cùng hàng cao bằng nhau */
 .charts > div { display: flex; }
 .charts > div > section { flex: 1; min-width: 0; }
+
+/* Đánh giá hiệu quả quảng cáo (AdVerdictCard) */
+.vWrap { display: grid; gap: 16px; }
+.vBig { font-size: 1.5rem; font-weight: 800; line-height: 1.2; }
+.vLine { margin: 4px 0 0; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
+.vSub { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.vPlat { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.vPlat li { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; }
+.vSet { padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.vFields { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.vFields label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.pctWrap { display: flex; align-items: center; gap: 6px; }
+.pctWrap input { width: 84px; text-align: right; }

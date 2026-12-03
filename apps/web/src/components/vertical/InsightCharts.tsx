@@ -2,7 +2,9 @@ import { useId } from "react";
 import { HBars } from "@/components/profit/charts";
 import { compact, count, dayText, pct } from "@/components/profit/format";
 import profit from "@/components/profit/profit.module.css";
-import type { Block, CampaignRow, PageRow, PlatformRow, QueryRow, SourceRow } from "@/lib/verticals/insights";
+import { judge, type Block, type CampaignRow, type PageRow, type PlatformRow, type QueryRow, type SourceRow } from "@/lib/verticals/insights";
+import { useAdBench } from "./ad-bench";
+import { VerdictBadge } from "./AdVerdictCard";
 import { BudgetEstimator } from "./BudgetEstimator";
 import { DURATION_AXIS, weekdayName } from "./insight-text";
 import styles from "./insights.module.css";
@@ -217,7 +219,7 @@ function PlatformsTable({ rows, days }: { rows: PlatformRow[]; days: number }) {
 const money = (x: number | null | undefined): string => (x === null || x === undefined ? "—" : `${compact(x)} đồng`);
 const two = (x: number): string => (Math.round(x * 100) / 100).toLocaleString("vi-VN");
 
-function Table({ head, children, note }: { head: { label: string; right?: boolean }[]; children: React.ReactNode; note?: string }) {
+function Table({ head, children, note }: { head: { label: string; right?: boolean }[]; children: React.ReactNode; note?: React.ReactNode }) {
   return (
     <div className={profit.tableWrap}>
       <table className={profit.table}>
@@ -231,13 +233,18 @@ function Table({ head, children, note }: { head: { label: string; right?: boolea
   );
 }
 
-function CampaignsTable({ rows, days }: { rows: CampaignRow[]; days: number }) {
+function CampaignsTable({ rows, days, minSpend }: { rows: CampaignRow[]; days: number; minSpend?: number }) {
+  const bench = useAdBench((st) => st.bench);
   const hasRev = rows.some((r) => r.revenue !== null);
   const hasConv = rows.some((r) => r.conversions !== null);
+  const hasCvr = rows.some((r) => r.cvr !== null);
+  const hasVerdict = minSpend !== undefined && (hasRev || hasConv);
+  // Số thấp hơn mức chuẩn thì tô đỏ để thấy ngay chỗ nào kéo hiệu quả xuống.
+  const low = (v: number | null, ref: number) => (v !== null && v < ref ? profit.neg : "");
   return (
     <Table
-      head={[{ label: "Chiến dịch" }, { label: "Chi phí", right: true }, { label: "So kỳ trước", right: true }, ...(hasRev ? [{ label: "Thu về trên mỗi đồng chi", right: true }] : []), ...(hasConv ? [{ label: "Chuyển đổi", right: true }, { label: "Chi phí mỗi chuyển đổi", right: true }] : []), { label: "Tỷ lệ nhấp", right: true }]}
-      note={`Số liệu ${count(days)} ngày gần nhất trong dữ liệu.`}
+      head={[{ label: "Chiến dịch" }, { label: "Chi phí", right: true }, { label: "So kỳ trước", right: true }, ...(hasRev ? [{ label: "Thu về trên mỗi đồng chi", right: true }] : []), ...(hasConv ? [{ label: "Chuyển đổi", right: true }, { label: "Chi phí mỗi chuyển đổi", right: true }] : []), { label: "Tỷ lệ nhấp", right: true }, ...(hasCvr ? [{ label: "Tỷ lệ chuyển đổi", right: true }] : []), ...(hasVerdict ? [{ label: "Đánh giá", right: true }] : [])]}
+      note={<>{`Số liệu ${count(days)} ngày gần nhất trong dữ liệu.`}{hasVerdict && " "}{hasVerdict && "Số màu đỏ là thấp hơn mức chuẩn ở khung Đánh giá hiệu quả."}</>}
     >
       {rows.map((r) => (
         <tr key={`${r.platform}-${r.name}`}>
@@ -247,7 +254,9 @@ function CampaignsTable({ rows, days }: { rows: CampaignRow[]; days: number }) {
           {hasRev && <td className={`${profit.r} ${r.roas !== null && r.roas < 1 ? profit.neg : ""}`}>{r.roas === null ? "—" : `${two(r.roas)}×`}</td>}
           {hasConv && <td className={profit.r}>{r.conversions === null ? "—" : count(Math.round(r.conversions))}</td>}
           {hasConv && <td className={profit.r}>{money(r.cpa)}</td>}
-          <td className={profit.r}>{r.ctr === null ? "—" : pct(r.ctr, 2)}</td>
+          <td className={`${profit.r} ${hasVerdict ? low(r.ctr, bench.ctr) : ""}`}>{r.ctr === null ? "—" : pct(r.ctr, 2)}</td>
+          {hasCvr && <td className={`${profit.r} ${hasVerdict ? low(r.cvr, bench.cvr) : ""}`}>{r.cvr === null ? "—" : pct(r.cvr, 2)}</td>}
+          {hasVerdict && <td className={profit.r}><VerdictBadge verdict={judge({ spend: r.spend, revenue: r.revenue, conversions: r.conversions, cvr: r.cvr, minSpend: minSpend as number }, bench).verdict} /></td>}
         </tr>
       ))}
     </Table>
@@ -338,7 +347,9 @@ export function BlockView({ block }: { block: Block }) {
     case "platforms":
       return <PlatformsTable rows={block.rows} days={block.days} />;
     case "campaigns":
-      return <CampaignsTable rows={block.rows} days={block.days} />;
+      return <CampaignsTable rows={block.rows} days={block.days} minSpend={block.minSpend} />;
+    case "ad_verdict":
+      return null; // vẽ riêng ở đầu trang bằng AdVerdictCard
     case "sources":
       return <SourcesTable rows={block.rows} days={block.days} />;
     case "pages":

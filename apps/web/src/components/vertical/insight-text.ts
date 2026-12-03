@@ -1,5 +1,5 @@
 import { compact, count, dayText } from "@/components/profit/format";
-import type { Insight, InsightTheme, ReportNote, Tile, TileKey } from "@/lib/verticals/insights";
+import { breakEvenRoas, goodRoas, type AdBench, type Insight, type InsightTheme, type ReportNote, type Tile, type TileKey, type Verdict, type VerdictReason } from "@/lib/verticals/insights";
 
 /**
  * Câu chữ của các nhận định (trang Phân tích kênh), soạn từ số liệu trong `params` bằng mẫu cố định để dịch được
@@ -398,6 +398,7 @@ export const TILE_LABEL: Record<TileKey, string> = {
   ad_roas: "Thu về trên mỗi đồng chi",
   ad_cpa: "Chi phí mỗi chuyển đổi",
   ad_ctr: "Tỷ lệ nhấp",
+  ad_cvr: "Tỷ lệ chuyển đổi",
   web_sessions: "Lượt truy cập",
   web_conversions: "Chuyển đổi",
   web_cr: "Tỷ lệ chuyển đổi",
@@ -453,5 +454,38 @@ export function noteText(note: ReportNote): string {
       return "File chưa có cột chuyển đổi nên chưa đánh giá được kết quả thật của số tiền đã chi hoặc lượt truy cập. Thêm cột này để có thêm nhận định.";
     case "no_position":
       return "File chưa có cột Vị trí trung bình nên chưa tìm được từ khoá gần top và từ khoá có tỷ lệ nhấp thấp. Thêm cột này để có thêm nhận định.";
+  }
+}
+
+/** Nhãn kết luận hiệu quả quảng cáo. */
+export const VERDICT_LABEL: Record<Verdict, string> = {
+  good: "Có hiệu quả",
+  ok: "Tạm ổn",
+  bad: "Không hiệu quả",
+  unsure: "Chưa đủ dữ liệu",
+};
+
+/** Một câu giải thích kết luận, kèm số liệu so với mức chuẩn. Mỗi nhánh là MỘT câu riêng để dịch được. */
+export function verdictLine(x: { spend: number; revenue: number | null; cvr: number | null }, reason: VerdictReason, bench: AdBench): string {
+  const roas = x.revenue !== null && x.spend > 0 ? x.revenue / x.spend : 0;
+  switch (reason) {
+    case "roas_good":
+      return `Mỗi đồng chi thu về ${two(roas)} đồng, vượt mức hiệu quả ${two(goodRoas(bench))} đồng (hòa vốn ${two(breakEvenRoas(bench))} đồng).`;
+    case "roas_ok":
+      return `Mỗi đồng chi thu về ${two(roas)} đồng, trên mức hòa vốn ${two(breakEvenRoas(bench))} đồng nhưng chưa đạt mức hiệu quả ${two(goodRoas(bench))} đồng: có lãi mỏng.`;
+    case "roas_low":
+      return `Mỗi đồng chi chỉ thu về ${two(roas)} đồng, dưới mức hòa vốn ${two(breakEvenRoas(bench))} đồng: quảng cáo đang làm shop lỗ.`;
+    case "no_result":
+      return `Đã chi ${mo(x.spend)} mà chưa có doanh thu hay chuyển đổi nào.`;
+    case "cvr_good":
+      return `Tỷ lệ chuyển đổi ${rate(x.cvr ?? 0)}%, đạt mức chuẩn ${rate(bench.cvr)}%.`;
+    case "cvr_ok":
+      return `Tỷ lệ chuyển đổi ${rate(x.cvr ?? 0)}%, thấp hơn mức chuẩn ${rate(bench.cvr)}% nhưng chưa quá yếu.`;
+    case "cvr_low":
+      return `Tỷ lệ chuyển đổi chỉ ${rate(x.cvr ?? 0)}%, thấp hơn nhiều so với mức chuẩn ${rate(bench.cvr)}%.`;
+    case "small":
+      return "Chi quá ít trong kỳ này nên chưa đủ để kết luận.";
+    case "no_data":
+      return "Thiếu cột doanh thu hoặc chuyển đổi nên chưa kết luận được.";
   }
 }

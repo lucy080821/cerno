@@ -1,5 +1,5 @@
-import { insightText, noteText, THEME_TITLE, TILE_LABEL, tileView } from "@/components/vertical/insight-text";
-import { projectBudget, type Block, type InsightReport } from "@/lib/verticals/insights";
+import { insightText, noteText, THEME_TITLE, TILE_LABEL, tileView, VERDICT_LABEL, verdictLine } from "@/components/vertical/insight-text";
+import { breakEvenRoas, DEFAULT_AD_BENCH, goodRoas, judge, projectBudget, type Block, type InsightReport } from "@/lib/verticals/insights";
 import type { VerticalId } from "@/lib/verticals/registry";
 import type { SourceInfo } from "../sources";
 import { InsightsArgs } from "./args";
@@ -25,7 +25,7 @@ const KIND: Record<InsightReport["profile"], string> = {
 const READING: Record<InsightReport["profile"], string> = {
   youtube: "Các nhận định là TƯƠNG QUAN trong dữ liệu của người dùng, chưa chắc là nguyên nhân. So sánh dùng trung vị và chỉ video đã đăng từ 3 tuần trở lên. Không có nhận định nào về một chủ đề nghĩa là chưa đủ dữ liệu hoặc chưa thấy khác biệt, không phải là không có vấn đề.",
   social: "Các nhận định là TƯƠNG QUAN trong dữ liệu của người dùng, chưa chắc là nguyên nhân. So sánh kỳ gần nhất với kỳ liền trước cùng độ dài. Không có nhận định nào về một chủ đề nghĩa là chưa đủ dữ liệu hoặc chưa thấy khác biệt, không phải là không có vấn đề.",
-  ad: "Số tiền 'có thể thêm' là ƯỚC TÍNH kèm giả định (hiệu quả thường giảm khi tăng ngân sách), không phải cam kết: nói là 'khoảng', nêu giả định, đề xuất thử từng bước nhỏ 10 đến 20% rồi đo lại. Kỳ so sánh là kỳ gần nhất với kỳ liền trước cùng độ dài. Không có nhận định nào nghĩa là chưa đủ dữ liệu hoặc chưa thấy khác biệt, không phải là không có vấn đề. Doanh thu từ quảng cáo chưa trừ giá vốn và phí.",
+  ad: "Số tiền 'có thể thêm' là ƯỚC TÍNH kèm giả định (hiệu quả thường giảm khi tăng ngân sách), không phải cam kết: nói là 'khoảng', nêu giả định, đề xuất thử từng bước nhỏ 10 đến 20% rồi đo lại. Kỳ so sánh là kỳ gần nhất với kỳ liền trước cùng độ dài. Không có nhận định nào nghĩa là chưa đủ dữ liệu hoặc chưa thấy khác biệt, không phải là không có vấn đề. Doanh thu từ quảng cáo chưa trừ giá vốn và phí. Kết luận 'hiệu quả / không hiệu quả' (danh_gia_hieu_qua và verdict từng chiến dịch) dựa trên mức chuẩn mặc định (biên lãi gộp 30% => ROAS hòa vốn 3,33; tỷ lệ nhấp 1%; tỷ lệ chuyển đổi 2%), chưa chắc đúng với shop này: luôn nêu mức chuẩn đã dùng và hỏi biên lãi thật nếu người dùng cần kết luận chắc hơn.",
   web: "Các nhận định là TƯƠNG QUAN trong dữ liệu của người dùng, chưa chắc là nguyên nhân. Số 'có thể thêm' là ước tính (đã chiết khấu hiệu quả khi mở rộng). Kỳ so sánh là kỳ gần nhất với kỳ liền trước cùng độ dài. Không có nhận định nào nghĩa là chưa đủ dữ liệu, không phải là không có vấn đề.",
   seo: "Số lượt nhấp 'có thể thêm' là ƯỚC TÍNH theo tỷ lệ nhấp phổ biến ở từng vị trí tìm kiếm; kết quả thật phụ thuộc đối thủ và loại từ khoá, nói là 'khoảng' và đề xuất thử rồi đo lại. Kỳ so sánh là kỳ gần nhất với kỳ liền trước cùng độ dài. Không có nhận định nào nghĩa là chưa đủ dữ liệu, không phải là không có vấn đề.",
 };
@@ -46,7 +46,21 @@ export function insightsPayload(source: SourceInfo, report: InsightReport, opts:
   const blocks = (b: Block): unknown => {
     if (b.type === "videos") return { name: b.key === "top" ? "video_noi_bat" : "video_thap_hon_muc_cu", videos: b.items.map((v) => ({ title: v.title, date: v.date, views: v.views, vs_normal: v.index, engagement_rate: v.er })) };
     if (b.type === "platforms") return { name: "tung_nen_tang", days: b.days, platforms: b.rows.slice(0, 8).map((p) => ({ platform: p.platform, reach: Math.round(p.reach), prev_reach: Math.round(p.prevReach), engagement: Math.round(p.engagement), prev_engagement: Math.round(p.prevEngagement), new_followers: Math.round(p.followers), posts: Math.round(p.posts) })) };
-    if (b.type === "campaigns") return { name: "tung_chien_dich", days: b.days, campaigns: b.rows.slice(0, 10).map((c) => ({ campaign: c.name, platform: c.platform, spend: r0(c.spend), prev_spend: r0(c.prevSpend), revenue: r0(c.revenue), conversions: r0(c.conversions), roas: r2(c.roas), cost_per_conversion: r0(c.cpa), ctr: r4(c.ctr) })) };
+    if (b.type === "campaigns") return { name: "tung_chien_dich", days: b.days, campaigns: b.rows.slice(0, 10).map((c) => ({ campaign: c.name, platform: c.platform, spend: r0(c.spend), prev_spend: r0(c.prevSpend), revenue: r0(c.revenue), conversions: r0(c.conversions), roas: r2(c.roas), cost_per_conversion: r0(c.cpa), ctr: r4(c.ctr), conversion_rate: r4(c.cvr), ...(b.minSpend !== undefined ? { verdict: VERDICT_LABEL[judge({ spend: c.spend, revenue: c.revenue, conversions: c.conversions, cvr: c.cvr, minSpend: b.minSpend }, DEFAULT_AD_BENCH).verdict] } : {}) })) };
+    if (b.type === "ad_verdict") {
+      const bench = DEFAULT_AD_BENCH;
+      const one = (t: { name: string; spend: number; revenue: number | null; conversions: number | null; cvr: number | null }, minSpend: number) => {
+        const j = judge({ spend: t.spend, revenue: t.revenue, conversions: t.conversions, cvr: t.cvr, minSpend }, bench);
+        return { verdict: VERDICT_LABEL[j.verdict], why: verdictLine(t, j.reason, bench) };
+      };
+      return {
+        name: "danh_gia_hieu_qua",
+        days: b.days,
+        benchmarks_used: { gross_margin: bench.margin, break_even_roas: r2(breakEvenRoas(bench)), good_roas_from: r2(goodRoas(bench)), ctr: bench.ctr, conversion_rate: bench.cvr, note: "mức chuẩn mặc định phổ biến, người dùng đổi được ở trang; nói rõ mức chuẩn khi kết luận" },
+        overall: { ...one(b.total, 0), conversion_rate: r4(b.total.cvr), ctr: r4(b.total.ctr) },
+        platforms: b.platforms.map((p) => ({ platform: p.name, spend: r0(p.spend), ...one(p, b.minSpend) })),
+      };
+    }
     if (b.type === "sources") return { name: "tung_nguon_truy_cap", days: b.days, sources: b.rows.slice(0, 8).map((x) => ({ source: x.name, sessions: r0(x.sessions), prev_sessions: r0(x.prevSessions), conversions: r0(x.conversions), conversion_rate: r4(x.cr), revenue: r0(x.revenue) })) };
     if (b.type === "pages") return { name: "cac_trang_nhieu_truy_cap", days: b.days, pages: b.rows.slice(0, 8).map((x) => ({ page: x.name, sessions: r0(x.sessions), bounce_rate: r2(x.bounce), conversion_rate: r4(x.cr) })) };
     if (b.type === "queries") return { name: "tu_khoa_tim_kiem", days: b.days, queries: b.rows.slice(0, 12).map((x) => ({ query: x.name, clicks: r0(x.clicks), prev_clicks: r0(x.prevClicks), impressions: r0(x.impressions), ctr: r4(x.ctr), position: r2(x.position), extra_clicks_per_month_if_improved: x.gain })) };

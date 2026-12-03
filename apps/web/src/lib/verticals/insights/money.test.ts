@@ -35,8 +35,25 @@ describe("quảng cáo: tiền thất thoát, dồn ngân sách, mỏi, xu hư�
     expect(p.params.best).toBe("Facebook");
     expect(p.params.worst).toBe("Google");
   });
-  it("thẻ số liệu: chi, doanh thu, ROAS, CPA, CTR", () => {
-    expect(r.tiles.map((t) => t.key)).toEqual(["ad_spend", "ad_revenue", "ad_roas", "ad_cpa", "ad_ctr"]);
+  it("tỷ lệ chuyển đổi = chuyển đổi / lượt nhấp, ở thẻ, từng chiến dịch và đánh giá tổng", () => {
+    const cvr = r.tiles.find((t) => t.key === "ad_cvr")!;
+    expect(cvr.ratio).toBe(true);
+    expect(cvr.value).toBeGreaterThan(0);
+    const camp = r.blocks.find((b) => b.type === "campaigns")!;
+    if (camp.type !== "campaigns") throw new Error("thiếu bảng chiến dịch");
+    const best = camp.rows.find((c) => c.name === "Bán chạy")!;
+    // Bán chạy: ~8 chuyển đổi trên ~600 lượt nhấp mỗi ngày (xấp xỉ 1,3%).
+    expect(best.cvr).toBeGreaterThan(0.01);
+    expect(best.cvr).toBeLessThan(0.02);
+    expect(camp.minSpend).toBeGreaterThan(0);
+    const v = r.blocks.find((b) => b.type === "ad_verdict")!;
+    if (v.type !== "ad_verdict") throw new Error("thiếu khối đánh giá");
+    expect(v.total.cvr).toBeCloseTo(cvr.value as number, 6);
+    expect(v.platforms.map((p) => p.name).sort()).toEqual(["Facebook", "Google"]);
+    expect(v.bench).toEqual({ ctr: 0.01, cvr: 0.02, margin: 0.3 });
+  });
+  it("thẻ số liệu: chi, doanh thu, ROAS, CPA, CTR, tỷ lệ chuyển đổi", () => {
+    expect(r.tiles.map((t) => t.key)).toEqual(["ad_spend", "ad_revenue", "ad_roas", "ad_cpa", "ad_ctr", "ad_cvr"]);
     expect(r.tiles.find((t) => t.key === "ad_cpa")!.lowerIsBetter).toBe(true);
   });
   it("không có cột doanh thu thì không bịa ROAS, chuyển sang CPA và ghi chú", () => {

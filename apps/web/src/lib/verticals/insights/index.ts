@@ -13,6 +13,7 @@ export * from "./types";
 export { analyzeSocialDaily } from "./daily";
 export { analyzeVideos } from "./video";
 export { analyzeAds } from "./ads";
+export * from "./ad-verdict";
 export { analyzeSeo, analyzeWeb, expectedCtr } from "./web";
 export { fitBudgetModel, projectBudget } from "./ad-forecast";
 export { windowDays as windowDaysForTest } from "./daily";

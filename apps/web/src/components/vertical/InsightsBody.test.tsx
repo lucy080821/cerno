@@ -17,6 +17,25 @@ describe("trang Phân tích của ad và digital", () => {
     expect(html).toContain("không phải cam kết");
     expect(html).not.toMatch(/undefined|NaN|Infinity/);
   });
+  it("ad: có khung đánh giá hiệu quả, tỷ lệ chuyển đổi và cột Đánh giá theo từng chiến dịch", () => {
+    const html = page("ad", [analyzeAds(adCtx(adRows()))]);
+    expect(html).toContain("Đánh giá hiệu quả quảng cáo");
+    expect(html).toContain("Mức chuẩn");
+    expect(html).toContain("Tỷ lệ chuyển đổi");
+    expect(html).toContain("Hòa vốn 3,33×");
+    // "Nhận diện" chi tiền mà không ra chuyển đổi/doanh thu nên phải bị gắn không hiệu quả.
+    expect(html).toContain("Không hiệu quả");
+    expect(html).toContain("Có hiệu quả");
+    expect(html).not.toMatch(/undefined|NaN|Infinity/);
+  });
+  it("ad: thiếu cột doanh thu và chuyển đổi thì không bịa kết luận", () => {
+    const ctx = adCtx(adRows());
+    delete ctx.col.doanh_thu_qc;
+    delete ctx.col.chuyen_doi;
+    const html = page("ad", [analyzeAds(ctx)]);
+    expect(html).not.toContain("Đánh giá hiệu quả quảng cáo");
+    expect(html).not.toMatch(/undefined|NaN|Infinity/);
+  });
   it("digital: nguồn và trang, từ khoá có cột ước tính lượt nhấp có thể thêm", () => {
     const html = page("digital", [analyzeWeb(wctx(webRows())), analyzeSeo(qctx(seoRows()))]);
     expect(html).toContain("Từng nguồn truy cập");

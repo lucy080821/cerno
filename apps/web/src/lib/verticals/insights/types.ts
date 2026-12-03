@@ -1,3 +1,5 @@
+import type { AdBench } from "./ad-verdict";
+
 /**
  * Phân tích theo subdomain (hiện có social): từ số liệu đã tải rút ra nhận định có số liệu kèm theo và việc nên thử.
  * Mỗi nhận định chỉ mang SỐ LIỆU (`params`); câu chữ soạn ở components/vertical/insight-text.ts bằng mẫu cố định để dịch được.
@@ -33,7 +35,7 @@ export interface Insight {
 }
 
 export type TileKey = "yt_videos" | "yt_videos90" | "yt_median_views" | "yt_er" | "yt_total_views" | "so_reach" | "so_engagement" | "so_er" | "so_followers" | "so_posts"
-  | "ad_spend" | "ad_revenue" | "ad_roas" | "ad_cpa" | "ad_ctr"
+  | "ad_spend" | "ad_revenue" | "ad_roas" | "ad_cpa" | "ad_ctr" | "ad_cvr"
   | "web_sessions" | "web_conversions" | "web_cr" | "web_revenue" | "web_bounce"
   | "seo_clicks" | "seo_impressions" | "seo_ctr" | "seo_position";
 
@@ -86,6 +88,18 @@ export interface CampaignRow {
   roas: number | null;
   cpa: number | null;
   ctr: number | null;
+  /** Tỷ lệ chuyển đổi 0–1 (chuyển đổi / lượt nhấp); null nếu thiếu cột chuyển đổi hoặc lượt nhấp. */
+  cvr: number | null;
+}
+
+/** Số liệu gộp của cả tài khoản hoặc một nền tảng, đủ để đánh giá hiệu quả. */
+export interface AdTotals {
+  name: string;
+  spend: number;
+  revenue: number | null;
+  conversions: number | null;
+  ctr: number | null;
+  cvr: number | null;
 }
 
 export interface SourceRow {
@@ -138,7 +152,9 @@ export interface BudgetModel {
 
 export type Block =
   | { type: "budget"; metric: "revenue" | "conversions"; models: BudgetModel[] }
-  | { type: "campaigns"; rows: CampaignRow[]; days: number }
+  | { type: "campaigns"; rows: CampaignRow[]; days: number; /** Chi tối thiểu để đánh giá hiệu quả một chiến dịch (có = hiện cột Đánh giá). */ minSpend?: number }
+  /** Đánh giá hiệu quả quảng cáo: tổng thể, từng nền tảng và mức chuẩn mặc định (giao diện cho người dùng đổi mức chuẩn rồi tính lại bằng `judge`). */
+  | { type: "ad_verdict"; days: number; minSpend: number; bench: AdBench; total: AdTotals; platforms: AdTotals[] }
   | { type: "sources"; rows: SourceRow[]; days: number }
   | { type: "pages"; rows: PageRow[]; days: number }
   | { type: "queries"; rows: QueryRow[]; days: number }

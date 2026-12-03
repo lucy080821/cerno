@@ -60,7 +60,7 @@ export const QUANG_CAO_DA_NEN_TANG: Template = Template.parse({
     { key: "nhap_chuot", label: "Lượt nhấp", type: "number", required: false,
       synonyms: ["lượt click", "nhấp vào liên kết", "lượt nhấp vào liên kết", "clicks", "link clicks"] },
     { key: "chuyen_doi", label: "Lượt chuyển đổi", type: "number", required: false,
-      synonyms: ["kết quả", "lượt mua", "đơn hàng", "chuyển đổi", "results", "purchases", "conversions", "conv."] },
+      synonyms: ["kết quả", "lượt mua", "đơn hàng", "đơn từ quảng cáo", "đơn hàng từ quảng cáo", "đơn quy cho quảng cáo", "chuyển đổi", "results", "purchases", "conversions", "conv."] },
     { key: "doanh_thu_qc", label: "Doanh thu từ quảng cáo", type: "number", required: false,
       synonyms: ["giá trị chuyển đổi mua hàng", "giá trị chuyển đổi", "gmv", "doanh thu", "purchase conversion value", "conversion value", "conv. value", "revenue"] },
   ],

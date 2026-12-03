@@ -2,9 +2,10 @@ import { MIN_IMPRESSIONS, MIN_SPEND } from "../todos/ad";
 import { addDays, daysBetween, dayOf, inWin, num, str, windowEnding, type Win } from "../todos/helpers";
 import type { Ctx } from "../todos/types";
 import { fitBudgetModel } from "./ad-forecast";
+import { DEFAULT_AD_BENCH } from "./ad-verdict";
 import { windowDays } from "./daily";
 import { groupBy, mean, median, r1, r2, sum, weekStart, weekdayOf } from "./stats";
-import type { BudgetModel, CampaignRow, Insight, InsightReport, Tile } from "./types";
+import type { AdTotals, BudgetModel, CampaignRow, Insight, InsightReport, Tile } from "./types";
 
 interface Rec {
   date: string;
@@ -94,6 +95,8 @@ export function analyzeAds(ctx: Ctx): InsightReport {
   const roasOf = (a: Agg) => (hasRev && a.spend > 0 ? a.rev / a.spend : null);
   const cpaOf = (a: Agg) => (hasConv && a.conv > 0 ? a.spend / a.conv : null);
   const ctrOf = (a: Agg) => (a.impr > 0 && col.nhap_chuot ? a.clicks / a.impr : null);
+  /** Tỷ lệ chuyển đổi = chuyển đổi / lượt nhấp. */
+  const cvrOf = (a: Agg) => (hasConv && col.nhap_chuot && a.clicks > 0 ? a.conv / a.clicks : null);
   const label = (a: Agg) => (a.plat ? `${a.name} (${a.plat})` : a.name);
 
   // ----- Thẻ số liệu -----
@@ -104,13 +107,27 @@ export function analyzeAds(ctx: Ctx): InsightReport {
   }
   if (hasConv) tiles.push({ key: "ad_cpa", value: cpaOf(total), prev: hasPrev ? cpaOf(totalPrev) : null, days: W, lowerIsBetter: true });
   if (col.hien_thi && col.nhap_chuot && total.impr > 0) tiles.push({ key: "ad_ctr", value: ctrOf(total), prev: hasPrev ? ctrOf(totalPrev) : null, days: W, ratio: true });
+  if (hasConv && col.nhap_chuot && total.clicks > 0) tiles.push({ key: "ad_cvr", value: cvrOf(total), prev: hasPrev ? cvrOf(totalPrev) : null, days: W, ratio: true });
   report.tiles = tiles;
 
   report.blocks.push({
     type: "campaigns",
     days: W,
-    rows: camps.slice(0, 10).map(({ key, a }): CampaignRow => ({ name: a.name, platform: a.plat, spend: a.spend, prevSpend: campPrev.get(key)?.spend ?? 0, revenue: hasRev ? a.rev : null, conversions: hasConv ? a.conv : null, roas: roasOf(a), cpa: cpaOf(a), ctr: ctrOf(a) })),
+    minSpend: bar,
+    rows: camps.slice(0, 10).map(({ key, a }): CampaignRow => ({ name: a.name, platform: a.plat, spend: a.spend, prevSpend: campPrev.get(key)?.spend ?? 0, revenue: hasRev ? a.rev : null, conversions: hasConv ? a.conv : null, roas: roasOf(a), cpa: cpaOf(a), ctr: ctrOf(a), cvr: cvrOf(a) })),
   });
+
+  // ----- Số liệu để đánh giá hiệu quả (tổng thể + từng nền tảng) so với mức chuẩn -----
+  if (hasRev || hasConv) {
+    const totals = (a: Agg, name: string): AdTotals => ({ name, spend: a.spend, revenue: hasRev ? a.rev : null, conversions: hasConv ? a.conv : null, ctr: ctrOf(a), cvr: cvrOf(a) });
+    const byPlat = new Map<string, Agg>();
+    for (const { a } of camps) {
+      if (!a.plat) continue;
+      const p = byPlat.get(a.plat) ?? byPlat.set(a.plat, emptyAgg(a.plat, a.plat)).get(a.plat)!;
+      add(p, { date: "", plat: a.plat, camp: a.name, spend: a.spend, impr: a.impr, clicks: a.clicks, conv: a.conv, rev: a.rev });
+    }
+    report.blocks.push({ type: "ad_verdict", days: W, minSpend: bar, bench: DEFAULT_AD_BENCH, total: totals(total, ""), platforms: [...byPlat.values()].sort((x, y) => y.spend - x.spend).slice(0, 6).map((p) => totals(p, p.plat)) });
+  }
 
   const out: Insight[] = [];
   const push = (i: Insight) => out.push(i);
