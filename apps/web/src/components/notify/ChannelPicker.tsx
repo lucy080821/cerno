@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createTelegramLink, disconnectTelegram, fetchChannels, type ChannelStatus } from "@/lib/notify/channels-api";
 import { useDialog } from "@/components/ui/DialogProvider";
 import n from "@/components/editor/notify.module.css";
+import { TelegramGuide } from "./TelegramGuide";
 
 const POLL_MS = 3000;
 const POLL_MAX = 40;
@@ -24,6 +25,7 @@ export function ChannelPicker({ value, onChange, allowTelegram, disabled, recipi
   const [st, setSt] = useState<ChannelStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [waiting, setWaiting] = useState(false);
+  const [guide, setGuide] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const on = value.includes("telegram");
 
@@ -91,10 +93,13 @@ export function ChannelPicker({ value, onChange, allowTelegram, disabled, recipi
           <input type="checkbox" checked disabled />
           <span>Email</span>
         </label>
-        <label className={n.check}>
-          <input type="checkbox" checked={on} disabled={disabled || !!unavailable} onChange={(e) => toggle(e.target.checked)} />
-          <span>Telegram</span>
-        </label>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <label className={n.check}>
+            <input type="checkbox" checked={on} disabled={disabled || !!unavailable} onChange={(e) => toggle(e.target.checked)} />
+            <span>Telegram</span>
+          </label>
+          <button type="button" className={n.linkBtn} onClick={() => setGuide(true)}>Hướng dẫn</button>
+        </div>
       </div>
       {unavailable && <p className={n.sub}>{unavailable}</p>}
       {!unavailable && st && (
@@ -112,6 +117,12 @@ export function ChannelPicker({ value, onChange, allowTelegram, disabled, recipi
           )}
           {on && !recipientsAreMe && <p className={n.sub}>Người nhận khác chỉ nhận qua Telegram khi họ tự kết nối Telegram bằng đúng email nhận thông báo; chưa kết nối thì họ vẫn nhận email.</p>}
         </>
+      )}
+      {guide && (
+        <TelegramGuide
+          onClose={() => setGuide(false)}
+          onConnect={!unavailable && st && !st.telegram ? () => { setGuide(false); void connect(); } : undefined}
+        />
       )}
     </div>
   );
