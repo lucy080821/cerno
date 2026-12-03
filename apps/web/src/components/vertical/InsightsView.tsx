@@ -8,7 +8,7 @@ import { dayText } from "@/components/profit/format";
 import profit from "@/components/profit/profit.module.css";
 import { useShell } from "@/lib/shell/store";
 import { headlines, type Insight, type InsightReport } from "@/lib/verticals/insights";
-import { BLOCK_TITLE, BlockView, blockKey } from "./InsightCharts";
+import { BLOCK_TITLE, BlockView, Sparkline, SPARK_FOR, blockKey, derivedCharts, isChartBlock } from "./InsightCharts";
 import { INSIGHT_COPY, type InsightVertical } from "./insight-copy";
 import { askAboutInsight, insightText, noteText, THEME_ORDER, THEME_TITLE, TILE_LABEL, tileView } from "./insight-text";
 import styles from "./insights.module.css";
@@ -23,6 +23,13 @@ const TONE: Record<Insight["tone"], { label: string; badge: string }> = {
   info: { label: "Ghi nhận", badge: "" },
 };
 
+/** Nhận định được gom thành nhóm theo sắc thái, nhóm cần chú ý đứng đầu. */
+const TONE_GROUPS: { tone: Insight["tone"]; icon: string; desc: string }[] = [
+  { tone: "warn", icon: "!", desc: "Điều đang làm mất tiền hoặc kéo số liệu đi xuống" },
+  { tone: "good", icon: "✓", desc: "Điểm sáng nên phát huy thêm" },
+  { tone: "info", icon: "i", desc: "Thông tin để bạn tham khảo" },
+];
+
 function InsightCard({ insight }: { insight: Insight }) {
   const askAi = useShell((st) => st.askAi);
   const x = insightText(insight);
@@ -30,7 +37,7 @@ function InsightCard({ insight }: { insight: Insight }) {
   return (
     <div className={styles.insight}>
       <div className={styles.insightHead}>
-        <span className={`${profit.badge} ${tone.badge ? profit[tone.badge] : ""}`}>{tone.label}</span>
+        <span className={styles.themeChip}>{THEME_TITLE[insight.theme]}</span>
         <b>{x.title}</b>
       </div>
       <div className={styles.detail}>
@@ -97,6 +104,9 @@ export function InsightsBody({ data, vertical = "social" }: { data: Payload; ver
   const top = headlines(report.insights, 3);
   const topIds = new Set(top.map((i) => i.id));
   const rest = report.insights.filter((i) => !topIds.has(i.id));
+  const chartBlocks = report.blocks.filter(isChartBlock);
+  const detailBlocks = report.blocks.filter((b) => !isChartBlock(b));
+  const derived = derivedCharts(report.blocks);
 
   return (
     <div className={profit.stack}>
@@ -121,7 +131,9 @@ export function InsightsBody({ data, vertical = "social" }: { data: Payload; ver
           {report.tiles.map((t) => {
             const v = tileView(t);
             const note = v.parts.length ? v.parts.map((p, i) => <span key={i}>{i > 0 && " · "}{p}</span>) : undefined;
-            return <Kpi key={t.key} label={TILE_LABEL[t.key]} value={v.value} note={note} tone={v.tone} />;
+            const line = report.blocks.find((b) => b.type === "line" && b.key === SPARK_FOR[t.key]);
+            const spark = line && line.type === "line" ? <Sparkline points={line.points} /> : undefined;
+            return <Kpi key={t.key} label={TILE_LABEL[t.key]} value={v.value} note={note} tone={v.tone} spark={spark} />;
           })}
         </div>
       )}
@@ -149,27 +161,59 @@ export function InsightsBody({ data, vertical = "social" }: { data: Payload; ver
         <div className={profit.empty}><b style={{ color: "var(--text)" }}>Chưa thấy điều gì nổi bật</b><span>Số liệu của bạn đang ổn định, hoặc chưa đủ khác biệt để kết luận. Thêm dữ liệu mới rồi quay lại.</span></div>
       )}
 
-      {THEME_ORDER.map((theme) => {
-        const list = rest.filter((i) => i.theme === theme);
+      {TONE_GROUPS.map((g) => {
+        const list = rest.filter((i) => i.tone === g.tone).sort((a, b) => THEME_ORDER.indexOf(a.theme) - THEME_ORDER.indexOf(b.theme) || b.score - a.score);
         if (list.length === 0) return null;
         return (
-          <section key={theme} className={styles.theme}>
-            <h2 className={styles.themeTitle}>{THEME_TITLE[theme]}</h2>
-            {list.map((i) => <InsightCard key={i.id} insight={i} />)}
+          <section key={g.tone} className={`${styles.group} ${styles[`group_${g.tone}`]}`}>
+            <div className={styles.groupHead}>
+              <span className={styles.gIcon} aria-hidden>{g.icon}</span>
+              <div>
+                <h2>{TONE[g.tone].label}</h2>
+                <p>{g.desc}</p>
+              </div>
+              <span className={styles.gCount}>{`${list.length} nhận định`}</span>
+            </div>
+            <div className={styles.groupList}>
+              {list.map((i) => <InsightCard key={i.id} insight={i} />)}
+            </div>
           </section>
         );
       })}
 
-      {report.blocks.length > 0 && (
-        <div className={styles.charts}>
-          {report.blocks.map((b) => (
-            <div key={blockKey(b)} className={b.type === "videos" || b.type === "platforms" || b.type === "campaigns" || b.type === "sources" || b.type === "pages" || b.type === "queries" || b.type === "budget" ? styles.wide : undefined}>
-              <Card title={BLOCK_TITLE[blockKey(b)] ?? ""}>
-                <BlockView block={b} />
-              </Card>
-            </div>
-          ))}
-        </div>
+      {(chartBlocks.length > 0 || derived.length > 0) && (
+        <section className={profit.stack}>
+          <h2 className={styles.themeTitle}>Biểu đồ</h2>
+          <div className={styles.charts}>
+            {chartBlocks.map((b) => (
+              <div key={blockKey(b)}>
+                <Card title={BLOCK_TITLE[blockKey(b)] ?? ""}>
+                  <BlockView block={b} />
+                </Card>
+              </div>
+            ))}
+            {derived.map((c) => (
+              <div key={c.id}>
+                <Card title={c.title}>{c.node}</Card>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {detailBlocks.length > 0 && (
+        <section className={profit.stack}>
+          <h2 className={styles.themeTitle}>Chi tiết số liệu</h2>
+          <div className={styles.charts}>
+            {detailBlocks.map((b) => (
+              <div key={blockKey(b)} className={styles.wide}>
+                <Card title={BLOCK_TITLE[blockKey(b)] ?? ""}>
+                  <BlockView block={b} />
+                </Card>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       <p className={styles.method}>{copy.method}</p>

@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { HBars } from "@/components/profit/charts";
 import { compact, count, dayText, pct } from "@/components/profit/format";
 import profit from "@/components/profit/profit.module.css";
@@ -40,14 +41,25 @@ function RecentBars({ points, baseline }: { points: { label: string; value: numb
 }
 
 function WeeklyLine({ points }: { points: { label: string; value: number }[] }) {
+  const gid = useId();
   const w = 640, h = 200, pt = 16, pb = 30, px = 12, ih = h - pt - pb;
-  const max = Math.max(1, ...points.map((p) => p.value));
+  // Trục không bắt đầu từ 0 để thấy rõ biến động theo tuần (giá trị đỉnh vẫn có nhãn).
+  const hi = Math.max(1, ...points.map((p) => p.value)), lo = Math.min(...points.map((p) => p.value));
+  const pad = (hi - lo || hi) * 0.18;
+  const min = lo - pad, span = hi + pad - min;
   const X = (i: number) => px + (i / Math.max(1, points.length - 1)) * (w - px * 2);
-  const Y = (v: number) => pt + ih - (v / max) * ih;
+  const Y = (v: number) => pt + ih - ((v - min) / span) * ih;
   const path = points.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)} ${Y(p.value).toFixed(1)}`).join(" ");
   return (
     <svg viewBox={`0 0 ${w} ${h}`} width="100%" role="img" style={{ display: "block" }}>
-      <path d={`${path} L${X(points.length - 1)} ${pt + ih} L${X(0)} ${pt + ih} Z`} fill={BASE} opacity={0.1} />
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={BASE} stopOpacity={0.32} />
+          <stop offset="100%" stopColor={BASE} stopOpacity={0.02} />
+        </linearGradient>
+      </defs>
+      {[0.25, 0.5, 0.75, 1].map((f) => <line key={f} x1={px} x2={w - px} y1={pt + ih - ih * f} y2={pt + ih - ih * f} stroke="rgba(20,22,43,0.07)" />)}
+      <path d={`${path} L${X(points.length - 1)} ${pt + ih} L${X(0)} ${pt + ih} Z`} fill={`url(#${gid})`} />
       <path d={path} fill="none" stroke={BASE} strokeWidth={2.4} strokeLinejoin="round" />
       {points.map((p, i) => (
         <g key={i}>
@@ -59,6 +71,108 @@ function WeeklyLine({ points }: { points: { label: string; value: number }[] }) 
     </svg>
   );
 }
+
+const PALETTE = ["#6d5efc", "#19c3b1", "#f59e0b", "#ef4444", "#3b82f6", "#ec4899", "#94a3b8"];
+
+/** Đường xu hướng nhỏ để gắn vào thẻ số liệu. */
+export function Sparkline({ points }: { points: { value: number }[] }) {
+  const gid = useId();
+  if (points.length < 2) return null;
+  const w = 160, h = 34, p = 3;
+  const vals = points.map((q) => q.value);
+  const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
+  const X = (i: number) => p + (i / (points.length - 1)) * (w - p * 2);
+  const Y = (v: number) => p + (h - p * 2) - ((v - lo) / span) * (h - p * 2);
+  const line = points.map((q, i) => `${i ? "L" : "M"}${X(i).toFixed(1)} ${Y(q.value).toFixed(1)}`).join(" ");
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} width="100%" height={h} preserveAspectRatio="none" aria-hidden style={{ display: "block" }}>
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={BASE} stopOpacity={0.3} />
+          <stop offset="100%" stopColor={BASE} stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      <path d={`${line} L${X(points.length - 1)} ${h} L${X(0)} ${h} Z`} fill={`url(#${gid})`} />
+      <path d={line} fill="none" stroke={BASE} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <circle cx={X(points.length - 1)} cy={Y(vals[vals.length - 1]!)} r={3} fill={BASE} />
+    </svg>
+  );
+}
+
+interface Slice { label: string; value: number }
+
+/** Biểu đồ tròn rỗng giữa kèm chú giải có tỷ lệ (tối đa 6 phần, phần còn lại gộp thành "Khác"). */
+function Donut({ slices, centerLabel }: { slices: Slice[]; centerLabel: string }) {
+  const sorted = slices.filter((s) => s.value > 0).sort((a, b) => b.value - a.value);
+  const head = sorted.slice(0, 6);
+  const restSum = sorted.slice(6).reduce((a, s) => a + s.value, 0);
+  const parts: Slice[] = restSum > 0 ? [...head, { label: "Khác", value: restSum }] : head;
+  const total = parts.reduce((a, s) => a + s.value, 0);
+  if (total <= 0) return null;
+  const R = 52, C = 2 * Math.PI * R;
+  let acc = 0;
+  return (
+    <div className={styles.donut}>
+      <svg viewBox="0 0 140 140" width="160" height="160" role="img" aria-label={centerLabel}>
+        <circle cx="70" cy="70" r={R} fill="none" stroke="rgba(20,22,43,0.07)" strokeWidth="20" />
+        {parts.map((s, i) => {
+          const len = (s.value / total) * C;
+          const el = (
+            <circle key={s.label} cx="70" cy="70" r={R} fill="none" stroke={PALETTE[i % PALETTE.length]} strokeWidth="20"
+              strokeDasharray={`${Math.max(0, len - (parts.length > 1 ? 1.5 : 0))} ${C}`} strokeDashoffset={-acc} transform="rotate(-90 70 70)" />
+          );
+          acc += len;
+          return el;
+        })}
+        <text x="70" y="68" textAnchor="middle" fontSize="13.5" fontWeight="750" fill="var(--text)">{compact(total)}</text>
+        <text x="70" y="83" textAnchor="middle" fontSize="8.5" fill="var(--muted)">{centerLabel}</text>
+      </svg>
+      <ul className={styles.donutLegend}>
+        {parts.map((s, i) => (
+          <li key={s.label}>
+            <i style={{ background: PALETTE[i % PALETTE.length] }} />
+            <span data-i18n-skip={s.label === "Khác" ? undefined : ""}>{s.label}</span>
+            <b>{`${Math.round((s.value / total) * 100)}%`}</b>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const two1 = (x: number): string => (Math.round(x * 10) / 10).toLocaleString("vi-VN");
+
+/** Biểu đồ dựng từ các bảng số liệu có sẵn (tỷ trọng, xếp hạng) để trang nhìn trực quan hơn; số liệu y hệt bảng bên dưới. */
+export function derivedCharts(blocks: Block[]): { id: string; title: string; node: React.ReactNode }[] {
+  const out: { id: string; title: string; node: React.ReactNode }[] = [];
+  for (const b of blocks) {
+    if (b.type === "platforms") {
+      out.push({ id: "d_platform_share", title: "Tỷ trọng tiếp cận theo nền tảng", node: <Donut slices={b.rows.map((r) => ({ label: r.platform, value: r.reach }))} centerLabel="Tiếp cận" /> });
+      const er = b.rows.filter((r) => r.reach > 0);
+      if (er.length > 1) out.push({ id: "d_platform_er", title: "Tỷ lệ tương tác theo nền tảng", node: <HBars rows={er.map((r) => ({ label: r.platform, value: r.engagement / r.reach, text: pct(r.engagement / r.reach, 1), tone: "base" as const }))} /> });
+    } else if (b.type === "campaigns") {
+      const rows = b.rows.slice(0, 8);
+      out.push({ id: "d_campaign_spend", title: "Chi phí theo chiến dịch", node: <HBars rows={rows.map((r) => ({ label: r.name, value: r.spend, text: money(r.spend), tone: r.roas !== null && r.roas < 1 ? ("neg" as const) : ("base" as const) }))} /> });
+      const withRoas = rows.filter((r) => r.roas !== null);
+      if (withRoas.length > 1) out.push({ id: "d_campaign_roas", title: "Thu về trên mỗi đồng chi theo chiến dịch", node: <HBars rows={withRoas.map((r) => ({ label: r.name, value: r.roas as number, text: `${two1(r.roas as number)}×`, tone: (r.roas as number) < 1 ? ("neg" as const) : ("pos" as const) }))} /> });
+    } else if (b.type === "sources") {
+      out.push({ id: "d_source_share", title: "Tỷ trọng lượt truy cập theo nguồn", node: <Donut slices={b.rows.map((r) => ({ label: r.name, value: r.sessions }))} centerLabel="Lượt truy cập" /> });
+    } else if (b.type === "pages") {
+      out.push({ id: "d_pages", title: "Lượt truy cập theo trang", node: <HBars rows={b.rows.slice(0, 8).map((r) => ({ label: r.name, value: r.sessions, text: count(Math.round(r.sessions)), tone: "base" as const }))} /> });
+    } else if (b.type === "queries") {
+      out.push({ id: "d_queries", title: "Lượt nhấp theo từ khoá", node: <HBars rows={b.rows.slice(0, 8).map((r) => ({ label: r.name, value: r.clicks, text: count(Math.round(r.clicks)), tone: "base" as const }))} /> });
+    } else if (b.type === "videos" && b.key === "top") {
+      out.push({ id: "d_top_videos", title: "Lượt xem của video nổi bật", node: <HBars rows={b.items.slice(0, 8).map((v) => ({ label: v.title, value: v.views, text: compact(v.views), tone: "pos" as const }))} /> });
+    }
+  }
+  return out;
+}
+
+/** Khối "đồ thị" (đường, cột) hiện ở phần Biểu đồ; phần còn lại (bảng, công cụ ước lượng) ở Chi tiết số liệu. */
+export const isChartBlock = (b: Block): boolean => b.type === "line" || b.type === "bars" || b.type === "hbars";
+
+/** Thẻ số liệu nào có đường xu hướng theo tuần đi kèm. */
+export const SPARK_FOR: Record<string, string> = { ad_spend: "weekly_spend", web_sessions: "weekly_sessions", seo_clicks: "weekly_clicks", so_reach: "weekly_reach" };
 
 function Delta({ cur, prev }: { cur: number; prev: number }) {
   if (!prev) return <span className={profit.muted}>—</span>;

@@ -3,12 +3,13 @@ import type { ReactNode } from "react";
 import { Spinner } from "@/components/Spinner";
 import styles from "./profit.module.css";
 
-export function Kpi({ label, value, note, tone }: { label: string; value: ReactNode; note?: ReactNode; tone?: "pos" | "neg" }) {
+export function Kpi({ label, value, note, tone, spark }: { label: string; value: ReactNode; note?: ReactNode; tone?: "pos" | "neg"; /** Đường xu hướng nhỏ ở đáy thẻ. */ spark?: ReactNode }) {
   return (
     <div className={styles.kpi}>
       <div className={styles.kpiLabel}>{label}</div>
       <div className={`${styles.kpiValue} ${tone === "pos" ? styles.pos : tone === "neg" ? styles.neg : ""}`}>{value}</div>
       {note && <div className={styles.kpiNote}>{note}</div>}
+      {spark && <div style={{ marginTop: 8 }}>{spark}</div>}
     </div>
   );
 }

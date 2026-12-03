@@ -35,3 +35,30 @@
 .estResult { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--brand-a) 6%, transparent); }
 .estLabel { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
 .estBig { font-size: 1.15rem; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+
+/* Biểu đồ tròn */
+.donut { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; justify-content: center; }
+.donutLegend { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; flex: 1; min-width: 150px; font-size: 0.86rem; }
+.donutLegend li { display: grid; grid-template-columns: 12px 1fr auto; gap: 8px; align-items: center; }
+.donutLegend i { width: 10px; height: 10px; border-radius: 3px; }
+.donutLegend span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.donutLegend b { font-variant-numeric: tabular-nums; }
+
+/* Nhóm nhận định theo sắc thái */
+.groupHead { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; background: var(--g-bg); border: 1px solid var(--g-line); }
+.groupHead .gIcon { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 9px; background: var(--g-color); color: #fff; font-weight: 800; font-size: 0.95rem; }
+.groupHead h2 { margin: 0; font-size: 1rem; }
+.groupHead p { margin: 1px 0 0; font-size: 0.8rem; color: var(--muted); }
+.groupHead .gCount { margin-left: auto; padding: 3px 11px; border-radius: 999px; background: #fff; border: 1px solid var(--g-line); font-size: 0.78rem; font-weight: 700; color: var(--g-text); white-space: nowrap; }
+.group { display: flex; flex-direction: column; gap: 10px; }
+.group_warn { --g-color: #f59e0b; --g-bg: rgba(245, 158, 11, 0.09); --g-line: rgba(245, 158, 11, 0.35); --g-text: #b45309; }
+.group_good { --g-color: #10b981; --g-bg: rgba(16, 185, 129, 0.08); --g-line: rgba(16, 185, 129, 0.32); --g-text: #047857; }
+.group_info { --g-color: #6d5efc; --g-bg: rgba(109, 94, 252, 0.07); --g-line: rgba(109, 94, 252, 0.28); --g-text: #4f46e5; }
+.group .insight { border-left: 4px solid var(--g-color); }
+.themeChip { display: inline-block; padding: 1px 9px; border-radius: 999px; background: rgba(20, 22, 43, 0.06); color: var(--muted); font-size: 0.72rem; font-weight: 650; white-space: nowrap; }
+.groupList { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
+@media (max-width: 640px) { .groupList { grid-template-columns: 1fr; } }
+
+/* Các thẻ biểu đồ cùng hàng cao bằng nhau */
+.charts > div { display: flex; }
+.charts > div > section { flex: 1; min-width: 0; }
