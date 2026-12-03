@@ -81,7 +81,10 @@ export const EN_PROFIT: Dict = {
   "· bấm một đơn để xem tiền đi đâu": "· click an order to see where the money goes",
   "Trước": "Previous",
   "Sau": "Next",
-  "Trang {0} / {1} · {2} sản phẩm": "Page {0} / {1} · {2} products",
+  "bấm một đơn để xem tiền đi đâu": "click an order to see where the money went",
+  "{0} đơn, xếp theo mức mất": "{0} orders, sorted by amount lost",
+  "\"Hoàn và hủy\" = phí sàn, quảng cáo và ship của {0} đơn hoàn/hủy: {1}.": "\"Returns and cancellations\" = platform fees, ads and shipping on {0} returned/cancelled orders: {1}.",
+  "Các cột Phí sàn, Quảng cáo chỉ còn phần của đơn bán thành công. Xem chi tiết ở trang": "The Platform fees and Ads bars now only cover orders that went through. See details on the page",
 
   // Sản phẩm và giá vốn
   "Giá vốn của \"{0}\" không hợp lệ.": "The cost of \"{0}\" is not valid.",

@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { PagedRows } from "@/components/ui/Pager";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { isVerticalId } from "@/lib/verticals/registry";
@@ -78,6 +79,7 @@ export default async function AlertsPage() {
                   {groupRules(linked, now).map(({ group, rules }) => (
                     <Fragment key={group.id}>
                       <tr className={ui.groupRow}><td colSpan={5}><b>{group.title}</b><span>{`${rules.length}`}</span></td></tr>
+                      <PagedRows colSpan={5}>
                       {rules.map((r) => {
                         const key = stateKey(r, now);
                         return (
@@ -90,6 +92,7 @@ export default async function AlertsPage() {
                           </tr>
                         );
                       })}
+                      </PagedRows>
                     </Fragment>
                   ))}
                 </tbody>

@@ -1,5 +1,6 @@
 "use client";
 
+import { PagedList } from "@/components/ui/Pager";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorBox, Loading } from "@/components/profit/Shared";
@@ -113,7 +114,8 @@ export function VerticalTodosView({ vertical }: { vertical: Exclude<VerticalId, 
         open.length === 0 ? (
           <div className={styles.empty}><b style={{ color: "var(--text)" }}>{data.todos.length === 0 ? copy.empty : "Bạn đã xong hết các việc được gợi ý"}</b><span>Việc mới sẽ hiện ở đây khi bạn tải báo cáo mới.</span></div>
         ) : (
-          open.map((t) => {
+          <PagedList>
+          {open.map((t) => {
             const x = verticalTodoText(t);
             const pri = PRI[t.priority];
             return (
@@ -129,7 +131,8 @@ export function VerticalTodosView({ vertical }: { vertical: Exclude<VerticalId, 
                 </div>
               </div>
             );
-          })
+          })}
+          </PagedList>
         )
       )}
 
@@ -137,7 +140,8 @@ export function VerticalTodosView({ vertical }: { vertical: Exclude<VerticalId, 
         data.actions.length === 0 ? (
           <div className={styles.empty}><b style={{ color: "var(--text)" }}>Chưa có việc nào đã làm</b><span>Bấm &quot;Đã xong&quot; sau khi bạn xử lý một việc.</span></div>
         ) : (
-          data.actions.map((a) => (
+          <PagedList>
+          {data.actions.map((a) => (
             <div key={a.id} className={`${styles.task} ${styles.taskDone}`}>
               <span className={styles.badge}>Đã xong</span>
               <div>
@@ -148,7 +152,8 @@ export function VerticalTodosView({ vertical }: { vertical: Exclude<VerticalId, 
                 {data.editable && <button className={styles.btn} disabled={busy === a.id} onClick={() => void unmark(a)}>Bỏ đánh dấu</button>}
               </div>
             </div>
-          ))
+          ))}
+          </PagedList>
         )
       )}
       <p className={styles.small}>Gợi ý được tính từ báo cáo bạn đã tải, so tuần mới nhất với tuần trước đó trong dữ liệu. Nếu vấn đề vẫn còn khi bạn tải báo cáo mới, việc sẽ hiện lại.</p>

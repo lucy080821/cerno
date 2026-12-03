@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import type { ProductProfit } from "@/lib/profit/order-profit";
 import { DayBars, HBars, Histogram, Waterfall } from "./charts";
@@ -11,6 +10,7 @@ import { useProfitSummary } from "./useProfit";
 import { EmptyPeriod, PeriodBar } from "./PeriodBar";
 import { isFiltering } from "@/lib/profit/period";
 import { usePeriod } from "@/lib/profit/period-store";
+import { PagedRows } from "@/components/ui/Pager";
 import styles from "./profit.module.css";
 
 /** Trang Lãi lỗ: tiền đi đâu, đơn nào lỗ và vì sao, lãi theo ngày, kênh, sản phẩm. */
@@ -22,6 +22,8 @@ export function ProfitView() {
   if (!data) return null;
   if (!data.source || !data.summary) return <NoOrders />;
   const s = data.summary;
+  const bad = s.badOrders ?? { fee: 0, adCost: 0, shipCost: 0 };
+  const badTotal = bad.fee + bad.adCost + bad.shipCost;
   const bar = <PeriodBar dataMin={data.dataRange?.min} dataMax={data.dataRange?.max} />;
   if (s.orders === 0) return isFiltering(period) ? <div className={styles.stack}>{bar}<EmptyPeriod /></div> : <NoOrders />;
 
@@ -43,13 +45,19 @@ export function ProfitView() {
             items={[
               { label: "Doanh thu", value: s.revenue, kind: "total" },
               { label: "Ship khách trả", value: s.shippingIn, kind: "pos" },
-              { label: "Phí sàn", value: s.fee, kind: "neg" },
+              { label: "Phí sàn", value: s.fee - bad.fee, kind: "neg" },
               { label: "Giá vốn", value: s.cost, kind: "neg" },
-              { label: "Quảng cáo", value: s.adCost, kind: "neg" },
-              ...(s.shipCost > 0 ? [{ label: "Ship shop chịu", value: s.shipCost, kind: "neg" as const }] : []),
+              { label: "Quảng cáo", value: s.adCost - bad.adCost, kind: "neg" },
+              ...(s.shipCost - bad.shipCost > 0 ? [{ label: "Ship shop chịu", value: s.shipCost - bad.shipCost, kind: "neg" as const }] : []),
+              ...(badTotal > 0 ? [{ label: "Hoàn và hủy", value: badTotal, kind: "neg" as const }] : []),
               { label: "Lãi thật", value: 0, kind: "result" },
             ]}
           />
+          {badTotal > 0 && (
+            <p className={styles.small} style={{ marginTop: 10 }}>
+              {`"Hoàn và hủy" = phí sàn, quảng cáo và ship của ${count(s.returned + s.cancelled)} đơn hoàn/hủy: ${compact(badTotal)}.`} Các cột Phí sàn, Quảng cáo chỉ còn phần của đơn bán thành công. Xem chi tiết ở trang <Link href="/returns">Hoàn và hủy</Link>.
+            </p>
+          )}
         </Card>
         <Card title={`Vì sao ${count(s.loss)} đơn bị lỗ?`} aside={`tổng mất ${compact(-s.lossAmount)}`}>
           {s.reasons.length === 0 ? (
@@ -87,44 +95,31 @@ export function ProfitView() {
   );
 }
 
-const PRODUCTS_PER_PAGE = 10;
-
 /** Bảng lãi theo sản phẩm, chia trang 10 sản phẩm mỗi trang. */
 function ProductProfitCard({ products }: { products: ProductProfit[] }) {
-  const [page, setPage] = useState(1);
-  const pages = Math.max(1, Math.ceil(products.length / PRODUCTS_PER_PAGE));
-  const cur = Math.min(page, pages);
-  const rows = products.slice((cur - 1) * PRODUCTS_PER_PAGE, cur * PRODUCTS_PER_PAGE);
   return (
     <Card title="Lãi theo sản phẩm" aside="phí sàn và quảng cáo của đơn chia cho sản phẩm theo doanh thu">
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead><tr><th>Sản phẩm</th><th className={styles.r}>Đơn</th><th className={styles.r}>Doanh thu</th><th className={styles.r}>Giá vốn</th><th className={styles.r}>Phí sàn</th><th className={styles.r}>Quảng cáo</th><th className={styles.r}>Lãi</th><th className={styles.r}>Lãi mỗi đơn</th></tr></thead>
           <tbody>
-            {rows.map((p) => (
-              <tr key={p.key} className={p.profit !== null && p.profit < 0 ? styles.lossRow : ""}>
-                <td data-i18n-skip><b>{p.name}</b></td>
-                <td className={styles.r}>{count(p.orders)}</td>
-                <td className={styles.r}>{vnd(p.revenue)}</td>
-                <td className={`${styles.r} ${styles.muted}`}>{p.profit === null ? "?" : vnd(p.cost)}</td>
-                <td className={`${styles.r} ${styles.muted}`}>{vnd(p.fee)}</td>
-                <td className={`${styles.r} ${styles.muted}`}>{vnd(p.adCost)}</td>
-                <td className={styles.r}>{p.profit === null ? <span className={`${styles.badge} ${styles.bWarn}`}>Thiếu giá vốn</span> : <b className={p.profit < 0 ? styles.neg : styles.pos}>{signed(p.profit)}</b>}</td>
-                <td className={styles.r}>{signed(p.profitPerOrder)}</td>
-              </tr>
-            ))}
+            <PagedRows colSpan={8}>
+              {products.map((p) => (
+                <tr key={p.key} className={p.profit !== null && p.profit < 0 ? styles.lossRow : ""}>
+                  <td data-i18n-skip><b>{p.name}</b></td>
+                  <td className={styles.r}>{count(p.orders)}</td>
+                  <td className={styles.r}>{vnd(p.revenue)}</td>
+                  <td className={`${styles.r} ${styles.muted}`}>{p.profit === null ? "?" : vnd(p.cost)}</td>
+                  <td className={`${styles.r} ${styles.muted}`}>{vnd(p.fee)}</td>
+                  <td className={`${styles.r} ${styles.muted}`}>{vnd(p.adCost)}</td>
+                  <td className={styles.r}>{p.profit === null ? <span className={`${styles.badge} ${styles.bWarn}`}>Thiếu giá vốn</span> : <b className={p.profit < 0 ? styles.neg : styles.pos}>{signed(p.profit)}</b>}</td>
+                  <td className={styles.r}>{signed(p.profitPerOrder)}</td>
+                </tr>
+              ))}
+            </PagedRows>
           </tbody>
         </table>
       </div>
-      {pages > 1 && (
-        <div className={styles.pager}>
-          <span>{`Trang ${cur} / ${pages} · ${count(products.length)} sản phẩm`}</span>
-          <span className={styles.toolbar}>
-            <button className={styles.btn} disabled={cur <= 1} onClick={() => setPage(cur - 1)}>Trước</button>
-            <button className={styles.btn} disabled={cur >= pages} onClick={() => setPage(cur + 1)}>Sau</button>
-          </span>
-        </div>
-      )}
     </Card>
   );
 }

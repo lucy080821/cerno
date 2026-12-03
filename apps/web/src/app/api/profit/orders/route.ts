@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const limited = createRateLimiter(240, 60_000);
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 10;
 const FILTERS: OrderFilter[] = ["all", "loss", "thin", "missing", "return"];
 
 /** Danh sách đơn kèm lãi từng đơn: lọc (đang lỗ, lãi mỏng, thiếu giá vốn, hoàn/hủy), tìm theo mã đơn/SKU/tên, phân trang. */

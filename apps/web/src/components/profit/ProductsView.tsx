@@ -16,6 +16,7 @@ import { autoCategoryCount, Card, ErrorBox, FeeEstimateNote, Loading, NoOrders }
 import { useProfitSummary } from "./useProfit";
 import { PlatformLogo } from "./PlatformLogo";
 import { WhatIfHost, type WhatIfPreset } from "./WhatIfDialog";
+import { PagedRows } from "@/components/ui/Pager";
 import styles from "./profit.module.css";
 
 type Filter = "all" | "missing" | "loss";
@@ -487,6 +488,7 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
               </tr>
             </thead>
             <tbody>
+              <PagedRows colSpan={target ? 11 : 10} resetKey={filter}>
               {shown.map((r) => {
                 const p = r.product;
                 const value = edits[r.key] ?? toInput(r.catalogCost ?? p?.unitCost ?? null);
@@ -534,6 +536,7 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
                   </tr>
                 );
               })}
+              </PagedRows>
               {shown.length === 0 && <tr><td colSpan={target ? 11 : 10} className={styles.muted} style={{ textAlign: "center", padding: 28 }}>Không có sản phẩm nào.</td></tr>}
             </tbody>
           </table>
@@ -564,7 +567,8 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
                 <tr><th style={{ minWidth: 190 }}>Sản phẩm</th><th>Sàn</th><th style={{ minWidth: 320 }}>Ngành hàng</th><th className={styles.r}>Mức phí</th><th>Nguồn</th><th /></tr>
               </thead>
               <tbody>
-                {catRows.slice(0, 300).map(({ row: r, platform: pl }) => {
+                <PagedRows colSpan={6} resetKey={catPlatform}>
+                {catRows.map(({ row: r, platform: pl }) => {
                   const chosen = catOf(r, pl);
                   const guess = guessOf(r, pl);
                   const cat = chosen ?? guess;
@@ -591,11 +595,11 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
                     </tr>
                   );
                 })}
+                </PagedRows>
                 {catRows.length === 0 && <tr><td colSpan={6} className={styles.muted} style={{ textAlign: "center", padding: 28 }}>Chưa có sản phẩm bán trên Shopee hoặc TikTok Shop.</td></tr>}
               </tbody>
             </table>
           </div>
-          {catRows.length > 300 && <p className={styles.small} style={{ marginTop: 10 }}>{`Hiển thị 300 dòng đầu trong ${count(catRows.length)} dòng. Chọn một sàn ở trên để thu hẹp.`}</p>}
         </Card>
       )}
 

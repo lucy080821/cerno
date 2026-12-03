@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PagedRows } from "@/components/ui/Pager";
 import { headers } from "next/headers";
 import { isVerticalId } from "@/lib/verticals/registry";
 import { reportsCopy } from "@/lib/verticals/notify-copy";
@@ -69,6 +70,7 @@ export default async function ReportsPage() {
               <table className={ui.table}>
                 <thead><tr><th>Người nhận</th><th>Dashboard</th><th>Lịch gửi</th><th>Lần gửi gần nhất</th><th>Lần gửi tới</th><th /></tr></thead>
                 <tbody>
+                  <PagedRows colSpan={6}>
                   {linked.map((r) => (
                     <tr key={r.id}>
                       <td>
@@ -84,6 +86,7 @@ export default async function ReportsPage() {
                       <td className={ui.r}><Link href={`/editor/${r.dashboard_id}?open=reports`} className={ui.linkBtn}>Mở dashboard</Link></td>
                     </tr>
                   ))}
+                  </PagedRows>
                 </tbody>
               </table>
             </div>

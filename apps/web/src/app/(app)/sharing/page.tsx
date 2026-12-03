@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PagedRows } from "@/components/ui/Pager";
 import { Card } from "@/components/profit/Shared";
 import { AppShell } from "../AppShell";
 import { ownDashboards, requirePageUser, workspaceIds } from "../page-user";
@@ -41,6 +42,7 @@ export default async function SharingPage() {
               <table className={styles.table}>
                 <thead><tr><th>Dashboard</th><th>Link xem</th><th>Nhúng website</th><th className={styles.r}>Người được mời</th><th /></tr></thead>
                 <tbody>
+                  <PagedRows colSpan={5}>
                   {dashboards.map((d) => (
                     <tr key={d.id}>
                       <td><b data-i18n-skip>{d.name}</b></td>
@@ -50,6 +52,7 @@ export default async function SharingPage() {
                       <td className={styles.r}><Link href={`/editor/${d.id}?open=share`} className={styles.btn}>Chia sẻ</Link></td>
                     </tr>
                   ))}
+                  </PagedRows>
                 </tbody>
               </table>
             </div>

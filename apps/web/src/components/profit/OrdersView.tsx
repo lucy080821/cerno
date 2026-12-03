@@ -10,6 +10,7 @@ import { Card, ErrorBox, Loading, NoOrders } from "./Shared";
 import { PeriodBar } from "./PeriodBar";
 import { usePeriod } from "@/lib/profit/period-store";
 import { rangeQuery } from "./useProfit";
+import { Pager } from "@/components/ui/Pager";
 import styles from "./profit.module.css";
 
 interface OrdersResponse {
@@ -211,13 +212,7 @@ export function OrdersView({ initialFilter, initialQuery = "" }: { initialFilter
               </tbody>
             </table>
           </div>
-          <div className={styles.pager}>
-            <span>Trang {page} / {pages} · bấm một đơn để xem tiền đi đâu</span>
-            <span className={styles.toolbar}>
-              <button className={styles.btn} disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Trước</button>
-              <button className={styles.btn} disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>Sau</button>
-            </span>
-          </div>
+          <Pager page={Math.min(page, pages)} pages={pages} onPage={setPage} note="bấm một đơn để xem tiền đi đâu" />
         </Card>
       </div>
       {selected && <OrderDetail o={selected} onClose={() => setSelected(null)} />}

@@ -11,6 +11,7 @@ import { useProfitSummary } from "./useProfit";
 import { EmptyPeriod, PeriodBar } from "./PeriodBar";
 import { isFiltering } from "@/lib/profit/period";
 import { usePeriod } from "@/lib/profit/period-store";
+import { PagedRows } from "@/components/ui/Pager";
 import styles from "./profit.module.css";
 
 /** Trang Chi phí: tiền đang đi vào đâu (giá vốn, phí sàn, quảng cáo), tỷ lệ trên doanh thu, theo sản phẩm. */
@@ -29,8 +30,7 @@ export function CostsView() {
   const total = s.cost + s.fee + s.adCost + s.shipCost;
   const products = s.products
     .filter((p) => p.profit !== null && p.revenue > 0)
-    .sort((a, b) => b.cost + b.fee + b.adCost + b.shipCost - (a.cost + a.fee + a.adCost + a.shipCost))
-    .slice(0, 30);
+    .sort((a, b) => b.cost + b.fee + b.adCost + b.shipCost - (a.cost + a.fee + a.adCost + a.shipCost));
 
   return (
     <div className={styles.stack}>
@@ -79,6 +79,7 @@ export function CostsView() {
               <tr><th>Sản phẩm</th><th className={styles.r}>Doanh thu</th><th className={styles.r}>Giá vốn</th><th className={styles.r}>Phí sàn</th><th className={styles.r}>Quảng cáo</th><th className={styles.r}>Chi phí / doanh thu</th></tr>
             </thead>
             <tbody>
+              <PagedRows colSpan={6}>
               {products.map((p) => (
                 <tr key={p.key}>
                   <td><b data-i18n-skip>{p.name}</b></td>
@@ -89,6 +90,7 @@ export function CostsView() {
                   <td className={styles.r}>{pct((p.cost + p.fee + p.adCost + p.shipCost) / p.revenue, 0)}</td>
                 </tr>
               ))}
+              </PagedRows>
               {products.length === 0 && <tr><td colSpan={6} className={styles.muted} style={{ textAlign: "center", padding: 28 }}>Chưa có sản phẩm nào đủ dữ liệu giá vốn.</td></tr>}
             </tbody>
           </table>

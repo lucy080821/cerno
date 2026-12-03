@@ -1,5 +1,6 @@
 "use client";
 
+import { PagedList } from "@/components/ui/Pager";
 import Link from "next/link";
 import { useState } from "react";
 import type { Todo } from "@/lib/profit/todos";
@@ -269,7 +270,7 @@ export function TodosView() {
         ) : open.length === 0 ? (
           <div className={styles.empty}><b style={{ color: "var(--text)" }}>Bạn đã xong hết các việc được gợi ý</b><span>Việc mới sẽ hiện ở đây khi số liệu có thay đổi. Xem kết quả các việc đã làm ở tab &quot;Đã làm&quot;.</span></div>
         ) : (
-          open.map((t) => row(t, false))
+          <PagedList>{open.map((t) => row(t, false))}</PagedList>
         )
       )}
 
@@ -277,10 +278,10 @@ export function TodosView() {
         doneCount === 0 ? (
           <div className={styles.empty}><b style={{ color: "var(--text)" }}>Chưa có việc nào đã làm</b><span>Bấm &quot;Đã xong&quot; sau khi bạn xử lý một việc, hoặc dùng &quot;Thử thay đổi&quot; rồi theo dõi thay đổi bạn đã làm thật. Cerno sẽ đo lại sau vài ngày.</span></div>
         ) : (
-          <>
+          <PagedList>
             {actions.map(actionRow)}
             {closed.filter((t) => !serverDone.has(t.id)).map((t) => row(t, true))}
-          </>
+          </PagedList>
         )
       )}
 

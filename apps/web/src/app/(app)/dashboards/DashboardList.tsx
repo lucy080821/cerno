@@ -1,5 +1,6 @@
 "use client";
 
+import { PagedRows } from "@/components/ui/Pager";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -170,7 +171,8 @@ export function DashboardList({ dashboards, shared, sources, apiKey, appId }: Pr
                   </td>
                 </tr>
               ) : (
-                dashboards.map((d) => (
+                <PagedRows colSpan={3}>
+                {dashboards.map((d) => (
                   <tr key={d.id} className={s.row}>
                     <td className={s.name}><Link href={`/editor/${d.id}`} className={s.link} data-i18n-skip>{d.name}</Link></td>
                     <td className={s.when}>{vnDateTime(d.updated_at)}</td>
@@ -180,7 +182,8 @@ export function DashboardList({ dashboards, shared, sources, apiKey, appId }: Pr
                       <button className={`${s.btn} ${s.btnDanger}`} disabled={busy} onClick={() => remove(d)}>Xoá</button>
                     </td>
                   </tr>
-                ))
+                ))}
+                </PagedRows>
               )}
             </tbody>
           </table>
@@ -204,6 +207,7 @@ export function DashboardList({ dashboards, shared, sources, apiKey, appId }: Pr
                 </tr>
               </thead>
               <tbody>
+                <PagedRows colSpan={4}>
                 {shared.map((d) => {
                   const href = d.role === "editor" ? `/editor/${d.id}` : `/d/${d.id}`;
                   return (
@@ -215,6 +219,7 @@ export function DashboardList({ dashboards, shared, sources, apiKey, appId }: Pr
                     </tr>
                   );
                 })}
+                </PagedRows>
               </tbody>
             </table>
           </div>

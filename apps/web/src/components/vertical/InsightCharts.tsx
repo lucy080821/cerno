@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { PagedRows } from "@/components/ui/Pager";
 import { HBars } from "@/components/profit/charts";
 import { compact, count, dayText, pct } from "@/components/profit/format";
 import profit from "@/components/profit/profit.module.css";
@@ -226,7 +227,7 @@ function Table({ head, children, note }: { head: { label: string; right?: boolea
         <thead>
           <tr>{head.map((h) => <th key={h.label} className={h.right ? profit.r : undefined}>{h.label}</th>)}</tr>
         </thead>
-        <tbody>{children}</tbody>
+        <tbody><PagedRows colSpan={head.length}>{children}</PagedRows></tbody>
       </table>
       {note && <p className={profit.small} style={{ marginTop: 8 }}>{note}</p>}
     </div>
@@ -378,6 +379,7 @@ export function BlockView({ block }: { block: Block }) {
               <tr><th>Video</th><th>Ngày đăng</th><th className={profit.r}>Lượt xem</th><th className={profit.r}>So với bình thường</th><th className={profit.r}>Tương tác</th></tr>
             </thead>
             <tbody>
+              <PagedRows colSpan={5}>
               {block.items.map((v, i) => (
                 <tr key={`${v.title}-${i}`}>
                   <td data-i18n-skip><span className={styles.vname} title={v.title}>{v.title}</span></td>
@@ -387,6 +389,7 @@ export function BlockView({ block }: { block: Block }) {
                   <td className={profit.r}>{v.er === null ? "—" : pct(v.er, 1)}</td>
                 </tr>
               ))}
+              </PagedRows>
             </tbody>
           </table>
         </div>

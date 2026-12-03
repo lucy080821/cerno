@@ -2,6 +2,7 @@ import type { Dict } from "../translate";
 
 /** Chữ chung: đăng nhập, danh sách dashboard, tài khoản, nguồn dữ liệu, hộp thoại, thông báo lỗi từ API. */
 export const EN_COMMON: Dict = {
+  "Trang {0} / {1}": "Page {0} / {1}",
   // Tài khoản
   "Không xóa được tài khoản.": "Could not delete the account.",
   "Gõ lại email": "Type your email",

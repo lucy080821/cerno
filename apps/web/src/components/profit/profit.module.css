@@ -311,16 +311,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.pager {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  margin-top: 12px;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-
 .task {
   display: grid;
   grid-template-columns: auto 1fr auto;

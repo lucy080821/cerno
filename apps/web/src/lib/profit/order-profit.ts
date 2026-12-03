@@ -256,6 +256,8 @@ export interface ProfitSummary {
   /** Mất do đơn hoàn và đơn hủy (chi phí quảng cáo đã chi cho các đơn đó). */
   returnLoss: number;
   cancelLoss: number;
+  /** Phí sàn, quảng cáo, ship shop chịu của đơn hoàn và đơn hủy (đã nằm trong `fee`/`adCost`/`shipCost`), để tách riêng trên thác nước. */
+  badOrders: { fee: number; adCost: number; shipCost: number };
   histogram: { label: string; count: number; negative: boolean }[];
   daily: { date: string; profit: number; orders: number }[];
   channels: ChannelProfit[];
@@ -278,6 +280,7 @@ export function summarize(orders: OrderProfit[]): ProfitSummary {
     orders: orders.length, computable: 0, missingCost: 0, profitable: 0, loss: 0, thin: 0, returned: 0, cancelled: 0, feeEstimated: 0, shipEstimated: 0,
     revenue: 0, allRevenue: 0, fee: 0, cost: 0, adCost: 0, shipCost: 0, shippingIn: 0, profit: 0, lossAmount: 0, avgProfit: null, margin: null,
     returnLoss: 0, cancelLoss: 0,
+    badOrders: { fee: 0, adCost: 0, shipCost: 0 },
     histogram: PROFIT_BINS.map((b) => ({ label: b.label, count: 0, negative: b.max <= 0 })),
     daily: [], channels: [], reasons: [], products: [], dateMin: null, dateMax: null,
   };
@@ -339,6 +342,11 @@ export function summarize(orders: OrderProfit[]): ProfitSummary {
     s.adCost += o.adCost;
     s.shipCost += o.shipCost;
     s.shippingIn += o.shippingIn;
+    if (!o.valid) {
+      s.badOrders.fee += o.fee;
+      s.badOrders.adCost += o.adCost;
+      s.badOrders.shipCost += o.shipCost;
+    }
     ch.computable++;
     ch.profit += o.profit;
     if (o.profit < 0) {

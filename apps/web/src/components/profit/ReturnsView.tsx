@@ -8,6 +8,7 @@ import { useProfitSummary } from "./useProfit";
 import { PeriodBar } from "./PeriodBar";
 import { usePeriod } from "@/lib/profit/period-store";
 import { rangeQuery } from "./useProfit";
+import { Pager } from "@/components/ui/Pager";
 import styles from "./profit.module.css";
 
 /** Trang Hoàn và hủy: đơn hoàn/hủy làm shop mất bao nhiêu (theo dữ liệu đang có). */
@@ -16,17 +17,25 @@ export function ReturnsView() {
   const [period] = usePeriod();
   const query = rangeQuery(period);
   const [orders, setOrders] = useState<OrderProfit[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
+  const [page, setPage] = useState(1);
+  useEffect(() => setPage(1), [query]);
   const [listError, setListError] = useState("");
   useEffect(() => {
     if (!data?.source) return;
-    fetch(`/api/profit/orders?filter=return&sort=profit${query ? `&${query}` : ""}`, { cache: "no-store" })
+    fetch(`/api/profit/orders?filter=return&sort=profit&page=${page}${query ? `&${query}` : ""}`, { cache: "no-store" })
       .then(async (res) => {
         const json = await res.json().catch(() => ({}));
         if (!res.ok) setListError(json.error ?? "Không tải được danh sách đơn.");
-        else setOrders((json.orders ?? []) as OrderProfit[]);
+        else {
+          setOrders((json.orders ?? []) as OrderProfit[]);
+          setTotal(Number(json.total) || 0);
+          setPageSize(Number(json.pageSize) || 10);
+        }
       })
       .catch(() => setListError("Lỗi mạng, thử lại sau."));
-  }, [data?.source, query]);
+  }, [data?.source, query, page]);
 
   if (loading && !data) return <Loading />;
   if (error && !data) return <ErrorBox message={error} retry={reload} />;
@@ -71,7 +80,7 @@ export function ReturnsView() {
             </table>
           </div>
         )}
-        <p className={styles.small} style={{ marginTop: 10 }}>Hiện tối đa 50 đơn mất nhiều nhất.</p>
+        {orders && <Pager page={page} pages={Math.max(1, Math.ceil(total / pageSize))} onPage={setPage} note={`${count(total)} đơn, xếp theo mức mất`} />}
       </Card>
     </div>
   );

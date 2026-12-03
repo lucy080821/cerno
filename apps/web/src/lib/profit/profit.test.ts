@@ -53,6 +53,21 @@ describe("lãi từng đơn", () => {
     expect(filterOrders(orders, "return").length).toBe(3);
   });
 
+  it("tách phí sàn, quảng cáo của đơn hoàn/hủy để thác nước có cột riêng, tổng lãi không đổi", () => {
+    const orders = buildOrders([
+      line({ [COL.orderId]: "OK", [COL.platformFee]: 10_000, [COL.adCost]: 4_000 }),
+      line({ [COL.orderId]: "H", [COL.status]: "Đã hủy", [COL.netRevenue]: 0, [COL.cost]: 0, [COL.adCost]: 12_000 }),
+      line({ [COL.orderId]: "R", [COL.status]: "Hoàn trả", [COL.netRevenue]: 0, [COL.cost]: 0, [COL.platformFee]: 7_000, [COL.adCost]: 5_000 }),
+    ]);
+    const s = summarize(orders);
+    expect(s.badOrders).toEqual({ fee: 7_000, adCost: 17_000, shipCost: 0 });
+    expect(s.fee - s.badOrders.fee).toBe(10_000);
+    expect(s.adCost - s.badOrders.adCost).toBe(4_000);
+    const bad = s.badOrders.fee + s.badOrders.adCost + s.badOrders.shipCost;
+    expect(bad).toBe(-(s.returnLoss + s.cancelLoss));
+    expect(s.revenue + s.shippingIn - s.cost - (s.fee - s.badOrders.fee) - (s.adCost - s.badOrders.adCost) - (s.shipCost - s.badOrders.shipCost) - bad).toBe(s.profit);
+  });
+
   it("phân loại lý do lỗ: voucher, quảng cáo, giá vốn", () => {
     const [voucher, ads, cost] = buildOrders([
       // Giá niêm yết 150.000, voucher 40.000 (26,7%): bỏ voucher thì có lãi.
