@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import type { ProductProfit } from "@/lib/profit/order-profit";
 import { DayBars, HBars, Histogram, Waterfall } from "./charts";
 import { compact, count, pct, signed, vnd } from "./format";
 import { REASON_LABEL } from "./reasons";
@@ -80,27 +82,49 @@ export function ProfitView() {
           </table>
         </div>
       </Card>
-      <Card title="Lãi theo sản phẩm" aside="phí sàn và quảng cáo của đơn chia cho sản phẩm theo doanh thu">
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead><tr><th>Sản phẩm</th><th className={styles.r}>Đơn</th><th className={styles.r}>Doanh thu</th><th className={styles.r}>Giá vốn</th><th className={styles.r}>Phí sàn</th><th className={styles.r}>Quảng cáo</th><th className={styles.r}>Lãi</th><th className={styles.r}>Lãi mỗi đơn</th></tr></thead>
-            <tbody>
-              {s.products.slice(0, 30).map((p) => (
-                <tr key={p.key} className={p.profit !== null && p.profit < 0 ? styles.lossRow : ""}>
-                  <td data-i18n-skip><b>{p.name}</b></td>
-                  <td className={styles.r}>{count(p.orders)}</td>
-                  <td className={styles.r}>{vnd(p.revenue)}</td>
-                  <td className={`${styles.r} ${styles.muted}`}>{p.profit === null ? "?" : vnd(p.cost)}</td>
-                  <td className={`${styles.r} ${styles.muted}`}>{vnd(p.fee)}</td>
-                  <td className={`${styles.r} ${styles.muted}`}>{vnd(p.adCost)}</td>
-                  <td className={styles.r}>{p.profit === null ? <span className={`${styles.badge} ${styles.bWarn}`}>Thiếu giá vốn</span> : <b className={p.profit < 0 ? styles.neg : styles.pos}>{signed(p.profit)}</b>}</td>
-                  <td className={styles.r}>{signed(p.profitPerOrder)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+      <ProductProfitCard products={s.products} />
     </div>
+  );
+}
+
+const PRODUCTS_PER_PAGE = 10;
+
+/** Bảng lãi theo sản phẩm, chia trang 10 sản phẩm mỗi trang. */
+function ProductProfitCard({ products }: { products: ProductProfit[] }) {
+  const [page, setPage] = useState(1);
+  const pages = Math.max(1, Math.ceil(products.length / PRODUCTS_PER_PAGE));
+  const cur = Math.min(page, pages);
+  const rows = products.slice((cur - 1) * PRODUCTS_PER_PAGE, cur * PRODUCTS_PER_PAGE);
+  return (
+    <Card title="Lãi theo sản phẩm" aside="phí sàn và quảng cáo của đơn chia cho sản phẩm theo doanh thu">
+      <div className={styles.tableWrap}>
+        <table className={styles.table}>
+          <thead><tr><th>Sản phẩm</th><th className={styles.r}>Đơn</th><th className={styles.r}>Doanh thu</th><th className={styles.r}>Giá vốn</th><th className={styles.r}>Phí sàn</th><th className={styles.r}>Quảng cáo</th><th className={styles.r}>Lãi</th><th className={styles.r}>Lãi mỗi đơn</th></tr></thead>
+          <tbody>
+            {rows.map((p) => (
+              <tr key={p.key} className={p.profit !== null && p.profit < 0 ? styles.lossRow : ""}>
+                <td data-i18n-skip><b>{p.name}</b></td>
+                <td className={styles.r}>{count(p.orders)}</td>
+                <td className={styles.r}>{vnd(p.revenue)}</td>
+                <td className={`${styles.r} ${styles.muted}`}>{p.profit === null ? "?" : vnd(p.cost)}</td>
+                <td className={`${styles.r} ${styles.muted}`}>{vnd(p.fee)}</td>
+                <td className={`${styles.r} ${styles.muted}`}>{vnd(p.adCost)}</td>
+                <td className={styles.r}>{p.profit === null ? <span className={`${styles.badge} ${styles.bWarn}`}>Thiếu giá vốn</span> : <b className={p.profit < 0 ? styles.neg : styles.pos}>{signed(p.profit)}</b>}</td>
+                <td className={styles.r}>{signed(p.profitPerOrder)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {pages > 1 && (
+        <div className={styles.pager}>
+          <span>{`Trang ${cur} / ${pages} · ${count(products.length)} sản phẩm`}</span>
+          <span className={styles.toolbar}>
+            <button className={styles.btn} disabled={cur <= 1} onClick={() => setPage(cur - 1)}>Trước</button>
+            <button className={styles.btn} disabled={cur >= pages} onClick={() => setPage(cur + 1)}>Sau</button>
+          </span>
+        </div>
+      )}
+    </Card>
   );
 }

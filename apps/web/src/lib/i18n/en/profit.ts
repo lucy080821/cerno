@@ -80,6 +80,8 @@ export const EN_PROFIT: Dict = {
   "Không có đơn nào khớp bộ lọc.": "No orders match the filter.",
   "· bấm một đơn để xem tiền đi đâu": "· click an order to see where the money goes",
   "Trước": "Previous",
+  "Sau": "Next",
+  "Trang {0} / {1} · {2} sản phẩm": "Page {0} / {1} · {2} products",
 
   // Sản phẩm và giá vốn
   "Giá vốn của \"{0}\" không hợp lệ.": "The cost of \"{0}\" is not valid.",
