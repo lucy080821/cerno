@@ -7,3 +7,12 @@ export const botUsername = (env: Record<string, string | undefined> = process.en
 /** Bộ nối Telegram dùng được hay chưa (cần cả token, tên bot và khoá ký mã nối). */
 export const telegramReady = (env: Record<string, string | undefined> = process.env) =>
   telegramConfigured(env) && !!botUsername(env) && !!env.TOKEN_ENCRYPTION_KEY;
+
+/** Tên các biến môi trường CÒN THIẾU để dùng Telegram (chỉ tên, không bao giờ trả giá trị). */
+export function telegramMissing(env: Record<string, string | undefined> = process.env): string[] {
+  const out: string[] = [];
+  if (!telegramConfigured(env)) out.push("TELEGRAM_BOT_TOKEN");
+  if (!botUsername(env)) out.push("TELEGRAM_BOT_USERNAME");
+  if (!env.TOKEN_ENCRYPTION_KEY) out.push("TOKEN_ENCRYPTION_KEY");
+  return out;
+}

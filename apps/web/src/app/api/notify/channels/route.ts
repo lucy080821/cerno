@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { sameOrigin } from "@/lib/account-utils";
 import { createRateLimiter } from "@/lib/server/rate-limit";
-import { botUsername, telegramReady } from "@/lib/server/telegram/config";
+import { botUsername, telegramMissing, telegramReady } from "@/lib/server/telegram/config";
 import { createLinkToken, LINK_TTL_MS, linkSecret } from "@/lib/server/telegram/link-token";
 import { createClient } from "@/lib/supabase/server";
 
@@ -18,6 +18,7 @@ export async function GET() {
   const { data, error } = await supabase.from("notify_channels").select("kind, label, created_at").eq("kind", "telegram").maybeSingle();
   return NextResponse.json({
     configured: telegramReady(),
+    missing: telegramMissing(),
     migrationNeeded: !!error,
     email: auth.user.email?.toLowerCase() ?? null,
     telegram: data ? { label: data.label as string, linkedAt: data.created_at as string } : null,

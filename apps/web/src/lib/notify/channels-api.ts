@@ -3,6 +3,8 @@
 export interface ChannelStatus {
   /** Máy chủ đã cấu hình bot Telegram. */
   configured: boolean;
+  /** Tên biến môi trường còn thiếu trên máy chủ (rỗng nếu đủ). */
+  missing?: string[];
   /** Chưa chạy migration 0031. */
   migrationNeeded: boolean;
   email: string | null;
