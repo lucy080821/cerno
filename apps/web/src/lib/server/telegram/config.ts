@@ -28,5 +28,10 @@ const EXPECTED = [
 /** Chẩn đoán (chỉ TÊN biến, không bao giờ giá trị): biến mong đợi mà tiến trình không thấy, và tổng số biến tiến trình có. */
 export function telegramSeen(env: Record<string, string | undefined> = process.env): string[] {
   const absent = EXPECTED.filter((k) => !env[k]?.trim());
-  return [`tiến trình có ${Object.keys(env).length} biến`, absent.length ? `không thấy: ${absent.join(", ")}` : "thấy đủ các biến mong đợi"];
+  const stale = ["NEXT_PUBLIC_SITE_URLHTTP", "NEXT_PUBLIC_OPERATOR_ADDRESS", "MAIL_FROM_NAME"].filter((k) => env[k]?.trim());
+  return [
+    `tiến trình có ${Object.keys(env).length} biến`,
+    absent.length ? `không thấy: ${absent.join(", ")}` : "thấy đủ các biến mong đợi",
+    stale.length ? `biến đã xoá khỏi bảng điều khiển nhưng tiến trình vẫn còn: ${stale.join(", ")}` : "biến đã xoá không còn trong tiến trình",
+  ];
 }
