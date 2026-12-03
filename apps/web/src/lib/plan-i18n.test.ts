@@ -15,7 +15,11 @@ function allMessages(): string[] {
       for (const n of [0, 1, 5, 19, 20, 29, 30, 99]) {
         for (const isNew of [true, false]) {
           for (const channels of [["email"], ["email", "telegram"]] as const) {
-            const v = reportViolation(plan, { frequency, channels: [...channels] }, n, isNew);
+            for (const tg of [0, 1, 20]) {
+              const v = reportViolation(plan, { frequency, channels: [...channels] }, n, isNew, tg);
+              if (v) out.add(v.message);
+            }
+            const v = null as null | { message: string };
             if (v) out.add(v.message);
           }
         }
@@ -24,8 +28,10 @@ function allMessages(): string[] {
     for (const condition of conds) {
       for (const channels of [["email"], ["email", "telegram"]]) {
         for (const n of [0, 1, 2, 29, 30, 99]) {
-          const v = alertViolation(plan, { condition, channels }, n, true);
-          if (v) out.add(v.message);
+          for (const tg of [0, 1, 30]) {
+            const v = alertViolation(plan, { condition, channels }, n, true, tg);
+            if (v) out.add(v.message);
+          }
         }
       }
     }

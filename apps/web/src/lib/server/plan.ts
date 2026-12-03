@@ -78,3 +78,24 @@ export async function releaseAiParse(userId: string, plan: Plan, now = new Date(
   if (PLAN_LIMITS[plan].aiAlertParsePerMonth === null) return;
   await createAdminClient().rpc("feature_usage_release", { p_user: userId, p_feature: AI_PARSE, p_period: monthKeyVn(now) });
 }
+
+/**
+ * Số luật cảnh báo / đăng ký báo cáo ĐANG bật Telegram trong cả workspace (mọi dashboard + phạm vi cửa hàng), không tính dòng `excludeId`
+ * (chính dòng đang sửa). Lỗi đếm (vd bảng/cột chưa có do chưa chạy migration) coi là 0: lúc đó cũng chưa lưu được Telegram.
+ */
+export async function telegramOthersInWorkspace(workspaceId: string, table: "alert_rules" | "report_subscriptions", excludeId?: string): Promise<number> {
+  const admin = createAdminClient();
+  const count = async (scope: (q: any) => any): Promise<number> => { // eslint-disable-line @typescript-eslint/no-explicit-any
+    let q = admin.from(table).select("id", { count: "exact", head: true }).contains("channels", ["telegram"]);
+    if (excludeId) q = q.neq("id", excludeId);
+    const { count: n, error } = await scope(q);
+    return error ? 0 : (n ?? 0);
+  };
+  const { data: dashes } = await admin.from("dashboards").select("id").eq("workspace_id", workspaceId);
+  const ids = (dashes ?? []).map((d) => d.id as string);
+  const [onDashboards, onStore] = await Promise.all([
+    ids.length ? count((q) => q.in("dashboard_id", ids)) : Promise.resolve(0),
+    count((q) => q.eq("workspace_id", workspaceId).is("dashboard_id", null)),
+  ]);
+  return onDashboards + onStore;
+}

@@ -47,7 +47,7 @@ export default function UpgradePage() {
         { label: "Cảnh báo mỗi dashboard", free: `${f.alertRules} cảnh báo`, paid: `${p.alertRules} cảnh báo` },
         { label: "Loại cảnh báo", free: "Vượt ngưỡng, thay đổi so với kỳ trước", paid: "Cả 5 loại: thêm bất thường, không có dữ liệu mới, theo từng nhóm" },
         { label: "Tạo cảnh báo bằng AI", free: `${f.aiAlertParsePerMonth} lần mỗi tháng`, paid: "Không giới hạn" },
-        { label: "Nơi nhận báo cáo và cảnh báo", free: "Email", paid: "Email và Telegram" },
+        { label: "Nơi nhận báo cáo và cảnh báo", free: `Email; Telegram cho ${f.telegramReports} báo cáo và ${f.telegramAlertRules} cảnh báo`, paid: "Email và Telegram, không giới hạn số luật trong hạn mức gói" },
         { label: "Email gửi đi mỗi ngày", free: `${f.mailsPerDay} email`, paid: `${p.mailsPerDay} email` },
       ],
     },

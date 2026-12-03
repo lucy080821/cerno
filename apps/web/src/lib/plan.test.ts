@@ -16,7 +16,9 @@ describe("bảng gói", () => {
     expect(f).toMatchObject({ reportSubscriptions: 1, aiReports: false, alertRules: 2, aiAlertParsePerMonth: 5 });
     expect(f.reportFrequencies).toEqual(["weekly"]);
     expect(f.alertTypes).toEqual(["threshold", "change"]);
-    expect(f.channels).toEqual(["email"]);
+    expect(f.channels).toEqual(["email", "telegram"]);
+    expect(f.telegramAlertRules).toBe(1);
+    expect(f.telegramReports).toBe(1);
   });
   it("gói trả phí đúng đặc tả", () => {
     const p = PLAN_LIMITS.paid;
@@ -36,9 +38,14 @@ describe("bảng gói", () => {
 });
 
 describe("reportViolation", () => {
-  it("Telegram chỉ có ở gói trả phí; email luôn được", () => {
+  it("Telegram: gói miễn phí được 1 báo cáo, báo cáo thứ hai bị chặn; trả phí nhiều hơn; email luôn được", () => {
     expect(reportViolation("free", { frequency: "weekly", channels: ["email"] }, 0, true)).toBeNull();
-    expect(reportViolation("free", { frequency: "weekly", channels: ["email", "telegram"] }, 0, true)?.message).toMatch(/Telegram/);
+    expect(reportViolation("free", { frequency: "weekly", channels: ["email", "telegram"] }, 0, true, 0)).toBeNull();
+    expect(reportViolation("free", { frequency: "weekly", channels: ["email", "telegram"] }, 0, true, 1)?.message).toMatch(/tối đa 1 báo cáo/);
+    // Đã đủ hạn mức Telegram vẫn tạo được báo cáo chỉ email.
+    expect(reportViolation("free", { frequency: "weekly", channels: ["email"] }, 0, true, 1)).toBeNull();
+    expect(reportViolation("paid", { frequency: "daily", channels: ["email", "telegram"] }, 0, true, 5)).toBeNull();
+    expect(reportViolation("free", { frequency: "weekly", channels: ["email", "sms"] }, 0, true)?.message).toMatch(/chỉ gửi báo cáo qua email/);
     expect(reportViolation("paid", { frequency: "daily", channels: ["email", "telegram"] }, 0, true)).toBeNull();
     // Sửa đăng ký cũ (isNew = false) mà không đụng kênh vẫn qua.
     expect(reportViolation("free", { frequency: "weekly" }, 99, false)).toBeNull();
@@ -83,8 +90,12 @@ describe("alertViolation", () => {
     expect(alertViolation("free", { condition: threshold, channels: email }, 2, true)?.message).toMatch(/tối đa 2 cảnh báo/);
     expect(alertViolation("free", { condition: threshold, channels: email }, 9, false)).toBeNull(); // sửa luật cũ
   });
-  it("miễn phí: chỉ email (Telegram bị chặn); trả phí: có Telegram", () => {
-    expect(alertViolation("free", { condition: threshold, channels: ["email", "telegram"] }, 0, true)?.message).toMatch(/Telegram/);
+  it("Telegram: miễn phí được 1 cảnh báo, cảnh báo thứ hai bị chặn; trả phí có nhiều hơn", () => {
+    expect(alertViolation("free", { condition: threshold, channels: ["email", "telegram"] }, 0, true, 0)).toBeNull();
+    expect(alertViolation("free", { condition: threshold, channels: ["email", "telegram"] }, 0, true, 1)?.message).toMatch(/tối đa 1 cảnh báo/);
+    expect(alertViolation("free", { condition: threshold, channels: email }, 0, true, 1)).toBeNull();
+    // Sửa chính luật đang giữ chỗ Telegram (telegramOthers không tính nó) vẫn qua.
+    expect(alertViolation("free", { condition: threshold, channels: ["email", "telegram"] }, 0, false, 0)).toBeNull();
     expect(alertViolation("paid", { condition: threshold, channels: ["email", "telegram"] }, 0, true)).toBeNull();
   });
   it("trả phí: đủ 5 loại, tối đa 30 luật", () => {

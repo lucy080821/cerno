@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireUser } from "@/lib/server/session-user";
 import { alertViolation, limitsOf, normalizePlan } from "@/lib/plan";
-import { planForDashboard } from "@/lib/server/plan";
+import { planForDashboard, telegramOthersInWorkspace } from "@/lib/server/plan";
 import { mailConfigured } from "@/lib/server/mail";
 import { unsubscribeConfigured } from "@/lib/server/notify/unsubscribe";
 import { createRateLimiter } from "@/lib/server/rate-limit";
@@ -118,9 +118,11 @@ export async function POST(req: Request, ctx: Params) {
   }
 
   const admin = createAdminClient();
-  const plan = (await planForDashboard(c.id))?.plan ?? normalizePlan(null);
+  const pd = await planForDashboard(c.id);
+  const plan = pd?.plan ?? normalizePlan(null);
   const { count } = await admin.from("alert_rules").select("id", { count: "exact", head: true }).eq("dashboard_id", c.id);
-  const v = alertViolation(plan, input, count ?? 0, true);
+  const tgOthers = input.channels.includes("telegram") && pd ? await telegramOthersInWorkspace(pd.workspaceId, "alert_rules") : 0;
+  const v = alertViolation(plan, input, count ?? 0, true, tgOthers);
   if (v) return fail(v.message, 403, { code: v.code });
 
   const { data, error } = await c.supabase
@@ -179,7 +181,9 @@ export async function PATCH(req: Request, ctx: Params) {
     return fail("Bạn chỉ tạo được cảnh báo gửi tới chính email của mình.", 403);
   }
 
-  const pv = alertViolation((await planForDashboard(c.id))?.plan ?? normalizePlan(null), input, 0, false);
+  const pd = await planForDashboard(c.id);
+  const tgOthers = input.channels.includes("telegram") && pd ? await telegramOthersInWorkspace(pd.workspaceId, "alert_rules", ruleId) : 0;
+  const pv = alertViolation(pd?.plan ?? normalizePlan(null), input, 0, false, tgOthers);
   if (pv) return fail(pv.message, 403, { code: pv.code });
 
   const { data: old } = await c.supabase.from("alert_rules").select("metric, condition").eq("id", ruleId).eq("dashboard_id", c.id).maybeSingle();

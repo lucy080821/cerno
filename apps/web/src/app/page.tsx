@@ -125,7 +125,7 @@ const GROUPS: Group[] = [
       "<b>Cảnh báo</b> khi vượt ngưỡng hoặc đổi nhiều so với kỳ trước; gói Trả phí thêm cảnh báo bất thường, theo từng nhóm và khi dữ liệu không được cập nhật.",
       "Mô tả điều bạn muốn bằng tiếng Việt, AI dựng luật; bạn xem trước “bây giờ có báo không” rồi mới lưu.",
       "Email song ngữ Việt và Anh, có nút tạm hoãn hoặc hủy nhận trong từng thư.",
-      "Gói Trả phí nhận thêm tin báo cáo và cảnh báo ngay trong Telegram, kết nối một lần bằng một nút bấm.",
+      "Nhận thêm tin báo cáo và cảnh báo ngay trong Telegram, kết nối một lần bằng một nút bấm (gói Miễn phí dùng được cho 1 báo cáo và 1 cảnh báo).",
     ],
   },
   {
@@ -266,7 +266,7 @@ const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: "Cerno có tự gửi báo cáo và cảnh báo cho tôi không?",
-    a: "Có, qua email (gói Trả phí nhận thêm qua Telegram): báo cáo định kỳ với số chính, nhóm tăng giảm, biểu đồ và nhận định, cùng cảnh báo khi chỉ số vượt ngưỡng hoặc thay đổi bất thường. Gói Miễn phí có báo cáo hằng tuần và 2 cảnh báo; gói Trả phí có thêm báo cáo hằng ngày, hằng tháng và đủ loại cảnh báo.",
+    a: "Có, qua email và Telegram (gói Miễn phí dùng Telegram cho 1 báo cáo và 1 cảnh báo): báo cáo định kỳ với số chính, nhóm tăng giảm, biểu đồ và nhận định, cùng cảnh báo khi chỉ số vượt ngưỡng hoặc thay đổi bất thường. Gói Miễn phí có báo cáo hằng tuần và 2 cảnh báo; gói Trả phí có thêm báo cáo hằng ngày, hằng tháng và đủ loại cảnh báo.",
   },
   {
     q: "Tôi có cần biết lập trình hoặc SQL không?",

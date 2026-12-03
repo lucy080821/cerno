@@ -28,10 +28,13 @@ const KIND_NAME = {
  * Kiểm một đăng ký báo cáo. `existing` = số đăng ký hiện có của dashboard; `isNew` = đang TẠO mới (chỉ lúc tạo mới mới đếm hạn mức,
  * để workspace bị hạ gói vẫn sửa/tắt/xoá được các đăng ký cũ).
  */
-export function reportViolation(plan: Plan, input: { frequency: "daily" | "weekly" | "monthly"; channels?: readonly string[] }, existing: number, isNew: boolean): PlanViolation | null {
+export function reportViolation(plan: Plan, input: { frequency: "daily" | "weekly" | "monthly"; channels?: readonly string[] }, existing: number, isNew: boolean, telegramOthers = 0): PlanViolation | null {
   const l = limitsOf(plan);
   const badChannel = (input.channels ?? []).find((c) => !(l.channels as readonly string[]).includes(c));
   if (badChannel) return violation(`Gói ${l.label} chỉ gửi báo cáo qua email. Hãy nâng cấp để gửi qua ${badChannel === "telegram" ? "Telegram" : badChannel}.`);
+  if (input.channels?.includes("telegram") && telegramOthers >= l.telegramReports) {
+    return violation(`Gói ${l.label} chỉ gửi Telegram cho tối đa ${l.telegramReports} báo cáo. Hãy bỏ Telegram ở báo cáo khác hoặc nâng cấp để dùng cho nhiều báo cáo hơn.`);
+  }
   if (!l.reportFrequencies.includes(input.frequency)) {
     return violation(`Gói ${l.label} chỉ gửi báo cáo ${l.reportFrequencies.map((f) => FREQ_NAME[f]).join(", ")}. Hãy nâng cấp để gửi báo cáo ${FREQ_NAME[input.frequency]}.`);
   }
@@ -44,8 +47,11 @@ export function reportViolation(plan: Plan, input: { frequency: "daily" | "weekl
 /** Loại điều kiện của một luật (per_group tính là loại riêng, bất kể điều kiện bên trong). */
 export const alertKindOf = (c: AlertCondition): keyof typeof KIND_NAME => c.type;
 
-/** Kiểm một luật cảnh báo (loại điều kiện, kênh gửi, số luật). */
-export function alertViolation(plan: Plan, input: { condition: AlertCondition; channels: readonly string[] }, existing: number, isNew: boolean): PlanViolation | null {
+/**
+ * Kiểm một luật cảnh báo (loại điều kiện, kênh gửi, số luật).
+ * `telegramOthers` = số luật KHÁC trong workspace đang bật Telegram (không tính chính luật đang sửa).
+ */
+export function alertViolation(plan: Plan, input: { condition: AlertCondition; channels: readonly string[] }, existing: number, isNew: boolean, telegramOthers = 0): PlanViolation | null {
   const l = limitsOf(plan);
   const kind = alertKindOf(input.condition);
   if (!l.alertTypes.includes(kind)) {
@@ -53,6 +59,9 @@ export function alertViolation(plan: Plan, input: { condition: AlertCondition; c
   }
   const bad = input.channels.find((c) => !(l.channels as readonly string[]).includes(c));
   if (bad) return violation(`Gói ${l.label} chỉ gửi cảnh báo qua email. Hãy nâng cấp để gửi qua ${bad === "telegram" ? "Telegram" : bad}.`);
+  if (input.channels.includes("telegram") && telegramOthers >= l.telegramAlertRules) {
+    return violation(`Gói ${l.label} chỉ gửi Telegram cho tối đa ${l.telegramAlertRules} cảnh báo. Hãy bỏ Telegram ở cảnh báo khác hoặc nâng cấp để dùng cho nhiều cảnh báo hơn.`);
+  }
   if (isNew && existing >= l.alertRules) {
     return violation(`Gói ${l.label} chỉ có tối đa ${l.alertRules} cảnh báo cho mỗi dashboard. Hãy nâng cấp để tạo thêm.`);
   }
