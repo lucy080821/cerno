@@ -5,8 +5,6 @@ export interface ChannelStatus {
   configured: boolean;
   /** Tên biến môi trường còn thiếu trên máy chủ (rỗng nếu đủ). */
   missing?: string[];
-  /** Chẩn đoán: biến TELEGRAM* tiến trình thật sự thấy (chỉ khi còn thiếu). */
-  seen?: string[];
   /** Chưa chạy migration 0031. */
   migrationNeeded: boolean;
   email: string | null;

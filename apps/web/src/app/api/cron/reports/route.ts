@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { ensureRuntimeConfig } from "@/lib/server/runtime-config";
 import { syncDueSources } from "@/lib/google/sync";
 import { syncDueOrderSheets } from "@/lib/orders/sheet-sync";
 import { requestOrigin } from "@/lib/auth/public-origin";
@@ -32,6 +33,7 @@ function authorized(request: NextRequest): boolean {
  * Chạy chồng hoặc gọi dày không gửi trùng: mỗi đăng ký được "thuê" 30 phút ngay trong DB khi nhận.
  */
 async function handle(request: NextRequest) {
+  await ensureRuntimeConfig();
   if (!process.env.CRON_SECRET) {
     return NextResponse.json({ error: "Chưa cấu hình CRON_SECRET trên server." }, { status: 503 });
   }

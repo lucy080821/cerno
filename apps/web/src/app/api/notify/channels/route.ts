@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { sameOrigin } from "@/lib/account-utils";
 import { createRateLimiter } from "@/lib/server/rate-limit";
-import { botUsername, telegramMissing, telegramReady, telegramSeen } from "@/lib/server/telegram/config";
+import { botUsername, telegramMissing, telegramReady } from "@/lib/server/telegram/config";
+import { ensureTelegramWebhook } from "@/lib/server/telegram/ensure-webhook";
+import { ensureRuntimeConfig } from "@/lib/server/runtime-config";
 import { createLinkToken, LINK_TTL_MS, linkSecret } from "@/lib/server/telegram/link-token";
 import { createClient } from "@/lib/supabase/server";
 
@@ -12,6 +14,8 @@ const limited = createRateLimiter(10, 10 * 60 * 1000);
 
 /** Kênh Telegram của CHÍNH người đang đăng nhập (RLS: chỉ thấy dòng của mình). */
 export async function GET() {
+  await ensureRuntimeConfig();
+  void ensureTelegramWebhook();
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
@@ -19,7 +23,6 @@ export async function GET() {
   return NextResponse.json({
     configured: telegramReady(),
     missing: telegramMissing(),
-    seen: telegramMissing().length ? telegramSeen() : undefined,
     migrationNeeded: !!error,
     email: auth.user.email?.toLowerCase() ?? null,
     telegram: data ? { label: data.label as string, linkedAt: data.created_at as string } : null,
@@ -32,6 +35,8 @@ export async function POST(request: NextRequest) {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
+  await ensureRuntimeConfig();
+  void ensureTelegramWebhook();
   if (!telegramReady()) return NextResponse.json({ error: "Máy chủ chưa cấu hình bot Telegram." }, { status: 503 });
   if (limited(auth.user.id)) return NextResponse.json({ error: "Bạn thao tác quá nhanh, thử lại sau ít phút." }, { status: 429 });
   const token = createLinkToken(auth.user.id, linkSecret());

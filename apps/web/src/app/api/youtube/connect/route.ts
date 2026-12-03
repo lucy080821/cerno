@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { ensureRuntimeConfig } from "@/lib/server/runtime-config";
 import { sameOrigin } from "@/lib/account-utils";
 import { requireEditor } from "@/lib/orders/request";
 import { createRateLimiter } from "@/lib/server/rate-limit";
@@ -16,6 +17,7 @@ const limited = createRateLimiter(6, 10 * 60 * 1000);
 
 /** Kết nối kênh YouTube bằng link: lấy số liệu công khai và lưu thành nguồn dữ liệu của workspace. Body JSON `{ input }`. */
 export async function POST(request: NextRequest) {
+  await ensureRuntimeConfig();
   if (!sameOrigin(request.headers.get("origin"), request.headers.get("host"))) return NextResponse.json({ error: "Yêu cầu không hợp lệ" }, { status: 403 });
   const auth = await requireEditor();
   if (!auth.ok) return auth.response;

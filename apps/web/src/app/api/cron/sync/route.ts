@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { ensureRuntimeConfig } from "@/lib/server/runtime-config";
 import { syncDueSources } from "@/lib/google/sync";
 import { syncDueOrderSheets } from "@/lib/orders/sheet-sync";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -25,6 +26,7 @@ function authorized(request: NextRequest): boolean {
  * Bảo vệ bằng `Authorization: Bearer <CRON_SECRET>`. Chạy lặp không gây hại: nguồn chưa đến hạn thì bị bỏ qua.
  */
 async function handle(request: NextRequest) {
+  await ensureRuntimeConfig();
   if (!process.env.CRON_SECRET) {
     return NextResponse.json({ error: "Chưa cấu hình CRON_SECRET trên server." }, { status: 503 });
   }
