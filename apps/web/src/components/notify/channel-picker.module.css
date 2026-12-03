@@ -1,0 +1,191 @@
+/* Chọn kênh gửi: hai thẻ Email / Telegram dạng nút bật-tắt (không dùng ô tích gốc để khỏi dính kiểu `.field input`). */
+.root {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+
+.card:hover:not(:disabled) {
+  border-color: var(--brand-a, #6d5efc);
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--brand-a, #6d5efc);
+  outline-offset: 2px;
+}
+
+.card:disabled {
+  cursor: default;
+}
+
+.cardOn {
+  border-color: var(--brand-a, #6d5efc);
+  background: color-mix(in srgb, var(--brand-a, #6d5efc) 7%, #fff);
+  box-shadow: 0 0 0 1px var(--brand-a, #6d5efc) inset;
+}
+
+.cardOff {
+  opacity: 0.6;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(20, 22, 43, 0.06);
+  color: var(--muted);
+}
+
+.cardOn .icon {
+  background: var(--brand-a, #6d5efc);
+  color: #fff;
+}
+
+.iconTg {
+  color: #229ed9;
+}
+
+.cardOn .iconTg {
+  background: #229ed9;
+  color: #fff;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.hint {
+  font-size: 11.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.good {
+  color: #059669;
+}
+
+.state {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(20, 22, 43, 0.25);
+  color: transparent;
+}
+
+.cardOn .state {
+  border-color: var(--brand-a, #6d5efc);
+  background: var(--brand-a, #6d5efc);
+  color: #fff;
+}
+
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(20, 22, 43, 0.04);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.statusWarn {
+  background: rgba(217, 119, 6, 0.09);
+  color: #92400e;
+}
+
+.btn {
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: #229ed9;
+  color: #fff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.btnGhost {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-a, #6d5efc);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.note {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+}

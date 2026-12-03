@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createTelegramLink, disconnectTelegram, fetchChannels, type ChannelStatus } from "@/lib/notify/channels-api";
 import { useDialog } from "@/components/ui/DialogProvider";
-import n from "@/components/editor/notify.module.css";
+import s from "./channel-picker.module.css";
 import { TelegramGuide } from "./TelegramGuide";
 
 const POLL_MS = 3000;
@@ -84,40 +84,52 @@ export function ChannelPicker({ value, onChange, allowTelegram, disabled, recipi
 
   const toggle = (checked: boolean) => onChange(checked ? ["email", "telegram"] : ["email"]);
   const unavailable = !allowTelegram ? "Gửi qua Telegram chỉ có ở gói trả phí." : st && (!st.configured || st.migrationNeeded) ? "Telegram chưa được bật trên máy chủ này." : null;
+  const tgOff = disabled || !!unavailable;
+  const tgHint = unavailable ? "Chưa dùng được" : st?.telegram ? `Đã kết nối${st.telegram.label ? ` · ${st.telegram.label}` : ""}` : "Chưa kết nối";
 
   return (
-    <div className={n.field}>
-      <span>Gửi qua</span>
-      <div className={n.radios}>
-        <label className={n.check}>
-          <input type="checkbox" checked disabled />
-          <span>Email</span>
-        </label>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <label className={n.check}>
-            <input type="checkbox" checked={on} disabled={disabled || !!unavailable} onChange={(e) => toggle(e.target.checked)} />
-            <span>Telegram</span>
-          </label>
-          <button type="button" className={n.linkBtn} onClick={() => setGuide(true)}>Hướng dẫn</button>
+    <div className={s.root}>
+      <span className={s.label}>Gửi qua</span>
+      <div className={s.cards}>
+        <div className={`${s.card} ${s.cardOn}`} aria-label="Email, luôn bật" role="group">
+          <span className={s.icon} aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m4 7 8 6 8-6" /></svg>
+          </span>
+          <span className={s.text}><span className={s.name}>Email</span><span className={s.hint}>Luôn bật</span></span>
+          <span className={s.state} aria-hidden="true"><Tick /></span>
         </div>
+        <button type="button" className={`${s.card} ${on && !tgOff ? s.cardOn : ""} ${unavailable ? s.cardOff : ""}`} aria-pressed={on && !tgOff} disabled={tgOff} onClick={() => toggle(!on)}>
+          <span className={`${s.icon} ${s.iconTg}`} aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21.4 4.1 2.9 11.2c-1.3.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.1.8.7.8.5 0 .7-.2 1-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.7c.3-1.2-.5-1.8-1.4-1.4ZM8.5 13.7l9.7-6.1c.5-.3.9-.1.6.2l-8.1 7.3-.3 3.4-1.9-4.8Z" /></svg>
+          </span>
+          <span className={s.text}><span className={s.name}>Telegram</span><span className={`${s.hint} ${st?.telegram && !unavailable ? s.good : ""}`}>{tgHint}</span></span>
+          <span className={s.state} aria-hidden="true"><Tick /></span>
+        </button>
       </div>
-      {unavailable && <p className={n.sub}>{unavailable}</p>}
-      {!unavailable && st && (
-        <>
-          {st.telegram ? (
-            <p className={n.sub}>
-              {`Telegram của bạn đã kết nối${st.telegram.label ? ` (${st.telegram.label})` : ""}. `}
-              <button type="button" className={n.linkBtn} onClick={disconnect} disabled={busy}>Ngắt kết nối</button>
-            </p>
-          ) : (
-            <p className={n.sub}>
-              {on ? "Bạn chưa kết nối Telegram nên chưa nhận được tin qua Telegram. " : "Muốn nhận tin ở Telegram, hãy kết nối trước. "}
-              <button type="button" className={n.linkBtn} onClick={connect} disabled={busy || waiting}>{waiting ? "Đang chờ bạn bấm Start trong Telegram…" : "Kết nối Telegram"}</button>
-            </p>
-          )}
-          {on && !recipientsAreMe && <p className={n.sub}>Người nhận khác chỉ nhận qua Telegram khi họ tự kết nối Telegram bằng đúng email nhận thông báo; chưa kết nối thì họ vẫn nhận email.</p>}
-        </>
+      {unavailable ? (
+        <div className={`${s.status} ${allowTelegram ? s.statusWarn : ""}`}>
+          <span>{unavailable}</span>
+          <button type="button" className={s.link} onClick={() => setGuide(true)}>Hướng dẫn</button>
+        </div>
+      ) : (
+        st && (
+          <div className={s.status}>
+            {st.telegram ? (
+              <>
+                <span>Telegram của bạn đã kết nối. Tin sẽ gửi tới đó khi bật kênh Telegram.</span>
+                <button type="button" className={s.btnGhost} onClick={disconnect} disabled={busy}>Ngắt kết nối</button>
+              </>
+            ) : (
+              <>
+                <span>{on ? "Bạn chưa kết nối Telegram nên chưa nhận được tin ở đó." : "Muốn nhận tin ở Telegram, hãy kết nối trước."}</span>
+                <button type="button" className={s.btn} onClick={connect} disabled={busy || waiting}>{waiting ? "Đang chờ bạn bấm Start trong Telegram…" : "Kết nối Telegram"}</button>
+              </>
+            )}
+            <button type="button" className={s.link} onClick={() => setGuide(true)}>Hướng dẫn</button>
+          </div>
+        )
       )}
+      {!unavailable && st && on && !recipientsAreMe && <p className={s.note}>Người nhận khác chỉ nhận qua Telegram khi họ tự kết nối Telegram bằng đúng email nhận thông báo; chưa kết nối thì họ vẫn nhận email.</p>}
       {guide && (
         <TelegramGuide
           onClose={() => setGuide(false)}
@@ -126,4 +138,8 @@ export function ChannelPicker({ value, onChange, allowTelegram, disabled, recipi
       )}
     </div>
   );
+}
+
+function Tick() {
+  return <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>;
 }
