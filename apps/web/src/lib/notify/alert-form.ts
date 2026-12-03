@@ -279,6 +279,19 @@ export function stateKey(r: { enabled: boolean; snooze_until: string | null; las
   return r.last_state;
 }
 
+/** Nhóm hiển thị của danh sách cảnh báo: cần xem ngay đứng đầu, cảnh báo đã tắt đứng cuối. */
+export const ALERT_GROUPS: { id: "firing" | "attention" | "ok" | "off"; title: string; desc: string; keys: StateKey[] }[] = [
+  { id: "firing", title: "Đang báo", desc: "Số liệu đang chạm điều kiện, cần xem ngay", keys: ["firing"] },
+  { id: "attention", title: "Cần chú ý", desc: "Lỗi, thiếu dữ liệu hoặc đang tạm hoãn", keys: ["error", "insufficient", "snoozed"] },
+  { id: "ok", title: "Bình thường", desc: "Số liệu đang trong ngưỡng", keys: ["ok"] },
+  { id: "off", title: "Đã tắt", desc: "Không còn được theo dõi", keys: ["disabled"] },
+];
+
+/** Chia các luật theo nhóm trạng thái (bỏ nhóm rỗng), giữ thứ tự ban đầu trong từng nhóm. */
+export function groupRules<T extends { enabled: boolean; snooze_until: string | null; last_state: AlertState }>(rules: T[], now: Date): { group: (typeof ALERT_GROUPS)[number]; rules: T[] }[] {
+  return ALERT_GROUPS.map((group) => ({ group, rules: rules.filter((r) => group.keys.includes(stateKey(r, now))) })).filter((g) => g.rules.length > 0);
+}
+
 export interface PreviewParts {
   /** single | groups | deferred */
   kind: "single" | "groups" | "deferred";

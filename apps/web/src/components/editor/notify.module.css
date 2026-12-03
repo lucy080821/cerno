@@ -711,3 +711,69 @@
 .page .grid3 {
   align-items: start;
 }
+
+/* ---------- Danh sách cảnh báo gom theo trạng thái ---------- */
+.grp {
+  display: grid;
+  gap: 8px;
+}
+
+.gHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.gHead i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--gc, #c3c8d6);
+}
+
+.gHead span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.gHead em {
+  margin-left: auto;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gc, #c3c8d6) 16%, transparent);
+  color: var(--gt, var(--muted));
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.grp_firing { --gc: #ef4444; --gt: #dc2626; }
+.grp_attention { --gc: #f59e0b; --gt: #b45309; }
+.grp_ok { --gc: #10b981; --gt: #047857; }
+.grp_off { --gc: #b6bccd; --gt: #5d6782; }
+
+.page .grp {
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--gc, #c3c8d6) 35%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--gc, #c3c8d6) 6%, transparent);
+}
+
+.page .gHead {
+  margin: 0;
+  padding: 0 4px;
+  font-size: 14.5px;
+}
+
+.page .gHead i {
+  width: 11px;
+  height: 11px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--gc) 20%, transparent);
+}
+
+.page .gHead span {
+  font-size: 12.5px;
+}

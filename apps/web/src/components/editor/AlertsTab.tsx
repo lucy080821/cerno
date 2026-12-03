@@ -8,7 +8,7 @@ import {
   type AlertList, type AlertRow, type Summary,
 } from "@/lib/notify/alert-api";
 import {
-  AGG_NAMES, COOLDOWNS, KIND_NAMES, OP_NAMES, STATE_LABELS, WINDOW_NAMES, WINDOW_ORDER, columnChoices, earlyAlarmRisk, emptyAlertForm,
+  AGG_NAMES, COOLDOWNS, groupRules, KIND_NAMES, OP_NAMES, STATE_LABELS, WINDOW_NAMES, WINDOW_ORDER, columnChoices, earlyAlarmRisk, emptyAlertForm,
   formFromRule, formToDraft, formToRuleInput, previewParts, stateKey, type AlertForm, type AlertPrefill, type Aggregation, type ConditionKind,
 } from "@/lib/notify/alert-form";
 import { conditionSentence } from "@/lib/alerts/describe";
@@ -517,8 +517,16 @@ export function AlertsTab({ dashboardId, prefill }: { dashboardId: string | null
       {data.rules.length === 0 ? (
         <p className={n.empty}>Chưa có cảnh báo nào.</p>
       ) : (
+        groupRules(data.rules, now).map(({ group, rules }) => (
+        <section key={group.id} className={`${n.grp} ${n[`grp_${group.id}`]}`}>
+          <div className={n.gHead}>
+            <i aria-hidden />
+            <strong>{group.title}</strong>
+            <span>{group.desc}</span>
+            <em>{rules.length}</em>
+          </div>
         <ul className={n.list}>
-          {data.rules.map((r) => {
+          {rules.map((r) => {
             const key = stateKey(r, now);
             let sentence = "";
             try {
@@ -553,6 +561,8 @@ export function AlertsTab({ dashboardId, prefill }: { dashboardId: string | null
             );
           })}
         </ul>
+        </section>
+        ))
       )}
     </div>
   );

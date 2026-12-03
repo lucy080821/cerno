@@ -309,3 +309,23 @@
   flex-direction: column;
   gap: 18px;
 }
+
+.groupRow td {
+  padding: 9px 16px;
+  background: rgba(20, 22, 43, 0.035);
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+}
+
+.groupRow span {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(20, 22, 43, 0.08);
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.table tbody tr.groupRow:hover td {
+  background: rgba(20, 22, 43, 0.035);
+}

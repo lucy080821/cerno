@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { isVerticalId } from "@/lib/verticals/registry";
@@ -5,7 +6,7 @@ import { alertsCopy } from "@/lib/verticals/notify-copy";
 import { sourcesForVertical } from "@/lib/notify/vertical-scope";
 import { NotifyManager } from "@/components/notify/NotifyManager";
 import { PageHead, Panel, Pill, Stat, StatGrid, type Tone } from "@/components/notify/notify-ui";
-import { STATE_LABELS, stateKey } from "@/lib/notify/alert-form";
+import { STATE_LABELS, groupRules, stateKey } from "@/lib/notify/alert-form";
 import { AppShell } from "../AppShell";
 import { ownDashboards, requirePageUser, vnTime, workspaceIds } from "../page-user";
 import ui from "@/components/notify/notify-ui.module.css";
@@ -74,18 +75,23 @@ export default async function AlertsPage() {
               <table className={ui.table}>
                 <thead><tr><th>Cảnh báo</th><th>Dashboard</th><th>Trạng thái</th><th>Lần báo gần nhất</th><th /></tr></thead>
                 <tbody>
-                  {linked.map((r) => {
-                    const key = stateKey(r, now);
-                    return (
-                      <tr key={r.id} className={key === "firing" ? ui.rowAlert : ""}>
-                        <td><b data-i18n-skip>{r.name}</b>{r.last_error && <span className={ui.cellSub} data-i18n-skip>{r.last_error}</span>}</td>
-                        <td data-i18n-skip>{names.get(r.dashboard_id as string) ?? "Dashboard"}</td>
-                        <td><Pill tone={TONE[key] ?? "mute"}>{STATE_LABELS[key]}</Pill></td>
-                        <td className={ui.muted}>{vnTime(r.last_triggered_at)}</td>
-                        <td className={ui.r}><Link href={`/editor/${r.dashboard_id}?open=alerts`} className={ui.linkBtn}>Mở dashboard</Link></td>
-                      </tr>
-                    );
-                  })}
+                  {groupRules(linked, now).map(({ group, rules }) => (
+                    <Fragment key={group.id}>
+                      <tr className={ui.groupRow}><td colSpan={5}><b>{group.title}</b><span>{`${rules.length}`}</span></td></tr>
+                      {rules.map((r) => {
+                        const key = stateKey(r, now);
+                        return (
+                          <tr key={r.id} className={key === "firing" ? ui.rowAlert : ""}>
+                            <td><b data-i18n-skip>{r.name}</b>{r.last_error && <span className={ui.cellSub} data-i18n-skip>{r.last_error}</span>}</td>
+                            <td data-i18n-skip>{names.get(r.dashboard_id as string) ?? "Dashboard"}</td>
+                            <td><Pill tone={TONE[key] ?? "mute"}>{STATE_LABELS[key]}</Pill></td>
+                            <td className={ui.muted}>{vnTime(r.last_triggered_at)}</td>
+                            <td className={ui.r}><Link href={`/editor/${r.dashboard_id}?open=alerts`} className={ui.linkBtn}>Mở dashboard</Link></td>
+                          </tr>
+                        );
+                      })}
+                    </Fragment>
+                  ))}
                 </tbody>
               </table>
             </div>

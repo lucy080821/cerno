@@ -416,4 +416,8 @@ export const EN_NOTIFY: Dict = {
   "Người nhận và tần suất": "Recipients and frequency",
   "Loại báo cáo và lịch gửi": "Report type and schedule",
   "Nội dung báo cáo": "Report content",
+  "Số liệu đang chạm điều kiện, cần xem ngay": "Figures are meeting the condition, check now",
+  "Lỗi, thiếu dữ liệu hoặc đang tạm hoãn": "Errors, missing data or snoozed",
+  "Số liệu đang trong ngưỡng": "Figures are within thresholds",
+  "Không còn được theo dõi": "No longer monitored",
 };
