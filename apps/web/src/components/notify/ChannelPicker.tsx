@@ -83,7 +83,7 @@ export function ChannelPicker({ value, onChange, allowTelegram, disabled, recipi
   };
 
   const toggle = (checked: boolean) => onChange(checked ? ["email", "telegram"] : ["email"]);
-  const unavailable = !allowTelegram ? "Gửi qua Telegram chỉ có ở gói trả phí." : st && !st.configured ? (st.missing?.length ? `Máy chủ còn thiếu cấu hình: ${st.missing.join(", ")}. Hãy thêm rồi triển khai lại.` : "Telegram chưa được bật trên máy chủ này.") : st?.migrationNeeded ? "Chưa chạy migration 0031_notify_channels.sql trên Supabase nên chưa lưu được kết nối Telegram." : null;
+  const unavailable = !allowTelegram ? "Gửi qua Telegram chỉ có ở gói trả phí." : st && !st.configured ? (st.missing?.length ? `Máy chủ còn thiếu cấu hình: ${st.missing.join(", ")}. Hãy thêm rồi triển khai lại. Máy chủ đang thấy: ${st.seen?.length ? st.seen.join(", ") : "không có biến TELEGRAM nào"}.` : "Telegram chưa được bật trên máy chủ này.") : st?.migrationNeeded ? "Chưa chạy migration 0031_notify_channels.sql trên Supabase nên chưa lưu được kết nối Telegram." : null;
   const tgOff = disabled || !!unavailable;
   const tgHint = unavailable ? "Chưa dùng được" : st?.telegram ? `Đã kết nối${st.telegram.label ? ` · ${st.telegram.label}` : ""}` : "Chưa kết nối";
 

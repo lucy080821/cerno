@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { sameOrigin } from "@/lib/account-utils";
 import { createRateLimiter } from "@/lib/server/rate-limit";
-import { botUsername, telegramMissing, telegramReady } from "@/lib/server/telegram/config";
+import { botUsername, telegramMissing, telegramReady, telegramSeen } from "@/lib/server/telegram/config";
 import { createLinkToken, LINK_TTL_MS, linkSecret } from "@/lib/server/telegram/link-token";
 import { createClient } from "@/lib/supabase/server";
 
@@ -19,6 +19,7 @@ export async function GET() {
   return NextResponse.json({
     configured: telegramReady(),
     missing: telegramMissing(),
+    seen: telegramMissing().length ? telegramSeen() : undefined,
     migrationNeeded: !!error,
     email: auth.user.email?.toLowerCase() ?? null,
     telegram: data ? { label: data.label as string, linkedAt: data.created_at as string } : null,

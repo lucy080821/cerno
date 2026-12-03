@@ -16,3 +16,11 @@ export function telegramMissing(env: Record<string, string | undefined> = proces
   if (!env.TOKEN_ENCRYPTION_KEY) out.push("TOKEN_ENCRYPTION_KEY");
   return out;
 }
+
+/** Chẩn đoán (chỉ TÊN biến, không bao giờ giá trị): các biến bắt đầu bằng TELEGRAM mà tiến trình đang thấy, kèm "rỗng" nếu giá trị trống. */
+export function telegramSeen(env: Record<string, string | undefined> = process.env): string[] {
+  return Object.keys(env)
+    .filter((k) => k.toUpperCase().includes("TELEGRAM"))
+    .map((k) => (env[k]?.trim() ? JSON.stringify(k) : `${JSON.stringify(k)} (rỗng)`))
+    .sort();
+}
