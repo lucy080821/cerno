@@ -375,3 +375,339 @@
   font-size: 13.5px;
   line-height: 1.5;
 }
+
+/* ---------- Phần tử chỉ hiện ở TRANG RIÊNG (Cảnh báo, Báo cáo định kỳ); trong hộp thoại của editor giữ nguyên ---------- */
+.sec,
+.avatar {
+  display: none;
+}
+
+.itemLead {
+  display: contents;
+}
+
+.page {
+  --pg-line: rgba(20, 22, 43, 0.12);
+  --pg-brand: var(--brand-a, #6d5efc);
+}
+
+.page .body {
+  gap: 16px;
+}
+
+.page .top p {
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+/* Thẻ danh sách */
+.page .item {
+  position: relative;
+  gap: 12px;
+  padding: 16px 18px 14px 22px;
+  border: 1px solid var(--pg-line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(20, 22, 43, 0.04);
+  overflow: hidden;
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+
+.page .list {
+  gap: 12px;
+}
+
+.page .stripe:hover {
+  border-color: rgba(20, 22, 43, 0.2);
+  box-shadow: 0 4px 16px rgba(20, 22, 43, 0.07);
+}
+
+.page .stripe::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  background: var(--stripe, #c3c8d6);
+}
+
+.stripeOk { --stripe: #10b981; }
+.stripeBad { --stripe: #ef4444; }
+.stripeWarn { --stripe: #f59e0b; }
+.stripeOff { --stripe: #c3c8d6; }
+
+.page .itemMain {
+  gap: 4px;
+}
+
+.page .itemMain strong {
+  font-size: 15px;
+  letter-spacing: -0.005em;
+}
+
+.page .sub {
+  font-size: 12.5px;
+}
+
+.page .itemLead {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  min-width: 0;
+}
+
+.page .avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--pg-brand) 14%, transparent);
+  color: var(--pg-brand);
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.page .tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  font-size: 12px;
+}
+
+.page .tag::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.page .rowBtns {
+  padding-top: 12px;
+  border-top: 1px solid rgba(20, 22, 43, 0.07);
+}
+
+/* Ô mô tả để AI dựng cảnh báo */
+.page .composer {
+  padding: 18px 20px;
+  border-color: color-mix(in srgb, var(--pg-brand) 30%, transparent);
+  background:
+    radial-gradient(90% 140% at 100% 0%, color-mix(in srgb, var(--brand-b, #19c3b1) 11%, transparent), transparent 60%),
+    color-mix(in srgb, var(--pg-brand) 5%, #fff);
+}
+
+.page .composer textarea {
+  min-height: 70px;
+  background: #fff;
+}
+
+/* Nút */
+.page .rowBtns button,
+.page .actions button,
+.page .top button {
+  height: 36px;
+  padding: 0 15px;
+  border: 1px solid var(--pg-line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.page .rowBtns button {
+  height: 32px;
+  padding: 0 13px;
+  font-size: 12.5px;
+}
+
+.page .rowBtns button:hover:not(:disabled),
+.page .actions button:hover:not(:disabled) {
+  background: #f3f4fa;
+  border-color: rgba(20, 22, 43, 0.22);
+}
+
+.page .rowBtns button.dangerBtn {
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, 0.28);
+}
+
+.page .rowBtns button.dangerBtn:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.07);
+  border-color: rgba(220, 38, 38, 0.5);
+}
+
+.page button.primary {
+  border-color: transparent;
+  background: var(--brand-gradient, linear-gradient(135deg, #6d5efc, #19c3b1));
+  color: #fff;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--pg-brand) 28%, transparent);
+}
+
+.page .rowBtns button.primary:hover:not(:disabled),
+.page .actions button.primary:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--brand-gradient, linear-gradient(135deg, #6d5efc, #19c3b1));
+  filter: brightness(1.06);
+}
+
+.page button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Biểu mẫu */
+.page .form {
+  gap: 16px;
+  padding: 22px 24px 20px;
+  border: 1px solid var(--pg-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(20, 22, 43, 0.04), 0 6px 22px rgba(20, 22, 43, 0.05);
+}
+
+.page .form .top {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--pg-line);
+}
+
+.page .form .top strong {
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+
+.page .sec {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 -4px;
+  color: var(--pg-brand);
+  font-size: 11.5px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.page .sec::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--pg-line);
+}
+
+.page .grid2,
+.page .grid3 {
+  gap: 14px;
+}
+
+.page .field {
+  gap: 6px;
+  color: #3d4560;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.page .field input,
+.page .field select,
+.page .field textarea {
+  padding: 9px 12px;
+  border: 1px solid rgba(20, 22, 43, 0.16);
+  border-radius: 10px;
+  background: #fff;
+  font-size: 13.5px;
+  font-weight: 400;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+
+.page .field input,
+.page .field select {
+  height: 40px;
+}
+
+.page .field input:focus,
+.page .field select:focus,
+.page .field textarea:focus {
+  outline: none;
+  border-color: var(--pg-brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pg-brand) 18%, transparent);
+}
+
+.page .field input:disabled,
+.page .field select:disabled,
+.page .field textarea:disabled {
+  background: rgba(20, 22, 43, 0.035);
+}
+
+.page .radios {
+  gap: 8px;
+}
+
+.page .radios .legend {
+  color: #3d4560;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.page .radios .check {
+  padding: 10px 12px;
+  border: 1px solid var(--pg-line);
+  border-radius: 10px;
+}
+
+.page .radios .check:has(input:checked) {
+  border-color: var(--pg-brand);
+  background: color-mix(in srgb, var(--pg-brand) 7%, #fff);
+}
+
+.page .check input {
+  accent-color: var(--pg-brand);
+}
+
+.page .chip {
+  padding: 5px 12px;
+  border-color: var(--pg-line);
+  background: #fff;
+}
+
+.page .chip:hover:not(:disabled) {
+  border-color: var(--pg-brand);
+  background: color-mix(in srgb, var(--pg-brand) 8%, #fff);
+}
+
+.page .actions {
+  padding-top: 16px;
+  border-top: 1px solid var(--pg-line);
+}
+
+.page .preview {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--pg-brand) 6%, #fff);
+  border-color: color-mix(in srgb, var(--pg-brand) 25%, transparent);
+}
+
+.page .warn {
+  padding: 10px 14px;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: 10px;
+}
+
+.page .empty {
+  padding: 34px 20px;
+  border: 1px dashed rgba(20, 22, 43, 0.2);
+  border-radius: 14px;
+  background: rgba(20, 22, 43, 0.02);
+  font-size: 13.5px;
+}
+
+.page .previewFrame {
+  border-radius: 12px;
+}
+
+.page .grid2,
+.page .grid3 {
+  align-items: start;
+}

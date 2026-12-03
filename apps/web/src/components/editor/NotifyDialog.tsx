@@ -210,6 +210,7 @@ export function ReportsTab({ dashboardId, widgets }: { dashboardId: string | nul
           <strong>{form.id ? "Sửa báo cáo" : "Thêm người nhận báo cáo"}</strong>
         </div>
 
+        <h4 className={n.sec}>Người nhận</h4>
         <div className={n.grid2}>
           <label className={n.field}>
             {multi ? "Email người nhận (nhiều người: ngăn bằng dấu phẩy hoặc xuống dòng)" : "Email người nhận"}
@@ -233,6 +234,7 @@ export function ReportsTab({ dashboardId, widgets }: { dashboardId: string | nul
           </label>
         </div>
 
+        <h4 className={n.sec}>Loại báo cáo và lịch gửi</h4>
         <div className={n.radios} role="radiogroup" aria-label="Loại báo cáo">
           <span className={n.legend}>Loại báo cáo</span>
           <label className={n.check}>
@@ -279,6 +281,7 @@ export function ReportsTab({ dashboardId, widgets }: { dashboardId: string | nul
         </div>
 
         {data.limits.frequencies.length < 3 && <p className={n.sub}>Tần suất bị khoá chỉ có ở gói trả phí.</p>}
+        <h4 className={n.sec}>Nội dung báo cáo</h4>
         {!data.limits.aiReports && <p className={n.warn}>Gói của bạn gửi báo cáo gồm bảng số và biểu đồ. Phân tích do AI viết theo yêu cầu riêng chỉ có ở gói trả phí.</p>}
         <label className={n.field}>
           Yêu cầu riêng của người nhận (không bắt buộc)
@@ -364,7 +367,7 @@ export function ReportsTab({ dashboardId, widgets }: { dashboardId: string | nul
           <button className={s.btn} onClick={doTest} disabled={busy !== null}>
             {busy === "test" ? <Spinner size={12} inline /> : null} Gửi thử cho tôi
           </button>
-          <button className={`${s.btn} ${s.btnActive}`} onClick={save} disabled={busy !== null}>
+          <button className={`${s.btn} ${s.btnActive} ${n.primary}`} onClick={save} disabled={busy !== null}>
             {busy === "save" ? <Spinner size={12} inline /> : null} Lưu
           </button>
         </div>
@@ -387,7 +390,7 @@ export function ReportsTab({ dashboardId, widgets }: { dashboardId: string | nul
               : reportsCopy(data.vertical).introSelf}{" "}
           <span>Gói:</span> <span className={n.tag}>{data.planLabel}</span>
         </p>
-        <button className={`${s.btn} ${s.btnActive}`} onClick={openNew} disabled={full || !!data.migrationNeeded || !!data.verticalMigrationNeeded || !!data.noData || busy !== null}>
+        <button className={`${s.btn} ${s.btnActive} ${n.primary}`} onClick={openNew} disabled={full || !!data.migrationNeeded || !!data.verticalMigrationNeeded || !!data.noData || busy !== null}>
           <Icon name="plus" size={13} /> Thêm
         </button>
       </div>
@@ -408,8 +411,10 @@ export function ReportsTab({ dashboardId, widgets }: { dashboardId: string | nul
       ) : (
         <ul className={n.list}>
           {data.subscriptions.map((r) => (
-            <li key={r.id} className={n.item}>
+            <li key={r.id} className={`${n.item} ${n.stripe} ${r.last_error ? n.stripeBad : r.enabled ? n.stripeOk : n.stripeOff}`}>
               <div className={n.itemHead}>
+                <div className={n.itemLead}>
+                <span className={n.avatar} aria-hidden data-i18n-skip>{Array.from((r.recipient_name || r.recipient_email).trim())[0]?.toUpperCase() ?? "?"}</span>
                 <div className={n.itemMain}>
                   <strong>{r.recipient_name ? `${r.recipient_name} · ${r.recipient_email}` : r.recipient_email}</strong>
                   <span className={n.sub}>{scheduleParts(r).map((part, i) => <span key={i}>{i > 0 ? " · " : ""}{part}</span>)}{" · "}{r.report_type === "overview" ? "Tổng quan" : "So sánh"}</span>
@@ -420,12 +425,13 @@ export function ReportsTab({ dashboardId, widgets }: { dashboardId: string | nul
                   {r.prompt && <span className={n.sub}>{`Yêu cầu: ${r.prompt.length > 120 ? `${r.prompt.slice(0, 120)}…` : r.prompt}`}</span>}
                   {r.last_error && <span className={n.err}>{r.last_error}</span>}
                 </div>
+                </div>
                 <span className={`${n.tag} ${r.enabled ? "" : n.tagOff}`}>{r.enabled ? "Đang bật" : "Tắt"}</span>
               </div>
               <div className={n.rowBtns}>
                 <button className={s.btn} onClick={() => openEdit(r)} disabled={busy !== null}>Sửa</button>
                 <button className={s.btn} onClick={() => toggle(r)} disabled={busy !== null}>{r.enabled ? "Tạm dừng" : "Bật lại"}</button>
-                <button className={s.btn} onClick={() => remove(r)} disabled={busy !== null}>Xoá</button>
+                <button className={`${s.btn} ${n.dangerBtn}`} onClick={() => remove(r)} disabled={busy !== null}>Xoá</button>
               </div>
             </li>
           ))}

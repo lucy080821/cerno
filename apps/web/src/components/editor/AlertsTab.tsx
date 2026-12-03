@@ -31,6 +31,8 @@ function when(iso: string | null): string {
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const TAG_CLASS: Record<string, string> = { firing: n.tagBad, error: n.tagBad, snoozed: n.tagWarn, disabled: n.tagOff, insufficient: n.tagOff };
+/** Vạch màu ở mép thẻ (chỉ hiện ở trang riêng). */
+const STRIPE: Record<string, string> = { firing: n.stripeBad, error: n.stripeBad, snoozed: n.stripeWarn, ok: n.stripeOk, disabled: n.stripeOff, insufficient: n.stripeOff };
 
 function PreviewBox({ summary, loading, error }: { summary: Summary | null; loading: boolean; error: string }) {
   if (loading) return <p className={n.sub}><Spinner size={12} inline /> Đang tính giá trị hiện tại…</p>;
@@ -236,6 +238,7 @@ export function AlertsTab({ dashboardId, prefill }: { dashboardId: string | null
       <div className={n.form}>
         <div className={n.top}><strong>{form.id ? "Sửa cảnh báo" : "Thêm cảnh báo"}</strong></div>
 
+        <h4 className={n.sec}>Thông tin chung</h4>
         {form.source_prompt && <p className={n.sub}>{`Bạn đã mô tả: “${form.source_prompt}”`}</p>}
 
         <label className={n.field}>
@@ -255,6 +258,7 @@ export function AlertsTab({ dashboardId, prefill }: { dashboardId: string | null
           </label>
         )}
 
+        <h4 className={n.sec}>Điều kiện báo</h4>
         {(!allowed("anomaly") || !allowed("stale") || !groupAllowed) && <p className={n.sub}>Các loại bị khoá và báo theo từng nhóm chỉ có ở gói trả phí.</p>}
         <label className={n.field}>
           Loại cảnh báo
@@ -417,6 +421,7 @@ export function AlertsTab({ dashboardId, prefill }: { dashboardId: string | null
           </>
         )}
 
+        <h4 className={n.sec}>Người nhận và tần suất</h4>
         <label className={n.field}>
           Người nhận (email){own ? " — chỉ gửi tới email của bạn" : ""}
           <textarea value={own ? data.me : form.recipients} disabled={disabled || own} rows={2} placeholder="an@congty.com, binh@congty.com"
@@ -453,7 +458,7 @@ export function AlertsTab({ dashboardId, prefill }: { dashboardId: string | null
               {busy === "check" ? <Spinner size={12} inline /> : null} Kiểm tra bây giờ
             </button>
           )}
-          <button className={`${s.btn} ${s.btnActive}`} onClick={save} disabled={disabled}>
+          <button className={`${s.btn} ${s.btnActive} ${n.primary}`} onClick={save} disabled={disabled}>
             {busy === "save" ? <Spinner size={12} inline /> : null} Lưu
           </button>
         </div>
@@ -488,7 +493,7 @@ export function AlertsTab({ dashboardId, prefill }: { dashboardId: string | null
       {data.noData && <p className={n.warn}>{copy.noData} <Link href="/sources">Mở trang Nguồn dữ liệu</Link></p>}
       {full && <p className={n.warn}>{dashboardId ? `Đã đạt giới hạn ${data.limit} cảnh báo cho dashboard này.` : `Đã đạt giới hạn ${data.limit} cảnh báo cho cửa hàng này.`}</p>}
 
-      <div className={n.item}>
+      <div className={`${n.item} ${n.composer}`}>
         <label className={n.field}>
           Mô tả điều bạn muốn được báo
           <textarea value={text} maxLength={500} disabled={busy !== null || locked} rows={2}
@@ -501,7 +506,7 @@ export function AlertsTab({ dashboardId, prefill }: { dashboardId: string | null
         {question && <p className={n.warn}>{`AI hỏi: ${question}`}</p>}
         <div className={n.actions}>
           <button className={s.btn} onClick={openManual} disabled={busy !== null || locked}>Tự cài</button>
-          <button className={`${s.btn} ${s.btnActive}`} onClick={askAi} disabled={busy !== null || locked}>
+          <button className={`${s.btn} ${s.btnActive} ${n.primary}`} onClick={askAi} disabled={busy !== null || locked}>
             {busy === "ai" ? <Spinner size={12} inline /> : <Icon name="plus" size={13} />} Tạo bằng AI
           </button>
         </div>
@@ -523,7 +528,7 @@ export function AlertsTab({ dashboardId, prefill }: { dashboardId: string | null
             }
             const snoozed = key === "snoozed";
             return (
-              <li key={r.id} className={n.item}>
+              <li key={r.id} className={`${n.item} ${n.stripe} ${STRIPE[key] ?? ""}`}>
                 <div className={n.itemHead}>
                   <div className={n.itemMain}>
                     <strong>{r.name}</strong>
@@ -542,7 +547,7 @@ export function AlertsTab({ dashboardId, prefill }: { dashboardId: string | null
                   <button className={s.btn} onClick={() => setForm(formFromRule(r, data.schema, data.me))} disabled={busy !== null}>Sửa</button>
                   <button className={s.btn} onClick={() => snooze(r, snoozed ? 0 : 24)} disabled={busy !== null || !r.enabled}>{snoozed ? "Bỏ tạm hoãn" : "Tạm hoãn 24 giờ"}</button>
                   <button className={s.btn} onClick={() => toggle(r)} disabled={busy !== null}>{r.enabled ? "Tắt" : "Bật"}</button>
-                  <button className={s.btn} onClick={() => remove(r)} disabled={busy !== null}>Xoá</button>
+                  <button className={`${s.btn} ${n.dangerBtn}`} onClick={() => remove(r)} disabled={busy !== null}>Xoá</button>
                 </div>
               </li>
             );

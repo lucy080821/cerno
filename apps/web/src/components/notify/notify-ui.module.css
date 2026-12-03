@@ -1,0 +1,311 @@
+/* Khung trang Cảnh báo / Báo cáo định kỳ: đầu trang, thẻ số liệu, bảng tổng quan. Màu theo thương hiệu (globals.css). */
+.tile {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  color: #fff;
+  background: var(--brand-gradient);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--brand-a) 32%, transparent);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background:
+    radial-gradient(120% 160% at 100% 0%, color-mix(in srgb, var(--brand-b) 14%, transparent), transparent 55%),
+    radial-gradient(120% 160% at 0% 0%, color-mix(in srgb, var(--brand-a) 12%, transparent), transparent 55%),
+    var(--surface);
+  box-shadow: 0 1px 2px rgba(20, 22, 43, 0.04), 0 6px 22px rgba(20, 22, 43, 0.05);
+}
+
+.headText {
+  flex: 1;
+  min-width: 0;
+}
+
+.headText h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  letter-spacing: -0.015em;
+}
+
+.headText p {
+  margin: 4px 0 0;
+  max-width: 70ch;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.headAction {
+  flex: none;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+}
+
+.stat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 18px 15px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(20, 22, 43, 0.04), 0 4px 16px rgba(20, 22, 43, 0.04);
+  overflow: hidden;
+}
+
+/* Vạch màu ở mép trên cho biết sắc thái của số. */
+.stat::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--tone);
+}
+
+.statLabel {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.statValue {
+  margin-top: 2px;
+  font-size: 1.75rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--tone-text);
+}
+
+.statNote {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.t_brand { --tone: var(--brand-a); --tone-text: var(--text); --tone-bg: color-mix(in srgb, var(--brand-a) 13%, transparent); }
+.t_good { --tone: #10b981; --tone-text: #047857; --tone-bg: rgba(16, 185, 129, 0.13); }
+.t_bad { --tone: #ef4444; --tone-text: #dc2626; --tone-bg: rgba(239, 68, 68, 0.12); }
+.t_warn { --tone: #f59e0b; --tone-text: #b45309; --tone-bg: rgba(245, 158, 11, 0.14); }
+.t_mute { --tone: #b6bccd; --tone-text: var(--muted); --tone-bg: rgba(20, 22, 43, 0.06); }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  background: var(--tone-bg);
+  color: var(--tone-text);
+  font-size: 0.76rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.pill::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+.panel {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(20, 22, 43, 0.04), 0 4px 16px rgba(20, 22, 43, 0.04);
+  overflow: hidden;
+}
+
+.panelHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 20px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--brand-a) 3%, var(--surface));
+}
+
+.panelHead h3 {
+  margin: 0;
+  font-size: 0.98rem;
+}
+
+.panelHead span {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.panelBody {
+  padding: 18px 20px 20px;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.table th {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(20, 22, 43, 0.025);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 13px 16px;
+  border-bottom: 1px solid rgba(20, 22, 43, 0.06);
+  vertical-align: middle;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr:hover td {
+  background: rgba(20, 22, 43, 0.02);
+}
+
+.table .r {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rowAlert td {
+  background: rgba(239, 68, 68, 0.045);
+}
+
+.cellMain {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.cellMain b {
+  display: block;
+  font-weight: 650;
+}
+
+.cellSub {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.muted {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--brand-a) 14%, transparent);
+  color: var(--brand-a);
+  font-size: 0.9rem;
+  font-weight: 750;
+}
+
+.linkBtn {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.linkBtn:hover {
+  border-color: color-mix(in srgb, var(--brand-a) 45%, transparent);
+  background: color-mix(in srgb, var(--brand-a) 7%, var(--surface));
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--brand-gradient);
+  color: #fff;
+  font-size: 0.88rem;
+  font-weight: 650;
+  text-decoration: none;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--brand-a) 28%, transparent);
+}
+
+.cta:hover {
+  filter: brightness(1.05);
+}
+
+.warn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.08);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+@media (max-width: 720px) {
+  .head {
+    flex-wrap: wrap;
+    padding: 16px;
+  }
+  .headAction {
+    width: 100%;
+  }
+  .table th,
+  .table td {
+    padding: 11px 12px;
+  }
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}

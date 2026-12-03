@@ -2,12 +2,12 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { isVerticalId } from "@/lib/verticals/registry";
 import { reportsCopy } from "@/lib/verticals/notify-copy";
-import { Card } from "@/components/profit/Shared";
 import { NotifyManager } from "@/components/notify/NotifyManager";
+import { Avatar, PageHead, Panel, Pill, Stat, StatGrid } from "@/components/notify/notify-ui";
 import { scheduleLabel } from "@/lib/notify/format";
 import { AppShell } from "../AppShell";
 import { ownDashboards, requirePageUser, vnTime, workspaceIds } from "../page-user";
-import styles from "@/components/profit/profit.module.css";
+import ui from "@/components/notify/notify-ui.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -47,33 +47,48 @@ export default async function ReportsPage() {
   const copy = reportsCopy(vertical);
   subs = subs.filter((r) => r.dashboard_id || ((r.vertical && r.vertical !== "ecom" ? r.vertical : null) === vertical));
 
+  const active = subs.filter((r) => r.enabled);
+  const next = active.map((r) => r.next_run_at).filter((x): x is string => !!x).sort()[0] ?? null;
+  // Báo cáo theo cửa hàng được quản lý ở khung bên dưới; bảng này chỉ liệt kê các báo cáo gắn dashboard (sửa ở dashboard).
+  const linked = subs.filter((r) => r.dashboard_id);
+
   return (
     <AppShell userName={name} title="Báo cáo định kỳ" desc={copy.desc}>
-      <div className={styles.stack}>
-        {unavailable && <div className={styles.warn}><span>Chưa đọc được danh sách báo cáo: cần chạy migration <code>0012_reports_alerts.sql</code> và <code>0025_workspace_notify.sql</code> trên Supabase.</span></div>}
-        <Card title="Báo cáo đang gửi" aside={subs.length ? `${subs.length} người nhận` : undefined}>
-          {subs.length === 0 ? (
-            <p className={styles.small}>Chưa có báo cáo nào. Ở phần cài đặt bên dưới, đặt lịch gửi báo cáo cho bạn hoặc đồng nghiệp.</p>
-          ) : (
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead><tr><th>Người nhận</th><th>Phạm vi</th><th>Lịch gửi</th><th>Lần gửi gần nhất</th><th>Lần gửi tới</th><th /></tr></thead>
+      <div className={ui.page}>
+        <PageHead icon="mail" title="Báo cáo định kỳ" desc={copy.desc} action={<a href="#manage" className={ui.cta}>Đặt lịch báo cáo</a>} />
+        {unavailable && <div className={ui.warn}><span>Chưa đọc được danh sách báo cáo: cần chạy migration <code>0012_reports_alerts.sql</code> và <code>0025_workspace_notify.sql</code> trên Supabase.</span></div>}
+        <StatGrid>
+          <Stat label="Người nhận" value={subs.length} note="đã đăng ký" tone="brand" />
+          <Stat label="Đang gửi" value={active.length} note="theo lịch đã đặt" tone="good" />
+          <Stat label="Tạm dừng" value={subs.length - active.length} note="không gửi cho tới khi bật lại" tone="mute" />
+          <Stat label="Lần gửi tới" value={<span data-i18n-skip style={{ fontSize: "1.25rem" }}>{vnTime(next)}</span>} note="sớm nhất, giờ Việt Nam" tone="warn" />
+        </StatGrid>
+        {linked.length > 0 && (
+          <Panel title="Báo cáo gắn với dashboard" aside={`${linked.length} người nhận`}>
+            <div className={ui.tableWrap}>
+              <table className={ui.table}>
+                <thead><tr><th>Người nhận</th><th>Dashboard</th><th>Lịch gửi</th><th>Lần gửi gần nhất</th><th>Lần gửi tới</th><th /></tr></thead>
                 <tbody>
-                  {subs.map((r) => (
+                  {linked.map((r) => (
                     <tr key={r.id}>
-                      <td><b data-i18n-skip>{r.recipient_name || r.recipient_email}</b>{r.recipient_name && <span className={styles.sub} data-i18n-skip>{r.recipient_email}</span>}</td>
-                      <td data-i18n-skip>{r.dashboard_id ? (names.get(r.dashboard_id) ?? "Dashboard") : (vertical ? copy.cardTitle : "Cả cửa hàng")}</td>
-                      <td>{r.enabled ? scheduleLabel(r) : <span className={styles.badge}>Đã tắt</span>}</td>
-                      <td className={styles.muted}>{vnTime(r.last_sent_at)}{r.last_error && <span className={styles.sub} data-i18n-skip>{r.last_error}</span>}</td>
-                      <td className={styles.muted}>{r.enabled ? vnTime(r.next_run_at) : "—"}</td>
-                      <td className={styles.r}><Link href={r.dashboard_id ? `/editor/${r.dashboard_id}?open=reports` : "/reports#manage"} className={styles.btn}>{r.dashboard_id ? "Mở dashboard" : "Quản lý"}</Link></td>
+                      <td>
+                        <div className={ui.cellMain}>
+                          <Avatar name={r.recipient_name || r.recipient_email} />
+                          <div><b data-i18n-skip>{r.recipient_name || r.recipient_email}</b>{r.recipient_name && <span className={ui.cellSub} data-i18n-skip>{r.recipient_email}</span>}</div>
+                        </div>
+                      </td>
+                      <td data-i18n-skip>{names.get(r.dashboard_id as string) ?? "Dashboard"}</td>
+                      <td>{r.enabled ? <Pill tone="good">{scheduleLabel(r)}</Pill> : <Pill tone="mute">Đã tắt</Pill>}</td>
+                      <td className={ui.muted}>{vnTime(r.last_sent_at)}{r.last_error && <span className={ui.cellSub} data-i18n-skip>{r.last_error}</span>}</td>
+                      <td className={ui.muted}>{r.enabled ? vnTime(r.next_run_at) : "—"}</td>
+                      <td className={ui.r}><Link href={`/editor/${r.dashboard_id}?open=reports`} className={ui.linkBtn}>Mở dashboard</Link></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          )}
-        </Card>
+          </Panel>
+        )}
         <NotifyManager kind="reports" vertical={vertical} />
       </div>
     </AppShell>

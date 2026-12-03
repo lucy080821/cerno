@@ -2,10 +2,11 @@
 
 import type { VerticalId } from "@/lib/verticals/registry";
 import { alertsCopy, reportsCopy } from "@/lib/verticals/notify-copy";
-import { Card } from "@/components/profit/Shared";
+import { Panel } from "@/components/notify/notify-ui";
 import { AlertsTab } from "@/components/editor/AlertsTab";
 import { ReportsTab } from "@/components/editor/NotifyDialog";
-import profit from "@/components/profit/profit.module.css";
+import ui from "./notify-ui.module.css";
+import n from "@/components/editor/notify.module.css";
 import editor from "@/components/editor/editor.module.css";
 
 /**
@@ -17,10 +18,10 @@ import editor from "@/components/editor/editor.module.css";
 export function NotifyManager({ kind, vertical = null }: { kind: "alerts" | "reports"; vertical?: VerticalId | null }) {
   const copy = kind === "alerts" ? alertsCopy(vertical) : reportsCopy(vertical);
   return (
-    <div id="manage" className={profit.stack}>
-      <Card title={copy.cardTitle} aside={copy.aside}>
+    <Panel id="manage" title={copy.cardTitle} aside={copy.aside}>
+      <div className={`${ui.panelBody} ${n.page}`}>
         <div className={editor.scope}>{kind === "alerts" ? <AlertsTab dashboardId={null} /> : <ReportsTab dashboardId={null} widgets={[]} />}</div>
-      </Card>
-    </div>
+      </div>
+    </Panel>
   );
 }

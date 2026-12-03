@@ -3,12 +3,12 @@ import { headers } from "next/headers";
 import { isVerticalId } from "@/lib/verticals/registry";
 import { alertsCopy } from "@/lib/verticals/notify-copy";
 import { sourcesForVertical } from "@/lib/notify/vertical-scope";
-import { Card } from "@/components/profit/Shared";
 import { NotifyManager } from "@/components/notify/NotifyManager";
+import { PageHead, Panel, Pill, Stat, StatGrid, type Tone } from "@/components/notify/notify-ui";
 import { STATE_LABELS, stateKey } from "@/lib/notify/alert-form";
 import { AppShell } from "../AppShell";
 import { ownDashboards, requirePageUser, vnTime, workspaceIds } from "../page-user";
-import styles from "@/components/profit/profit.module.css";
+import ui from "@/components/notify/notify-ui.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,7 @@ interface RuleRow {
   last_state: "ok" | "firing" | "error" | "insufficient"; last_triggered_at: string | null; last_error: string | null;
 }
 
-const TONE: Record<string, string> = { firing: "bNeg", error: "bWarn", ok: "bPos" };
+const TONE: Record<string, Tone> = { firing: "bad", error: "warn", ok: "good", snoozed: "warn", insufficient: "mute", disabled: "mute" };
 
 const COLS = "id, name, dashboard_id, metric, enabled, snooze_until, last_state, last_triggered_at, last_error";
 
@@ -50,37 +50,47 @@ export default async function AlertsPage() {
     rules = rules.filter((r) => r.dashboard_id || visible.has(r.metric?.sourceId ?? ""));
   }
   const now = new Date();
-  const firing = rules.filter((r) => stateKey(r, now) === "firing").length;
+  const keys = rules.map((r) => stateKey(r, now));
+  const count = (...ks: string[]) => keys.filter((k) => ks.includes(k)).length;
+  const firing = count("firing");
+  const attention = count("error", "insufficient", "snoozed");
+  // Cảnh báo theo cửa hàng được quản lý ở khung bên dưới; bảng này chỉ liệt kê các cảnh báo gắn dashboard (sửa ở dashboard).
+  const linked = rules.filter((r) => r.dashboard_id);
 
   return (
     <AppShell userName={name} title="Cảnh báo" desc={copy.desc}>
-      <div className={styles.stack}>
-        {unavailable && <div className={styles.warn}><span>Chưa đọc được danh sách cảnh báo: cần chạy migration <code>0012_reports_alerts.sql</code> và <code>0025_workspace_notify.sql</code> trên Supabase.</span></div>}
-        <Card title="Cảnh báo của bạn" aside={rules.length ? `${rules.length} cảnh báo · ${firing} đang báo` : undefined}>
-          {rules.length === 0 ? (
-            <p className={styles.small}>{copy.empty}</p>
-          ) : (
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead><tr><th>Cảnh báo</th><th>Phạm vi</th><th>Trạng thái</th><th>Lần báo gần nhất</th><th /></tr></thead>
+      <div className={ui.page}>
+        <PageHead icon="bell" title="Cảnh báo" desc={copy.desc} action={<a href="#manage" className={ui.cta}>Tạo cảnh báo</a>} />
+        {unavailable && <div className={ui.warn}><span>Chưa đọc được danh sách cảnh báo: cần chạy migration <code>0012_reports_alerts.sql</code> và <code>0025_workspace_notify.sql</code> trên Supabase.</span></div>}
+        <StatGrid>
+          <Stat label="Tổng cảnh báo" value={rules.length} note="đã cài đặt" tone="brand" />
+          <Stat label="Đang báo" value={firing} note={firing ? "cần xem ngay" : "chưa có gì bất thường"} tone={firing ? "bad" : "mute"} />
+          <Stat label="Bình thường" value={count("ok")} note="số liệu trong ngưỡng" tone="good" />
+          <Stat label="Cần chú ý" value={attention} note="lỗi, thiếu dữ liệu hoặc tạm hoãn" tone={attention ? "warn" : "mute"} />
+        </StatGrid>
+        {linked.length > 0 && (
+          <Panel title="Cảnh báo gắn với dashboard" aside={`${linked.length} cảnh báo`}>
+            <div className={ui.tableWrap}>
+              <table className={ui.table}>
+                <thead><tr><th>Cảnh báo</th><th>Dashboard</th><th>Trạng thái</th><th>Lần báo gần nhất</th><th /></tr></thead>
                 <tbody>
-                  {rules.map((r) => {
+                  {linked.map((r) => {
                     const key = stateKey(r, now);
                     return (
-                      <tr key={r.id} className={key === "firing" ? styles.lossRow : ""}>
-                        <td><b data-i18n-skip>{r.name}</b>{r.last_error && <span className={styles.sub} data-i18n-skip>{r.last_error}</span>}</td>
-                        <td data-i18n-skip>{r.dashboard_id ? (names.get(r.dashboard_id) ?? "Dashboard") : "Cả cửa hàng"}</td>
-                        <td><span className={`${styles.badge} ${TONE[key] ? styles[TONE[key]] : ""}`}>{STATE_LABELS[key]}</span></td>
-                        <td className={styles.muted}>{vnTime(r.last_triggered_at)}</td>
-                        <td className={styles.r}><Link href={r.dashboard_id ? `/editor/${r.dashboard_id}?open=alerts` : "/alerts#manage"} className={styles.btn}>{r.dashboard_id ? "Mở dashboard" : "Quản lý"}</Link></td>
+                      <tr key={r.id} className={key === "firing" ? ui.rowAlert : ""}>
+                        <td><b data-i18n-skip>{r.name}</b>{r.last_error && <span className={ui.cellSub} data-i18n-skip>{r.last_error}</span>}</td>
+                        <td data-i18n-skip>{names.get(r.dashboard_id as string) ?? "Dashboard"}</td>
+                        <td><Pill tone={TONE[key] ?? "mute"}>{STATE_LABELS[key]}</Pill></td>
+                        <td className={ui.muted}>{vnTime(r.last_triggered_at)}</td>
+                        <td className={ui.r}><Link href={`/editor/${r.dashboard_id}?open=alerts`} className={ui.linkBtn}>Mở dashboard</Link></td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
             </div>
-          )}
-        </Card>
+          </Panel>
+        )}
         <NotifyManager kind="alerts" vertical={vertical} />
       </div>
     </AppShell>
