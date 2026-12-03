@@ -10,4 +10,7 @@ Tên cột, thứ tự cột, hàng mô tả ở dưới tiêu đề của TikTo
 
 ## File theo dõi quảng cáo mô phỏng
 
-`MO-PHONG_Theo-doi-quang-cao_2026-11.xlsx` (tạo bằng `generate_ads.py`, đọc hai file bán hàng ở trên để lấy đơn/doanh thu theo ngày và kênh). Tab `Nhập liệu QC` nhập được vào khung "Chi phí quảng cáo" ở trang Chi phí (cột Ngày, Kênh, Chi phí quảng cáo). Chi phí, hiển thị, lượt nhấp, đơn/doanh thu từ quảng cáo là số BỊA, không phải báo cáo thật của Shopee Ads/TikTok Ads. Chạy lại script xong phải chạy `recalc.py` của skill xlsx để có giá trị công thức tính sẵn.
+Tạo bằng `generate_ads.py` (số liệu quảng cáo là số BỊA, không phải báo cáo thật của Shopee Ads/TikTok Ads). Tab `Nhập liệu QC` nhập được vào khung "Chi phí quảng cáo" ở trang Chi phí (cột Ngày, Kênh, Chi phí quảng cáo). Chạy lại script xong phải chạy `recalc.py` của skill xlsx để có giá trị công thức tính sẵn.
+
+- `MO-PHONG_Theo-doi-quang-cao_2026-11.xlsx`: 01-15/11/2026, dựa trên hai file bán hàng ngắn ở trên. Lệnh: `python3 -I generate_ads.py`.
+- `MO-PHONG_Theo-doi-quang-cao_2024-11_2026-11.xlsx`: 2 năm (26/11/2024 - 25/11/2026), dựa trên hai file đơn hàng dài do `generate_long.py` sinh (không đưa vào repo vì nặng). Lệnh: `python3 -I generate_long.py <thư mục>` rồi `python3 -I generate_ads.py --long <thư mục> .`. Có thêm tab `Theo tháng` (kèm biểu đồ).
