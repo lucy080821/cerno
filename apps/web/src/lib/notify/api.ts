@@ -35,6 +35,7 @@ export interface ReportRow {
   link_mode: "view_link" | "login";
   /** Thiếu ở dữ liệu cũ (trước migration 0016) = compare. */
   report_type?: "compare" | "overview";
+  channels?: string[];
   enabled: boolean;
   next_run_at: string | null;
   last_sent_at: string | null;
@@ -55,7 +56,7 @@ export interface ReportList {
   /** Gói của workspace và những gì gói cho phép (từ lib/limits.ts). */
   plan: "free" | "paid";
   planLabel: string;
-  limits: { frequencies: ReportFrequency[]; aiReports: boolean };
+  limits: { frequencies: ReportFrequency[]; aiReports: boolean; channels?: string[] };
   /** Báo cáo theo workspace: subdomain đang xem (null = bán hàng). */
   vertical?: "ad" | "social" | "digital" | null;
   /** Chưa có dữ liệu để làm báo cáo ở subdomain này (câu thông báo), null = có. */

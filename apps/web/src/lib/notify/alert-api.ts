@@ -59,7 +59,7 @@ export interface AlertList {
   schema: AlertSchema;
   plan: "free" | "paid";
   planLabel: string;
-  limits: { types: string[]; aiParsePerMonth: number | null };
+  limits: { types: string[]; aiParsePerMonth: number | null; channels?: string[] };
 }
 
 export interface Summary {

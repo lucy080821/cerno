@@ -12,9 +12,11 @@ export function inlineCidImages(html: string, images: InlineImage[]): string {
 
 /** Cột người dùng được ghi vào report_subscriptions (khớp column grant ở migration 0012). */
 /** `withType` = false khi cơ sở dữ liệu chưa chạy migration 0016 (chưa có cột report_type). */
-export function subscriptionColumns(i: ReportSubscriptionInput, withType = true) {
+export function subscriptionColumns(i: ReportSubscriptionInput, withType = true, withChannels = false) {
   return {
     ...(withType ? { report_type: i.report_type } : {}),
+    /** `withChannels` = false khi cơ sở dữ liệu chưa chạy migration 0031 (chưa có cột channels). */
+    ...(withChannels ? { channels: i.channels } : {}),
     recipient_email: i.recipient_email,
     recipient_name: i.recipient_name,
     prompt: i.prompt,

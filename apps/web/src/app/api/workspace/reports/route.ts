@@ -32,12 +32,13 @@ const fail = (error: string, status: number, extra: Record<string, unknown> = {}
 const needsMigration = (e: { code?: string; message?: string } | null | undefined) =>
   !!e && (e.code === "42703" || e.code === "PGRST204" || e.code === "PGRST200" || /workspace_id/.test(e.message ?? ""));
 const MIGRATION_MSG = "Cần chạy migration 0025_workspace_notify.sql trên Supabase trước khi dùng báo cáo theo cửa hàng.";
+const CHANNELS_MIGRATION_MSG = "Cần chạy migration 0031_notify_channels.sql trên Supabase trước khi gửi báo cáo qua Telegram.";
 const VERTICAL_MIGRATION_MSG = "Cần chạy migration 0028_report_vertical.sql trên Supabase trước khi đặt báo cáo định kỳ ở subdomain này.";
 const TYPE_MIGRATION_MSG = "Cần chạy migration 0016 (loại báo cáo) trên cơ sở dữ liệu trước khi dùng báo cáo tổng quan.";
 
 /** Cơ sở dữ liệu đã có cột (migration 0016 / 0028) chưa. Chỉ nhớ kết quả "có". */
 const known = new Set<string>();
-async function hasColumn(col: "report_type" | "vertical"): Promise<boolean> {
+async function hasColumn(col: "report_type" | "vertical" | "channels"): Promise<boolean> {
   if (known.has(col)) return true;
   const { error } = await createAdminClient().from("report_subscriptions").select(col).limit(1);
   if (!error) known.add(col);
@@ -89,7 +90,7 @@ export async function GET(req: Request) {
     limit: lim.reportSubscriptions,
     plan,
     planLabel: lim.label,
-    limits: { frequencies: lim.reportFrequencies, aiReports: lim.aiReports },
+    limits: { frequencies: lim.reportFrequencies, aiReports: lim.aiReports, channels: lim.channels },
     vertical: c.vertical,
   };
   const { data, error } = await c.supabase.from("report_subscriptions").select("*").eq("workspace_id", c.workspaceId).is("dashboard_id", null).order("created_at");
@@ -110,9 +111,9 @@ export async function GET(req: Request) {
 }
 
 /** Cột ghi khi tạo/sửa: báo cáo theo workspace không có widget để chọn ảnh và không có link xem. */
-function columnsFor(input: ReportSubscriptionInput, typed: boolean, vertical: ReportVertical | null, withVertical: boolean) {
+function columnsFor(input: ReportSubscriptionInput, typed: boolean, vertical: ReportVertical | null, withVertical: boolean, withChannels: boolean) {
   return {
-    ...subscriptionColumns({ ...input, widget_ids: [], link_mode: "login" }, typed),
+    ...subscriptionColumns({ ...input, widget_ids: [], link_mode: "login" }, typed, withChannels),
     ...(withVertical ? { vertical } : {}),
   };
 }
@@ -156,6 +157,8 @@ export async function POST(req: Request) {
   if (!typed && input.report_type === "overview") return fail(TYPE_MIGRATION_MSG, 409);
   const withVertical = await hasColumn("vertical");
   if (c.vertical && !withVertical) return fail(VERTICAL_MIGRATION_MSG, 409);
+  const withChannels = await hasColumn("channels");
+  if (!withChannels && input.channels.includes("telegram")) return fail(CHANNELS_MIGRATION_MSG, 409);
   const admin = createAdminClient();
   const plan = await planForWorkspace(c.workspaceId);
   const { count } = await admin.from("report_subscriptions").select("id", { count: "exact", head: true }).eq("workspace_id", c.workspaceId).is("dashboard_id", null);
@@ -163,7 +166,7 @@ export async function POST(req: Request) {
   if (v) return fail(v.message, 403, { code: v.code });
   const { data, error } = await c.supabase
     .from("report_subscriptions")
-    .insert({ workspace_id: c.workspaceId, dashboard_id: null, created_by: c.user.id, ...columnsFor(input, typed, c.vertical, withVertical) })
+    .insert({ workspace_id: c.workspaceId, dashboard_id: null, created_by: c.user.id, ...columnsFor(input, typed, c.vertical, withVertical, withChannels) })
     .select("*")
     .single();
   if (error || !data) return needsMigration(error) ? fail(MIGRATION_MSG, 409) : fail("Không tạo được đăng ký báo cáo", 500);
@@ -186,10 +189,12 @@ export async function PATCH(req: Request) {
   if (v) return fail(v.message, 403, { code: v.code });
   const typed = await hasColumn("report_type");
   if (!typed && input.report_type === "overview") return fail(TYPE_MIGRATION_MSG, 409);
+  const withChannels = await hasColumn("channels");
+  if (!withChannels && input.channels.includes("telegram")) return fail(CHANNELS_MIGRATION_MSG, 409);
 
   const { data, error } = await c.supabase
     .from("report_subscriptions")
-    .update(columnsFor(input, typed, null, false))
+    .update(columnsFor(input, typed, null, false, withChannels))
     .eq("id", subId)
     .eq("workspace_id", c.workspaceId)
     .is("dashboard_id", null)

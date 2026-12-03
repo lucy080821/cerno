@@ -114,5 +114,5 @@ export async function composeVerticalReport(
     opts,
   );
   if (!r.ok) return r;
-  return { ...r, email: scopeWording(r.email, VERTICAL_NOUN[vertical]) };
+  return { ...r, email: scopeWording(r.email, VERTICAL_NOUN[vertical]), chat: scopeWording({ subject: "", html: "", text: r.chat }, VERTICAL_NOUN[vertical]).text };
 }

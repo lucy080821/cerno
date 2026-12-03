@@ -93,7 +93,7 @@ const num = (n: number | null | undefined) => (n === null || n === undefined || 
 const pct = (n: number | null | undefined) => (n === null || n === undefined || !Number.isFinite(n) ? "—" : `${n > 0 ? "+" : n < 0 ? "−" : ""}${formatNumber(Math.round(Math.abs(n) * 10) / 10)}%`);
 
 /** Các dòng "giá trị" (nhãn, giá trị) từ tóm tắt, theo ngôn ngữ. */
-function factRows(i: AlertEmailInput, lang: Lang): [string, string][] {
+export function factRows(i: AlertEmailInput, lang: Lang): [string, string][] {
   const s = i.summary;
   const en = lang === "en";
   const t = T[lang];

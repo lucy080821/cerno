@@ -70,7 +70,7 @@ export async function GET(_req: Request, ctx: Params) {
       limit: lim.alertRules,
       plan,
       planLabel: lim.label,
-      limits: { types: lim.alertTypes, aiParsePerMonth: lim.aiAlertParsePerMonth },
+      limits: { types: lim.alertTypes, aiParsePerMonth: lim.aiAlertParsePerMonth, channels: lim.channels },
       // Cấu trúc để dựng biểu mẫu: cột lấy từ DB (luôn mới nhất), không dựa vào bản trong doc.
       schema: s.ac
         ? { sources: s.ac.sources.map((x) => ({ id: x.id, name: x.name, columns: x.columns })), calc: s.ac.calc }

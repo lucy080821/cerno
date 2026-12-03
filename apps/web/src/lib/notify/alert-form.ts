@@ -60,6 +60,8 @@ export interface AlertForm {
   settleHour: number | null;
   /** Danh sách email, cách nhau bằng dấu phẩy/chấm phẩy/xuống dòng. */
   recipients: string;
+  /** Kênh gửi: luôn có email; thêm telegram khi người dùng bật. */
+  channels: string[];
   cooldown_minutes: number;
   notify_recover: boolean;
   enabled: boolean;
@@ -128,6 +130,7 @@ export function emptyAlertForm(schema: AlertSchema, me: string, prefill?: AlertP
     staleHours: "24",
     settleHour: null,
     recipients: me,
+    channels: ["email"],
     cooldown_minutes: 360,
     notify_recover: false,
     enabled: true,
@@ -144,6 +147,7 @@ type RuleLike = {
   metric: unknown;
   condition: unknown;
   recipients?: string[];
+  channels?: string[];
   cooldown_minutes?: number;
   notify_recover?: boolean;
   enabled?: boolean;
@@ -173,6 +177,7 @@ export function formFromRule(r: RuleLike, schema: AlertSchema, me: string): Aler
     groupBy: m.groupBy ?? "",
     settleHour: m.settleHour ?? null,
     recipients: (r.recipients ?? [me]).join(", "),
+    channels: r.channels?.includes("telegram") ? ["email", "telegram"] : ["email"],
     cooldown_minutes: r.cooldown_minutes ?? 360,
     notify_recover: r.notify_recover ?? false,
     enabled: r.enabled ?? true,
@@ -241,6 +246,7 @@ export function formToRuleInput(f: AlertForm, opts: { isOwner: boolean; me: stri
     },
     condition,
     recipients,
+    channels: f.channels.includes("telegram") ? ["email", "telegram"] : ["email"],
     cooldown_minutes: f.cooldown_minutes,
     notify_recover: f.notify_recover,
     enabled: f.enabled,

@@ -27,6 +27,17 @@ const testLimited = createRateLimiter(3, 10 * 60_000);
 const COLUMNS_OLD =
   "id, dashboard_id, created_by, recipient_email, recipient_name, prompt, frequency, weekday, month_day, hour_vn, widget_ids, include_images, link_mode, enabled, next_run_at, last_sent_at, last_error, created_at";
 const COLUMNS = COLUMNS_OLD.replace("link_mode,", "link_mode, report_type,");
+const withChan = (cols: string) => `${cols}, channels`;
+const NEEDS_CHANNELS = "Cần chạy migration 0031_notify_channels.sql trên Supabase trước khi gửi báo cáo qua Telegram.";
+
+/** Cơ sở dữ liệu đã có cột channels (migration 0031) chưa. Chỉ nhớ kết quả "có". */
+let channelsColumnKnown = false;
+async function hasChannelsColumn(): Promise<boolean> {
+  if (channelsColumnKnown) return true;
+  const { error } = await createAdminClient().from("report_subscriptions").select("channels").limit(1);
+  channelsColumnKnown = !error;
+  return channelsColumnKnown;
+}
 
 /** Cơ sở dữ liệu đã có cột report_type (migration 0016) chưa. Chỉ nhớ kết quả "có"; chưa có thì hỏi lại ở lần sau. */
 let typeColumnKnown = false;
@@ -59,7 +70,8 @@ async function context(ctx: Params) {
 export async function GET(_req: Request, ctx: Params) {
   const c = await context(ctx);
   if ("error" in c) return c.error;
-  const cols = (await hasTypeColumn()) ? COLUMNS : COLUMNS_OLD;
+  const baseCols = (await hasTypeColumn()) ? COLUMNS : COLUMNS_OLD;
+  const cols = (await hasChannelsColumn()) ? withChan(baseCols) : baseCols;
   const { data, error } = await c.supabase.from("report_subscriptions").select(cols).eq("dashboard_id", c.id).order("created_at");
   if (error) return fail("Không đọc được danh sách báo cáo", 500);
   // Người không phải chủ không đọc được dashboard_links qua RLS: chỉ hỏi "có đang bật không" bằng service role (không lộ mã).
@@ -76,7 +88,7 @@ export async function GET(_req: Request, ctx: Params) {
       limit: lim.reportSubscriptions,
       plan,
       planLabel: lim.label,
-      limits: { frequencies: lim.reportFrequencies, aiReports: lim.aiReports },
+      limits: { frequencies: lim.reportFrequencies, aiReports: lim.aiReports, channels: lim.channels },
     },
     { headers: { "cache-control": "private, no-store" } },
   );
@@ -136,7 +148,9 @@ export async function POST(req: Request, ctx: Params) {
   // Tạo đăng ký thật.
   const typed = await hasTypeColumn();
   if (!typed && input.report_type === "overview") return fail(NEEDS_MIGRATION, 409);
-  const cols = typed ? COLUMNS : COLUMNS_OLD;
+  const chan = await hasChannelsColumn();
+  if (!chan && input.channels.includes("telegram")) return fail(NEEDS_CHANNELS, 409);
+  const cols = chan ? withChan(typed ? COLUMNS : COLUMNS_OLD) : typed ? COLUMNS : COLUMNS_OLD;
   const admin = createAdminClient();
   const plan = (await planForDashboard(c.id))?.plan ?? normalizePlan(null);
   const { count } = await admin.from("report_subscriptions").select("id", { count: "exact", head: true }).eq("dashboard_id", c.id);
@@ -144,7 +158,7 @@ export async function POST(req: Request, ctx: Params) {
   if (v) return fail(v.message, 403, { code: v.code });
   const { data, error } = await c.supabase
     .from("report_subscriptions")
-    .insert({ dashboard_id: c.id, created_by: c.user.id, ...subscriptionColumns(input, typed) })
+    .insert({ dashboard_id: c.id, created_by: c.user.id, ...subscriptionColumns(input, typed, chan) })
     .select(cols)
     .single();
   if (error || !data) return fail("Không tạo được đăng ký báo cáo", 500);
@@ -168,11 +182,13 @@ export async function PATCH(req: Request, ctx: Params) {
   if (v) return fail(v.message, 403, { code: v.code });
   const typed = await hasTypeColumn();
   if (!typed && input.report_type === "overview") return fail(NEEDS_MIGRATION, 409);
-  const cols = typed ? COLUMNS : COLUMNS_OLD;
+  const chan = await hasChannelsColumn();
+  if (!chan && input.channels.includes("telegram")) return fail(NEEDS_CHANNELS, 409);
+  const cols = chan ? withChan(typed ? COLUMNS : COLUMNS_OLD) : typed ? COLUMNS : COLUMNS_OLD;
 
   const { data, error } = await c.supabase
     .from("report_subscriptions")
-    .update(subscriptionColumns(input, typed))
+    .update(subscriptionColumns(input, typed, chan))
     .eq("id", subId)
     .eq("dashboard_id", c.id)
     .select(cols)

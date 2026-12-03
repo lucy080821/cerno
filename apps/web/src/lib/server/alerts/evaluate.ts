@@ -5,7 +5,9 @@ import {
 import type { CalcFieldDef } from "@dashboard/chart-engine";
 import type { InlineImage, MailMessage, SendResult } from "@/lib/server/mail";
 import { buildAlertEmail, type AlertEmailInput, type AlertEmailKind } from "@/lib/server/mail/alert-email";
-import { storeWording } from "@/lib/server/mail/store-wording";
+import { storeWording, STORE_NOUN, scopeWording } from "@/lib/server/mail/store-wording";
+import type { TelegramSend } from "@/lib/server/telegram/api";
+import { buildAlertChatText } from "@/lib/server/telegram/text";
 import { alertChartPng } from "./chart";
 import { computeAlert, computeSeries, summarize, verdictOf, type AlertComputation, type Executor } from "./compute";
 import { conditionSentence, metricLabel, thresholdText } from "@/lib/alerts/describe";
@@ -30,6 +32,8 @@ export interface RuleRow {
   metric: unknown;
   condition: unknown;
   recipients: string[];
+  /** Kênh gửi: thiếu hoặc rỗng = chỉ email (luật tạo trước khi có Telegram). */
+  channels?: string[] | null;
   cooldown_minutes: number;
   notify_recover: boolean;
   enabled: boolean;
@@ -86,6 +90,7 @@ export interface AlertLog {
   workspace_id?: string | null;
   recipient: string;
   status: "sent" | "failed" | "skipped";
+  channel?: "email" | "telegram";
   error?: string;
   meta: Record<string, unknown>;
 }
@@ -102,6 +107,10 @@ export interface AlertDeps {
   send(m: MailMessage): Promise<SendResult>;
   /** Còn được gửi thêm email hôm nay không (hạn mức email theo gói). Bỏ trống = không giới hạn. */
   mailAllowed?(scope: ScopeRef): Promise<boolean>;
+  /** Telegram (tuỳ chọn): cuộc trò chuyện đã nối cho một email; gửi chữ thuần; bỏ liên kết khi người dùng đã chặn bot. */
+  telegramChat?(email: string): Promise<string | null>;
+  sendChat?(chatId: string, text: string): Promise<TelegramSend>;
+  forgetChat?(chatId: string): Promise<void>;
   log(e: AlertLog): Promise<void>;
   save(ruleId: string, patch: RulePatch): Promise<void>;
   creatorEmail(userId: string): Promise<string | null>;
@@ -164,6 +173,9 @@ async function deliver(
     dashboardUrl = token ? `${deps.origin}/view/${token}` : `${deps.origin}/d/${rule.dashboard_id}`;
   } else dashboardUrl = ctx.openUrl ?? `${deps.origin}/overview`;
   let sent = 0;
+  const channels = rule.channels?.length ? rule.channels : ["email"];
+  const wantEmail = channels.includes("email");
+  const wantChat = channels.includes("telegram") && !!deps.telegramChat && !!deps.sendChat;
   for (const email of [...new Set(to.map((x) => x.toLowerCase()))].slice(0, MAX_RECIPIENTS)) {
     const base = { kind: "alert" as const, ref_id: rule.id, dashboard_id: rule.dashboard_id, ...(rule.dashboard_id ? {} : { workspace_id: rule.workspace_id ?? null }), recipient: email };
     try {
@@ -176,24 +188,44 @@ async function deliver(
         await deps.log({ ...base, status: "failed", error: "Chưa cấu hình UNSUBSCRIBE_SECRET", meta });
         continue;
       }
-      // Hạn mức email mỗi ngày của workspace (theo gói): hết thì không gửi (và không tính là đã báo, lần sau thử lại).
-      if (deps.mailAllowed && !(await deps.mailAllowed(scopeOf(rule)))) {
-        await deps.log({ ...base, status: "skipped", meta: { ...meta, reason: "daily_limit" } });
-        continue;
-      }
-      const built = buildAlertEmail({
+      const input: AlertEmailInput = {
         ...parts, appName: deps.appName ?? "Cerno", kind, ruleName: rule.name, dashboardName: ctx.dashboardName, dashboardUrl,
         snoozeUrl: links.snoozeUrl, muteUrl: links.muteUrl, unsubscribeUrl: links.pageUrl,
-      });
-      // Luật theo cửa hàng (không có dashboard): đổi các cụm cố định nhắc tới "dashboard".
-      const mail = rule.dashboard_id ? built : storeWording(built);
-      const r = await deps.send({
-        to: email, subject: mail.subject, html: mail.html, text: mail.text,
-        ...(image ? { images: [image] } : {}),
-        headers: { "List-Unsubscribe": `<${links.apiUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
-      });
-      await deps.log({ ...base, status: r.ok ? "sent" : "failed", ...(r.ok ? {} : { error: r.code === "not_configured" ? "Máy chủ chưa cấu hình gửi email." : "Không gửi được email." }), meta: { ...meta, ...(r.ok ? {} : { code: r.code }) } });
-      if (r.ok) sent++;
+      };
+      let okAny = false;
+
+      if (wantEmail) {
+        // Hạn mức email mỗi ngày của workspace (theo gói): hết thì không gửi email (và không tính là đã báo, lần sau thử lại).
+        if (deps.mailAllowed && !(await deps.mailAllowed(scopeOf(rule)))) {
+          await deps.log({ ...base, status: "skipped", meta: { ...meta, reason: "daily_limit" } });
+        } else {
+          const built = buildAlertEmail(input);
+          // Luật theo cửa hàng (không có dashboard): đổi các cụm cố định nhắc tới "dashboard".
+          const mail = rule.dashboard_id ? built : storeWording(built);
+          const r = await deps.send({
+            to: email, subject: mail.subject, html: mail.html, text: mail.text,
+            ...(image ? { images: [image] } : {}),
+            headers: { "List-Unsubscribe": `<${links.apiUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+          });
+          await deps.log({ ...base, status: r.ok ? "sent" : "failed", ...(r.ok ? {} : { error: r.code === "not_configured" ? "Máy chủ chưa cấu hình gửi email." : "Không gửi được email." }), meta: { ...meta, ...(r.ok ? {} : { code: r.code }) } });
+          if (r.ok) okAny = true;
+        }
+      }
+
+      if (wantChat) {
+        const chatId = await deps.telegramChat!(email);
+        if (!chatId) {
+          await deps.log({ ...base, channel: "telegram", status: "skipped", meta: { ...meta, reason: "telegram_not_linked" } });
+        } else {
+          const raw = buildAlertChatText(input);
+          const text = rule.dashboard_id ? raw : scopeWording({ subject: "", html: "", text: raw }, STORE_NOUN).text;
+          const r = await deps.sendChat!(chatId, text);
+          await deps.log({ ...base, channel: "telegram", status: r.ok ? "sent" : "failed", ...(r.ok ? {} : { error: r.code === "blocked" ? "Người nhận đã chặn bot Telegram." : "Không gửi được tin Telegram." }), meta: { ...meta, ...(r.ok ? {} : { code: r.code }) } });
+          if (r.ok) okAny = true;
+          else if (r.code === "blocked") await deps.forgetChat?.(chatId).catch(() => {});
+        }
+      }
+      if (okAny) sent++;
     } catch (e) {
       await deps.log({ ...base, status: "failed", error: (e instanceof Error ? e.message : "Lỗi").slice(0, 200), meta }).catch(() => {});
     }

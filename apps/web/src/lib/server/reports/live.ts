@@ -6,6 +6,9 @@ import { QUOTA_MESSAGES, recordPaid, releasePaid, reservePaid } from "@/lib/serv
 import { parseOrder, routeChat } from "@/lib/server/ai/router";
 import type { ProviderOutcome, ProviderRequest } from "@/lib/server/ai/types";
 import { sendMail } from "@/lib/server/mail";
+import { sendTelegram } from "@/lib/server/telegram/api";
+import { telegramConfigured } from "@/lib/server/telegram/config";
+import { chatIdForEmail, unlinkChat } from "@/lib/server/telegram/store";
 import { createNotifyToken, unsubscribeApiUrl, unsubscribeConfigured, unsubscribePageUrl } from "@/lib/server/notify/unsubscribe";
 import { executeQuery } from "@/lib/server/query-service";
 import { getSourceMeta } from "@/lib/server/row-cache";
@@ -174,8 +177,17 @@ export function liveRunDeps(origin: string): RunDeps {
     },
     send: sendMail,
     mailAllowed: (scope) => mailAllowedForScope(scope),
+    ...(telegramConfigured()
+      ? {
+          telegramChat: (email: string) => chatIdForEmail(admin, email),
+          sendChat: (chatId: string, text: string) => sendTelegram(chatId, text),
+          forgetChat: async (chatId: string) => void (await unlinkChat(admin, chatId)),
+        }
+      : {}),
+
     async log(e) {
-      await admin.from("notification_log").insert({ ...e, channel: "email" });
+      const { channel, ...rest } = e;
+      await admin.from("notification_log").insert({ ...rest, channel: channel ?? "email" });
     },
     async finish(id, patch) {
       await admin.from("report_subscriptions").update(patch).eq("id", id);

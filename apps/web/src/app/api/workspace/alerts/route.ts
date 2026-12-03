@@ -83,7 +83,7 @@ export async function GET(req: Request) {
       limit: lim.alertRules,
       plan,
       planLabel: lim.label,
-      limits: { types: lim.alertTypes, aiParsePerMonth: lim.aiAlertParsePerMonth },
+      limits: { types: lim.alertTypes, aiParsePerMonth: lim.aiAlertParsePerMonth, channels: lim.channels },
       vertical,
       noOrders: usesOrders(vertical) && !schema.sources.length,
       noData: !usesOrders(vertical) && !schema.sources.length,

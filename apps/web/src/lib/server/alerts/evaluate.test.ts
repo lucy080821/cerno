@@ -431,3 +431,69 @@ describe("processRule trực tiếp", () => {
     expect(await processRule(r, h.deps)).toMatchObject({ ruleId: r.id, state: "firing", notify: "fire", sent: 1 });
   });
 });
+
+describe("kênh Telegram", () => {
+  const withTg = (h: H, chats: Record<string, string>, sent: { chat: string; text: string }[], result: { ok: boolean; blocked?: boolean } = { ok: true }, forgotten: string[] = []) => {
+    h.deps.telegramChat = async (email) => chats[email] ?? null;
+    h.deps.sendChat = async (chat, text) => {
+      sent.push({ chat, text });
+      return result.ok ? { ok: true } : { ok: false, code: result.blocked ? "blocked" : "send_failed" };
+    };
+    h.deps.forgetChat = async (chat) => void forgotten.push(chat);
+  };
+
+  it("luật chỉ email: không đụng tới Telegram", async () => {
+    const h = harness([rule()], LOW, vn(2025, 11, 13, 22));
+    const sent: { chat: string; text: string }[] = [];
+    withTg(h, { "an@example.com": "99" }, sent);
+    await run(h);
+    expect(h.mails).toHaveLength(1);
+    expect(sent).toHaveLength(0);
+  });
+
+  it("email + Telegram: gửi cả hai, mỗi kênh một dòng nhật ký", async () => {
+    const h = harness([rule({ channels: ["email", "telegram"] })], LOW, vn(2025, 11, 13, 22));
+    const sent: { chat: string; text: string }[] = [];
+    withTg(h, { "an@example.com": "99" }, sent);
+    const s = await run(h);
+    expect(s.notified).toBe(1);
+    expect(h.mails).toHaveLength(1);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ chat: "99" });
+    expect(sent[0].text).toContain("CẢNH BÁO: Doanh thu thấp");
+    expect(h.logs.map((l) => [l.channel ?? "email", l.status])).toEqual([["email", "sent"], ["telegram", "sent"]]);
+  });
+
+  it("chưa nối Telegram: ghi 'bỏ qua', email vẫn đi", async () => {
+    const h = harness([rule({ channels: ["email", "telegram"] })], LOW, vn(2025, 11, 13, 22));
+    const sent: { chat: string; text: string }[] = [];
+    withTg(h, {}, sent);
+    await run(h);
+    expect(h.mails).toHaveLength(1);
+    expect(sent).toHaveLength(0);
+    const tg = h.logs.find((l) => l.channel === "telegram");
+    expect(tg).toMatchObject({ status: "skipped" });
+    expect(JSON.stringify(tg)).toContain("telegram_not_linked");
+  });
+
+  it("người dùng chặn bot: bỏ liên kết, email vẫn đi, luật vẫn tính là đã báo", async () => {
+    const h = harness([rule({ channels: ["email", "telegram"] })], LOW, vn(2025, 11, 13, 22));
+    const sent: { chat: string; text: string }[] = [];
+    const forgotten: string[] = [];
+    withTg(h, { "an@example.com": "99" }, sent, { ok: false, blocked: true }, forgotten);
+    const s = await run(h);
+    expect(forgotten).toEqual(["99"]);
+    expect(s.notified).toBe(1);
+    expect(h.mails).toHaveLength(1);
+  });
+
+  it("người đã huỷ nhận thì không gửi kênh nào", async () => {
+    const h = harness([rule({ channels: ["email", "telegram"] })], LOW, vn(2025, 11, 13, 22));
+    const sent: { chat: string; text: string }[] = [];
+    withTg(h, { "an@example.com": "99" }, sent);
+    h.opted.add("an@example.com");
+    await run(h);
+    expect(h.mails).toHaveLength(0);
+    expect(sent).toHaveLength(0);
+  });
+});

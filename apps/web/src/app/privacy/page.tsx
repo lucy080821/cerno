@@ -174,6 +174,9 @@ export default function PrivacyPage() {
         <p>
           Báo cáo định kỳ qua email: khi bạn bật, máy chủ tính số liệu của dashboard rồi gửi tới nhà cung cấp AI một bản tóm tắt gồm tên chỉ số, tên nhóm (ví dụ tên tỉnh, tên sản phẩm), số liệu đã gộp của kỳ báo cáo và kỳ trước, cùng yêu cầu riêng của người nhận (nếu có) để AI viết phần phân tích. Chúng tôi không gửi toàn bộ bảng dữ liệu hay dòng dữ liệu thô, và ảnh biểu đồ trong email do chúng tôi tự tạo, không gửi cho AI. Email báo cáo gửi qua Gmail tới địa chỉ người nhận. Ảnh biểu đồ trong email được lưu tạm ở kho ảnh công khai theo đường dẫn ngẫu nhiên và tự xóa sau 30 ngày; ai có đường dẫn đó (nằm trong email) đều xem được ảnh.
         </p>
+        <p>
+          Gửi qua Telegram: khi bạn bấm “Kết nối Telegram” và nhắn Start cho bot của Cerno, chúng tôi lưu mã cuộc trò chuyện Telegram của bạn, tên hiển thị và email tài khoản để biết gửi tin tới đâu. Chỉ bạn mới nối được Telegram của chính mình (mã nối ký số, hết hạn sau 15 phút). Khi bạn bật Telegram cho một báo cáo hoặc cảnh báo, nội dung tin (số liệu đã gộp, tên chỉ số, link) được gửi tới Telegram dưới dạng chữ. Bạn ngắt kết nối trong Cerno hoặc gõ /stop với bot để xóa liên kết này; xóa tài khoản cũng xóa liên kết.
+        </p>
       </Section>
 
       <Section id="chia-se" title="6. Chia sẻ dữ liệu và bên xử lý">
@@ -188,6 +191,7 @@ export default function PrivacyPage() {
               <tr><td>Supabase</td><td>Xác thực, cơ sở dữ liệu, kho lưu trữ ảnh</td><td>Tài khoản, dashboard, bản sao dữ liệu Sheets, token mã hóa, ảnh</td></tr>
               <tr><td>Groq</td><td>Trợ lý AI (khi bạn dùng)</td><td>Bản tóm tắt dashboard ở mục 5. Groq xử lý theo thỏa thuận dịch vụ và chính sách riêng của họ: <a href="https://groq.com/privacy-policy" target="_blank" rel="noreferrer">groq.com/privacy-policy</a></td></tr>
               <tr><td>Anthropic</td><td>Trợ lý AI và AI viết báo cáo, chỉ dùng khi dịch vụ AI miễn phí hết hạn mức (dự phòng, trả phí)</td><td>Bản tóm tắt như mục 5. Anthropic xử lý theo chính sách riêng của họ: <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noreferrer">anthropic.com/legal/privacy</a></td></tr>
+              <tr><td>Telegram</td><td>Gửi báo cáo và cảnh báo vào Telegram, chỉ khi bạn tự kết nối Telegram và bật kênh này (gói Trả phí)</td><td>Mã cuộc trò chuyện Telegram và tên hiển thị bạn dùng trên Telegram; nội dung báo cáo hoặc cảnh báo (số liệu, tên chỉ số, link). Telegram xử lý theo chính sách riêng của họ: <a href="https://telegram.org/privacy" target="_blank" rel="noreferrer">telegram.org/privacy</a></td></tr>
               <tr><td>Google (Gmail)</td><td>Gửi email mời chia sẻ dashboard, mã đăng nhập một lần cho người được mời, và báo cáo định kỳ cho người nhận</td><td>Email người nhận; tên và email của người mời, tên dashboard, vai trò, link mở dashboard; nội dung báo cáo (số liệu, phân tích, ảnh biểu đồ)</td></tr>
               <tr><td>Google (YouTube API Services)</td><td>Đọc số liệu của kênh YouTube khi bạn kết nối YouTube Analytics, và số liệu công khai của các kênh đã kết nối bằng link trước đây</td><td>Mã kênh và quyền chỉ-đọc bạn cấp; chỉ nhận về số liệu của kênh và video</td></tr>
               <tr><td>Nhà cung cấp hosting</td><td>Chạy ứng dụng web</td><td>Dữ liệu đi qua máy chủ khi bạn dùng dịch vụ; nhật ký truy cập</td></tr>

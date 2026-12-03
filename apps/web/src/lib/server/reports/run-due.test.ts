@@ -180,3 +180,64 @@ describe("runDueReports", () => {
     expect(await runDueReports(h.deps)).toEqual({ claimed: 0, sent: 0, failed: 0, skipped: 0 });
   });
 });
+
+describe("kênh Telegram", () => {
+  const tg = (chats: Record<string, string>, sentChat: { chat: string; text: string }[], ok = true, blocked: string[] = [], forgot: string[] = []): Partial<RunDeps> => ({
+    telegramChat: async (email) => chats[email] ?? null,
+    sendChat: async (chat, text) => {
+      sentChat.push({ chat, text });
+      return ok ? { ok: true } : { ok: false, code: blocked.includes(chat) ? "blocked" : "send_failed" };
+    },
+    forgetChat: async (chat) => void forgot.push(chat),
+  });
+
+  it("đăng ký chỉ email: không gửi Telegram", async () => {
+    const chats: { chat: string; text: string }[] = [];
+    const h = harness([sub("an")], tg({ "an@example.com": "9" }, chats));
+    await runDueReports(h.deps);
+    expect(h.sent).toHaveLength(1);
+    expect(chats).toHaveLength(0);
+  });
+
+  it("email + Telegram: gửi cả hai, nhật ký riêng từng kênh", async () => {
+    const chats: { chat: string; text: string }[] = [];
+    const h = harness([sub("an", { channels: ["email", "telegram"] })], tg({ "an@example.com": "9" }, chats));
+    const r = await runDueReports(h.deps);
+    expect(r.sent).toBe(1);
+    expect(h.sent).toHaveLength(1);
+    expect(chats).toHaveLength(1);
+    expect(chats[0].chat).toBe("9");
+    expect(chats[0].text).toContain("📊 Báo cáo:");
+    expect(chats[0].text).toContain("https://cerno.cloud/unsubscribe?t=an");
+    expect(h.logs.map((l) => [l.channel ?? "email", l.status])).toEqual([["email", "sent"], ["telegram", "sent"]]);
+    expect(h.finished[0][1]).toMatchObject({ last_error: null });
+  });
+
+  it("chưa nối Telegram: ghi 'bỏ qua' cho kênh đó, email vẫn đi và đăng ký vẫn chạy đúng lịch", async () => {
+    const chats: { chat: string; text: string }[] = [];
+    const h = harness([sub("an", { channels: ["email", "telegram"] })], tg({}, chats));
+    const r = await runDueReports(h.deps);
+    expect(r.sent).toBe(1);
+    expect(chats).toHaveLength(0);
+    expect(h.logs.find((l) => l.channel === "telegram")).toMatchObject({ status: "skipped" });
+  });
+
+  it("người dùng chặn bot: bỏ liên kết, email vẫn đi", async () => {
+    const chats: { chat: string; text: string }[] = [];
+    const forgot: string[] = [];
+    const h = harness([sub("an", { channels: ["email", "telegram"] })], tg({ "an@example.com": "9" }, chats, false, ["9"], forgot));
+    const r = await runDueReports(h.deps);
+    expect(forgot).toEqual(["9"]);
+    expect(r.sent).toBe(1);
+    expect(h.sent).toHaveLength(1);
+  });
+
+  it("email lỗi nhưng Telegram tới nơi: tính là đã gửi (không gửi lại gây trùng)", async () => {
+    const chats: { chat: string; text: string }[] = [];
+    const h = harness([sub("an", { channels: ["email", "telegram"] })], tg({ "an@example.com": "9" }, chats), () => ({ ok: false, code: "send_failed" } as SendResult));
+    const r = await runDueReports(h.deps);
+    expect(r.sent).toBe(1);
+    expect(r.failed).toBe(0);
+    expect(chats).toHaveLength(1);
+  });
+});

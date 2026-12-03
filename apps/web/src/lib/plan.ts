@@ -28,8 +28,10 @@ const KIND_NAME = {
  * Kiểm một đăng ký báo cáo. `existing` = số đăng ký hiện có của dashboard; `isNew` = đang TẠO mới (chỉ lúc tạo mới mới đếm hạn mức,
  * để workspace bị hạ gói vẫn sửa/tắt/xoá được các đăng ký cũ).
  */
-export function reportViolation(plan: Plan, input: { frequency: "daily" | "weekly" | "monthly" }, existing: number, isNew: boolean): PlanViolation | null {
+export function reportViolation(plan: Plan, input: { frequency: "daily" | "weekly" | "monthly"; channels?: readonly string[] }, existing: number, isNew: boolean): PlanViolation | null {
   const l = limitsOf(plan);
+  const badChannel = (input.channels ?? []).find((c) => !(l.channels as readonly string[]).includes(c));
+  if (badChannel) return violation(`Gói ${l.label} chỉ gửi báo cáo qua email. Hãy nâng cấp để gửi qua ${badChannel === "telegram" ? "Telegram" : badChannel}.`);
   if (!l.reportFrequencies.includes(input.frequency)) {
     return violation(`Gói ${l.label} chỉ gửi báo cáo ${l.reportFrequencies.map((f) => FREQ_NAME[f]).join(", ")}. Hãy nâng cấp để gửi báo cáo ${FREQ_NAME[input.frequency]}.`);
   }

@@ -1,5 +1,6 @@
 "use client";
 
+import { ChannelPicker } from "@/components/notify/ChannelPicker";
 import { reportsCopy } from "@/lib/verticals/notify-copy";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -279,6 +280,8 @@ export function ReportsTab({ dashboardId, widgets }: { dashboardId: string | nul
             </select>
           </label>
         </div>
+
+        <ChannelPicker value={form.channels} onChange={(channels) => patch({ channels })} allowTelegram={!!data.limits.channels?.includes("telegram")} disabled={busy !== null} recipientsAreMe={own || parseRecipients(form.recipient_email).emails.every((e) => e === data.me)} />
 
         {data.limits.frequencies.length < 3 && <p className={n.sub}>Tần suất bị khoá chỉ có ở gói trả phí.</p>}
         <h4 className={n.sec}>Nội dung báo cáo</h4>

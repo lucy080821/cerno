@@ -36,6 +36,8 @@ export const ReportSubscriptionInput = ReportSchedule.extend({
   include_images: z.boolean().default(true),
   link_mode: LinkMode.default("view_link"),
   report_type: ReportType.default("compare"),
+  /** Kênh gửi. Telegram chỉ đi tới người nhận đã nối Telegram (xem notify_channels); email vẫn là kênh mặc định. */
+  channels: z.array(z.enum(["email", "telegram"])).min(1).default(["email"]),
   enabled: z.boolean().default(true),
 }).superRefine((v, ctx) => {
   if (v.frequency === "weekly" && v.weekday == null) ctx.addIssue({ code: "custom", path: ["weekday"], message: "Báo cáo hằng tuần cần chọn thứ." });

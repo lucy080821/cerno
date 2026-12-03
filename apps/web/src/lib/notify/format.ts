@@ -32,6 +32,8 @@ export interface ReportForm {
   include_images: boolean;
   link_mode: "view_link" | "login";
   report_type: "compare" | "overview";
+  /** Luôn có email; thêm telegram khi bật. */
+  channels: string[];
   enabled: boolean;
 }
 
@@ -55,19 +57,19 @@ export function parseRecipients(text: string): { emails: string[]; invalid: stri
 export function emptyForm(me: string): ReportForm {
   return {
     recipient_email: me, recipient_name: "", frequency: "weekly", weekday: 1, month_day: 1, hour_vn: 8,
-    prompt: "", widget_ids: [], include_images: true, link_mode: "view_link", report_type: "compare", enabled: true,
+    prompt: "", widget_ids: [], include_images: true, link_mode: "view_link", report_type: "compare", channels: ["email"], enabled: true,
   };
 }
 
 /** Dòng đã lưu (từ API) thành biểu mẫu để sửa. */
 export function formFromRow(r: {
   id: string; recipient_email: string; recipient_name: string; frequency: ReportFrequency; weekday: number | null; month_day: number | null;
-  hour_vn: number; prompt: string; widget_ids: string[]; include_images: boolean; link_mode: "view_link" | "login"; report_type?: "compare" | "overview"; enabled: boolean;
+  hour_vn: number; prompt: string; widget_ids: string[]; include_images: boolean; link_mode: "view_link" | "login"; report_type?: "compare" | "overview"; channels?: string[] | null; enabled: boolean;
 }): ReportForm {
   return {
     id: r.id, recipient_email: r.recipient_email, recipient_name: r.recipient_name, frequency: r.frequency,
     weekday: r.weekday ?? 1, month_day: r.month_day ?? 1, hour_vn: r.hour_vn, prompt: r.prompt, widget_ids: r.widget_ids,
-    include_images: r.include_images, link_mode: r.link_mode, report_type: r.report_type ?? "compare", enabled: r.enabled,
+    include_images: r.include_images, link_mode: r.link_mode, report_type: r.report_type ?? "compare", channels: r.channels?.includes("telegram") ? ["email", "telegram"] : ["email"], enabled: r.enabled,
   };
 }
 
@@ -85,6 +87,7 @@ export function formToInput(f: ReportForm): ReportSubscriptionInput {
     include_images: f.include_images,
     link_mode: f.link_mode,
     report_type: f.report_type,
+    channels: f.channels.includes("telegram") ? ["email", "telegram"] : ["email"],
     enabled: f.enabled,
   };
 }

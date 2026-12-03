@@ -1,3 +1,4 @@
+import { buildReportChatText } from "@/lib/server/telegram/text";
 import { Dashboard, type ReportFrequency, type ReportType } from "@dashboard/schema";
 import { buildReportEmail, type ReportEmailInsights } from "@/lib/server/mail/report-email";
 import type { BuiltEmail } from "@/lib/server/mail/invite-email";
@@ -71,7 +72,7 @@ export interface ComposeMeta {
 }
 
 export type ComposeResult =
-  | { ok: true; email: BuiltEmail; images: InlineImage[]; dashboardName: string; ownerId: string; meta: ComposeMeta }
+  | { ok: true; email: BuiltEmail; /** Bản chữ thuần cho Telegram (cùng số liệu với email). */ chat: string; images: InlineImage[]; dashboardName: string; ownerId: string; meta: ComposeMeta }
   | { ok: false; error: string };
 
 const memo = <T>(m: Map<string, Promise<T>>, key: string, make: () => Promise<T>): Promise<T> => {
@@ -163,6 +164,15 @@ export async function composeReport(
     insights,
   });
 
+  const chat = buildReportChatText({
+    dashboardName: loaded.name || doc.name,
+    recipientName: cfg.recipient_name,
+    facts: f.facts,
+    body,
+    dashboardUrl: url,
+    unsubscribeUrl: opts.unsubscribeUrl,
+  });
+
   const meta: ComposeMeta = {
     ai: write
       ? write.ok
@@ -177,6 +187,7 @@ export async function composeReport(
   return {
     ok: true,
     email,
+    chat,
     images: imgs.map((i, n) => ({ filename: `bieu-do-${n + 1}.png`, content: i.png, cid: i.cid, contentType: "image/png" })),
     dashboardName: loaded.name || doc.name,
     ownerId: loaded.ownerId,

@@ -8,7 +8,7 @@ import {
   type AlertList, type AlertRow, type Summary,
 } from "@/lib/notify/alert-api";
 import {
-  AGG_NAMES, COOLDOWNS, groupRules, KIND_NAMES, OP_NAMES, STATE_LABELS, WINDOW_NAMES, WINDOW_ORDER, columnChoices, earlyAlarmRisk, emptyAlertForm,
+  AGG_NAMES, COOLDOWNS, groupRules, splitEmails, KIND_NAMES, OP_NAMES, STATE_LABELS, WINDOW_NAMES, WINDOW_ORDER, columnChoices, earlyAlarmRisk, emptyAlertForm,
   formFromRule, formToDraft, formToRuleInput, previewParts, stateKey, type AlertForm, type AlertPrefill, type Aggregation, type ConditionKind,
 } from "@/lib/notify/alert-form";
 import { conditionSentence } from "@/lib/alerts/describe";
@@ -17,6 +17,7 @@ import { Spinner } from "@/components/Spinner";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { UpgradeNote } from "@/components/upgrade/UpgradeNote";
 import { showPlanLimit } from "@/lib/upgrade";
+import { ChannelPicker } from "@/components/notify/ChannelPicker";
 import { Icon } from "./fields";
 import s from "./editor.module.css";
 import n from "./notify.module.css";
@@ -427,6 +428,8 @@ export function AlertsTab({ dashboardId, prefill }: { dashboardId: string | null
           <textarea value={own ? data.me : form.recipients} disabled={disabled || own} rows={2} placeholder="an@congty.com, binh@congty.com"
             onChange={(e) => patch({ recipients: e.target.value })} />
         </label>
+
+        <ChannelPicker value={form.channels} onChange={(channels) => patch({ channels })} allowTelegram={!!data.limits.channels?.includes("telegram")} disabled={disabled} recipientsAreMe={own || splitEmails(form.recipients).every((e) => e === data.me)} />
 
         <div className={n.grid2}>
           <label className={n.field}>

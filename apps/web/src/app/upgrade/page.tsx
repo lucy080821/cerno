@@ -39,7 +39,7 @@ export default function UpgradePage() {
 
   const groups: Group[] = [
     {
-      title: "Báo cáo và cảnh báo qua email",
+      title: "Báo cáo và cảnh báo",
       rows: [
         { label: "Người nhận báo cáo mỗi dashboard", free: `${f.reportSubscriptions} người`, paid: `${p.reportSubscriptions} người` },
         { label: "Tần suất báo cáo", free: f.reportFrequencies.map((x) => FREQ[x]).join(", "), paid: p.reportFrequencies.map((x) => FREQ[x]).join(", ") },
@@ -47,6 +47,7 @@ export default function UpgradePage() {
         { label: "Cảnh báo mỗi dashboard", free: `${f.alertRules} cảnh báo`, paid: `${p.alertRules} cảnh báo` },
         { label: "Loại cảnh báo", free: "Vượt ngưỡng, thay đổi so với kỳ trước", paid: "Cả 5 loại: thêm bất thường, không có dữ liệu mới, theo từng nhóm" },
         { label: "Tạo cảnh báo bằng AI", free: `${f.aiAlertParsePerMonth} lần mỗi tháng`, paid: "Không giới hạn" },
+        { label: "Nơi nhận báo cáo và cảnh báo", free: "Email", paid: "Email và Telegram" },
         { label: "Email gửi đi mỗi ngày", free: `${f.mailsPerDay} email`, paid: `${p.mailsPerDay} email` },
       ],
     },
@@ -158,7 +159,7 @@ export default function UpgradePage() {
         </div>
         <p className={u.fine}>
           Mục có nhãn “Sắp áp dụng” là quyền lợi đã định cho gói Trả phí nhưng hiện chưa được tách riêng: tạm thời mọi cửa hàng đều
-          dùng chung hạn mức của gói Miễn phí cho các mục này. Gửi tin báo cáo qua Telegram cũng sắp có.
+          dùng chung hạn mức của gói Miễn phí cho các mục này.
         </p>
 
         <h2 className={u.cmpTitle}>Thanh toán</h2>

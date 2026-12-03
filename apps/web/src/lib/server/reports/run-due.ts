@@ -1,5 +1,6 @@
 import { nextRunAt, type ReportFrequency } from "@dashboard/schema";
 import type { MailMessage, SendResult } from "@/lib/server/mail";
+import type { TelegramSend } from "@/lib/server/telegram/api";
 import { composeReport, createComposeCaches, type ComposeCaches, type ComposeDeps, type ComposeMeta, type ComposeResult, type ReportConfig } from "./compose";
 
 /**
@@ -30,6 +31,8 @@ export interface DueSub {
   link_mode: "view_link" | "login";
   /** Thiếu ở dữ liệu cũ (trước migration 0016) = compare. */
   report_type?: "compare" | "overview";
+  /** Kênh gửi (migration 0031); thiếu hoặc rỗng = chỉ email. */
+  channels?: string[] | null;
   /** Báo cáo theo workspace: subdomain đặt báo cáo (migration 0028). */
   vertical?: string | null;
   last_error: string | null;
@@ -42,6 +45,7 @@ export interface LogEntry {
   workspace_id?: string | null;
   recipient: string;
   status: "sent" | "failed" | "skipped";
+  channel?: "email" | "telegram";
   error?: string;
   meta: Record<string, unknown>;
 }
@@ -62,6 +66,10 @@ export interface RunDeps {
   send(m: MailMessage): Promise<SendResult>;
   /** Còn được gửi thêm email hôm nay không (hạn mức email theo gói). Bỏ trống = không giới hạn. */
   mailAllowed?(scope: { dashboardId: string | null; workspaceId: string | null }): Promise<boolean>;
+  /** Telegram (tuỳ chọn): cuộc trò chuyện đã nối cho một email; gửi chữ thuần; bỏ liên kết khi người dùng đã chặn bot. */
+  telegramChat?(email: string): Promise<string | null>;
+  sendChat?(chatId: string, text: string): Promise<TelegramSend>;
+  forgetChat?(chatId: string): Promise<void>;
   log(e: LogEntry): Promise<void>;
   finish(id: string, patch: FinishPatch): Promise<void>;
   /** Link huỷ nhận cho một đăng ký, hoặc null nếu chưa cấu hình UNSUBSCRIBE_SECRET (khi đó KHÔNG được gửi). */
@@ -125,26 +133,55 @@ export async function runDueReports(deps: RunDeps, limit = MAX_PER_RUN): Promise
         continue;
       }
 
-      const sent = await deps.send({
-        to: sub.recipient_email,
-        subject: r.email.subject,
-        html: r.email.html,
-        text: r.email.text,
-        images: r.images,
-        headers: { "List-Unsubscribe": `<${links.apiUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
-      });
+      const channels = sub.channels?.length ? sub.channels : ["email"];
+      const wantEmail = channels.includes("email");
       const meta: Record<string, unknown> = { ...(r.meta satisfies ComposeMeta) };
+      let anyOk = false;
+      let mailFailed: SendResult | null = null;
 
-      if (sent.ok) {
-        await deps.log({ ...base, status: "sent", meta });
+      if (wantEmail) {
+        const sent = await deps.send({
+          to: sub.recipient_email,
+          subject: r.email.subject,
+          html: r.email.html,
+          text: r.email.text,
+          images: r.images,
+          headers: { "List-Unsubscribe": `<${links.apiUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+        });
+        if (sent.ok) {
+          await deps.log({ ...base, status: "sent", meta });
+          anyOk = true;
+        } else mailFailed = sent;
+      }
+
+      // Telegram: chỉ khi người nhận đã nối Telegram; không nối thì ghi "skipped" và báo cáo vẫn đi bằng email.
+      if (channels.includes("telegram") && deps.telegramChat && deps.sendChat) {
+        const chatId = await deps.telegramChat(sub.recipient_email);
+        if (!chatId) {
+          await deps.log({ ...base, channel: "telegram", status: "skipped", meta: { reason: "telegram_not_linked" } });
+        } else {
+          const t = await deps.sendChat(chatId, r.chat);
+          await deps.log({ ...base, channel: "telegram", status: t.ok ? "sent" : "failed", ...(t.ok ? {} : { error: t.code === "blocked" ? "Người nhận đã chặn bot Telegram." : "Không gửi được tin Telegram." }), meta: t.ok ? {} : { code: t.code } });
+          if (t.ok) anyOk = true;
+          else if (t.code === "blocked") await deps.forgetChat?.(chatId).catch(() => {});
+        }
+      }
+
+      if (anyOk && !mailFailed) {
         await deps.finish(sub.id, { last_sent_at: deps.now().toISOString(), last_error: null, next_run_at: next() });
         sum.sent++;
+      } else if (anyOk && mailFailed) {
+        // Telegram đã đi nhưng email lỗi: coi là đã gửi (tránh gửi trùng Telegram khi thử lại), ghi lỗi email để người dùng thấy.
+        await deps.log({ ...base, status: "failed", error: "Không gửi được email.", meta: { ...meta, code: mailFailed.ok ? undefined : mailFailed.code } });
+        await deps.finish(sub.id, { last_sent_at: deps.now().toISOString(), last_error: "Đã gửi qua Telegram nhưng không gửi được email.", next_run_at: next() });
+        sum.sent++;
       } else {
-        const notConfigured = sent.code === "not_configured";
-        const error = notConfigured ? "Máy chủ chưa cấu hình gửi email." : "Không gửi được email.";
-        await deps.log({ ...base, status: "failed", error, meta: { ...meta, code: sent.code } });
+        const code = mailFailed && !mailFailed.ok ? mailFailed.code : "send_failed";
+        const notConfigured = code === "not_configured";
+        const error = notConfigured ? "Máy chủ chưa cấu hình gửi email." : wantEmail ? "Không gửi được email." : "Không gửi được tin nhắn: người nhận chưa kết nối Telegram.";
+        if (wantEmail) await deps.log({ ...base, status: "failed", error, meta: { ...meta, code } });
         // Lỗi tạm thời (SMTP): thử lại sau 1 giờ một lần; lỗi cấu hình hoặc lỗi lặp lại: đợi kỳ sau.
-        const retry = !notConfigured && sub.last_error !== RETRY_MARKER;
+        const retry = wantEmail && !notConfigured && sub.last_error !== RETRY_MARKER;
         await deps.finish(sub.id, {
           last_error: retry ? RETRY_MARKER : error,
           next_run_at: retry ? new Date(deps.now().getTime() + RETRY_MS).toISOString() : next(),

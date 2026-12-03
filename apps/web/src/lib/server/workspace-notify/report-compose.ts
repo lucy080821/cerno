@@ -1,7 +1,8 @@
 import type { ReportType } from "@dashboard/schema";
 import type { ProfitSummary } from "@/lib/profit/order-profit";
 import { buildReportEmail } from "@/lib/server/mail/report-email";
-import { storeWording } from "@/lib/server/mail/store-wording";
+import { scopeWording, storeWording, STORE_NOUN } from "@/lib/server/mail/store-wording";
+import { buildReportChatText } from "@/lib/server/telegram/text";
 import type { InlineImage } from "@/lib/server/mail";
 import { reportPeriods, type ReportPeriods } from "@/lib/server/reports/period";
 import type { ReportFacts } from "@/lib/server/reports/facts";
@@ -128,5 +129,9 @@ export async function composeStoreReport(
     linkFallback: false,
   };
   const images: InlineImage[] = imgs.map((i, n) => ({ filename: `bieu-do-${n + 1}.png`, content: i.png, cid: i.cid, contentType: "image/png" }));
-  return { ok: true, email: built, images, dashboardName: store.name, ownerId: store.ownerId, meta };
+  const chat = scopeWording(
+    { subject: "", html: "", text: buildReportChatText({ dashboardName: store.name, recipientName: cfg.recipient_name, facts: data.facts, body, dashboardUrl: `${deps.origin}/overview`, unsubscribeUrl: opts.unsubscribeUrl }) },
+    STORE_NOUN,
+  ).text;
+  return { ok: true, email: built, chat, images, dashboardName: store.name, ownerId: store.ownerId, meta };
 }

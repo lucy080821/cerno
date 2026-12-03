@@ -35,6 +35,8 @@ const IGNORE_FILES = [
   /\/i18n\//, // chính từ điển
   /lib\/plan\.ts$/, // thông báo giới hạn ghép động: lib/plan-i18n.test.ts kiểm từng thông báo có bản dịch
   /lib\/alerts\/describe\.ts$/, // câu mô tả điều kiện ghép động (hiện trong email và danh sách luật), không dịch bằng từ điển
+  /server\/telegram\//, // tin nhắn Telegram (luôn tiếng Việt, như email) và lời nhắc của bot (song ngữ Việt/Anh viết sẵn); lỗi server
+  /api\/notify\/channels\//, // lỗi server của API kênh thông báo
   /server\/alerts\//, // nhãn khoảng thời gian trong email cảnh báo (luôn tiếng Việt)
   /server\/reports\//, // báo cáo email luôn bằng tiếng Việt (người nhận không đổi ngôn ngữ giao diện)
   /lib\/ai-quota\.ts$/, // thông báo hết lượt AI: bản dịch sinh từ chính file này trong en/ai.ts

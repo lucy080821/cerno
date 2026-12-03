@@ -777,3 +777,21 @@
 .page .gHead span {
   font-size: 12.5px;
 }
+
+.linkBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-a, #6d5efc);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.linkBtn:disabled {
+  color: var(--muted);
+  cursor: default;
+  text-decoration: none;
+}

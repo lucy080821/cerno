@@ -36,6 +36,13 @@ describe("bảng gói", () => {
 });
 
 describe("reportViolation", () => {
+  it("Telegram chỉ có ở gói trả phí; email luôn được", () => {
+    expect(reportViolation("free", { frequency: "weekly", channels: ["email"] }, 0, true)).toBeNull();
+    expect(reportViolation("free", { frequency: "weekly", channels: ["email", "telegram"] }, 0, true)?.message).toMatch(/Telegram/);
+    expect(reportViolation("paid", { frequency: "daily", channels: ["email", "telegram"] }, 0, true)).toBeNull();
+    // Sửa đăng ký cũ (isNew = false) mà không đụng kênh vẫn qua.
+    expect(reportViolation("free", { frequency: "weekly" }, 99, false)).toBeNull();
+  });
   it("miễn phí: chỉ hằng tuần; daily/monthly bị chặn kèm thông báo", () => {
     expect(reportViolation("free", { frequency: "weekly" }, 0, true)).toBeNull();
     const d = reportViolation("free", { frequency: "daily" }, 0, true);
