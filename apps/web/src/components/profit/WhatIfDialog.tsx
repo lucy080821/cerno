@@ -19,12 +19,65 @@ export interface WhatIfPreset {
   deltaPct?: number;
 }
 
-/** Hiệu hai số tiền/tỷ lệ để tô màu: dương xanh, âm đỏ. */
-function Delta({ before, after, kind = "money" }: { before: number | null; after: number | null; kind?: "money" | "pct" }) {
-  if (before === null || after === null) return <span className={styles.muted}>—</span>;
+type Tone = "good" | "bad" | "same";
+const toneOf = (d: number | null): Tone => (d === null || Math.abs(d) < 1 ? "same" : d > 0 ? "good" : "bad");
+const toneClass = (t: Tone) => (t === "good" ? styles.wiGood : t === "bad" ? styles.wiBad : styles.wiSame);
+const PRICE_QUICK = [-10, -5, 5, 10, 20];
+const ADS_QUICK = [-50, -20, 20, 50];
+const pctLabel = (v: number) => `${v > 0 ? "+" : ""}${v}%`;
+
+/** Câu kết luận bằng lời thường cho "lãi mỗi đơn" (hoặc tổng lãi) trước → sau. */
+function verdictOf(before: number | null, after: number | null, per: boolean): { tone: Tone; text: string } {
+  if (before === null || after === null) return { tone: "same", text: "Chưa đủ dữ liệu để so sánh." };
   const d = after - before;
-  const text = kind === "pct" ? `${d > 0 ? "+" : d < 0 ? "-" : ""}${(Math.abs(d) * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} điểm %` : signed(d);
-  return <b className={d > 0 ? styles.pos : d < 0 ? styles.neg : styles.muted}>{Math.round(d * 1000) === 0 ? "không đổi" : text}</b>;
+  if (Math.abs(d) < 1) return { tone: "same", text: per ? "Lãi mỗi đơn gần như không đổi." : "Tổng lãi gần như không đổi." };
+  if (before < 0 && after >= 0) return { tone: "good", text: per ? `Hết lỗ: mỗi đơn từ lỗ ${vnd(-before)} thành lãi ${vnd(after)}.` : `Hết lỗ: từ lỗ ${vnd(-before)} thành lãi ${vnd(after)}.` };
+  if (before < 0 && after < 0) return d > 0 ? { tone: "good", text: per ? `Vẫn lỗ nhưng bớt lỗ ${vnd(d)} mỗi đơn.` : `Vẫn lỗ nhưng bớt lỗ ${vnd(d)}.` } : { tone: "bad", text: per ? `Lỗ nặng hơn ${vnd(-d)} mỗi đơn.` : `Lỗ nặng hơn ${vnd(-d)}.` };
+  if (after < 0) return { tone: "bad", text: per ? `Chuyển từ lãi sang lỗ: mỗi đơn lỗ ${vnd(-after)}.` : `Chuyển từ lãi sang lỗ ${vnd(-after)}.` };
+  return d > 0 ? { tone: "good", text: per ? `Lãi thêm ${vnd(d)} mỗi đơn.` : `Lãi thêm ${vnd(d)}.` } : { tone: "bad", text: per ? `Lãi giảm ${vnd(-d)} mỗi đơn.` : `Lãi giảm ${vnd(-d)}.` };
+}
+
+/** Hai ô "Hiện tại" → "Sau khi đổi", số lớn, ô sau tô xanh/đỏ theo kết quả. */
+function Compare({ before, after, fmt, higherIsBetter = true }: { before: number | null; after: number | null; fmt: (n: number | null) => string; higherIsBetter?: boolean }) {
+  const d = before === null || after === null ? null : (after - before) * (higherIsBetter ? 1 : -1);
+  const tone = toneOf(d === null ? null : Math.abs(after! - before!) < 1e-9 ? 0 : d);
+  return (
+    <div className={styles.wiCompare}>
+      <div className={styles.wiBox}><span className={styles.wiBoxLabel}>Hiện tại</span><b className={styles.wiBoxVal}>{fmt(before)}</b></div>
+      <span className={styles.wiArrow} aria-hidden="true">→</span>
+      <div className={`${styles.wiBox} ${toneClass(tone)}`}><span className={styles.wiBoxLabel}>Sau khi đổi</span><b className={styles.wiBoxVal}>{fmt(after)}</b></div>
+    </div>
+  );
+}
+
+/** Hai thanh ngang cùng thang đo, có vạch số 0: bên phải là lãi, bên trái là lỗ. */
+function Bars({ before, after, fmt }: { before: number; after: number; fmt: (n: number) => string }) {
+  const lo = Math.min(0, before, after);
+  const hi = Math.max(0, before, after);
+  const range = hi - lo || 1;
+  const zero = (-lo / range) * 100;
+  const bar = (v: number) => ({ left: `${v >= 0 ? zero : zero - (Math.abs(v) / range) * 100}%`, width: `${(Math.abs(v) / range) * 100}%` });
+  const row = (label: string, v: number, cls: string) => (
+    <div className={styles.wiBarRow}>
+      <div className={styles.wiBarHead}><span>{label}</span><b className={v < 0 ? styles.neg : undefined}>{fmt(v)}</b></div>
+      <div className={styles.wiTrack}><span className={styles.wiZero} style={{ left: `${zero}%` }} /><span className={`${styles.wiBar} ${cls}`} style={bar(v)} /></div>
+    </div>
+  );
+  return (
+    <div className={styles.wiBars}>
+      {row("Hiện tại", before, styles.wiBarBefore)}
+      {row("Sau khi đổi", after, after >= 0 ? styles.wiBarGood : styles.wiBarBad)}
+    </div>
+  );
+}
+
+function Verdict({ tone, text }: { tone: Tone; text: string }) {
+  return <div className={`${styles.wiVerdict} ${toneClass(tone)}`} role="status">{text}</div>;
+}
+
+/** Một thông số nhỏ: tên + trước → sau. */
+function Mini({ label, before, after, tone }: { label: string; before: string; after: string; tone: Tone }) {
+  return <div className={styles.wiMini}><span className={styles.wiBoxLabel}>{label}</span><span>{before} <i aria-hidden="true">→</i> <b className={toneClass(tone)}>{after}</b></span></div>;
 }
 
 /**
@@ -129,69 +182,117 @@ export function WhatIfDialog({ products, preset, canTrack, onTrack, onClose }: {
     }
   }
 
+  const newPrice = product ? (product.avgPrice ?? 0) * (1 + (price ?? 0) / 100) : null;
+  const storeVerdict = result ? verdictOf(result.before.profit, result.after.profit, false) : null;
+  const marginD = result && result.before.margin !== null && result.after.margin !== null ? result.after.margin - result.before.margin : null;
+  const lossD = result ? result.before.lossOrders - result.after.lossOrders : 0;
+
   return (
     <div className={styles.overlay} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={styles.dialog} role="dialog" aria-modal="true" aria-label="Thử thay đổi" style={{ width: "min(640px, 100%)", overflowY: "auto" }}>
+      <div className={styles.dialog} role="dialog" aria-modal="true" aria-label="Thử thay đổi" style={{ width: "min(680px, 100%)", maxHeight: "min(860px, 94vh)", overflowY: "auto" }}>
         <div className={styles.dialogHead}>
           <div>
             <h2>Thử thay đổi</h2>
-            <div className={styles.small}>Mô phỏng: không thay đổi dữ liệu hay giá trên sàn của bạn.</div>
+            <div className={styles.small}>Thử trước xem lãi thay đổi thế nào. Đây chỉ là mô phỏng, không đổi dữ liệu hay giá trên sàn của bạn.</div>
           </div>
           <button className={styles.btn} onClick={onClose}>Đóng</button>
         </div>
 
-        <label className={styles.small} htmlFor="whatif-product">Sản phẩm</label>
-        <select id="whatif-product" className={styles.input} value={key} onChange={(e) => setKey(e.target.value)}>
-          <option value={NO_PRODUCT}>Không chọn sản phẩm (chỉ đổi quảng cáo)</option>
-          {choices.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}
-        </select>
-        {product && <div className={styles.small}>{`Giá bán trung bình ${vnd(product.avgPrice)} · giá vốn ${vnd(product.unitCost)} mỗi cái · lãi ${vnd(product.profitPerOrder)} mỗi đơn`}</div>}
-
-        <label className={styles.small} htmlFor="whatif-price">{`Đổi giá bán (%), từ -90 đến 1000${product ? ` · ${vnd((product.avgPrice ?? 0) * (1 + (price ?? 0) / 100))} mỗi cái` : ""}`}</label>
-        <div className={styles.toolbar}>
-          <input type="range" min={-50} max={100} step={1} value={Math.max(-50, Math.min(100, price ?? 0))} disabled={!product} aria-label="Đổi giá bán" style={{ flex: 1, minWidth: 140 }} onChange={(e) => setPriceText(e.target.value === "0" ? "" : e.target.value)} />
-          <input id="whatif-price" className={`${styles.input} ${styles.costInput}`} value={priceText} inputMode="decimal" placeholder="0" disabled={!product} aria-invalid={!priceOk} onChange={(e) => setPriceText(e.target.value)} />
-        </div>
-
-        <label className={styles.small} htmlFor="whatif-cost">Giá vốn mỗi cái mới (đồng, để trống = giữ nguyên)</label>
-        <input id="whatif-cost" className={`${styles.input} ${styles.costInput}`} style={{ width: 180, textAlign: "right" }} value={costText} inputMode="decimal" placeholder={toInput(product?.unitCost)} disabled={!product} aria-invalid={!costOk} onChange={(e) => setCostText(e.target.value)} />
-
-        <label className={styles.small} htmlFor="whatif-ads">Đổi chi phí quảng cáo của mọi kênh (%), từ -100 đến 1000</label>
-        <div className={styles.toolbar}>
-          <input type="range" min={-100} max={100} step={5} value={Math.max(-100, Math.min(100, ads ?? 0))} aria-label="Đổi chi phí quảng cáo" style={{ flex: 1, minWidth: 140 }} onChange={(e) => setAdsText(e.target.value === "0" ? "" : e.target.value)} />
-          <input id="whatif-ads" className={`${styles.input} ${styles.costInput}`} value={adsText} inputMode="decimal" placeholder="0" aria-invalid={!adsOk} onChange={(e) => setAdsText(e.target.value)} />
-        </div>
-
-        {!valid && <div className={styles.note}>Hãy đổi ít nhất một thứ (giá bán, giá vốn hoặc quảng cáo) để xem lãi thay đổi thế nào.</div>}
-        {error && <div className={styles.note} role="alert">{error}</div>}
-
-        {valid && result && (
-          <div className={styles.stack} style={{ opacity: busy ? 0.6 : 1 }}>
-            {productResult && (
-              <div className={styles.tableWrap}>
-                <table className={styles.table}>
-                  <thead><tr><th>Sản phẩm này</th><th className={styles.r}>Trước</th><th className={styles.r}>Sau</th><th className={styles.r}>Chênh</th></tr></thead>
-                  <tbody>
-                    <tr><td>Giá bán trung bình</td><td className={styles.r}>{vnd(productResult.before.avgPrice)}</td><td className={styles.r}>{vnd(productResult.after.avgPrice)}</td><td className={styles.r}><Delta before={productResult.before.avgPrice} after={productResult.after.avgPrice} /></td></tr>
-                    <tr><td>Lãi mỗi đơn</td><td className={styles.r}>{vnd(productResult.before.profitPerOrder)}</td><td className={styles.r}>{vnd(productResult.after.profitPerOrder)}</td><td className={styles.r}><Delta before={productResult.before.profitPerOrder} after={productResult.after.profitPerOrder} /></td></tr>
-                    <tr><td>Tổng lãi sản phẩm</td><td className={styles.r}>{vnd(productResult.before.profit)}</td><td className={styles.r}>{vnd(productResult.after.profit)}</td><td className={styles.r}><Delta before={productResult.before.profit} after={productResult.after.profit} /></td></tr>
-                  </tbody>
-                </table>
-              </div>
-            )}
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead><tr><th>Cả cửa hàng</th><th className={styles.r}>Trước</th><th className={styles.r}>Sau</th><th className={styles.r}>Chênh</th></tr></thead>
-                <tbody>
-                  <tr><td>Tổng lãi</td><td className={styles.r}>{vnd(result.before.profit)}</td><td className={styles.r}>{vnd(result.after.profit)}</td><td className={styles.r}><Delta before={result.before.profit} after={result.after.profit} /></td></tr>
-                  <tr><td>Biên lãi</td><td className={styles.r}>{pct(result.before.margin)}</td><td className={styles.r}>{pct(result.after.margin)}</td><td className={styles.r}><Delta before={result.before.margin} after={result.after.margin} kind="pct" /></td></tr>
-                  <tr><td>Số đơn lỗ</td><td className={styles.r}>{result.before.lossOrders.toLocaleString("vi-VN")}</td><td className={styles.r}>{result.after.lossOrders.toLocaleString("vi-VN")}</td><td className={styles.r}>{signedCount(result.after.lossOrders - result.before.lossOrders)}</td></tr>
-                </tbody>
-              </table>
+        <section className={styles.wiStep}>
+          <h3 className={styles.wiStepHead}><span className={styles.wiNum}>1</span>Chọn sản phẩm muốn thử</h3>
+          <select id="whatif-product" className={styles.input} value={key} aria-label="Sản phẩm" onChange={(e) => setKey(e.target.value)}>
+            <option value={NO_PRODUCT}>Không chọn sản phẩm (chỉ đổi quảng cáo)</option>
+            {choices.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}
+          </select>
+          {product && (
+            <div className={styles.wiFacts}>
+              <div><span className={styles.wiBoxLabel}>Giá bán trung bình</span><b>{vnd(product.avgPrice)}</b></div>
+              <div><span className={styles.wiBoxLabel}>Giá vốn mỗi cái</span><b>{vnd(product.unitCost)}</b></div>
+              <div><span className={styles.wiBoxLabel}>Lãi mỗi đơn hiện tại</span><b className={(product.profitPerOrder ?? 0) < 0 ? styles.neg : styles.pos}>{signed(product.profitPerOrder)}</b></div>
             </div>
-            <p className={styles.small}>Giả định số đơn không đổi khi bạn đổi giá (thực tế tăng giá thường làm đơn giảm). Phí sàn được tính lại theo giá mới. Chỉ tính các đơn đã có giá vốn.</p>
+          )}
+        </section>
+
+        <section className={styles.wiStep}>
+          <h3 className={styles.wiStepHead}><span className={styles.wiNum}>2</span>Bạn muốn thử đổi gì?</h3>
+          <div className={styles.wiCards}>
+            <div className={styles.wiCard}>
+              <div className={styles.wiCardHead}><b>Giá bán</b><span className={styles.small}>Tăng hoặc giảm giá so với hiện tại</span></div>
+              {product ? (
+                <div className={styles.wiBig}>{vnd(product.avgPrice)} <i aria-hidden="true">→</i> <b className={toneClass(price ? (price > 0 ? "good" : "bad") : "same")}>{vnd(newPrice)}</b>{price ? <em>{pctLabel(price)}</em> : null}</div>
+              ) : (
+                <div className={styles.small}>Chọn sản phẩm ở bước 1 để đổi giá.</div>
+              )}
+              <div className={styles.toolbar}>
+                {PRICE_QUICK.map((v) => <button key={v} type="button" className={`${styles.chip} ${price === v ? styles.chipOn : ""}`} disabled={!product} onClick={() => setPriceText(price === v ? "" : String(v))}>{pctLabel(v)}</button>)}
+              </div>
+              <div className={styles.wiSliderRow}>
+                <input type="range" min={-50} max={100} step={1} value={Math.max(-50, Math.min(100, price ?? 0))} disabled={!product} aria-label="Đổi giá bán" onChange={(e) => setPriceText(e.target.value === "0" ? "" : e.target.value)} />
+                <label className={styles.wiPct}><input id="whatif-price" className={styles.input} value={priceText} inputMode="decimal" placeholder="0" disabled={!product} aria-invalid={!priceOk} aria-label="Đổi giá bán (%)" onChange={(e) => setPriceText(e.target.value)} /><span>%</span></label>
+              </div>
+              <div className={styles.wiScale}><span>-50%</span><span>Giữ nguyên</span><span>+100%</span></div>
+              {!priceOk && <div className={styles.neg}>Nhập số từ -90 đến 1000.</div>}
+            </div>
+
+            <div className={styles.wiCard}>
+              <div className={styles.wiCardHead}><b>Giá vốn</b><span className={styles.small}>Nhập hàng được giá rẻ hơn hoặc đắt hơn?</span></div>
+              {product ? <div className={styles.wiBig}>{vnd(product.unitCost)} <i aria-hidden="true">→</i> <b>{cost !== null && costOk ? vnd(cost) : "giữ nguyên"}</b></div> : <div className={styles.small}>Chọn sản phẩm ở bước 1 để đổi giá vốn.</div>}
+              <label className={styles.wiPct}><input id="whatif-cost" className={styles.input} value={costText} inputMode="decimal" placeholder={toInput(product?.unitCost)} disabled={!product} aria-invalid={!costOk} aria-label="Giá vốn mỗi cái mới (đồng, để trống = giữ nguyên)" onChange={(e) => setCostText(e.target.value)} /><span>đ/cái</span></label>
+              {!costOk && <div className={styles.neg}>Giá vốn phải từ 0 trở lên.</div>}
+            </div>
+
+            <div className={styles.wiCard}>
+              <div className={styles.wiCardHead}><b>Quảng cáo</b><span className={styles.small}>Đổi chi phí quảng cáo của mọi kênh</span></div>
+              <div className={styles.wiBig}>{ads ? <b className={toneClass(ads < 0 ? "good" : "bad")}>{pctLabel(ads)}</b> : <span className={styles.muted}>Giữ nguyên</span>}</div>
+              <div className={styles.toolbar}>
+                {ADS_QUICK.map((v) => <button key={v} type="button" className={`${styles.chip} ${ads === v ? styles.chipOn : ""}`} onClick={() => setAdsText(ads === v ? "" : String(v))}>{pctLabel(v)}</button>)}
+              </div>
+              <div className={styles.wiSliderRow}>
+                <input type="range" min={-100} max={100} step={5} value={Math.max(-100, Math.min(100, ads ?? 0))} aria-label="Đổi chi phí quảng cáo" onChange={(e) => setAdsText(e.target.value === "0" ? "" : e.target.value)} />
+                <label className={styles.wiPct}><input id="whatif-ads" className={styles.input} value={adsText} inputMode="decimal" placeholder="0" aria-invalid={!adsOk} aria-label="Đổi chi phí quảng cáo (%)" onChange={(e) => setAdsText(e.target.value)} /><span>%</span></label>
+              </div>
+              <div className={styles.wiScale}><span>-100% (tắt hết)</span><span>Giữ nguyên</span><span>+100%</span></div>
+              {!adsOk && <div className={styles.neg}>Nhập số từ -100 đến 1000.</div>}
+            </div>
           </div>
-        )}
+        </section>
+
+        <section className={styles.wiStep}>
+          <h3 className={styles.wiStepHead}><span className={styles.wiNum}>3</span>Kết quả{busy ? <span className={styles.small}> · đang tính…</span> : null}</h3>
+          {!valid && <div className={styles.note}>Hãy đổi ít nhất một thứ (giá bán, giá vốn hoặc quảng cáo) ở bước 2, kết quả sẽ hiện ngay ở đây.</div>}
+          {error && <div className={styles.note} role="alert">{error}</div>}
+
+          {valid && result && storeVerdict && (
+            <div className={styles.stack} style={{ opacity: busy ? 0.55 : 1 }}>
+              {productResult && product && (
+                <div className={styles.wiResult}>
+                  <div className={styles.wiResultHead}>{product.name}</div>
+                  <Verdict {...verdictOf(productResult.before.profitPerOrder, productResult.after.profitPerOrder, true)} />
+                  <div className={styles.wiLabel}>Lãi mỗi đơn của sản phẩm này</div>
+                  <Compare before={productResult.before.profitPerOrder} after={productResult.after.profitPerOrder} fmt={signed} />
+                  {productResult.before.profit !== null && productResult.after.profit !== null && (
+                    <>
+                      <div className={styles.wiLabel}>Tổng lãi của sản phẩm (cộng mọi đơn)</div>
+                      <Bars before={productResult.before.profit} after={productResult.after.profit} fmt={signed} />
+                    </>
+                  )}
+                </div>
+              )}
+
+              <div className={styles.wiResult}>
+                <div className={styles.wiResultHead}>Cả cửa hàng</div>
+                <Verdict {...storeVerdict} />
+                <div className={styles.wiLabel}>Tổng lãi</div>
+                <Bars before={result.before.profit} after={result.after.profit} fmt={signed} />
+                <div className={styles.wiMinis}>
+                  <Mini label="Biên lãi" before={pct(result.before.margin)} after={pct(result.after.margin)} tone={toneOf(marginD === null ? null : marginD * 1000)} />
+                  <Mini label="Số đơn lỗ" before={result.before.lossOrders.toLocaleString("vi-VN")} after={result.after.lossOrders.toLocaleString("vi-VN")} tone={toneOf(lossD)} />
+                </div>
+              </div>
+              <p className={styles.small}>Giả định số đơn không đổi khi bạn đổi giá (thực tế tăng giá thường làm đơn giảm). Phí sàn được tính lại theo giá mới. Chỉ tính các đơn đã có giá vốn.</p>
+            </div>
+          )}
+        </section>
 
         {saved && <div className={styles.note}>{`Đã lưu. Cerno sẽ đo lại sau ${days} ngày và hiện kết quả ở tab "Đã làm" của trang Việc cần làm.`}</div>}
         {valid && result && canTrack && !saved && (
@@ -220,7 +321,6 @@ export function WhatIfDialog({ products, preset, canTrack, onTrack, onClose }: {
   );
 }
 
-const signedCount = (n: number) => <b className={n < 0 ? styles.pos : n > 0 ? styles.neg : styles.muted}>{n === 0 ? "không đổi" : `${n > 0 ? "+" : ""}${n.toLocaleString("vi-VN")}`}</b>;
 
 /** Hộp thoại "Thử thay đổi" đã nối sẵn với việc theo dõi (chỉ gọi API việc đã làm khi hộp thoại được mở). */
 export function WhatIfHost({ products, preset, onClose }: { products: ProductProfit[]; preset?: WhatIfPreset; onClose: () => void }) {
