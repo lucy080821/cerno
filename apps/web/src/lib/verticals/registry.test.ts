@@ -77,7 +77,7 @@ describe("registry", () => {
     expect(new Set(VERTICALS.map((v) => v.accent)).size).toBe(VERTICALS.length);
     for (const v of VERTICALS) expect(v.accent).toMatch(/^#[0-9a-f]{6}$/);
   });
-  it("vertical có trang riêng thì entry là '/', vertical app thì entry là một trang cụ thể", () => {
-    for (const v of VERTICALS) expect(v.home === "landing" ? v.entry === "/" : v.entry.length > 1).toBe(true);
+  it("mọi vertical đều có entry là một trang cụ thể trong app (có thanh bên), không phải trang giới thiệu '/'", () => {
+    for (const v of VERTICALS) expect(v.entry.length > 1 && v.entry.startsWith("/")).toBe(true);
   });
 });

@@ -122,6 +122,12 @@ export function Sidebar({ vertical = null }: { vertical?: VerticalId | null }) {
             </div>
           );
         })}
+        {/* Hướng dẫn riêng của subdomain đang dùng (host nào hiện hướng dẫn của host đó); mở tab mới để không rời khỏi công việc đang làm. */}
+        <div className={styles.group}>Trợ giúp</div>
+        <Link href="/guide" target="_blank" rel="noopener" className={styles.item}>
+          <span className={styles.icon}><NavIcon name="book" /></span>
+          <span className={styles.label}>Hướng dẫn sử dụng</span>
+        </Link>
       </nav>
       {sb && (
         <Link href="/upgrade" className={styles.plan}>

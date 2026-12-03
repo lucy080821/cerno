@@ -54,6 +54,8 @@ export const EN_APPS: Dict = {
   "Dữ liệu lấy từ đâu": "Where the data comes from",
   "File Excel mẫu": "Sample Excel file",
   "Hướng dẫn sử dụng": "User guide",
+  "Trợ giúp": "Help",
+  "Từng bước dùng ứng dụng này": "Step-by-step guide to this app",
   "Không cần cài đặt hay viết công thức.": "No setup and no formulas to write.",
   "Mở file Excel mẫu, thay các dòng ví dụ bằng số liệu của bạn. Tên cột đã đặt sẵn để Cerno tự nhận.": "Open the sample Excel file and replace the example rows with your numbers. The column names are already set so Cerno recognises them.",
   "Tải dữ liệu của bạn": "Upload your data",

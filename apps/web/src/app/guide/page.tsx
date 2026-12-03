@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { Brand } from "@/components/Brand";
+import { VerticalGuide } from "@/components/guide/VerticalGuide";
 import css from "@/components/guide/guide.module.css";
+import { createClient } from "@/lib/supabase/server";
+import { configuredRootDomain, verticalFromHost } from "@/lib/verticals/registry";
 
 export const metadata: Metadata = {
   title: "Hướng dẫn sử dụng Cerno",
@@ -16,8 +20,27 @@ const IMG = (name: string, alt: string) => (
   </a>
 );
 
-/** Hướng dẫn sử dụng (công khai): các hình lấy từ /guide/figures qua scripts/shoot-guide.mjs. Chỉ tiếng Việt. */
-export default function GuidePage() {
+/**
+ * Hướng dẫn sử dụng (công khai): các hình lấy từ /guide/figures qua scripts/shoot-guide.mjs. Chỉ tiếng Việt.
+ * Ở subdomain của một ứng dụng (ecom., ad., social., digital.) hiện hướng dẫn RIÊNG của ứng dụng đó (lib/verticals/guide.ts); host gốc,
+ * hoặc `?all=1`, hiện hướng dẫn chung. Đọc host nên trang chạy động (cũng tránh CDN giữ một bản cho mọi subdomain).
+ */
+export const dynamic = "force-dynamic";
+
+export default async function GuidePage({ searchParams }: { searchParams: Promise<{ all?: string }> }) {
+  const { all } = await searchParams;
+  const h = await headers();
+  const host = h.get("x-forwarded-host")?.split(",")[0]?.trim() || h.get("host");
+  const vertical = verticalFromHost(host, configuredRootDomain(), process.env.VERTICAL);
+  if (vertical && !all) {
+    let signedIn = false;
+    try {
+      signedIn = !!(await (await createClient()).auth.getUser()).data.user;
+    } catch {
+      /* chưa cấu hình Supabase: coi như chưa đăng nhập */
+    }
+    return <VerticalGuide id={vertical} signedIn={signedIn} />;
+  }
   return (
     <main className={css.page}>
       <header style={{ display: "flex", alignItems: "center", gap: 12 }}>

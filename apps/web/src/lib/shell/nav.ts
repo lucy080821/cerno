@@ -40,27 +40,28 @@ export const NAV: NavEntry[] = [
  * lib/i18n/en/apps.ts.
  */
 type Spec = [key: string, href: string, label: string, icon: NavIconName, badge?: BadgeKey];
+/** `home` = trang đầu của subdomain trong app (Phân tích, `entry` của registry); người đã đăng nhập luôn vào đây thay vì trang giới thiệu "/". */
 const build = (home: [label: string, icon: NavIconName], groups: [string, Spec[]][]): NavEntry[] => [
-  { key: "home", href: "/", label: home[0], icon: home[1] },
+  { key: "home", href: "/insights", label: home[0], icon: home[1] },
   ...groups.flatMap(([group, specs]): NavEntry[] => [{ group }, ...specs.map(([key, href, label, icon, badge]): NavItem => ({ key, href, label, icon, ...(badge ? { badge } : {}) }))]),
 ];
 
 const VERTICAL_NAV: Record<Exclude<VerticalId, "ecom">, NavEntry[]> = {
-  ad: build(["Quảng cáo", "megaphone"], [
+  ad: build(["Phân tích chi tiêu", "trend"], [
     ["Báo cáo quảng cáo", [["sources", "/sources", "Báo cáo đã tải", "database"], ["templates", "/templates", "Mẫu báo cáo quảng cáo", "templates"]]],
-    ["Hiệu quả", [["insights", "/insights", "Phân tích chi tiêu", "trend"], ["dashboards", "/dashboards", "Dashboard hiệu quả", "grid"], ["ai", "/ai", "Hỏi AI về quảng cáo", "sparkle"]]],
+    ["Hiệu quả", [["dashboards", "/dashboards", "Dashboard hiệu quả", "grid"], ["ai", "/ai", "Hỏi AI về quảng cáo", "sparkle"]]],
     ["Tối ưu", [["todos", "/todos", "Việc cần tối ưu", "check", "todos"], ["alerts", "/alerts", "Cảnh báo chi tiêu", "bell", "alertsFiring"], ["reports", "/reports", "Báo cáo gửi khách", "mail"]]],
     ["Chia sẻ", [["sharing", "/sharing", "Chia sẻ và nhúng", "share"]]],
   ]),
-  social: build(["Mạng xã hội", "heart"], [
+  social: build(["Phân tích kênh", "trend"], [
     ["Kênh của bạn", [["sources", "/sources", "Kênh và số liệu", "database"], ["templates", "/templates", "Mẫu dashboard kênh", "templates"]]],
-    ["Tăng trưởng", [["insights", "/insights", "Phân tích kênh", "trend"], ["dashboards", "/dashboards", "Dashboard kênh", "grid"], ["ai", "/ai", "Hỏi AI về nội dung", "sparkle"]]],
+    ["Tăng trưởng", [["dashboards", "/dashboards", "Dashboard kênh", "grid"], ["ai", "/ai", "Hỏi AI về nội dung", "sparkle"]]],
     ["Hành động", [["todos", "/todos", "Việc cần làm cho kênh", "check", "todos"], ["alerts", "/alerts", "Cảnh báo tương tác", "bell", "alertsFiring"], ["reports", "/reports", "Báo cáo tuần", "mail"]]],
     ["Chia sẻ", [["sharing", "/sharing", "Chia sẻ với đội", "share"]]],
   ]),
-  digital: build(["Website và SEO", "globe"], [
+  digital: build(["Phân tích website và SEO", "trend"], [
     ["Nguồn dữ liệu", [["sources", "/sources", "GA4 và Search Console", "database"], ["templates", "/templates", "Mẫu website và SEO", "templates"]]],
-    ["Phân tích", [["insights", "/insights", "Phân tích website và SEO", "trend"], ["dashboards", "/dashboards", "Dashboard website", "grid"], ["ai", "/ai", "Hỏi AI về lượt truy cập", "sparkle"]]],
+    ["Phân tích", [["dashboards", "/dashboards", "Dashboard website", "grid"], ["ai", "/ai", "Hỏi AI về lượt truy cập", "sparkle"]]],
     ["Cải thiện", [["todos", "/todos", "Việc cần làm SEO", "check", "todos"], ["alerts", "/alerts", "Cảnh báo lượt truy cập", "bell", "alertsFiring"], ["reports", "/reports", "Báo cáo hằng tuần", "mail"]]],
     ["Chia sẻ", [["sharing", "/sharing", "Chia sẻ với khách hàng", "share"]]],
   ]),
@@ -82,7 +83,6 @@ export function verticalSubtitle(vertical: VerticalId, sources: number): string 
 /** Mục nào đang mở theo đường dẫn hiện tại (trang con cũng tính, vd /orders?filter=… cùng /orders). */
 export function activeKey(pathname: string | null, nav: NavEntry[] = NAV): string | null {
   if (!pathname) return null;
-  if (pathname === "/") return nav.some((n) => "key" in n && n.key === "home") ? "home" : null;
   const hit = nav.find((n): n is NavItem => "href" in n && (pathname === n.href || pathname.startsWith(`${n.href}/`)));
   return hit?.key ?? null;
 }

@@ -60,7 +60,8 @@ export async function middleware(request: NextRequest) {
   if (vertical) request.headers.set("x-vertical", vertical);
   else request.headers.delete("x-vertical");
   const shared = sharedCookieOptions(host);
-  // Vertical có trang giới thiệu riêng (ad./social./digital.): "/" của nó là trang đó, cho cả người đã đăng nhập (từ đó mới vào công cụ).
+  // Vertical có trang giới thiệu riêng (ad./social./digital.): "/" của nó là trang đó cho người CHƯA đăng nhập. Người đã đăng nhập
+  // được chuyển thẳng vào trang đầu của vertical (có thanh bên), xem bên dưới.
   const soon = vertical && verticalById(vertical).home === "landing" && request.nextUrl.pathname === "/";
   // Trang chủ "/" là trang tĩnh với `s-maxage` 1 năm: CDN của Hostinger giữ nó theo từng subdomain và KHÔNG tự xoá khi deploy, nên đổi trang
   // chủ xong người dùng vẫn thấy bản cũ. Header của trang tĩnh không ghi đè được, nên trên host vertical "/" chạy qua một route ĐỘNG:
@@ -111,11 +112,12 @@ export async function middleware(request: NextRequest) {
     const root = new URL(`/login${request.nextUrl.search}`, publicOrigin(request));
     if (root.host.toLowerCase() !== (host ?? "").toLowerCase()) return NextResponse.redirect(root);
   }
-  // Đã đăng nhập (phiên còn trong cookie): bỏ qua trang chủ và trang đăng nhập. Ở subdomain vertical đã làm xong thì vào trang
-  // đầu của nó; còn lại vào bảng chọn ứng dụng. (/apps không bị chuyển ngược về đây nên không có vòng lặp.)
-  if (user && (path === "/login" || (path === "/" && !soon))) {
+  // Đã đăng nhập (phiên còn trong cookie): bỏ qua trang chủ và trang đăng nhập. Ở subdomain vertical thì vào thẳng trang đầu của nó
+  // (ecom → /overview, ad/social/digital → /insights, đều có thanh bên); còn lại vào bảng chọn ứng dụng. (/apps không bị chuyển ngược
+  // về đây nên không có vòng lặp.)
+  if (user && (path === "/login" || path === "/")) {
     const v = vertical ? verticalById(vertical) : null;
-    if (v && v.home === "app" && path === "/") return NextResponse.redirect(new URL(v.entry, currentOrigin(request)));
+    if (v && path === "/") return NextResponse.redirect(new URL(v.entry, currentOrigin(request)));
     return NextResponse.redirect(new URL("/apps", publicOrigin(request)));
   }
   return response;

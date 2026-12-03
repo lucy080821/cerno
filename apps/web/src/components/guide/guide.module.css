@@ -83,3 +83,20 @@
   .page h1 { font-size: 1.55rem; }
   .page section h2 { font-size: 1.15rem; }
 }
+
+/* Hướng dẫn riêng từng subdomain (VerticalGuide) */
+.vgTop { display: flex; align-items: center; gap: 12px; }
+.vgTop .spacer { flex: 1; }
+.vgBadge { display: inline-flex; align-items: center; gap: 8px; margin: 18px 0 0; padding: 4px 12px; border-radius: 999px; font-size: .85rem; font-weight: 700; background: color-mix(in srgb, var(--vg, #6d5efc) 12%, #fff); color: var(--vg, #6d5efc); }
+.vgBadge i { width: 8px; height: 8px; border-radius: 50%; background: var(--vg, #6d5efc); }
+.page .vgBadge + h1 { margin-top: 10px; }
+.vgToc { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; }
+.vgToc a { padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(20,22,43,.14); font-size: .88rem; text-decoration: none; color: #14162b; background: #fff; }
+.vgToc a:hover { border-color: var(--vg, #6d5efc); color: var(--vg, #6d5efc); }
+.vgTable { width: 100%; max-width: 780px; border-collapse: collapse; font-size: .92rem; margin-top: 10px; }
+.vgTable th, .vgTable td { text-align: left; padding: 7px 10px; border-bottom: 1px solid rgba(20,22,43,.1); vertical-align: top; }
+.vgTable th { color: #5d6782; font-weight: 600; font-size: .82rem; }
+.vgTable td:first-child { white-space: nowrap; font-weight: 600; }
+.vgReq { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .75rem; font-weight: 700; background: #eef0ff; color: #4b3fd6; }
+.vgOpt { color: #6b7390; font-size: .8rem; }
+.page h3.vgSub { font-size: 1rem; margin: 18px 0 0; }

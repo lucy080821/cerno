@@ -77,6 +77,7 @@ export function GlobalBar({ hideChat = false, home = "/overview", vertical = nul
               {name && <div className={styles.menuName} data-i18n-skip>{name}</div>}
               <Link href="/account" role="menuitem" onClick={() => setMenu(false)}>Tài khoản</Link>
               <Link href="/upgrade" role="menuitem" onClick={() => setMenu(false)}>Gói và nâng cấp</Link>
+              <a href="/guide" target="_blank" rel="noopener" role="menuitem" onClick={() => setMenu(false)}>Hướng dẫn sử dụng</a>
               <button
                 type="button"
                 role="menuitem"

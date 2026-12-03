@@ -40,6 +40,7 @@ const PAGE_KEYWORDS: Record<string, { hint: string; keywords: string }> = {
 const EXTRA_PAGES: SearchEntry[] = [
   { id: "page:account", kind: "page", label: "Tài khoản", hint: "Thông tin, xóa tài khoản và dữ liệu", href: "/account", keywords: "tai khoan account xoa tai khoan dang xuat profile cai dat settings" },
   { id: "page:upgrade", kind: "page", label: "Gói và nâng cấp", hint: "So sánh gói miễn phí và trả phí", href: "/upgrade", keywords: "goi nang cap upgrade plan tra phi mien phi pricing gia" },
+  { id: "page:guide", kind: "page", label: "Hướng dẫn sử dụng", hint: "Từng bước dùng ứng dụng này", href: "/guide", keywords: "huong dan su dung guide help tro giup cach dung bat dau tai file mau cot" },
   { id: "page:privacy", kind: "page", label: "Chính sách quyền riêng tư", href: "/privacy", keywords: "chinh sach quyen rieng tu privacy du lieu bao mat" },
   { id: "page:terms", kind: "page", label: "Điều khoản sử dụng", href: "/terms", keywords: "dieu khoan su dung terms dieu kien" },
 ];
@@ -86,8 +87,7 @@ type NonEcom = Exclude<VerticalId, "ecom">;
 /** Mô tả và từ khoá của các trang trong menu riêng của từng subdomain (ghi đè bản của bán hàng). */
 const VERTICAL_PAGE: Record<NonEcom, Record<string, { hint: string; keywords: string }>> = {
   ad: {
-    home: { hint: "Tổng quan quảng cáo", keywords: "quang cao ads trang chu home tong quan" },
-    insights: { hint: "Tiền thất thoát, nên dồn ngân sách đâu, ước lượng kết quả", keywords: "phan tich chi tieu quang cao tien that thoat lang phi dan ngan sach roas cpa uoc luong ngan sach chi bao nhieu thu ve bao nhieu uom du doan" },
+    home: { hint: "Tiền thất thoát, nên dồn ngân sách đâu, ước lượng kết quả", keywords: "trang chu home tong quan phan tich chi tieu quang cao tien that thoat lang phi dan ngan sach roas cpa uoc luong ngan sach chi bao nhieu thu ve bao nhieu uom du doan" },
     sources: { hint: "Tải báo cáo Meta, Google, TikTok, Shopee Ads", keywords: "bao cao quang cao nguon du lieu meta facebook google tiktok shopee ads tai file csv excel import" },
     todos: { hint: "Chiến dịch cần xử lý: không ra đơn, lỗ, CPA tăng", keywords: "viec can lam todo viec can toi uu chien dich khong ra don lo roas cpa tang ctr thap goi y" },
     dashboards: { hint: "Dashboard chi phí, CTR, CPA, ROAS", keywords: "dashboard hieu qua quang cao chi phi ctr cpa roas bieu do" },
@@ -98,8 +98,7 @@ const VERTICAL_PAGE: Record<NonEcom, Record<string, { hint: string; keywords: st
     sharing: { hint: "Chia sẻ link, nhúng, mời khách xem", keywords: "chia se nhung embed link moi khach hang" },
   },
   social: {
-    home: { hint: "Tổng quan kênh mạng xã hội", keywords: "mang xa hoi kenh trang chu home tong quan social" },
-    insights: { hint: "Xu hướng, nội dung hiệu quả, nên đăng khi nào", keywords: "phan tich kenh insight xu huong noi dung hieu qua gio dang ngay dang tang truong video tot nhat so sanh nen tang" },
+    home: { hint: "Xu hướng, nội dung hiệu quả, nên đăng khi nào", keywords: "trang chu home tong quan phan tich kenh insight xu huong noi dung hieu qua gio dang ngay dang tang truong video tot nhat so sanh nen tang" },
     sources: { hint: "Kết nối YouTube Analytics, tải số liệu Facebook, TikTok", keywords: "kenh so lieu nguon du lieu youtube facebook tiktok instagram ket noi tai file" },
     todos: { hint: "Việc nên làm: mất người theo dõi, tương tác giảm", keywords: "viec can lam todo cho kenh nguoi theo doi tuong tac giam tiep can dang bai goi y" },
     dashboards: { hint: "Dashboard kênh, video, tương tác", keywords: "dashboard kenh video tuong tac luot xem bieu do" },
@@ -110,8 +109,7 @@ const VERTICAL_PAGE: Record<NonEcom, Record<string, { hint: string; keywords: st
     sharing: { hint: "Chia sẻ dashboard với đội", keywords: "chia se doi nhom link nhung embed moi" },
   },
   digital: {
-    home: { hint: "Tổng quan website và SEO", keywords: "website seo trang chu home tong quan" },
-    insights: { hint: "Nguồn đáng đầu tư, trang mất khách, từ khoá đẩy lên top", keywords: "phan tich website seo nguon truy cap trang mat khach thoat tu khoa top 5 co hoi luot nhap them ctr thap ga4 search console" },
+    home: { hint: "Nguồn đáng đầu tư, trang mất khách, từ khoá đẩy lên top", keywords: "trang chu home tong quan phan tich website seo nguon truy cap trang mat khach thoat tu khoa top 5 co hoi luot nhap them ctr thap ga4 search console" },
     sources: { hint: "Tải báo cáo Google Analytics 4, Search Console", keywords: "nguon du lieu ga4 google analytics search console tai bao cao csv excel import" },
     todos: { hint: "Việc cải thiện: truy cập giảm, từ khóa đáng đẩy", keywords: "viec can lam todo seo cai thien luot truy cap giam ty le thoat tu khoa trang 1 goi y" },
     dashboards: { hint: "Dashboard lượt truy cập, từ khóa, chuyển đổi", keywords: "dashboard website luot truy cap tu khoa chuyen doi bieu do" },

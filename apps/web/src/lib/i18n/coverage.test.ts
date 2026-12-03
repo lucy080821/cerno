@@ -42,6 +42,7 @@ const IGNORE_FILES = [
   /server\/workspace-notify\//, // báo cáo/cảnh báo theo cửa hàng: nội dung email (chữ cố định có bản dịch trong en/notify.ts cho phần tiếng Anh của thư) và lỗi server
   /app\/guide\//, // trang hướng dẫn: tài liệu tiếng Việt (hình hướng dẫn là ảnh tiếng Việt)
   /components\/guide\//,
+  /lib\/verticals\/guide\.ts$/, // nội dung hướng dẫn riêng từng subdomain (cùng trang hướng dẫn chung: chỉ tiếng Việt)
   /lib\/samples\//, // nội dung file mẫu .xlsx/.csv tải về: luôn tiếng Việt như tên cột của mẫu, không phải giao diện
   /lib\/orders\/(fixtures|fake-db)\.ts$/, // bảng mô phỏng file của sàn và DB giả, chỉ dùng trong test
   /components\/profit\/format\.ts$/, // định dạng số tiền (số/ngày luôn theo kiểu vi-VN)

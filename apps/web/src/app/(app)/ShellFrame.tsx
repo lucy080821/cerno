@@ -21,7 +21,7 @@ export function ShellFrame({ children, vertical = null }: { children: ReactNode;
   const fullChat = pathname === "/ai";
   return (
     <div className={styles.frame} data-side={side} data-chat={chat && !fullChat ? "1" : "0"}>
-      <GlobalBar hideChat={fullChat} vertical={vertical} home={vertical && verticalById(vertical).home === "landing" ? "/" : "/overview"} />
+      <GlobalBar hideChat={fullChat} vertical={vertical} home={vertical ? verticalById(vertical).entry : "/overview"} />
       <div className={styles.row}>
         <Sidebar vertical={vertical} />
         <div className={styles.backdrop} onClick={() => useShell.getState().closeSide()} aria-hidden />
