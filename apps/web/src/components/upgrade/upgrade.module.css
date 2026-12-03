@@ -119,3 +119,124 @@
   padding: 11px 20px;
   font-size: 0.95rem;
 }
+
+/* Trang /upgrade: thẻ giá và nhóm so sánh */
+.wide {
+  max-width: 980px;
+}
+
+.plans {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.plan {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 22px;
+  border: 1px solid var(--line, rgba(20, 22, 43, 0.12));
+  border-radius: 14px;
+  background: #fff;
+}
+
+.plan h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.plan ul {
+  flex: 1;
+  margin: 14px 0 18px;
+  padding-left: 18px;
+  font-size: 0.93rem;
+  line-height: 1.55;
+}
+
+.plan li {
+  margin-bottom: 6px;
+}
+
+.planPaid {
+  border-color: rgba(109, 94, 252, 0.6);
+  background: linear-gradient(180deg, rgba(109, 94, 252, 0.07), #fff 40%);
+  box-shadow: 0 6px 24px rgba(109, 94, 252, 0.14);
+}
+
+.ribbon {
+  align-self: flex-start;
+  margin-bottom: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(109, 94, 252, 0.14);
+  color: #4b3fd6;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.price {
+  margin: 6px 0 0;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.price span {
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.per {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.plan .btn,
+.plan .ghost {
+  align-self: flex-start;
+}
+
+.cmpTitle {
+  margin: 34px 0 0;
+  font-size: 1.2rem;
+}
+
+.groupRow th {
+  padding-top: 18px;
+  background: rgba(20, 22, 43, 0.04);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.soon {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fine {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+
+@media (max-width: 720px) {
+  .plans {
+    grid-template-columns: 1fr;
+  }
+}

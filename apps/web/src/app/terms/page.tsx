@@ -32,8 +32,8 @@ export default function TermsPage() {
       <Section id="dich-vu" title="2. Dịch vụ">
         <p>
           {name} cho phép bạn kết nối file Google Sheets của mình hoặc tải lên file đơn hàng Excel/CSV, thiết kế dashboard và xem trên web, điện thoại. Dịch vụ hiện là{" "}
-          <strong>bản thử nghiệm miễn phí</strong>: tính năng có thể thay đổi, thêm bớt hoặc ngừng, và chúng tôi không cam kết mức
-          độ sẵn sàng (không có SLA). Nếu sau này có tính phí, chúng tôi sẽ thông báo trước và bạn có quyền không tiếp tục dùng.
+          <strong>bản thử nghiệm</strong> có gói Miễn phí và gói Trả phí: tính năng có thể thay đổi, thêm bớt hoặc ngừng, và chúng tôi không cam kết mức
+          độ sẵn sàng (không có SLA). Giá và quyền lợi từng gói nằm ở trang Bảng giá; nếu giá thay đổi, chúng tôi sẽ thông báo trước và bạn có quyền không tiếp tục dùng.
         </p>
       </Section>
 
@@ -45,8 +45,8 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section id="han-muc" title="4. Hạn mức sử dụng (bản miễn phí)">
-        <p>Để bảo đảm công bằng và giữ chi phí hợp lý, hiện áp dụng các giới hạn sau (có thể thay đổi):</p>
+      <Section id="han-muc" title="4. Hạn mức sử dụng">
+        <p>Để bảo đảm công bằng và giữ chi phí hợp lý, hiện áp dụng các giới hạn sau (có thể thay đổi; gói Trả phí có hạn mức riêng cho báo cáo, cảnh báo và email, xem trang Bảng giá):</p>
         <ul>
           <li>Tối đa {MAX_DASHBOARDS_PER_WORKSPACE} dashboard và {MAX_SOURCES_PER_WORKSPACE} nguồn dữ liệu mỗi tài khoản.</li>
           <li>
@@ -121,7 +121,7 @@ export default function TermsPage() {
       <Section id="trach-nhiem" title="11. Giới hạn trách nhiệm">
         <p>
           Trong phạm vi pháp luật cho phép, chúng tôi không chịu trách nhiệm về thiệt hại gián tiếp, ngẫu nhiên, mất lợi nhuận, mất dữ
-          liệu hay gián đoạn kinh doanh phát sinh từ việc dùng hoặc không dùng được Dịch vụ. Với Dịch vụ miễn phí, tổng trách nhiệm của
+          liệu hay gián đoạn kinh doanh phát sinh từ việc dùng hoặc không dùng được Dịch vụ. Với Dịch vụ miễn phí hoặc trong phạm vi phí bạn đã trả, tổng trách nhiệm của
           chúng tôi đối với bạn (nếu có) không vượt quá mức pháp luật bắt buộc. Điều khoản này không loại trừ trách nhiệm mà pháp luật
           không cho phép loại trừ.
         </p>

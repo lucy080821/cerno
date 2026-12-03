@@ -56,3 +56,16 @@
   .tplLinks { gap: 6px 12px; }
   .tplLinks .use { margin-left: 0; flex: 1 0 100%; text-align: center; padding: 9px 12px; }
 }
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.feature { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; border-top: 3px solid var(--brand-a); }
+.feature h3 { margin: 0 0 6px; font-size: 0.98rem; }
+.feature p { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.5; }
+.plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.plan { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+.plan h3 { margin: 0; font-size: 1rem; }
+.plan ul { margin: 10px 0 0; padding-left: 18px; color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
+.planPrice { margin: 4px 0 0; font-size: 1.6rem; font-weight: 800; }
+.planPrice span { color: var(--muted); font-size: 0.9rem; font-weight: 500; }
+.planPaid { border-color: color-mix(in srgb, var(--brand-a) 55%, var(--line)); box-shadow: 0 6px 22px color-mix(in srgb, var(--brand-a) 16%, transparent); }
+.tip a { color: var(--brand-a); font-weight: 600; }
+@media (max-width: 640px) { .plans { grid-template-columns: 1fr; } }

@@ -7,6 +7,7 @@ import { LangSwitch } from "@/components/i18n/LangSwitch";
 import css from "@/components/verticals/vertical-home.module.css";
 import { templatesOfVertical } from "@/content/templates";
 import { createClient } from "@/lib/supabase/server";
+import { PLAN_LIMITS, PLAN_PRICE } from "@/lib/limits";
 import { VERTICAL_COPY } from "@/lib/verticals/copy";
 import { isVerticalId, verticalById } from "@/lib/verticals/registry";
 
@@ -60,6 +61,16 @@ export default async function VerticalHome({ params }: { params: Promise<{ id: s
           <div className={css.heroActions}>
             <Link className={css.cta} href={start}>{signedIn ? "Tải dữ liệu của bạn" : "Bắt đầu miễn phí"}</Link>
             {templates[0] && <a className={css.ghost} href={`/api/templates/${templates[0].template.id}/sample`}>Tải file Excel mẫu</a>}
+          </div>
+        </section>
+
+        <section className={css.section} aria-labelledby="feat-h">
+          <h2 id="feat-h">Bạn nhận được gì</h2>
+          <p className={css.sub}>Những việc Cerno làm giúp bạn, dựa trên chính số liệu bạn tải lên.</p>
+          <div className={css.features}>
+            {copy.features.map((f) => (
+              <div key={f.title} className={css.feature}><h3>{f.title}</h3><p>{f.body}</p></div>
+            ))}
           </div>
         </section>
 
@@ -121,10 +132,39 @@ export default async function VerticalHome({ params }: { params: Promise<{ id: s
           <p className={css.tip}>{copy.tip}</p>
         </section>
 
+        <section className={css.section} aria-labelledby="plan-h">
+          <h2 id="plan-h">Miễn phí để bắt đầu</h2>
+          <p className={css.sub}>Dùng thử không cần thẻ. Cần thêm thì nâng cấp, một giá cố định cho cả cửa hàng.</p>
+          <div className={css.plans}>
+            <div className={css.plan}>
+              <h3>Miễn phí</h3>
+              <p className={css.planPrice}>0 đồng</p>
+              <ul>
+                <li>Dashboard, mẫu và nhận định theo dữ liệu của bạn</li>
+                <li>Báo cáo email hằng tuần cho {PLAN_LIMITS.free.reportSubscriptions} người</li>
+                <li>{PLAN_LIMITS.free.alertRules} cảnh báo cơ bản</li>
+                <li>Hỏi AI trên dữ liệu của bạn</li>
+              </ul>
+            </div>
+            <div className={`${css.plan} ${css.planPaid}`}>
+              <h3>Trả phí</h3>
+              <p className={css.planPrice}>{`${PLAN_PRICE.paidMonthlyVnd.toLocaleString("vi-VN")} đồng`}<span> / tháng</span></p>
+              <ul>
+                <li>Báo cáo hằng ngày, tuần, tháng cho {PLAN_LIMITS.paid.reportSubscriptions} người nhận</li>
+                <li>AI viết phân tích riêng cho từng người nhận</li>
+                <li>Đủ 5 loại cảnh báo, {PLAN_LIMITS.paid.alertRules} cảnh báo mỗi dashboard</li>
+                <li>Hạn mức cao hơn và hỗ trợ ưu tiên (sắp áp dụng)</li>
+              </ul>
+            </div>
+          </div>
+          <p className={css.tip}>Chưa có thanh toán trực tuyến: liên hệ để được nâng cấp. <Link href="/upgrade" prefetch={false}>Xem so sánh chi tiết</Link></p>
+        </section>
+
         <footer className={css.foot}>
           <Link href="/privacy">Quyền riêng tư</Link>
           <Link href="/terms">Điều khoản</Link>
           <Link href="/guide">Hướng dẫn sử dụng</Link>
+          <Link href="/upgrade">Bảng giá</Link>
         </footer>
       </div>
     </main>

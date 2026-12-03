@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { AI_FREE_DAILY, AI_FREE_MONTHLY } from "@/lib/limits";
 
 /**
  * Hạn mức AI trả phí (Anthropic). Mỗi người có trần lượt/ngày và lượt/tháng, và cả hệ thống có trần chi phí tháng:
@@ -20,8 +21,8 @@ const num = (v: string | undefined, d: number) => {
 
 export function quotaLimits(): QuotaLimits {
   return {
-    daily: Math.floor(num(process.env.AI_USER_DAILY_PAID, 5)),
-    monthly: Math.floor(num(process.env.AI_USER_MONTHLY_PAID, 30)),
+    daily: Math.floor(num(process.env.AI_USER_DAILY_PAID, AI_FREE_DAILY)),
+    monthly: Math.floor(num(process.env.AI_USER_MONTHLY_PAID, AI_FREE_MONTHLY)),
     // Mặc định 4 USD: chừa 1 USD trong ngân sách 5 USD/tháng cho sai số ước tính chi phí.
     budgetMicro: Math.round(num(process.env.AI_MONTHLY_BUDGET_USD, 4) * 1_000_000),
   };

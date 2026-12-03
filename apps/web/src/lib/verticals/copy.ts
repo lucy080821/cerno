@@ -4,6 +4,8 @@ import type { VerticalId } from "./registry";
 export interface VerticalCopy {
   headline: string;
   lead: string;
+  /** Tính năng chính của ứng dụng này (chỉ ghi những gì đã có thật). */
+  features: { title: string; body: string }[];
   /** Dữ liệu lấy từ đâu và cần xuất gì. */
   sources: { name: string; what: string }[];
   /** Lưu ý ngắn dưới danh sách nguồn. */
@@ -16,6 +18,12 @@ export const VERTICAL_COPY: Partial<Record<VerticalId, VerticalCopy>> = {
   ad: {
     headline: "Báo cáo quảng cáo của bạn, trên một màn hình",
     lead: "Gộp báo cáo xuất từ Meta, Google, TikTok và Shopee Ads để thấy chi phí, CTR, CPA và ROAS theo nền tảng, chiến dịch và theo tuần.",
+    features: [
+      { title: "Chỉ ra tiền đang thất thoát", body: "Chiến dịch chi nhiều mà không ra chuyển đổi hoặc thu về ít hơn chi, kèm số tiền cụ thể." },
+      { title: "Gợi ý chuyển ngân sách", body: "Nên chuyển bao nhiêu từ chiến dịch kém sang chiến dịch tốt, với ước tính đã chiết khấu cho thận trọng." },
+      { title: "Ước lượng theo ngân sách", body: "Nhập số tiền và số ngày, xem kết quả dự kiến theo khoảng thấp đến cao kèm mức tin cậy." },
+      { title: "Báo cáo và cảnh báo qua email", body: "Báo cáo hằng tuần, cảnh báo khi chi phí hoặc ROAS đổi bất thường; hỏi AI về chiến dịch bằng tiếng Việt." },
+    ],
     sources: [
       { name: "Meta Ads (Facebook, Instagram)", what: "Xuất báo cáo chiến dịch, chia theo Ngày, dạng CSV hoặc Excel." },
       { name: "Google Ads", what: "Tải báo cáo chiến dịch, phân đoạn theo Ngày, dạng CSV." },
@@ -34,6 +42,12 @@ export const VERTICAL_COPY: Partial<Record<VerticalId, VerticalCopy>> = {
   social: {
     headline: "Theo dõi kênh mạng xã hội của bạn",
     lead: "Xem tăng trưởng người theo dõi, tiếp cận, tương tác và video tốt nhất của Facebook, TikTok, Instagram và YouTube trong một dashboard.",
+    features: [
+      { title: "Nhận định về kênh của bạn", body: "Xu hướng, video nổi bật, độ dài và ngày đăng hiệu quả, kiểu tiêu đề đáng thử, đều kèm số liệu." },
+      { title: "Phân tích sâu từng video", body: "Hỏi AI vì sao một video chạy tốt, từ khóa nào đi cùng video hiệu quả, và nên thử gì tiếp theo." },
+      { title: "Kết nối YouTube", body: "Lấy số liệu công khai từ link kênh, hoặc kết nối YouTube Analytics để có thêm nguồn truy cập, tỷ lệ xem." },
+      { title: "Báo cáo và cảnh báo qua email", body: "Báo cáo tuần kèm nhận định, cảnh báo khi người theo dõi hay lượt xem giảm bất thường." },
+    ],
     sources: [
       { name: "YouTube", what: "Kết nối YouTube Analytics (đăng nhập Google, chỉ đọc) hoặc xuất bảng video từ YouTube Studio." },
       { name: "Facebook, Instagram", what: "Xuất số liệu theo ngày từ Meta Business Suite (CSV hoặc Excel)." },
@@ -44,6 +58,12 @@ export const VERTICAL_COPY: Partial<Record<VerticalId, VerticalCopy>> = {
   digital: {
     headline: "Website và SEO trong một dashboard",
     lead: "Lượt truy cập, người dùng, tỷ lệ thoát, chuyển đổi và từ khóa từ Google Analytics 4 và Search Console, không cần tự ghép số liệu.",
+    features: [
+      { title: "Từ khóa sắp lên trang đầu", body: "Những từ khóa đang ở vị trí 7 đến 20 và số lượt nhấp có thể thêm mỗi tháng nếu lên top." },
+      { title: "Trang làm khách thoát", body: "Trang nhiều truy cập mà tỷ lệ thoát cao hơn mức trung bình, kèm số khách rời đi nhiều hơn bình thường." },
+      { title: "Nguồn truy cập đáng đầu tư", body: "Nguồn nhỏ nhưng mỗi lượt giá trị cao, nguồn lớn nhưng hiệu quả thấp, với số có thể thêm." },
+      { title: "Báo cáo và cảnh báo qua email", body: "Báo cáo hằng tuần, cảnh báo khi lượt truy cập hay lượt nhấp giảm bất thường; hỏi AI về website." },
+    ],
     sources: [
       { name: "Google Analytics 4", what: "Tải báo cáo hoặc Khám phá có chiều Ngày và Nguồn truy cập, dạng CSV hoặc Excel." },
       { name: "Google Search Console", what: "Xuất báo cáo Hiệu suất (Excel). Sheet Ngày dùng được ngay; muốn xem từ khóa theo ngày hãy xuất qua Looker Studio hoặc BigQuery." },

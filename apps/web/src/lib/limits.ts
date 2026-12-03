@@ -59,3 +59,31 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     mailsPerDay: 200,
   },
 };
+
+/**
+ * Giá gói Trả phí: MỘT giá cố định cho mỗi workspace (không tính theo số người dùng hay mức dùng). CHƯA có thanh toán trực tuyến:
+ * nâng cấp thủ công sau khi liên hệ (xem trang /upgrade). Đổi giá ở đây là cập nhật trang giới thiệu, trang /upgrade và dữ liệu có cấu trúc.
+ */
+export const PLAN_PRICE = { paidMonthlyVnd: 199_000, currency: "VND" } as const;
+
+/** Hạn mức lượt AI nâng cao (Claude) mặc định của MỌI người dùng, đổi được bằng biến môi trường (xem lib/server/ai/quota.ts). */
+export const AI_FREE_DAILY = 5;
+export const AI_FREE_MONTHLY = 30;
+
+/**
+ * Quyền lợi dự kiến của gói Trả phí mà code CHƯA áp dụng: hiện mọi workspace vẫn dùng chung hạn mức của gói Miễn phí cho các mục này
+ * (số dashboard, số nguồn, số dòng, lượt AI, lịch sử phiên bản). Trang /upgrade ghi rõ là "sắp áp dụng". Khi code kiểm hạn mức theo gói
+ * cho từng mục thì chuyển giá trị vào `PlanLimits`/`PLAN_LIMITS` và bỏ khỏi bảng này.
+ */
+export const PLANNED_PAID = {
+  aiDaily: 30,
+  aiMonthly: 300,
+  dashboards: 100,
+  sources: 30,
+  rows: 1_000_000,
+  autoRevisions: 100,
+  namedRevisions: 50,
+} as const;
+
+/** Lịch sử phiên bản hiện có (DB giữ bao nhiêu bản tự động và mốc đặt tên, migration 0024). */
+export const REVISIONS_FREE = { auto: 20, named: 20 } as const;

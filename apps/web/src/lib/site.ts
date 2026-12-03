@@ -3,7 +3,7 @@ export const site = {
   name: "Cerno",
   tagline: "Biến dữ liệu thành dashboard đẹp, đặt tự do như bạn muốn",
   description:
-    "Kết nối Google Sheets, thiết kế dashboard kéo-thả tự do với 13 loại biểu đồ, bộ lọc và trợ lý AI. Chia sẻ bằng link hoặc nhúng vào website.",
+    "Kết nối Google Sheets hoặc file đơn hàng, thiết kế dashboard kéo-thả tự do, xem lãi từng đơn, nhận báo cáo và cảnh báo qua email, hỏi AI trên dữ liệu của bạn. Chia sẻ bằng link hoặc nhúng vào website.",
 
   /**
    * Thông tin hiển thị trên Chính sách quyền riêng tư và Điều khoản. Đặt bằng biến môi trường (trước khi build),
