@@ -432,7 +432,7 @@ export const EN_NOTIFY: Dict = {
   "Thử lại sau.": "Try again later.",
   "Gửi qua Telegram chỉ có ở gói trả phí.": "Sending through Telegram is only on the Paid plan.",
   "Telegram chưa được bật trên máy chủ này.": "Telegram is not enabled on this server.",
-  "Máy chủ còn thiếu cấu hình: {0}. Thêm vào bảng app_config trên Supabase.": "The server is missing configuration: {0}. Add it to the app_config table on Supabase.",
+  "Máy chủ thiếu hoặc sai định dạng cấu hình: {0}. Thêm vào bảng app_config trên Supabase.": "The server configuration is missing or invalid: {0}. Add it to the app_config table on Supabase.",
   "Chưa chạy migration 0031_notify_channels.sql trên Supabase nên chưa lưu được kết nối Telegram.": "Migration 0031_notify_channels.sql has not been run on Supabase, so Telegram links cannot be saved yet.",
   "Email, luôn bật": "Email, always on",
   "Luôn bật": "Always on",

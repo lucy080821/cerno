@@ -30,8 +30,12 @@ describe("app_config → process.env", () => {
   });
   it("sau khi nạp từ bảng, Telegram sẵn sàng", () => {
     const env: Record<string, string | undefined> = { TOKEN_ENCRYPTION_KEY: "k" };
-    expect(telegramMissing(env)).toEqual(["TELEGRAM_BOT_TOKEN", "TELEGRAM_BOT_USERNAME"]);
-    applyConfigRows(env, [{ key: "TELEGRAM_BOT_TOKEN", value: "1:a" }, { key: "TELEGRAM_BOT_USERNAME", value: "@cerno_ai_bot" }]);
+    expect(telegramMissing(env)).toEqual(["TELEGRAM_BOT_TOKEN", "TELEGRAM_BOT_USERNAME", "TELEGRAM_WEBHOOK_SECRET"]);
+    applyConfigRows(env, [
+      { key: "TELEGRAM_BOT_TOKEN", value: "123456789:AAE18NabcdefghijklmnopqrstuvwxyzAB" },
+      { key: "TELEGRAM_BOT_USERNAME", value: "@cerno_ai_bot" },
+      { key: "TELEGRAM_WEBHOOK_SECRET", value: "s".repeat(32) },
+    ]);
     expect(telegramReady(env)).toBe(true);
   });
 });

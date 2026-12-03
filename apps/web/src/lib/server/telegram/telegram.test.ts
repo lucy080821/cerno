@@ -4,7 +4,7 @@ import type { ComputationSummary } from "@/lib/server/alerts/compute";
 import type { AlertEmailInput } from "@/lib/server/mail/alert-email";
 import type { ReportFacts } from "@/lib/server/reports/facts";
 import { clip, MAX_TEXT, sendTelegram } from "./api";
-import { botUsername, telegramConfigured, telegramReady } from "./config";
+import { botUsername, telegramConfigured, telegramMissing, telegramReady } from "./config";
 import { createLinkToken, LINK_TTL_MS, linkSecret, verifyLinkToken } from "./link-token";
 import { buildAlertChatText, buildReportChatText } from "./text";
 import { handleTelegramUpdate, REPLY, type WebhookDeps } from "./webhook";
@@ -43,23 +43,31 @@ describe("mã nối Telegram", () => {
 });
 
 describe("cấu hình", () => {
-  it("chỉ bật khi có token; sẵn sàng khi có cả tên bot và khoá", () => {
+  const TOKEN = "123456789:AAE18NabcdefghijklmnopqrstuvwxyzAB";
+  const SECRET = "a".repeat(32);
+  it("chỉ bật khi token đúng định dạng; sẵn sàng khi đủ tên bot, secret và khoá", () => {
     expect(telegramConfigured({})).toBe(false);
-    expect(telegramConfigured({ TELEGRAM_BOT_TOKEN: " 1:abc " })).toBe(true);
+    expect(telegramConfigured({ TELEGRAM_BOT_TOKEN: ` ${TOKEN} ` })).toBe(true);
+    expect(telegramConfigured({ TELEGRAM_BOT_TOKEN: "TOKEN_MỚI_TỪ_BOTFATHER" })).toBe(false);
+    expect(telegramConfigured({ TELEGRAM_BOT_TOKEN: "1:abc" })).toBe(false);
     expect(botUsername({ TELEGRAM_BOT_USERNAME: "@CernoBot" })).toBe("CernoBot");
-    expect(telegramReady({ TELEGRAM_BOT_TOKEN: "1:a" })).toBe(false);
-    expect(telegramReady({ TELEGRAM_BOT_TOKEN: "1:a", TELEGRAM_BOT_USERNAME: "b", TOKEN_ENCRYPTION_KEY: KEY })).toBe(true);
+    expect(botUsername({ TELEGRAM_BOT_USERNAME: "cerno" })).toBe("");
+    const full = { TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_BOT_USERNAME: "cerno_ai_bot", TELEGRAM_WEBHOOK_SECRET: SECRET, TOKEN_ENCRYPTION_KEY: KEY };
+    expect(telegramReady(full)).toBe(true);
+    expect(telegramReady({ ...full, TELEGRAM_WEBHOOK_SECRET: "CHUỖI_NGẪU_NHIÊN_32_KÝ_TỰ" })).toBe(false);
+    expect(telegramMissing({ ...full, TELEGRAM_WEBHOOK_SECRET: "ngắn" })).toEqual(["TELEGRAM_WEBHOOK_SECRET"]);
+    expect(telegramMissing({})).toEqual(["TELEGRAM_BOT_TOKEN", "TELEGRAM_BOT_USERNAME", "TELEGRAM_WEBHOOK_SECRET", "TOKEN_ENCRYPTION_KEY"]);
   });
 });
 
 describe("sendTelegram", () => {
-  const env = { TELEGRAM_BOT_TOKEN: "123:secret" };
+  const env = { TELEGRAM_BOT_TOKEN: "123456:secretsecretsecretsecretsecretse" };
   const res = (status: number, body: unknown = {}) => new Response(JSON.stringify(body), { status });
   it("gửi chữ thuần, không parse_mode, tắt xem trước link", async () => {
     const f = vi.fn(async () => res(200));
     expect(await sendTelegram("42", "xin chào <b>x</b>", f as unknown as typeof fetch, env)).toEqual({ ok: true });
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("https://api.telegram.org/bot123:secret/sendMessage");
+    expect(url).toBe("https://api.telegram.org/bot123456:secretsecretsecretsecretsecretse/sendMessage");
     const body = JSON.parse(String(init.body));
     expect(body).toEqual({ chat_id: "42", text: "xin chào <b>x</b>", disable_web_page_preview: true });
     expect(body.parse_mode).toBeUndefined();
