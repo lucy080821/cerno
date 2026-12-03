@@ -29,6 +29,10 @@ export interface PlanLimits {
   /** Loại điều kiện cảnh báo được phép (per_group = theo từng nhóm). */
   alertTypes: readonly ("threshold" | "change" | "anomaly" | "per_group" | "stale")[];
   channels: readonly ("email" | "telegram")[];
+  /** Số luật cảnh báo tối đa được bật Telegram, tính trên cả workspace (mọi dashboard + cảnh báo theo cửa hàng). */
+  telegramAlertRules: number;
+  /** Số đăng ký báo cáo tối đa được bật Telegram, tính trên cả workspace. */
+  telegramReports: number;
   /** Số lần tạo luật bằng AI mỗi THÁNG cho mỗi người; null = không giới hạn. */
   aiAlertParsePerMonth: number | null;
   /** Số email báo cáo + cảnh báo tối đa mỗi NGÀY cho một workspace. */
@@ -43,7 +47,9 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     aiReports: false,
     alertRules: 2,
     alertTypes: ["threshold", "change"],
-    channels: ["email"],
+    channels: ["email", "telegram"],
+    telegramAlertRules: 1,
+    telegramReports: 1,
     aiAlertParsePerMonth: 5,
     mailsPerDay: 30,
   },
@@ -55,6 +61,8 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     alertRules: 30,
     alertTypes: ["threshold", "change", "anomaly", "per_group", "stale"],
     channels: ["email", "telegram"],
+    telegramAlertRules: Number.POSITIVE_INFINITY, // không giới hạn riêng: chỉ bị chặn bởi tổng số luật của gói
+    telegramReports: Number.POSITIVE_INFINITY,
     aiAlertParsePerMonth: null,
     mailsPerDay: 200,
   },

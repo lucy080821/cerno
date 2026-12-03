@@ -49,7 +49,7 @@ export function TelegramGuide({ onClose, onConnect }: { onClose(): void; onConne
           <h3 className={s.title}>Hướng dẫn kết nối Telegram</h3>
           <button type="button" className={s.close} onClick={onClose} aria-label="Đóng">×</button>
         </div>
-        <p className={s.lead}>Chỉ cần làm một lần, mất khoảng một phút. Gói Trả phí mới gửi được qua Telegram.</p>
+        <p className={s.lead}>Chỉ cần làm một lần, mất khoảng một phút. Gói Miễn phí dùng Telegram cho 1 báo cáo và 1 cảnh báo, gói Trả phí nhiều hơn.</p>
         <ol className={s.steps}>
           {STEPS.map((x) => (
             <li key={x.title}>

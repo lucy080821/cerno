@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireUser } from "@/lib/server/session-user";
 import { requestOrigin } from "@/lib/auth/public-origin";
 import { limitsOf, normalizePlan, reportViolation } from "@/lib/plan";
-import { planForDashboard } from "@/lib/server/plan";
+import { planForDashboard, telegramOthersInWorkspace } from "@/lib/server/plan";
 import { mailConfigured, sendMail } from "@/lib/server/mail";
 import { unsubscribeConfigured } from "@/lib/server/notify/unsubscribe";
 import { createRateLimiter } from "@/lib/server/rate-limit";
@@ -152,9 +152,11 @@ export async function POST(req: Request, ctx: Params) {
   if (!chan && input.channels.includes("telegram")) return fail(NEEDS_CHANNELS, 409);
   const cols = chan ? withChan(typed ? COLUMNS : COLUMNS_OLD) : typed ? COLUMNS : COLUMNS_OLD;
   const admin = createAdminClient();
-  const plan = (await planForDashboard(c.id))?.plan ?? normalizePlan(null);
+  const pd = await planForDashboard(c.id);
+  const plan = pd?.plan ?? normalizePlan(null);
   const { count } = await admin.from("report_subscriptions").select("id", { count: "exact", head: true }).eq("dashboard_id", c.id);
-  const v = reportViolation(plan, input, count ?? 0, true);
+  const tgOthers = input.channels.includes("telegram") && pd ? await telegramOthersInWorkspace(pd.workspaceId, "report_subscriptions") : 0;
+  const v = reportViolation(plan, input, count ?? 0, true, tgOthers);
   if (v) return fail(v.message, 403, { code: v.code });
   const { data, error } = await c.supabase
     .from("report_subscriptions")
@@ -178,7 +180,9 @@ export async function PATCH(req: Request, ctx: Params) {
   const input = parsed.data;
   if (!c.isOwner && input.recipient_email !== c.email) return fail("Bạn chỉ đăng ký nhận báo cáo cho chính email của mình.", 403);
 
-  const v = reportViolation((await planForDashboard(c.id))?.plan ?? normalizePlan(null), input, 0, false);
+  const pd = await planForDashboard(c.id);
+  const tgOthers = input.channels.includes("telegram") && pd ? await telegramOthersInWorkspace(pd.workspaceId, "report_subscriptions", subId) : 0;
+  const v = reportViolation(pd?.plan ?? normalizePlan(null), input, 0, false, tgOthers);
   if (v) return fail(v.message, 403, { code: v.code });
   const typed = await hasTypeColumn();
   if (!typed && input.report_type === "overview") return fail(NEEDS_MIGRATION, 409);

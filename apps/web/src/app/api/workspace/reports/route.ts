@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireUser } from "@/lib/server/session-user";
 import { requestOrigin } from "@/lib/auth/public-origin";
 import { limitsOf, reportViolation } from "@/lib/plan";
-import { planForWorkspace } from "@/lib/server/plan";
+import { planForWorkspace, telegramOthersInWorkspace } from "@/lib/server/plan";
 import { mailConfigured, sendMail } from "@/lib/server/mail";
 import { unsubscribeConfigured } from "@/lib/server/notify/unsubscribe";
 import { createRateLimiter } from "@/lib/server/rate-limit";
@@ -162,7 +162,8 @@ export async function POST(req: Request) {
   const admin = createAdminClient();
   const plan = await planForWorkspace(c.workspaceId);
   const { count } = await admin.from("report_subscriptions").select("id", { count: "exact", head: true }).eq("workspace_id", c.workspaceId).is("dashboard_id", null);
-  const v = reportViolation(plan, input, count ?? 0, true);
+  const tgOthers = input.channels.includes("telegram") ? await telegramOthersInWorkspace(c.workspaceId, "report_subscriptions") : 0;
+  const v = reportViolation(plan, input, count ?? 0, true, tgOthers);
   if (v) return fail(v.message, 403, { code: v.code });
   const { data, error } = await c.supabase
     .from("report_subscriptions")
@@ -185,7 +186,8 @@ export async function PATCH(req: Request) {
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Thông tin không hợp lệ", 400);
   const input = { ...parsed.data, widget_ids: [], link_mode: "login" as const };
   if (!c.isOwner && input.recipient_email !== c.email) return fail("Bạn chỉ đăng ký nhận báo cáo cho chính email của mình.", 403);
-  const v = reportViolation(await planForWorkspace(c.workspaceId), input, 0, false);
+  const tgOthers = input.channels.includes("telegram") ? await telegramOthersInWorkspace(c.workspaceId, "report_subscriptions", subId) : 0;
+  const v = reportViolation(await planForWorkspace(c.workspaceId), input, 0, false, tgOthers);
   if (v) return fail(v.message, 403, { code: v.code });
   const typed = await hasColumn("report_type");
   if (!typed && input.report_type === "overview") return fail(TYPE_MIGRATION_MSG, 409);
