@@ -3,7 +3,7 @@
   --bg-2: #ffffff;
   --text: #14162b;
   --muted: #5d6782;
-  --line: rgba(20, 22, 43, 0.09);
+  --line: rgba(20, 22, 43, 0.065);
   /* Bảng màu thương hiệu Cerno. PHẢI khớp BRAND ở packages/schema/src/brand.ts (có test giữ khớp). */
   --brand-ink: #14162b;
   --brand-a: #6d5efc;
