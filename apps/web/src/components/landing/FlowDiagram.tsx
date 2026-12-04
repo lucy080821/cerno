@@ -1,7 +1,7 @@
 import s from "../../app/landing.module.css";
 
 /**
- * Minh họa dòng dữ liệu: Google Sheets → Cerno → Dashboard. Thuần SVG + CSS, không JS, chỉ để trang trí
+ * Minh họa dòng dữ liệu: Nhiều nguồn dữ liệu → Cerno → Dashboard, insight và phân tích. Thuần SVG + CSS, không JS, chỉ để trang trí
  * (aria-hidden). Các chấm chạy dùng SMIL; tắt bằng CSS khi người dùng chọn giảm chuyển động.
  */
 export function FlowDiagram() {
@@ -53,7 +53,7 @@ export function FlowDiagram() {
             />
           )),
         )}
-        <text x="151" y="232" textAnchor="middle" className={s.flowLabel}>Google Sheets</text>
+        <text x="151" y="232" textAnchor="middle" className={s.flowLabel}>Nhiều nguồn dữ liệu</text>
       </g>
 
       {/* 2. Cerno xử lý */}
@@ -83,7 +83,7 @@ export function FlowDiagram() {
             style={{ animationDelay: `${i * 0.25}s` }}
           />
         ))}
-        <text x="809" y="232" textAnchor="middle" className={s.flowLabel}>Dashboard của bạn</text>
+        <text x="809" y="232" textAnchor="middle" className={s.flowLabel}>Dashboard, insight, phân tích</text>
       </g>
     </svg>
   );

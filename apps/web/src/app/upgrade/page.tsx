@@ -77,7 +77,7 @@ export default function UpgradePage() {
   const freeHas = [
     "Dashboard kéo-thả tự do từ Google Sheets, file Excel/CSV, YouTube",
     "Lãi từng đơn Shopee, TikTok Shop, Facebook và việc cần làm",
-    "13 loại biểu đồ, bộ lọc, lọc chéo, dự báo, nhiều trang",
+    "12+ loại biểu đồ, bộ lọc, lọc chéo, dự báo, nhiều trang",
     "Chia sẻ link xem, mời theo email, nhúng iframe",
     "Báo cáo email hằng tuần và 2 cảnh báo cơ bản",
     "Hỏi AI trên dữ liệu của bạn",

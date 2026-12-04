@@ -5,7 +5,7 @@ import type { Dict } from "../translate";
  * nên mỗi đoạn được dịch riêng và ghép lại đúng thứ tự câu tiếng Anh.
  */
 export const EN_LANDING: Dict = {
-  "Tạo dashboard miễn phí, không cần biết lập trình, không cần là dân data: kết nối Google Sheets, kéo-thả 13 loại biểu đồ, trợ lý AI, chia sẻ bằng link hoặc nhúng vào website.": "Create dashboards for free, with no coding and no data-team background: connect Google Sheets, drag and drop 13 chart types, use an AI assistant, and share by link or embed into a website.",
+  "Tạo dashboard miễn phí, không cần biết lập trình, không cần là dân data: kết nối Google Sheets, kéo-thả 12+ loại biểu đồ, trợ lý AI, chia sẻ bằng link hoặc nhúng vào website.": "Create dashboards for free, with no coding and no data-team background: connect Google Sheets, drag and drop 12+ chart types, use an AI assistant, and share by link or embed into a website.",
 
   // Điểm mạnh
   "Chọn, không phải viết": "Pick, don't write",
@@ -165,7 +165,7 @@ export const EN_LANDING: Dict = {
   // Mô tả sản phẩm (JSON-LD hiển thị)
   "Kết nối Google Sheets và tự cập nhật dữ liệu": "Connect Google Sheets with automatic data refresh",
   "Canvas kéo-thả tự do, xoay, đường gióng, hoàn tác": "Free drag-and-drop canvas, rotation, guide lines, undo",
-  "13 loại biểu đồ: cột, cột ngang, cột chồng, đường, vùng, tròn, phễu, treemap, phân tán, radar, đồng hồ, bản đồ nhiệt, bảng": "13 chart types: bar, horizontal bar, stacked bar, line, area, pie, funnel, treemap, scatter, radar, gauge, heatmap, table",
+  "12+ loại biểu đồ: cột, cột ngang, cột chồng, đường, vùng, tròn, phễu, treemap, phân tán, radar, đồng hồ, bản đồ nhiệt, bảng": "12+ chart types: bar, horizontal bar, stacked bar, line, area, pie, funnel, treemap, scatter, radar, gauge, heatmap, table",
   "Thẻ KPI, văn bản, ảnh": "KPI cards, text, images",
   "Bộ lọc, lọc chéo, khoảng ngày": "Filters, cross-filtering, date ranges",
   "Trường tính toán bằng công thức": "Calculated fields with formulas",
@@ -209,7 +209,7 @@ export const EN_LANDING: Dict = {
   "Mọi thứ để biến số liệu thành câu chuyện": "Everything to turn figures into a story",
   "Công cụ thiết kế dashboard cho cá nhân và doanh nghiệp nhỏ, dùng ngay trên trình duyệt.": "A dashboard design tool for individuals and small businesses, right in your browser.",
   "Thư viện biểu đồ": "Chart library",
-  "13 loại biểu đồ cho mọi kiểu số liệu": "13 chart types for every kind of data",
+  "12+ loại biểu đồ cho mọi kiểu số liệu": "12+ chart types for every kind of data",
   "Đổi loại biểu đồ bất cứ lúc nào, dữ liệu và định dạng tự điều chỉnh theo.": "Change the chart type at any time; the data and formatting adjust automatically.",
   "Bảng dữ liệu": "Data table",
   "Cuộn, sắp xếp theo cột, nhóm và tính tổng.": "Scroll, sort by column, group and total.",
@@ -228,7 +228,7 @@ export const EN_LANDING: Dict = {
   "{0} nguồn": "{0} sources",
   "Tự cập nhật dữ liệu mỗi": "Data refreshes automatically every",
   "giờ, cập nhật tay khi cần": "hours, or manually when needed",
-  "Đầy đủ 13 loại biểu đồ, bộ lọc, trợ lý AI, chia sẻ và nhúng": "All 13 chart types, filters, the AI assistant, sharing and embedding",
+  "Đầy đủ 12+ loại biểu đồ, bộ lọc, trợ lý AI, chia sẻ và nhúng": "All 12+ chart types, filters, the AI assistant, sharing and embedding",
   "Tạo dashboard miễn phí": "Create a dashboard for free",
   "Đang phát triển": "In development",
   "Sắp có trong các bản tới": "Coming in upcoming releases",
@@ -330,7 +330,7 @@ export const EN_LANDING: Dict = {
   "Một giá cố định cho cả cửa hàng, không tính theo số người xem hay số dashboard bạn tạo.": "One fixed price for your whole shop, not based on how many people view it or how many dashboards you create.",
   "dùng thử, không cần thẻ": "free to try, no card needed",
   "nguồn dữ liệu,": "data sources,",
-  "Đầy đủ 13 loại biểu đồ, bộ lọc, chia sẻ và nhúng": "All 13 chart types, filters, sharing and embedding",
+  "Đầy đủ 12+ loại biểu đồ, bộ lọc, chia sẻ và nhúng": "All 12+ chart types, filters, sharing and embedding",
   "Lãi từng đơn, giá vốn, việc cần làm": "Profit per order, cost of goods, to-do list",
   "hằng tuần": "weekly",
   "người,": "person,",
@@ -358,7 +358,7 @@ export const EN_LANDING: Dict = {
   "Theo thứ tự đến": "In order of arrival",
   "Dashboard kéo-thả tự do từ Google Sheets, file Excel/CSV, YouTube": "Free-form drag-and-drop dashboards from Google Sheets, Excel/CSV files and YouTube",
   "Lãi từng đơn Shopee, TikTok Shop, Facebook và việc cần làm": "Profit per Shopee, TikTok Shop and Facebook order, plus a to-do list",
-  "13 loại biểu đồ, bộ lọc, lọc chéo, dự báo, nhiều trang": "13 chart types, filters, cross-filtering, forecasts and multiple pages",
+  "12+ loại biểu đồ, bộ lọc, lọc chéo, dự báo, nhiều trang": "12+ chart types, filters, cross-filtering, forecasts and multiple pages",
   "Chia sẻ link xem, mời theo email, nhúng iframe": "Share a view link, invite by email or embed with an iframe",
   "Báo cáo email hằng tuần và 2 cảnh báo cơ bản": "Weekly email reports and 2 basic alerts",
   "Hỏi AI trên dữ liệu của bạn": "Ask AI about your data",

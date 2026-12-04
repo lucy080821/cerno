@@ -60,16 +60,16 @@ const AUDIENCE = [
 
 const STEPS = [
   {
-    title: "Kết nối Google Sheets",
-    body: "Đăng nhập bằng Google, chọn file và tab cần dùng. Cerno tự nhận diện cột số, ngày, chữ, kể cả số kiểu Việt Nam (1.234,5) và ngày dd/mm/yyyy.",
+    title: "Kết nối nhiều nguồn dữ liệu",
+    body: "Đăng nhập bằng Google rồi nối Google Sheets, tải file Excel/CSV (đơn hàng, báo cáo quảng cáo, GA4, Search Console) hoặc kết nối kênh YouTube. Cerno tự nhận diện cột số, ngày, chữ, kể cả số kiểu Việt Nam (1.234,5) và ngày dd/mm/yyyy.",
   },
   {
-    title: "Thiết kế trên canvas tự do",
-    body: "Thêm biểu đồ, KPI, bảng, văn bản, ảnh rồi đặt ở bất kỳ đâu. Chọn cột dữ liệu cho từng biểu đồ, không cần viết SQL hay công thức.",
+    title: "Thiết kế dashboard, xem insight và phân tích",
+    body: "Đặt biểu đồ, KPI, bảng lên canvas tự do mà không cần viết SQL. Cerno còn tự rút ra nhận định (chi tiêu, lãi lỗ, xu hướng, từ khóa) và AI trả lời câu hỏi về số liệu của bạn.",
   },
   {
-    title: "Chia sẻ cho cả nhóm",
-    body: "Gửi link xem, mời đồng nghiệp theo email (chỉ xem hoặc được sửa), hoặc nhúng thẳng dashboard vào website của công ty.",
+    title: "Chia sẻ và nhận báo cáo tự động",
+    body: "Gửi link xem, mời đồng nghiệp theo email, nhúng vào website, hoặc để báo cáo và cảnh báo tự gửi tới email và Telegram của bạn.",
   },
 ];
 
@@ -233,7 +233,7 @@ const CHARTS: Array<{ name: string; desc: string; path: string }> = [
   },
 ];
 
-const EXTRA_WIDGETS = "Ngoài biểu đồ còn có thẻ KPI, bảng dữ liệu, ô văn bản và ảnh (tải ảnh từ máy). Mọi thành phần chỉnh được chữ, màu, viền, bo góc, căn lề.";
+const EXTRA_WIDGETS = "Ngoài biểu đồ còn có bảng dữ liệu (cuộn, sắp xếp theo cột), thẻ KPI, ô văn bản và ảnh (tải ảnh từ máy). Mọi thành phần chỉnh được chữ, màu, viền, bo góc, căn lề.";
 
 const TRUST = [
   { title: "Chỉ đọc dữ liệu của bạn", body: "Cerno không sửa hay xóa gì trong Google Sheets. Quyền truy cập giới hạn ở những file bạn chọn." },
@@ -309,7 +309,7 @@ const FAQ: Array<{ q: string; a: string }> = [
 const FEATURE_LIST = [
   "Kết nối Google Sheets và tự cập nhật dữ liệu",
   "Canvas kéo-thả tự do, xoay, đường gióng, hoàn tác",
-  "13 loại biểu đồ: cột, cột ngang, cột chồng, đường, vùng, tròn, phễu, treemap, phân tán, radar, đồng hồ, bản đồ nhiệt, bảng",
+  "12+ loại biểu đồ: cột, cột ngang, cột chồng, đường, vùng, tròn, phễu, treemap, phân tán, radar, đồng hồ, bản đồ nhiệt, bảng",
   "Thẻ KPI, văn bản, ảnh",
   "Nhiều trang trong một dashboard",
   "Bộ lọc, lọc chéo, khoảng ngày",
@@ -405,7 +405,7 @@ export default function HomePage() {
 
       <main>
         <div className={s.stats} role="list" aria-label="Điểm nổi bật">
-          <div className={s.stat} role="listitem"><CountUp to={13} /><span>loại biểu đồ</span></div>
+          <div className={s.stat} role="listitem"><CountUp to={12} suffix="+" /><span>loại biểu đồ</span></div>
           <div className={s.stat} role="listitem"><CountUp to={hours} suffix=" giờ" /><span>tự cập nhật dữ liệu</span></div>
           <div className={s.stat} role="listitem"><CountUp to={0} suffix=" đồng" /><span>để bắt đầu, không cần thẻ</span></div>
           <div className={s.stat} role="listitem"><CountUp to={3} suffix=" cách" /><span>chia sẻ: link, mời, nhúng</span></div>
@@ -465,7 +465,7 @@ export default function HomePage() {
 
         <section className={s.wrap} id="cach-hoat-dong" aria-labelledby="h-steps">
           <span className={s.eyebrow}>Cách hoạt động</span>
-          <h2 data-rv className={s.h2} id="h-steps">Từ bảng tính tới dashboard trong ba bước</h2>
+          <h2 data-rv className={s.h2} id="h-steps">Từ nhiều nguồn dữ liệu tới dashboard, insight và phân tích trong ba bước</h2>
           <p data-rv className={s.lead}>Không cài đặt, không viết truy vấn. Mở trình duyệt, đăng nhập Google và bắt đầu.</p>
           <div data-rv><FlowDiagram /></div>
           <ol className={s.steps}>
@@ -507,7 +507,7 @@ export default function HomePage() {
 
         <section className={s.wrap} id="bieu-do" aria-labelledby="h-charts">
           <span className={s.eyebrow}>Thư viện biểu đồ</span>
-          <h2 data-rv className={s.h2} id="h-charts">13 loại biểu đồ cho mọi kiểu số liệu</h2>
+          <h2 data-rv className={s.h2} id="h-charts">12+ loại biểu đồ cho mọi kiểu số liệu</h2>
           <p data-rv className={s.lead}>Đổi loại biểu đồ bất cứ lúc nào, dữ liệu và định dạng tự điều chỉnh theo.</p>
           <div className={s.charts}>
             {CHARTS.map((c, i) => (
@@ -518,12 +518,6 @@ export default function HomePage() {
                 <p>{c.desc}</p>
               </article>
             ))}
-            <article data-rv style={{ ["--i" as string]: 1 }} className={s.chartTile}>
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
-                strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 5h18v14H3zM3 10h18M9 5v14" pathLength={1} /></svg>
-              <h3>Bảng dữ liệu</h3>
-              <p>Cuộn, sắp xếp theo cột, nhóm và tính tổng.</p>
-            </article>
           </div>
           <p className={s.note}>{EXTRA_WIDGETS}</p>
         </section>
@@ -560,7 +554,7 @@ export default function HomePage() {
               <span style={{ color: "var(--muted)" }}>dùng thử, không cần thẻ</span>
               <ul className={s.ticks}>
                 <li>Tối đa <b>{MAX_DASHBOARDS_PER_WORKSPACE} dashboard</b>, {MAX_SOURCES_PER_WORKSPACE} nguồn dữ liệu, {nf.format(MAX_ROWS_PER_WORKSPACE)} dòng</li>
-                <li>Đầy đủ 13 loại biểu đồ, bộ lọc, chia sẻ và nhúng</li>
+                <li>Đầy đủ 12+ loại biểu đồ, bộ lọc, chia sẻ và nhúng</li>
                 <li>Lãi từng đơn, giá vốn, việc cần làm</li>
                 <li>Báo cáo email <b>hằng tuần</b> cho {PLAN_LIMITS.free.reportSubscriptions} người, {PLAN_LIMITS.free.alertRules} cảnh báo cơ bản</li>
                 <li>Hỏi AI: vài lượt nâng cao mỗi ngày</li>

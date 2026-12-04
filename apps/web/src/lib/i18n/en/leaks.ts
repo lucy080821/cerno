@@ -1,0 +1,130 @@
+import type { Dict } from "../translate";
+
+/**
+ * Các chuỗi từng chỉ được dịch từng phần (mẫu khớp rộng ra câu dở như "Tạo alerts"). Test độ phủ nay coi câu dịch còn chữ Việt là thiếu,
+ * nên mọi chuỗi ở đây phải có bản dịch trọn câu.
+ */
+export const EN_LEAKS: Dict = {
+  "Nâng cấp để có báo cáo hằng ngày": "Upgrade for daily reports",
+  "Tạo cảnh báo": "Create alert",
+  "Tổng cảnh báo": "Total alerts",
+  "Cảnh báo gắn với dashboard": "Alerts tied to a dashboard",
+  "Báo cáo gắn với dashboard": "Reports tied to a dashboard",
+  "Đã cập nhật {0} ngày và {1} video.": "Updated {0} days and {1} videos.",
+  'Cerno sẽ ngừng đọc số liệu của kênh "{0}" và thu hồi quyền ở Google. Dữ liệu đã lấy vẫn được giữ trong các nguồn; hãy xóa nguồn nếu bạn muốn xóa luôn.':
+    'Cerno will stop reading data for the channel "{0}" and revoke access at Google. Data already fetched stays in your sources; delete the sources if you want it gone too.',
+  "Quyền của bạn": "Your role",
+  "Cột trong Sheet của bạn": "Columns in your Sheet",
+  "Tạo dashboard": "Create dashboard",
+  "Tên nguồn": "Source name",
+  "Tối đa {0} dòng mỗi nguồn": "Up to {0} rows per source",
+  "Không đọc được dashboard": "Could not read the dashboard",
+  "Không tìm thấy dashboard": "Dashboard not found",
+  "Thiếu mã nguồn": "Missing source ID",
+  "Báo cáo và cảnh báo gửi thẳng vào email": "Reports and alerts sent straight to your email",
+  "Không cần mở app mỗi sáng: số liệu quan trọng tự tìm đến bạn.": "No need to open the app every morning: the figures that matter come to you.",
+  "Có gói Miễn phí dùng thử, không cần thẻ: tối đa {0} dashboard, {1} nguồn dữ liệu, báo cáo email hằng tuần và 2 cảnh báo cơ bản. Gói Trả phí {2}đ mỗi tháng cho cả cửa hàng (một giá cố định, không tính theo số người dùng) thêm báo cáo hằng ngày, phân tích do AI viết, đủ loại cảnh báo và hạn mức cao hơn. Hiện chưa có thanh toán trực tuyến, bạn liên hệ để được nâng cấp.":
+    "There is a free trial plan, no card needed: up to {0} dashboards, {1} data sources, weekly email reports and 2 basic alerts. The Paid plan at {2} VND a month for the whole store (one fixed price, not per user) adds daily reports, AI-written analysis, every alert type and higher limits. Online payment is not available yet, so contact us to upgrade.",
+  "Bạn tải file đơn hàng xuất từ sàn, Cerno gộp các kênh và tính lãi mỗi đơn bằng doanh thu thực cộng phí ship khách trả, trừ phí sàn, giá vốn và chi phí quảng cáo. Giá vốn bạn nhập theo mã sản phẩm. Nếu file không có phí sàn, Cerno ước tính theo biểu phí ngành hàng của sàn và ghi rõ đó là số ước tính.":
+    "You upload the order file exported from the marketplace. Cerno merges the channels and calculates profit per order as net revenue plus the shipping the customer paid, minus marketplace fees, cost of goods and advertising cost. You enter the cost of goods by product code. If the file has no marketplace fee, Cerno estimates it from the marketplace's category fee schedule and clearly marks it as an estimate.",
+  "Tải file đơn hàng Shopee, TikTok Shop và tính lãi từng đơn": "Upload Shopee and TikTok Shop order files and calculate profit per order",
+  "Báo cáo định kỳ và cảnh báo qua email": "Scheduled reports and alerts by email",
+  'Ví dụ thực tế: dashboard phân tích kênh YouTube "Tiếng Anh Không Khó", thiết kế hoàn toàn trong': 'A real example: a YouTube channel analysis dashboard for "Tiếng Anh Không Khó", designed entirely in',
+  "Báo cáo email": "Email reports",
+  "Hỏi AI: vài lượt nâng cao mỗi ngày": "Ask AI: a few advanced turns a day",
+  "riêng cho từng người nhận": "for each recipient",
+  "cảnh báo mỗi dashboard": "alerts per dashboard",
+  "của kênh đó (tiêu đề, ngày đăng, lượt xem, lượt thích, số bình luận, thời lượng của các video) và lưu bản sao, cập nhật mỗi ngày. Cerno không truy cập tài khoản YouTube của bạn. Bằng việc dùng tính năng này, bạn đồng ý bị ràng buộc bởi":
+    "of that channel (title, publish date, views, likes, comment count and duration of its videos) and stores a copy, updated daily. Cerno does not access your YouTube account. By using this feature you agree to be bound by the",
+  "So sánh gói Miễn phí và Trả phí của {0}: {1}đ mỗi tháng cho mỗi cửa hàng, không tính theo số người dùng.":
+    "Compare the Free and Paid plans of {0}: {1} VND a month per store, not per user.",
+  "Báo cáo và cảnh báo": "Reports and alerts",
+  "Người nhận báo cáo mỗi dashboard": "Report recipients per dashboard",
+  "Email gửi đi mỗi ngày": "Emails sent per day",
+  "Dữ liệu và dashboard": "Data and dashboards",
+  "Chia sẻ và nhúng dashboard": "Sharing and embedding dashboards",
+  "Lịch sử phiên bản dashboard": "Dashboard version history",
+  "Hỗ trợ qua email": "Email support",
+  "Báo cáo hằng ngày, hằng tuần, hằng tháng cho tối đa 20 người nhận": "Daily, weekly and monthly reports for up to 20 recipients",
+  "AI viết phân tích riêng cho từng người nhận": "AI writes a separate analysis for each recipient",
+  "Đủ 5 loại cảnh báo, tối đa 30 cảnh báo mỗi dashboard": "All 5 alert types, up to 30 alerts per dashboard",
+  "Gói này đã đủ để tạo dashboard, xem lãi từng đơn và nhận báo cáo hằng tuần qua email. Khi cần thêm, gói Trả phí có một giá cố định cho cả cửa hàng, không tính theo số người dùng.":
+    "This plan is enough to build dashboards, see profit per order and get weekly reports by email. When you need more, the Paid plan has one fixed price for the whole store, not per user.",
+  "Chọn mẫu dashboard": "Choose a dashboard template",
+  "Dashboard, mẫu và nhận định theo dữ liệu của bạn": "Dashboards, templates and insights based on your data",
+  "Thêm nguồn": "Add source",
+  "Kiểm tra bây giờ": "Check now",
+  "Link mở dashboard": "Link that opens the dashboard",
+  "Số ngày": "Days",
+  "Tổng chi phí": "Total cost",
+  "Chi phí quảng cáo được chia cho đơn hàng cùng ngày và kênh theo doanh thu, nên là số ước tính, không phải số thật từng đơn.":
+    "Advertising cost is split across orders of the same day and channel by revenue, so these are estimates, not the real figure per order.",
+  "Quảng cáo đã chi cho đơn hủy và hoàn:": "Advertising spent on cancelled and returned orders:",
+  "phí sàn và quảng cáo của đơn chia cho sản phẩm theo doanh thu": "the order's marketplace fee and advertising are split across products by revenue",
+  "Chọn file báo cáo quảng cáo THEO NGÀY (Shopee Ads, Facebook Ads, TikTok Ads hoặc bảng tự ghi) có cột ngày và cột chi phí. Cerno cộng chi phí theo ngày rồi chia cho các đơn hàng của ngày đó theo doanh thu, nên đây là số ước tính từng đơn, không phải số thật.":
+    "Choose an advertising report broken down BY DAY (Shopee Ads, Facebook Ads, TikTok Ads or your own sheet) with a date column and a cost column. Cerno adds up the cost per day and splits it across that day's orders by revenue, so these are per-order estimates, not the real figure.",
+  "Phí cố định mỗi đơn": "Fixed fee per order",
+  "Tổng số đơn": "Total orders",
+  "Lãi mỗi ngày": "Profit per day",
+  "Từ ngày": "From",
+  "Đến ngày": "To",
+  "· dữ liệu từ {0} đến {1}": "· data from {0} to {1}",
+  "Biên lãi {0} · tổng {1} trên {2} đơn": "Margin {0} · total {1} on {2} orders",
+  "Tổng lãi": "Total profit",
+  "Từ doanh thu đến lãi thật": "From revenue to real profit",
+  "Tỷ lệ đơn hoàn và hủy": "Return and cancellation rate",
+  "Tổng lãi gần như không đổi.": "Total profit is almost unchanged.",
+  "Nhập số từ -90 đến 1000.": "Enter a number from -90 to 1000.",
+  "Nhập số từ -100 đến 1000.": "Enter a number from -100 to 1000.",
+  "Tổng lãi của sản phẩm (cộng mọi đơn)": "Total profit of the product (all orders)",
+  "Biên lãi gộp trước quảng cáo": "Gross margin before advertising",
+  "Tỷ trọng lượt truy cập theo nguồn": "Share of visits by source",
+  "Tháng trong năm": "Month of the year",
+  '{0} dòng có tên kênh không nhận ra, đã xếp vào kênh "Khác".': '{0} rows have an unrecognised channel name and were put in the "Other" channel.',
+  "Cột ngày và cột chi phí phải khác nhau.": "The date column and the cost column must be different.",
+  'Cột "{0}" có cùng một số tiền ở mọi dòng của {1} đơn nhiều sản phẩm: có vẻ đây là tổng tiền cả đơn, doanh thu sẽ bị cộng nhiều lần và lãi bị ảo cao. Hãy chọn cột thành tiền của TỪNG sản phẩm (ví dụ "Tổng giá bán (sản phẩm)" của Shopee).':
+    'Column "{0}" has the same amount on every row of {1} multi-product orders: it looks like the whole-order total, so revenue would be counted several times and profit overstated. Choose the line total of EACH product instead (for example Shopee\'s "Tổng giá bán (sản phẩm)").',
+  "Tháng này": "This month",
+  "Báo cáo tuần gửi email": "Weekly report by email",
+  "Báo cáo hằng tuần gửi email": "Weekly report by email",
+  "Gộp báo cáo xuất từ Meta, Google, TikTok và Shopee Ads để thấy chi phí, CTR, CPA và ROAS theo nền tảng, chiến dịch và theo tuần.":
+    "Combine reports exported from Meta, Google, TikTok and Shopee Ads to see cost, CTR, CPA and ROAS by platform, campaign and week.",
+  "Chiến dịch chi nhiều mà không ra chuyển đổi hoặc thu về ít hơn chi, kèm số tiền cụ thể.":
+    "Campaigns that spend a lot without conversions or return less than they cost, with the exact amounts.",
+  "Nhập số tiền và số ngày, xem kết quả dự kiến theo khoảng thấp đến cao kèm mức tin cậy.":
+    "Enter an amount and a number of days to see the expected result as a low-to-high range with a confidence level.",
+  "Báo cáo và cảnh báo qua email": "Reports and alerts by email",
+  "Đưa chi phí quảng cáo vào lãi từng đơn": "Bring advertising cost into profit per order",
+  "Website và SEO trong một dashboard": "Website and SEO in one dashboard",
+  "Những từ khóa đang ở vị trí 7 đến 20 và số lượt nhấp có thể thêm mỗi tháng nếu lên top.":
+    "Keywords currently ranking 7 to 20 and the extra clicks per month you could get by reaching the top.",
+  "Cột nào không có thì cứ bỏ trống: Cerno chỉ hiện các biểu đồ có đủ dữ liệu.": "Leave out any column you don't have: Cerno only shows the charts that have enough data.",
+  "Hôm nay đã hết hạn mức lấy dữ liệu YouTube, thử lại vào ngày mai.": "Today's YouTube data quota is used up, try again tomorrow.",
+  "Tổng lượt xem kênh": "Total channel views",
+  "Việc cần làm": "To-dos",
+  "Việc nên làm trước": "Do these first",
+  "Việc nhập dữ liệu, không có chỉ số để đo trước và sau.": "A data-entry task, so there is no figure to measure before and after.",
+  'Việc mới sẽ hiện ở đây khi số liệu có thay đổi. Xem kết quả các việc đã làm ở tab "Đã làm".': 'New to-dos will show up here when the numbers change. See the results of finished tasks in the "Done" tab.',
+  "Việc mới sẽ hiện ở đây khi bạn tải báo cáo mới.": "New to-dos will show up here when you upload a new report.",
+  "Việc cần làm cho website và SEO": "Website and SEO to-dos",
+  "Việc nên làm: mất người theo dõi, tương tác giảm": "To-dos: lost followers, falling engagement",
+  "Việc cải thiện: truy cập giảm, từ khóa đáng đẩy": "Improvements: falling traffic, keywords worth pushing",
+  "Kết nối Google Sheets hoặc file đơn hàng, thiết kế dashboard kéo-thả tự do, xem lãi từng đơn, nhận báo cáo và cảnh báo qua email, hỏi AI trên dữ liệu của bạn. Chia sẻ bằng link hoặc nhúng vào website.":
+    "Connect Google Sheets or order files, design free-form drag-and-drop dashboards, see profit per order, get reports and alerts by email and ask AI about your data. Share by link or embed into a website.",
+  "Từ nhiều nguồn dữ liệu tới dashboard, insight và phân tích trong ba bước": "From many data sources to dashboards, insights and analysis in three steps",
+  "Kết nối nhiều nguồn dữ liệu": "Connect many data sources",
+  "Đăng nhập bằng Google rồi nối Google Sheets, tải file Excel/CSV (đơn hàng, báo cáo quảng cáo, GA4, Search Console) hoặc kết nối kênh YouTube. Cerno tự nhận diện cột số, ngày, chữ, kể cả số kiểu Việt Nam (1.234,5) và ngày dd/mm/yyyy.":
+    "Sign in with Google, then connect Google Sheets, upload Excel/CSV files (orders, ad reports, GA4, Search Console) or connect a YouTube channel. Cerno detects number, date and text columns on its own, including Vietnamese-style numbers (1.234,5) and dd/mm/yyyy dates.",
+  "Thiết kế dashboard, xem insight và phân tích": "Design dashboards, explore insights and analysis",
+  "Đặt biểu đồ, KPI, bảng lên canvas tự do mà không cần viết SQL. Cerno còn tự rút ra nhận định (chi tiêu, lãi lỗ, xu hướng, từ khóa) và AI trả lời câu hỏi về số liệu của bạn.":
+    "Place charts, KPIs and tables on a free canvas without writing SQL. Cerno also draws out insights on its own (spend, profit and loss, trends, keywords) and AI answers questions about your numbers.",
+  "Chia sẻ và nhận báo cáo tự động": "Share and get automatic reports",
+  "Gửi link xem, mời đồng nghiệp theo email, nhúng vào website, hoặc để báo cáo và cảnh báo tự gửi tới email và Telegram của bạn.":
+    "Send a view link, invite colleagues by email, embed it in a website, or let reports and alerts arrive in your email and Telegram on their own.",
+  "Nhiều nguồn dữ liệu": "Many data sources",
+  "Dashboard, insight, phân tích": "Dashboards, insights, analysis",
+  "Ngoài biểu đồ còn có bảng dữ liệu (cuộn, sắp xếp theo cột), thẻ KPI, ô văn bản và ảnh (tải ảnh từ máy). Mọi thành phần chỉnh được chữ, màu, viền, bo góc, căn lề.":
+    "Besides charts there are data tables (scrollable, sortable by column), KPI cards, text boxes and images (uploaded from your computer). Every element lets you adjust text, colour, border, corner radius and alignment.",
+  'Cột "{0}" chứa ký tự ] nên không dùng được trong công thức.': 'Column "{0}" contains the character ] so it cannot be used in a formula.',
+  'Cột "{0}" (vai "{1}") không có trong nguồn dữ liệu.': 'Column "{0}" (role "{1}") is not in the data source.',
+};

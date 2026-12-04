@@ -30,7 +30,6 @@ const IGNORE_FILES = [
   /content\/templates\/[^/]*\.ts$/, // dữ liệu mẫu + từ đồng nghĩa để khớp cột; chữ hiển thị của mẫu dịch ở en/templates.ts
   /app\/layout\.tsx$/, // metadata SEO tiếng Việt
   /lib\/seo\.ts$/,
-  /lib\/site\.ts$/, // slogan/mô tả SEO
   /opengraph-image\.tsx$/,
   /\/i18n\//, // chính từ điển
   /lib\/plan\.ts$/, // thông báo giới hạn ghép động: lib/plan-i18n.test.ts kiểm từng thông báo có bản dịch
@@ -54,6 +53,7 @@ const IGNORE_FILES = [
 ];
 
 const IGNORE_TEXT: RegExp[] = [
+  /^Việc$/, // đoạn lẻ của tuyên bố Limited Use tiếng Việt ở /privacy (đã gắn data-vi-only, ẩn ở bản tiếng Anh)
   /^[a-z0-9 ]+$/, // từ khoá khớp của ô tìm kiếm (viết không dấu, chỉ để so khớp, không hiển thị)
   /^\[(api|ai-quota)/, // nhật ký server
   /^(tạo dashboard|phần mềm làm dashboard|báo cáo trực quan|biểu đồ từ Google Sheets|nhúng dashboard vào website|công cụ BI)$/, // từ khoá SEO
@@ -65,7 +65,7 @@ const IGNORE_TEXT: RegExp[] = [
   /TOKEN_ENCRYPTION_KEY|SUPABASE_SERVICE_ROLE_KEY|NEXT_PUBLIC_|CRON_SECRET/, // thông báo cấu hình cho người vận hành
   /^createOther /,
   /^Cách \{0\} thu thập/, // mô tả SEO của trang
-  /^(Việc|sử dụng và chuyển giao thông tin nhận được từ các API của Google)/, // bản dịch tiếng Việt của tuyên bố Google (ẩn khi xem bản tiếng Anh)
+  /^(Việc sử dụng và chuyển giao|sử dụng và chuyển giao thông tin nhận được từ các API của Google)/, // bản dịch tiếng Việt của tuyên bố Google (ẩn khi xem bản tiếng Anh)
   /^(ma don hang|trang thai don hang|doanh thu)$/, // tên cột đã chuẩn hoá trong hồ sơ nhận diện file (lib/orders/profiles.ts), không hiển thị
   /^Thiếu SUPABASE/,
   /^Không lưu được refresh token/,
@@ -121,7 +121,11 @@ function collect(): Map<string, string> {
 
 describe("i18n coverage", () => {
   it("mọi chữ tiếng Việt hiển thị được đều có bản dịch tiếng Anh", () => {
-    const missing = [...collect()].filter(([text]) => translateToEnglish(text) === null);
+    const missing = [...collect()].filter(([text]) => {
+      const out = translateToEnglish(text);
+      // Mẫu khớp rộng có thể trả câu dịch dở (vẫn còn chữ Việt): cũng coi là thiếu.
+      return out === null || VI.test(out.replace(/["“][^"”]*["”]/g, "").replace(/(?<=[\d}()\s])đ(?![a-zà-ỹ])/gi, ""));
+    });
     const report = missing.map(([t, f]) => `${f.split("/src/").pop()}: ${t}`).join("\n");
     expect(missing.length, `Thiếu bản dịch cho ${missing.length} chuỗi:\n${report}`).toBe(0);
   });
