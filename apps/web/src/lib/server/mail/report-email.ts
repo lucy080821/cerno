@@ -122,7 +122,9 @@ const growthOf = (k: KpiFact, lang: Lang) => (lang === "en" ? growthEn(k.growthT
 /** Tên cố định (chỉ số, nhóm) sang tiếng Anh ở phần tiếng Anh của thư; tên người dùng tự đặt không có trong từ điển thì giữ nguyên. */
 const nm = (s: string, lang: Lang) => (lang === "en" ? toEn(s) : s);
 
-const labelOf = (s: { label: string; labelEn?: string }, lang: Lang) => (lang === "en" ? s.labelEn ?? toEn(s.label) : s.label);
+export const REPORT_L = L;
+export { growthOf as reportGrowthOf, nm as reportNm };
+export const labelOf = (s: { label: string; labelEn?: string }, lang: Lang) => (lang === "en" ? s.labelEn ?? toEn(s.label) : s.label);
 
 function kpiRow(k: KpiFact, lang: Lang, overview = false): string {
   const color = COLOR[k.tone];

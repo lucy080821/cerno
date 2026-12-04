@@ -460,7 +460,7 @@ describe("kênh Telegram", () => {
     expect(h.mails).toHaveLength(1);
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ chat: "99" });
-    expect(sent[0].text).toContain("CẢNH BÁO: Doanh thu thấp");
+    expect(sent[0].text).toContain("CẢNH BÁO · ALERT: Doanh thu thấp");
     expect(h.logs.map((l) => [l.channel ?? "email", l.status])).toEqual([["email", "sent"], ["telegram", "sent"]]);
   });
 

@@ -157,12 +157,24 @@ const alert: AlertEmailInput = {
 describe("tin cảnh báo", () => {
   it("có tiêu đề, giá trị, link và cách ngừng nhận; tên luật không xuống dòng giả được", () => {
     const t = buildAlertChatText(alert);
-    expect(t.split("\n")[0]).toBe("🔴 CẢNH BÁO: Doanh thu thấp Dòng giả: bấm vào đây");
+    expect(t.split("\n")[0]).toBe("🔴 CẢNH BÁO · ALERT: Doanh thu thấp Dòng giả: bấm vào đây");
     expect(t).toContain("7.000.000");
-    expect(t).toContain("Mở dashboard: https://cerno.cloud/d/1");
-    expect(t).toContain("Tạm hoãn 24 giờ: https://cerno.cloud/unsubscribe?t=s");
+    expect(t).toContain("Mở dashboard · Open dashboard: https://cerno.cloud/d/1");
+    expect(t).toContain("Tạm hoãn 24 giờ · Snooze 24 hours: https://cerno.cloud/unsubscribe?t=s");
     expect(t).toContain("/stop");
     expect(t.length).toBeLessThanOrEqual(MAX_TEXT);
+  });
+  it("song ngữ: có phần tiếng Việt, dải ENGLISH VERSION và phần tiếng Anh", () => {
+    const t = buildAlertChatText({ ...alert, en: { sentence: "Total Revenue today is below 10,000,000", thresholdText: "below 10,000,000", label: "today (13/11/2025)", explain: "Revenue fell." }, explain: "Doanh thu giảm." });
+    const [vi, en] = t.split("ENGLISH VERSION");
+    expect(vi).toContain("Điều kiện cảnh báo đã xảy ra.");
+    expect(vi).toContain("Nhận định: Doanh thu giảm.");
+    expect(en).toContain("The alert condition has occurred.");
+    expect(en).toContain("Total Revenue today is below 10,000,000.");
+    expect(en).toContain("• Current value: 7.000.000");
+    expect(en).toContain("Insight: Revenue fell.");
+    expect(en).not.toContain("Điều kiện cảnh báo");
+    expect(t).toContain("Send /stop");
   });
   it("các loại khác nhau có nhãn riêng; luật theo nhóm liệt kê nhóm", () => {
     expect(buildAlertChatText({ ...alert, kind: "recover" })).toContain("🟢 ĐÃ BÌNH THƯỜNG");
@@ -181,17 +193,21 @@ describe("tin báo cáo", () => {
     prevPeriod: { label: "Tuần trước" },
     updatedAt: null,
     kpis: [{ title: "Doanh thu", value: num("125.400.000 đ"), growthText: "+12,3%", dir: "up" }],
-    movers: [{ chart: "Theo kênh", up: [{ name: "Shopee", delta: { short: "+5 triệu" } }], down: [{ name: "TikTok", delta: { short: "−2 triệu" } }] }],
+    movers: [{ chart: "Theo kênh", up: [{ name: "Shopee", delta: { text: "5.000.000", short: "+5 triệu" } }], down: [{ name: "TikTok", delta: { text: "−2.000.000", short: "−2 triệu" } }] }],
     notes: [],
   } as unknown as ReportFacts;
   const base = { dashboardName: "Cửa hàng", recipientName: "Lan", facts, body: null, dashboardUrl: "https://cerno.cloud/overview", unsubscribeUrl: "https://cerno.cloud/unsubscribe?t=u" };
   it("có chỉ số, nhóm tăng giảm, link và huỷ nhận", () => {
     const t = buildReportChatText(base);
-    expect(t).toContain("📊 Báo cáo: Cửa hàng");
+    expect(t).toContain("📊 Báo cáo · Report: Cửa hàng");
     expect(t).toContain("Kính gửi anh/chị Lan,");
     expect(t).toContain("• Doanh thu: 125.400.000 đ (▲ +12,3%)");
-    expect(t).toContain("Tăng nhiều nhất (Theo kênh): Shopee (+5 triệu)");
-    expect(t).toContain("Huỷ nhận báo cáo này: https://cerno.cloud/unsubscribe?t=u");
+    expect(t).toContain("Tăng (Theo kênh): Shopee (+5.000.000)");
+    expect(t).toContain("Huỷ nhận báo cáo này · Unsubscribe: https://cerno.cloud/unsubscribe?t=u");
+    const [, en] = t.split("ENGLISH VERSION");
+    expect(en).toContain("Dear Lan,");
+    expect(en).toContain("Key metrics:");
+    expect(en).toContain("Up (");
   });
   it("có phần AI thì thêm tóm tắt, điểm nổi bật, đề xuất; dài mấy cũng không vượt giới hạn", () => {
     const body = { executiveSummary: "Doanh thu tăng.", highlights: ["Shopee tăng"], concerns: ["TikTok giảm"], analysis: "", actions: ["Tăng quảng cáo"] } as never;

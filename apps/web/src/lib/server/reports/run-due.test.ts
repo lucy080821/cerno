@@ -207,7 +207,7 @@ describe("kênh Telegram", () => {
     expect(h.sent).toHaveLength(1);
     expect(chats).toHaveLength(1);
     expect(chats[0].chat).toBe("9");
-    expect(chats[0].text).toContain("📊 Báo cáo:");
+    expect(chats[0].text).toContain("📊 Báo cáo · Report:");
     expect(chats[0].text).toContain("https://cerno.cloud/unsubscribe?t=an");
     expect(h.logs.map((l) => [l.channel ?? "email", l.status])).toEqual([["email", "sent"], ["telegram", "sent"]]);
     expect(h.finished[0][1]).toMatchObject({ last_error: null });
