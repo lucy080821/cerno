@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Cerno · video quảng cáo 30 giây</title>
+<link rel="stylesheet" href="assets/fonts/fonts.css" />
+<script src="assets/vendor/gsap.min.js"></script>
+<style>
+/* =========================================================
+   Cerno promo, 1920x1080, 30 s.
+   A 0.0-4.4   Exploded UI (cửa sổ Cerno, thêm thẻ "Ứng dụng của bạn", thẻ Dashboard phóng to)
+   B 4.0-8.6   Dashboard thật phủ kín khung hình
+   C 8.4-14.2  Bảng "Lãi từng đơn": các dòng lần lượt hiện ra
+   D 14.0-21.4 Card wall (Tổng quan / Thử thay đổi / Hỏi AI) + pull-back reveal timeline
+   E 21.2-26.2 Phân tích sẵn cho Quảng cáo / Mạng xã hội / Website
+   F 26.0-30.0 Kết: logo + cerno.cloud
+   ========================================================= */
+:root{
+  --navy:#14162b; --navy2:#1b1e3f; --violet:#6d5efc; --teal:#19c3b1; --green:#059669; --red:#dc2626;
+  --amber:#f59e0b; --pink:#e0457b; --page:#f4f5fa; --text:#14162b; --muted:#5d6782;
+  --grad:linear-gradient(135deg,#6d5efc,#19c3b1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;background:#000;overflow:hidden}
+#root{position:relative;width:1920px;height:1080px;overflow:hidden;font-family:'Be Vietnam Pro',sans-serif;color:var(--text);background:var(--page)}
+.scene{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden}
+
+/* ---------- caption chung ---------- */
+.cap{position:absolute;white-space:nowrap}
+.cap .k{display:inline-flex;align-items:center;gap:10px;font-size:28px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--violet)}
+.cap .k::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--grad)}
+.cap h2{font-size:64px;line-height:1.12;font-weight:900;letter-spacing:-.02em}
+.cap p{font-size:28px;line-height:1.4;font-weight:500;color:var(--muted);margin-top:10px}
+.gt{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* =================== A. EXPLODED UI =================== */
+#sA{--ex:0;--ez:0;--sc:1;--bl:0;--h:0;--p:0;--ol:0;
+  --bg1:#eef0f6;--bg2:#dcdfeb;--dot:rgba(20,22,43,.09);--vig:rgba(40,40,90,.10);--plate:#f8f9fb;--side:#1b1e3f;--card:#ffffff;
+  --ink:#14162b;--ink2:#5d6782;--line:#e3e5ee;--soft:#d9d4ff;--sel:#ece9ff;--hl:#6d5efc;--bar:#19c3b1;--peak:#6d5efc;--shadow:28,30,70;
+  background:linear-gradient(170deg,var(--bg1),var(--bg2));color:var(--ink)}
+#sA #dots{position:absolute;inset:0;background-image:radial-gradient(circle,var(--dot) 1.6px,transparent 2px);background-size:34px 34px;background-position:12px 10px}
+#sA #vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 45%,var(--vig) 100%)}
+#camA{position:absolute;left:0;top:0;width:1920px;height:1080px}
+#sticky{position:absolute;left:-60px;top:838px;width:200px;height:200px;border-radius:10px;background:linear-gradient(150deg,#8f84ff,#6d5efc);transform:rotate(-9deg);filter:blur(3px);opacity:.9;padding:34px 30px}
+#sticky i{display:block;height:9px;border-radius:5px;background:rgba(255,255,255,.4);margin-bottom:14px;width:72%}
+#sticky i:nth-child(2){width:54%}
+#pen{position:absolute;left:1780px;top:170px;width:32px;height:520px;transform:rotate(13.5deg);transform-origin:50% 0;filter:blur(1.6px)}
+#pen b{position:absolute;inset:0;border-radius:16px 16px 7px 7px;background:linear-gradient(90deg,#14162b,#3a3f5a 38%,#14162b 70%)}
+#pen u{position:absolute;left:0;right:0;bottom:0;height:78px;border-radius:0 0 8px 8px;background:linear-gradient(180deg,#14162b,#19c3b1)}
+#stageA{position:absolute;inset:0;perspective:9000px;perspective-origin:960px 540px}
+#win{position:absolute;left:212px;top:154px;width:1496px;height:770px;transform-style:preserve-3d;transform-origin:50% 50%;
+  transform:translateY(calc(var(--ex)*70px)) scale(var(--sc)) rotateX(calc(var(--ex)*54.74deg)) rotateZ(calc(var(--ex)*-45deg))}
+.lay{position:absolute;left:0;top:0;transform-origin:50% 50%}
+.fl{filter:blur(calc(var(--bl)*1px))}
+#plate{width:1496px;height:770px;border-radius:26px;background:var(--plate);box-shadow:0 26px 60px rgba(var(--shadow),.22),0 0 0 1px rgba(var(--shadow),.07)}
+#plate .dots{position:absolute;left:24px;top:21px;display:flex;gap:10px}
+#plate .dots i{width:12px;height:12px;border-radius:50%;background:var(--line)}
+#plate .pill{position:absolute;left:50%;top:18px;width:220px;height:18px;margin-left:-110px;border-radius:9px;background:var(--line);font-size:12px;font-weight:600;color:var(--ink2);text-align:center;line-height:18px}
+#plate .tb{position:absolute;left:0;right:0;top:53px;height:2px;background:rgba(var(--shadow),.06)}
+.sh{position:absolute;left:0;top:0;border-radius:var(--r,18px);background:rgb(var(--shadow));
+  transform:translate3d(calc(var(--sx)*1px + var(--ez)*var(--sd)*.3px),calc(var(--sy)*1px + var(--ez)*var(--sd)*.55px),1px);
+  opacity:calc(var(--ex)*var(--so,.17)*var(--vis,1));filter:blur(calc(var(--ez)*var(--sd)*.3px + 1px))}
+.lay{transform:translate3d(calc(var(--sx)*1px + var(--tx)*var(--h)*1px + var(--qx)*var(--p)*1px),calc(var(--sy)*1px + var(--ty)*var(--h)*1px + var(--qy)*var(--p)*1px),calc(var(--z)*var(--ez)*1px + var(--tz)*var(--h)*1px + var(--qz)*var(--p)*1px))
+  rotateZ(calc(var(--h)*var(--hr)*45deg)) rotateX(calc(var(--h)*var(--hr)*-54.74deg)) scale(calc(var(--k)*var(--es)*(1 + var(--hs)*var(--h) + var(--ps)*var(--p))))}
+.lay{--sx:0;--sy:0;--z:0;--k:1;--tx:0;--ty:0;--tz:0;--qx:0;--qy:0;--qz:0;--hs:0;--ps:0;--hr:0;--es:1}
+.card{--es:calc(1 - var(--ex)*.08)}
+.hero{--hr:1}
+/* sidebar: xanh đậm như app thật */
+#side{width:270px;height:716px;border-radius:0 0 0 26px;background:var(--side);color:#fff;box-shadow:0 calc(var(--ex)*18px) calc(var(--ex)*34px) rgba(var(--shadow),calc(var(--ex)*.22))}
+#side .brand{position:absolute;left:24px;top:28px;display:flex;align-items:center;gap:12px;font-size:30px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;color:#fff}
+#side .brand svg{width:38px;height:38px;display:block}
+#side .nav{position:absolute;left:14px;right:14px;display:flex;align-items:center;gap:14px;height:46px;padding-left:15px;border-radius:12px;font-size:23px;font-weight:600;color:#aab0d6;white-space:nowrap}
+#side .nav.on{background:linear-gradient(135deg,#7a6cff,#6d5efc);color:#fff;font-weight:700;box-shadow:0 8px 18px rgba(109,94,252,.35)}
+#side .nav u{width:17px;height:17px;border:2.4px solid currentColor;border-radius:5px;display:block;flex:none}
+#side .nav.ci u{border-radius:50%}
+#side .grp{position:absolute;left:30px;top:372px;font-size:14px;font-weight:700;letter-spacing:.12em;color:#6f76a6}
+#side .li{position:absolute;left:30px;display:flex;align-items:center;gap:12px}
+#side .li i{width:12px;height:12px;border-radius:50%;background:var(--teal)}
+#side .li b{height:8px;border-radius:4px;background:#30345e;display:block}
+#side .plan{position:absolute;left:18px;right:18px;bottom:22px;height:74px;border-radius:14px;background:#262a52;padding:14px 16px}
+#side .plan b{display:block;font-size:17px;font-weight:700;color:#fff}
+#side .plan i{display:block;margin-top:14px;height:6px;border-radius:3px;background:#3a3f70;position:relative;overflow:hidden}
+#side .plan i::after{content:"";position:absolute;left:0;top:0;bottom:0;width:22%;background:var(--grad)}
+/* header */
+#head{width:1190px;height:122px;border-radius:20px;background:var(--plate);box-shadow:0 calc(var(--ex)*16px) calc(var(--ex)*30px) rgba(var(--shadow),calc(var(--ex)*.16))}
+#head .row{position:absolute;left:38px;top:26px;display:flex;align-items:baseline;gap:16px;white-space:nowrap}
+#head .t{font-size:46px;font-weight:900;letter-spacing:-.015em;line-height:62px}
+#head .c{position:relative;font-size:24px;font-weight:600;color:var(--ink2);line-height:34px;width:170px}
+#head .srch{position:absolute;left:688px;top:40px;width:372px;height:48px;border-radius:24px;background:#eef0f6;box-shadow:inset 0 0 0 1.5px rgba(var(--shadow),.08)}
+#head .srch::before{content:"";position:absolute;left:18px;top:13px;width:14px;height:14px;border:2.4px solid var(--ink2);border-radius:50%}
+#head .srch::after{content:"";position:absolute;left:34px;top:30px;width:8px;height:2.6px;background:var(--ink2);transform:rotate(45deg);border-radius:2px}
+#head .srch b{position:absolute;left:52px;top:12px;font-size:18px;font-weight:500;color:#9aa1bb;white-space:nowrap}
+/* nút + */
+#plus{width:68px;height:84px;border-radius:34px 34px 12px 12px;background:linear-gradient(160deg,#7a6cff,#6d5efc 45%,#19c3b1);box-shadow:0 10px 22px rgba(109,94,252,.35)}
+#plus::before,#plus::after{content:"";position:absolute;left:50%;top:50%;background:#fff;border-radius:2px}
+#plus::before{width:30px;height:5px;margin:-2.5px 0 0 -15px}
+#plus::after{width:5px;height:30px;margin:-15px 0 0 -2.5px}
+#ring{position:absolute;left:1380px;top:70px;width:68px;height:84px;border-radius:34px 34px 12px 12px;border:4px solid var(--violet);opacity:0;pointer-events:none}
+/* thẻ */
+.card{width:354px;height:248px;border-radius:16px;background:var(--card);box-shadow:0 8px 20px rgba(var(--shadow),.10),0 0 0 1px rgba(var(--shadow),.07);overflow:hidden}
+.card .ti{position:absolute;left:22px;top:20px;font-size:26px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;line-height:36px}
+.card .ti em{font-style:normal;display:inline-block;width:2.5px;height:28px;background:var(--violet);vertical-align:-5px;margin-left:3px}
+.card .ic{position:absolute;right:20px;top:18px;width:42px;height:42px;border-radius:12px;background:#f3f2ff;display:grid;place-items:center}
+.card .ic svg{width:26px;height:26px}
+.card .lb{position:absolute;left:22px;top:78px;font-size:16px;font-weight:600;color:var(--ink2);white-space:nowrap}
+.card .num{position:absolute;left:22px;top:100px;font-size:36px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.card .tags{position:absolute;left:22px;bottom:20px;display:flex;gap:8px}
+.card .tags span{font-size:13px;font-weight:700;padding:4px 10px;border-radius:8px;background:#eef0f6;color:var(--ink2);white-space:nowrap}
+.card svg.spk{position:absolute;left:22px;right:22px;bottom:22px;width:310px;height:70px}
+.ln{position:absolute;height:8px;border-radius:4px;background:var(--line)}
+.chip{position:absolute;right:22px;top:28px;width:40px;height:17px;border-radius:9px;background:var(--soft)}
+.hb{position:absolute;left:22px;height:14px;border-radius:7px;background:linear-gradient(90deg,#6d5efc,#9b90ff)}
+.bars{position:absolute;left:62px;bottom:44px;width:210px;height:70px}
+.bars i{position:absolute;bottom:0;width:12px;border-radius:6px 6px 0 0;background:var(--bar)}
+.bars i.pk{background:var(--peak)}
+.bars::after{content:"";position:absolute;left:-4px;right:-4px;bottom:-1px;height:1.5px;background:var(--ink2);opacity:.35}
+.hz{position:absolute;left:58px;right:62px;height:1px;background:var(--line)}
+.kp{position:absolute;top:70px;height:26px;border-radius:7px;background:#f3f2ff}
+.hero{box-shadow:0 8px 20px rgba(var(--shadow),.10),0 0 0 1px rgba(var(--shadow),.07),0 calc(var(--h)*34px) calc(var(--h)*70px) rgba(var(--shadow),calc(var(--h)*.28))}
+.big{width:1770px;height:1240px;border-radius:80px;visibility:hidden;--k:.2;box-shadow:0 40px 100px rgba(var(--shadow),.10),0 0 0 5px rgba(var(--shadow),.07),0 calc(var(--h)*170px) calc(var(--h)*350px) rgba(var(--shadow),calc(var(--h)*.28))}
+.big .zz{position:absolute;left:0;top:0;width:354px;height:248px;zoom:5}
+.hero .sel{position:absolute;inset:0;border-radius:16px;border:4px solid var(--hl);opacity:var(--ol);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
+#cur{position:absolute;left:0;top:0;width:34px;height:42px;opacity:0;z-index:9;transform-origin:4px 3px}
+#capA{left:96px;top:72px;opacity:0}
+#capA h2{font-size:50px}
+
+/* =================== B. DASHBOARD FULL =================== */
+#sB{background:#fff}
+#sB .shot{position:absolute;left:0;top:0;width:1920px;height:1200px;object-fit:cover;object-position:50% 0;transform-origin:50% 30%}
+#sB .shade{position:absolute;left:0;right:0;bottom:0;height:420px;background:linear-gradient(180deg,rgba(20,22,43,0),rgba(20,22,43,.55) 60%,rgba(20,22,43,.8))}
+#capB{left:96px;bottom:84px;padding:34px 46px 38px;border-radius:26px;background:rgba(20,22,43,.94);box-shadow:0 30px 70px rgba(20,22,43,.35),inset 0 0 0 1px rgba(255,255,255,.08)}
+#capB .k{color:#b9b2ff}
+#capB h2{color:#fff;font-size:68px}
+#capB p{color:#d6d9f2}
+
+/* =================== C. LÃI TỪNG ĐƠN (các dòng lần lượt hiện ra) =================== */
+#sC{background:radial-gradient(ellipse 60% 50% at 85% 0%,rgba(109,94,252,.14),transparent 70%),radial-gradient(ellipse 50% 40% at 0% 100%,rgba(25,195,177,.12),transparent 70%),var(--page)}
+#capC{left:150px;top:62px}
+#capC h2{font-size:58px}
+#capC p{font-size:28px;margin-top:6px}
+#tbl{position:absolute;left:150px;top:252px;width:1620px;height:780px;border-radius:24px;background:#fff;box-shadow:0 30px 70px rgba(28,30,70,.12),0 0 0 1px rgba(28,30,70,.06);transform-origin:50% 0}
+#tbl .th{position:absolute;left:36px;top:28px;font-size:28px;font-weight:800}
+#tbl .cnt{position:absolute;right:36px;top:34px;font-size:20px;font-weight:600;color:var(--muted)}
+#tbl .fchips{position:absolute;left:36px;top:84px;display:flex;gap:12px}
+#tbl .fchips span{font-size:19px;font-weight:600;padding:9px 18px;border-radius:999px;background:#f1f2f8;color:#2b2f4a;white-space:nowrap}
+#tbl .fchips span b{font-weight:800;margin-left:6px}
+#tbl .fchips span.on{background:#ece9ff;color:#4b3fe0;box-shadow:inset 0 0 0 1.5px #b9b2ff}
+#tbl .fchips span.bad b{color:var(--red)}
+.trow{position:absolute;left:24px;right:24px;display:grid;grid-template-columns:420px 1fr 190px 190px 200px 110px;align-items:center;padding:0 16px;border-radius:12px}
+.trow.hd{top:150px;height:46px;font-size:17px;font-weight:700;color:var(--muted)}
+.trow.r{height:68px;border-bottom:1px solid #eef0f6;border-radius:0}
+.trow .id b{display:block;font-size:21px;font-weight:700}
+.trow .id small{display:block;font-size:15px;font-weight:500;color:var(--muted);margin-top:2px;white-space:nowrap}
+.trow .pr{font-size:20px;font-weight:500;white-space:nowrap}
+.trow .n{text-align:right;font-size:20px;font-weight:600;white-space:nowrap}
+.trow .n.c{color:var(--muted);font-weight:500}
+.trow .n.g{color:var(--green);font-weight:800}
+.trow .n.l{color:var(--red);font-weight:800}
+.trow .n.m{color:var(--muted)}
+.trow.loss{background:#fdf0f1}
+.trow.loss .n.m{color:var(--red)}
+.trow .ol{position:absolute;inset:0;border-radius:12px;box-shadow:inset 0 0 0 3px var(--red);opacity:0}
+.trow .sw{display:inline-flex;align-items:center;gap:8px}
+.trow .sw i{width:10px;height:10px;border-radius:3px}
+#bubble{position:absolute;left:1090px;top:318px;padding:14px 24px;border-radius:16px;background:var(--navy);color:#fff;font-size:28px;font-weight:600;white-space:nowrap;box-shadow:0 16px 36px rgba(20,22,43,.3);transform-origin:70% 100%}
+#bubble b{color:#ff8a8a}
+#bubble::after{content:"";position:absolute;left:470px;bottom:-10px;width:20px;height:20px;background:var(--navy);transform:rotate(45deg);border-radius:3px}
+
+/* =================== D. CARD WALL + PULL-BACK =================== */
+#sD{background:radial-gradient(ellipse 70% 60% at 50% 42%,#262a55 0%,#14162b 55%,#090a16 100%);color:#f4f6fb}
+#sD::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 120% 90% at 50% 50%,transparent 55%,rgba(0,0,0,.55) 100%);pointer-events:none}
+#wall{position:absolute;left:34px;top:328px;width:1852px;height:338px;display:flex;gap:26px}
+.wc{position:relative;width:600px;height:338px;flex:none;border-radius:18px;-webkit-box-reflect:below 6px linear-gradient(to bottom,transparent 58%,rgba(255,255,255,.18))}
+.wc .face{position:absolute;inset:0;border-radius:18px;overflow:hidden;background:#f4f5fa}
+.wc .face img{position:absolute;max-width:none}
+.wc .rim{position:absolute;inset:0;border-radius:18px;pointer-events:none}
+.wc .sweep{position:absolute;inset:-2px;border-radius:20px;padding:2px;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.wc .tag{position:absolute;left:18px;bottom:16px;display:flex;align-items:center;gap:10px;padding:8px 16px 8px 12px;border-radius:999px;background:rgba(20,22,43,.9);color:#fff;font-size:19px;font-weight:700;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.wc .tag i{width:12px;height:12px;border-radius:50%}
+.pbar{position:absolute;left:56px;right:56px;top:118px;height:64px;border-radius:14px;background:#fff;border:1.5px solid #d9d4ff;display:flex;align-items:center;gap:12px;padding:0 14px 0 20px;box-shadow:0 18px 40px rgba(20,22,43,.35)}
+.pbar .txt{flex:1;font-size:21px;font-weight:600;color:#14162b;white-space:nowrap;overflow:hidden}
+.pbar .caret{width:2px;height:26px;background:var(--violet)}
+.pbar .send{width:38px;height:38px;border-radius:50%;background:var(--grad);display:grid;place-items:center;flex:none}
+.pbar .send i{width:11px;height:11px;border-left:3px solid #fff;border-top:3px solid #fff;transform:rotate(45deg);margin-top:5px}
+#capD1{left:0;right:0;top:170px;text-align:center}
+#capD1 h2{font-size:56px;color:#fff}
+#capD2{left:0;right:0;top:956px;text-align:center}
+#capD2 h2{font-size:40px;color:#fff}
+#capD2 h2 span{color:#9fe8de}
+#panel{position:absolute;left:110px;right:110px;top:394px;height:540px;border-radius:18px;background:#1b1e3f;border:1px solid #30356a;box-shadow:0 40px 90px rgba(0,0,0,.6);overflow:hidden}
+#panel .tb{height:66px;display:flex;align-items:center;gap:26px;padding:0 26px;border-bottom:1px solid #2c3060;color:#cfd3ee;font-size:24px}
+#panel .tb .nm{font-size:19px;font-weight:700;color:#e6e8f7;display:flex;align-items:center;gap:10px}
+#panel .tb .nm svg{width:26px;height:26px}
+#panel .tb .sp{flex:1}
+.kf{display:flex;align-items:center;gap:12px;height:44px;padding:0 18px;border-radius:22px;background:#262a52;border:1px solid #3a3f78;font-weight:800;font-size:26px}
+.kf .dia{width:14px;height:14px;background:#ff6b6b;transform:rotate(45deg)}
+.kf .win{height:34px;overflow:hidden;width:62px}
+.kf .col{display:flex;flex-direction:column}
+.kf .col span{height:34px;line-height:34px;text-align:right}
+.kf small{font-size:18px;font-weight:600;color:#aab0d6}
+.ruler{position:absolute;left:150px;right:30px;top:66px;height:46px;border-bottom:1px solid #2c3060;font-size:15px;color:#8a90b8}
+.ruler span{position:absolute;top:13px}
+#tracks{position:absolute;left:150px;right:30px;top:124px;bottom:20px}
+.trk{position:absolute;left:0;right:0;height:40px}
+.clipx{position:absolute;top:0;bottom:0;border-radius:6px;display:flex;align-items:center;padding:0 12px;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;color:#fff}
+.dk{position:absolute;width:15px;height:15px;margin:-7px 0 0 -7px;top:50%;background:#fff;transform:rotate(45deg);box-shadow:0 0 10px rgba(255,255,255,.7)}
+.lane-ic{position:absolute;left:-118px;top:10px;width:110px;color:#7d84b2;font-size:14px;font-weight:600;white-space:nowrap}
+#ph{position:absolute;top:-58px;bottom:0;left:0;width:2px;background:#fff}
+#ph::before{content:"";position:absolute;top:-2px;left:-6px;width:14px;height:16px;border-radius:3px;background:#fff}
+.wave{background:repeating-linear-gradient(90deg,rgba(160,170,220,.5) 0 2px,transparent 2px 5px);-webkit-mask:linear-gradient(transparent 20%,#000 20% 80%,transparent 80%)}
+
+/* =================== E. PHÂN TÍCH THEO KÊNH =================== */
+#sE{background:radial-gradient(ellipse 50% 45% at 15% 10%,rgba(109,94,252,.16),transparent 70%),radial-gradient(ellipse 50% 45% at 90% 95%,rgba(25,195,177,.16),transparent 70%),var(--page)}
+#capE{left:0;right:0;top:86px;text-align:center}
+#capE h2{font-size:62px}
+#stageE{position:absolute;inset:0;perspective:2400px;perspective-origin:960px 520px}
+.ec{position:absolute;top:330px;width:540px;height:338px;border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 30px 70px rgba(28,30,70,.2),0 0 0 1px rgba(28,30,70,.06)}
+.ec img{position:absolute;max-width:none}
+.el{position:absolute;top:720px;width:540px;display:flex;justify-content:center}
+.el span{display:inline-flex;align-items:center;gap:12px;padding:12px 24px;border-radius:999px;background:#fff;font-size:26px;font-weight:800;box-shadow:0 10px 24px rgba(28,30,70,.12);white-space:nowrap}
+.el span i{width:14px;height:14px;border-radius:50%}
+.el small{display:block}
+.el2{position:absolute;top:792px;width:540px;text-align:center;font-size:28px;font-weight:500;color:var(--muted);white-space:nowrap}
+
+/* =================== F. KẾT =================== */
+#sF{background:radial-gradient(ellipse 55% 55% at 50% 45%,#2a2d63 0%,#14162b 60%,#090a16 100%);color:#fff}
+#glowF{position:absolute;left:660px;top:180px;width:600px;height:600px;border-radius:50%;background:conic-gradient(from 0deg,rgba(109,94,252,.0),rgba(109,94,252,.45),rgba(25,195,177,.4),rgba(109,94,252,0));filter:blur(70px);opacity:.8}
+#logoF{position:absolute;left:50%;top:250px;width:170px;height:170px;margin-left:-85px}
+#wordF{position:absolute;left:0;right:0;top:440px;text-align:center;font-size:120px;font-weight:800;letter-spacing:-.03em}
+#tagF{position:absolute;left:0;right:0;top:600px;text-align:center;font-size:34px;font-weight:500;color:#c9cdf0}
+#ctaF{position:absolute;left:50%;top:700px;transform:translateX(-50%);display:flex;align-items:center;gap:22px}
+#ctaF .btn{padding:20px 40px;border-radius:16px;background:var(--grad);font-size:30px;font-weight:800;white-space:nowrap;box-shadow:0 18px 40px rgba(109,94,252,.4)}
+#ctaF .url{padding:18px 32px;border-radius:16px;border:2px solid #3d4280;font-size:30px;font-weight:700;color:#e6e8ff;white-space:nowrap}
+#noteF{position:absolute;left:0;right:0;top:830px;text-align:center;font-size:28px;font-weight:500;color:#8f95c4}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="30" data-width="1920" data-height="1080">
+
+  <!-- ===== A ===== -->
+  <div id="sA" class="scene clip" data-start="0" data-duration="4.4" data-track-index="0">
+    <div id="dots" data-layout-ignore></div><div id="vig" data-layout-ignore></div>
+    <div id="camA" data-layout-ignore></div>
+  </div>
+
+  <!-- ===== B ===== -->
+  <div id="sB" class="scene clip" data-start="3.85" data-duration="4.75" data-track-index="1">
+    <img class="shot" id="shotB" data-layout-allow-overflow src="assets/img/dashboard-ban-hang.webp" alt="" />
+    <div class="shade" id="shadeB" data-layout-ignore></div>
+    <div id="capB" class="cap"><div class="k">Dashboard</div><h2>Tự thiết kế dashboard kéo-thả</h2><p>Từ Google Sheets hoặc file đơn hàng Shopee, TikTok Shop, Lazada</p></div>
+  </div>
+
+  <!-- ===== C ===== -->
+  <div id="sC" class="scene clip" data-start="8.4" data-duration="5.8" data-track-index="2">
+    <div id="capC" class="cap"><div class="k">Lãi từng đơn</div><h2>Biết <span class="gt">lãi thật</span> của từng đơn</h2><p>Đã trừ giá vốn, phí sàn, quảng cáo và hoàn hủy. Đơn nào lỗ, lỗ vì đâu.</p></div>
+    <div id="tbl" data-layout-ignore>
+      <div class="th">Lãi từng đơn</div><div class="cnt">2.716 đơn · 01/09 đến 30/11/2026</div>
+      <div class="fchips"><span class="on">Tất cả<b>2.716</b></span><span class="bad">Đang lỗ<b>460</b></span><span>Lãi dưới 5%<b>85</b></span><span>Thiếu giá vốn<b>0</b></span><span>Hoàn và hủy<b>306</b></span></div>
+      <div class="trow hd"><span>Đơn</span><span>Sản phẩm</span><span class="n">Doanh thu</span><span class="n">Chi phí</span><span class="n">Lãi đơn</span><span class="n">Biên</span></div>
+      <div id="rows"></div>
+    </div>
+    <div id="bubble">Quảng cáo + phí sàn đã <b>ăn hết lãi</b> của đơn này</div>
+  </div>
+
+  <!-- ===== D ===== -->
+  <div id="sD" class="scene clip" data-start="14.0" data-duration="8.0" data-track-index="3">
+    <div id="capD1" class="cap"><h2>Xem lãi. <span class="gt">Thử giá bán.</span> Hỏi AI.</h2></div>
+    <div id="wall" data-layout-ignore></div>
+    <div id="panel" data-layout-ignore></div>
+    <div id="capD2" class="cap"><h2>Rồi để Cerno <span>canh số liệu</span> cho bạn mỗi ngày</h2></div>
+  </div>
+
+  <!-- ===== E ===== -->
+  <div id="sE" class="scene clip" data-start="21.8" data-duration="4.2" data-track-index="4">
+    <div id="capE" class="cap"><div class="k">Không chỉ bán hàng</div><h2>Phân tích sẵn cho <span class="gt">từng kênh</span>, kèm việc nên thử</h2></div>
+    <div id="stageE" data-layout-ignore></div>
+  </div>
+
+  <!-- ===== F ===== -->
+  <div id="sF" class="scene clip" data-start="25.8" data-duration="4.2" data-track-index="5">
+    <div id="glowF" data-layout-ignore></div>
+    <svg id="logoF" viewBox="0 0 64 64"><defs><linearGradient id="gF" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d5efc"/><stop offset="1" stop-color="#19c3b1"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="#1f2246" stroke="#3a3f80" stroke-width="1.2"/><path id="logoArc" d="M45.4 20A18 18 0 1 0 45.4 44" fill="none" stroke="url(#gF)" stroke-width="7" stroke-linecap="round"/><circle id="logoDot" cx="35" cy="32" r="5" fill="#19c3b1"/></svg>
+    <div id="wordF">Cerno</div>
+    <div id="tagF">Biến dữ liệu thành dashboard đẹp, đặt tự do như bạn muốn</div>
+    <div id="ctaF"><div class="btn">Dùng thử miễn phí</div><div class="url">cerno.cloud</div></div>
+    <div id="noteF">Không cần biết lập trình. Không cần là dân data.</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const LOGO = (id) => '<svg viewBox="0 0 64 64"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d5efc"/><stop offset="1" stop-color="#19c3b1"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="#14162b" stroke="#3a3f80" stroke-width="1.5"/><path d="M45.4 20A18 18 0 1 0 45.4 44" fill="none" stroke="url(#' + id + ')" stroke-width="7" stroke-linecap="round"/><circle cx="35" cy="32" r="5" fill="#19c3b1"/></svg>';
+  const tl = gsap.timeline({ paused: true });
+
+  /* =====================================================================
+     A. EXPLODED UI (nhịp giữ nguyên bản mẫu 4.3 s)
+     ===================================================================== */
+  (function () {
+    const sA = document.getElementById("sA"), cam = document.getElementById("camA");
+    const CW = 354, CH = 248, WW = 1496, WH = 770;
+    const slot = i => [322 + (i % 3) * 385, 194 + Math.floor(i / 3) * 276];
+    const BEFORE = { ban: 0, qc: 1, hero: 2, mxh: 3, web: 4 };
+    const AFTER = { ban: 1, qc: 2, hero: 3, mxh: 4, web: 5, nw: 0 };
+    const Zs = { side: 22, head: 30, plus: 84, nw: 210, ban: 186, qc: 214, hero: 140, mxh: 190, web: 154 };
+    const SDW = { side: 14, head: 20, nw: 120, ban: 104, qc: 124, hero: 80, mxh: 110, web: 90 };
+
+    const bar = n => { let h = ""; for (let i = 0; i < n; i++) { const v = 12 + (i / (n - 1)) * 36 + (i === n - 1 ? 8 : 0); h += '<i class="' + (i === n - 1 ? "pk" : "") + '" style="left:' + (i * 17.4).toFixed(1) + 'px;height:' + v.toFixed(0) + 'px"></i>'; } return h; };
+    const card = (id, cls, inner, st) => '<div class="lay card ' + cls + '" id="' + id + '" style="' + (st || "") + '">' + inner + '</div>';
+    const shadow = (id, w, h, r, so) => '<div class="sh" id="s_' + id + '" style="width:' + w + 'px;height:' + h + 'px;--r:' + r + 'px;--sd:' + SDW[id] + ';' + (so ? '--so:' + so : '') + '"></div>';
+    const ic = (path, col) => '<div class="ic" style="background:' + col + '22"><svg viewBox="0 0 24 24" fill="none" stroke="' + col + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + path + '</svg></div>';
+    const IC = {
+      bag: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+      target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 12l7-7"/>',
+      heart: '<path d="M4 5h16v11H9l-5 4z"/><path d="M12 13s-3-1.8-3-3.6A1.6 1.6 0 0 1 12 8.6a1.6 1.6 0 0 1 3 .8c0 1.8-3 3.6-3 3.6z"/>',
+      web: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M6 13l3-3 3 2 5-5"/><path d="M9 21h6"/>'
+    };
+    const cur = '<svg id="cur" viewBox="0 0 40 50"><path d="M4 3 L4 38 L13 30 L19.5 44.5 L26 41.5 L19.6 27.6 L31.5 27.2 Z" fill="#14162b" stroke="#fff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"/></svg>';
+
+    let h = '<div id="sticky"><i></i><i></i><i></i></div><div id="pen"><b></b><u></u></div>';
+    h += '<div id="stageA"><div id="win">';
+    h += '<div class="lay fl" id="plate"><div class="dots"><i></i><i></i><i></i></div><div class="pill">cerno.cloud/apps</div><div class="tb"></div></div>';
+    h += shadow("side", 270, 716, 18, .16).replace('style="', 'style="--sx:0;--sy:54;');
+    h += shadow("head", 1190, 122, 20, .12).replace('style="', 'style="--sx:282;--sy:56;');
+    ["nw", "ban", "qc", "hero", "mxh", "web"].forEach(k => { h += shadow(k, CW, CH, 18, null).replace('style="', 'style="--sx:' + slot(0)[0] + ';--sy:' + slot(0)[1] + ';'); });
+    h += '<div class="lay fl" id="side" style="--sy:54;--z:' + Zs.side + '"><div class="brand">' + LOGO("gA") + 'Cerno</div>' +
+      '<div class="nav ci" style="top:112px"><u></u>Tổng quan</div>' +
+      '<div class="nav on" style="top:166px"><u></u>Ứng dụng</div>' +
+      '<div class="nav" style="top:220px"><u></u>Dashboard</div>' +
+      '<div class="nav ci" style="top:274px"><u></u>Hỏi AI</div>' +
+      '<div class="grp">NGUỒN DỮ LIỆU</div>' +
+      '<div class="li" style="top:410px"><i></i><b style="width:120px"></b></div><div class="li" style="top:446px"><i style="background:#6d5efc"></i><b style="width:92px"></b></div><div class="li" style="top:482px"><i style="background:#f59e0b"></i><b style="width:134px"></b></div>' +
+      '<div class="plan"><b>Gói trả phí</b><i></i></div></div>';
+    h += '<div class="lay fl" id="head" style="--sx:282;--sy:56;--z:' + Zs.head + '"><div class="row"><div class="t">Ứng dụng</div><div class="c"><span id="c5">5 ứng dụng</span><span id="c6" style="position:absolute;left:0;opacity:0">6 ứng dụng</span></div></div><div class="srch"><b>Tìm trang, dashboard…</b></div></div>';
+    // thẻ mới
+    h += card("nw", "fl", '<div class="ti">Ứng dụng của bạn<em id="caret"></em></div><div class="ln" style="left:22px;top:92px;width:220px"></div><div class="ln" style="left:22px;top:114px;width:160px"></div><div class="ln" style="left:22px;top:136px;width:190px;background:#ece9ff"></div>', '--z:' + Zs.nw);
+    // Bán hàng
+    h += card("ban", "fl", '<div class="ti">Bán hàng</div>' + ic(IC.bag, "#6d5efc") + '<div class="lb">Lãi thật</div><div class="num" style="color:#059669">239,2 triệu</div><div class="tags"><span>Shopee</span><span>TikTok Shop</span><span>Lazada</span></div>', '--z:' + Zs.ban);
+    // Quảng cáo
+    h += card("qc", "fl", '<div class="ti">Quảng cáo</div>' + ic(IC.target, "#2563eb") + '<div class="lb">ROAS</div><div class="num" style="color:#2563eb">4,3×</div><div class="hb" style="bottom:56px;width:250px"></div><div class="hb" style="bottom:32px;width:170px;opacity:.6"></div>', '--z:' + Zs.qc);
+    // Dashboard (hero)
+    const heroInner = '<div class="ti">Dashboard</div><div class="kp" style="left:190px;width:60px;top:28px;background:#e6f8f5"></div><div class="kp" style="left:258px;width:74px;top:28px"></div><div class="hz" style="bottom:122px"></div><div class="hz" style="bottom:88px;opacity:.6"></div><div class="bars">' + bar(12) + '</div><div class="sel"></div>';
+    h += card("hero", "hero", heroInner, '--z:' + Zs.hero);
+    h += card("hero2", "hero big", '<div class="zz">' + heroInner + '</div>', '--z:' + Zs.hero + ';left:-708px;top:-496px');
+    // Mạng xã hội
+    h += card("mxh", "fl", '<div class="ti">Mạng xã hội</div>' + ic(IC.heart, "#e0457b") + '<div class="lb">Tiếp cận</div><div class="num" style="color:#e0457b">309,4 nghìn</div><svg class="spk" viewBox="0 0 310 70" preserveAspectRatio="none"><path d="M0 60 L120 54 L190 50 L222 18 L252 44 L310 40" fill="none" stroke="#e0457b" stroke-width="3.5" stroke-linejoin="round"/></svg>', '--z:' + Zs.mxh);
+    // Website
+    h += card("web", "fl", '<div class="ti">Website và SEO</div>' + ic(IC.web, "#0891b2") + '<div class="lb">Lượt truy cập</div><div class="num" style="color:#0891b2">20,3 nghìn</div><svg class="spk" viewBox="0 0 310 70" preserveAspectRatio="none"><path d="M0 62 L200 60 L240 30 L262 22 L310 20 L310 70 L0 70 Z" fill="#19c3b1" opacity=".18"/><path d="M0 62 L200 60 L240 30 L262 22 L310 20" fill="none" stroke="#0891b2" stroke-width="3.5"/></svg>', '--z:' + Zs.web);
+    h += '<div class="lay fl" id="plus" style="--sx:1380;--sy:70;--z:' + Zs.plus + '"></div><div id="ring"></div>';
+    h += '</div></div>' + cur;
+    cam.innerHTML = h;
+
+    Object.keys(BEFORE).forEach(k => { const [x, y] = slot(BEFORE[k]); [k, "s_" + k].concat(k === "hero" ? ["hero2"] : []).forEach(id => { const el = document.getElementById(id); el.style.setProperty("--sx", x); el.style.setProperty("--sy", y); }); });
+    { const [x, y] = slot(0); ["nw", "s_nw"].forEach(id => { const el = document.getElementById(id); el.style.setProperty("--sx", x); el.style.setProperty("--sy", y); }); }
+    gsap.set("#nw", { opacity: 0, "--k": .86 }); gsap.set("#s_nw", { "--vis": 0 });
+
+    // thẻ Dashboard bay ra: giải toạ độ để thẻ quay thẳng mặt về camera
+    const P = 9000, SCALE = .93, TY = 70, EZ = 1.1;
+    const M = new DOMMatrix().translate(960, 539 + TY).scale(SCALE).rotateAxisAngle(1, 0, 0, 54.74).rotateAxisAngle(0, 0, 1, -45);
+    const Minv = M.inverse();
+    const base = (() => { const [x, y] = slot(AFTER.hero); return { x: x + CW / 2 - WW / 2, y: y + CH / 2 - WH / 2, z: Zs.hero * EZ }; })();
+    const solve = (sx, sy, zs, widthPx) => {
+      const q = { x: 960 + (sx - 960) * (P - zs) / P, y: 540 + (sy - 540) * (P - zs) / P, z: zs };
+      const w = Minv.transformPoint(new DOMPoint(q.x, q.y, q.z));
+      const sl = widthPx / CW / (SCALE * .92 * P / (P - zs));
+      return { tx: w.x - base.x, ty: w.y - base.y, tz: w.z - base.z, s: sl };
+    };
+    const H1 = solve(968, 482, 520, 2.62 * CW), H2 = solve(962, 440, 560, 4.7 * CW);
+    ["hero", "hero2"].forEach(id => { const el = document.getElementById(id);
+      [["--tx", H1.tx], ["--ty", H1.ty], ["--tz", H1.tz], ["--hs", H1.s - 1], ["--qx", H2.tx - H1.tx], ["--qy", H2.ty - H1.ty], ["--qz", H2.tz - H1.tz], ["--ps", H2.s - H1.s]].forEach(a => el.style.setProperty(a[0], a[1].toFixed(4))); });
+
+    const slotTo = (k, i, at, d) => { const [x, y] = slot(i); tl.to(["#" + k, "#s_" + k].concat(k === "hero" ? ["#hero2"] : []), { "--sx": x, "--sy": y, duration: d, ease: "power3.out" }, at); };
+    // 1. trượt vào từ bên phải, nhoè chuyển động
+    tl.fromTo("#camA", { x: 760, filter: "blur(18px)" }, { x: 0, filter: "blur(0px)", duration: .55, ease: "power4.out" }, 0);
+    tl.fromTo("#sticky", { x: -60 }, { x: 0, duration: .55, ease: "power3.out" }, 0);
+    // 2. con trỏ tới nút + và bấm
+    const CUR = (x, y) => ({ x: x - 4, y: y - 3 });
+    gsap.set("#cur", { ...CUR(1443, 519), opacity: 0 });
+    tl.to("#cur", { opacity: 1, duration: .15 }, .42);
+    tl.to("#cur", { ...CUR(1431, 440), duration: .45, ease: "sine.inOut" }, .5);
+    tl.to("#cur", { ...CUR(1612, 312), duration: .5, ease: "power2.inOut" }, .95);
+    tl.to("#cur", { scale: .84, duration: .07, ease: "power2.in" }, 1.38);
+    tl.to("#cur", { scale: 1, duration: .2, ease: "back.out(2.4)" }, 1.45);
+    tl.fromTo("#plus", { "--k": 1 }, { "--k": .88, duration: .07, ease: "power2.in" }, 1.38);
+    tl.to("#plus", { "--k": 1, duration: .25, ease: "back.out(2.6)" }, 1.45);
+    tl.fromTo("#ring", { opacity: .8, scale: .9 }, { opacity: 0, scale: 1.9, duration: .5, ease: "power2.out", immediateRender: false }, 1.42);
+    // 3. thẻ "Ứng dụng của bạn" bật ra, các thẻ khác dời một ô, 5 -> 6
+    tl.to("#nw", { opacity: 1, "--k": 1, duration: .32, ease: "back.out(1.7)" }, 1.5);
+    tl.to("#s_nw", { "--vis": 1, duration: .3 }, 1.5);
+    Object.keys(AFTER).forEach(k => { if (k !== "nw") slotTo(k, AFTER[k], 1.46, .42); });
+    tl.set("#c5", { opacity: 0 }, 1.5); tl.set("#c6", { opacity: 1 }, 1.5);
+    tl.fromTo("#caret", { opacity: 1 }, { opacity: 0, duration: .01, repeat: 9, repeatDelay: .24 }, 1.6);
+    tl.to("#cur", { ...CUR(1500, 392), duration: .45, ease: "power2.inOut" }, 1.85);
+    tl.to("#cur", { ...CUR(1452, 424), duration: .3, ease: "sine.inOut" }, 2.3);
+    // 4. SNAP: nghiêng thành isometric, các lớp bung ra
+    tl.to("#sA", { "--ex": 1, "--sc": SCALE, duration: .55, ease: "expo.out" }, 2.35);
+    tl.fromTo("#sA", { "--ez": 0 }, { "--ez": EZ, duration: .95, ease: "expo.out", immediateRender: false }, 2.35);
+    tl.fromTo("#camA", { filter: "blur(0px)" }, { filter: "blur(7px)", duration: .06, ease: "none", immediateRender: false }, 2.33);
+    tl.to("#camA", { filter: "blur(0px)", duration: .3, ease: "power2.out" }, 2.4);
+    tl.to("#pen", { opacity: 0, duration: .2 }, 2.35);
+    tl.to("#sticky", { x: 250, y: 120, duration: .6, ease: "expo.out" }, 2.35);
+    tl.to("#cur", { opacity: 0, duration: .08 }, 2.33);
+    tl.set("#cur", { ...CUR(930, 620) }, 2.5);
+    tl.to("#cur", { opacity: 1, duration: .15 }, 2.9);
+    tl.fromTo("#cur", CUR(930, 620), { ...CUR(958, 650), duration: .5, ease: "sine.inOut", immediateRender: false }, 2.9);
+    // 5. thẻ Dashboard nổi lên, xoay thẳng, phóng to kín khung
+    const HL = 3.1;
+    tl.set("#hero", { visibility: "hidden" }, HL - .02); tl.set("#hero2", { visibility: "visible" }, HL - .02);
+    tl.to("#sA", { "--ol": 1, duration: .12, ease: "none" }, HL - .02);
+    tl.to("#sA", { "--h": 1, duration: .42, ease: "power2.inOut" }, HL);
+    tl.to("#sA", { "--ol": 0, duration: .15, ease: "none" }, HL + .27);
+    tl.to("#sA", { "--bl": 14, duration: .7, ease: "power2.inOut" }, HL);
+    tl.to("#cur", { ...CUR(1230, 590), duration: .5, ease: "power2.inOut" }, HL);
+    tl.to("#cur", { opacity: 0, duration: .2 }, HL + .55);
+    tl.to("#sA", { "--p": 1, duration: .5, ease: "power1.inOut" }, HL + .28);
+  })();
+
+  /* =====================================================================
+     B. Dashboard thật (nối từ thẻ Dashboard đã phủ kín)
+     ===================================================================== */
+  tl.fromTo("#sB", { opacity: 0 }, { opacity: 1, duration: .32, ease: "power1.inOut" }, 3.85);
+  tl.fromTo("#shotB", { scale: 1.14, filter: "blur(6px)" }, { scale: 1.0, filter: "blur(0px)", duration: 4.6, ease: "expo.out" }, 3.85);
+  tl.fromTo("#shadeB", { opacity: 0 }, { opacity: 1, duration: .6, ease: "power2.out" }, 4.5);
+  tl.fromTo("#capB", { opacity: 0, y: 40, scale: .96 }, { opacity: 1, y: 0, scale: 1, duration: .6, ease: "expo.out" }, 4.5);
+  tl.fromTo("#capB .k", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .5, ease: "expo.out" }, 4.6);
+  tl.fromTo("#capB h2", { opacity: 0, y: 34, clipPath: "inset(0 0 100% 0)" }, { opacity: 1, y: 0, clipPath: "inset(0 0 0% 0)", duration: .7, ease: "expo.out" }, 4.7);
+  tl.fromTo("#capB p", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .6, ease: "expo.out" }, 4.9);
+
+  /* =====================================================================
+     C. Lãi từng đơn: các dòng lần lượt hiện ra (theo video mẫu)
+     ===================================================================== */
+  (function () {
+    const C0 = 8.4;
+    const R = [
+      ["2611118851", "Shopee", "30/11 21:59", "Ly sứ in tên theo yêu cầu", "99.000đ", "105.607đ", "−6.607đ", "−7%", 1],
+      ["2611118935", "Shopee", "30/11 21:48", "Gối tựa lưng sofa", "179.000đ", "119.009đ", "+59.991đ", "34%", 0],
+      ["2611118788", "Shopee", "30/11 21:11", "Ly sứ in tên theo yêu cầu", "99.000đ", "126.637đ", "−7.637đ", "−8%", 1],
+      ["2611118984", "Shopee", "30/11 20:54", "Bình giữ nhiệt inox 500ml", "177.000đ", "124.056đ", "+52.944đ", "30%", 0],
+      ["5781118746", "TikTok Shop", "30/11 20:29", "Ấm siêu tốc 1.8L", "619.000đ", "516.257đ", "+102.743đ", "17%", 0],
+      ["2611118760", "Shopee", "30/11 20:51", "Hộp cơm giữ nhiệt 3 tầng", "200.000đ", "145.309đ", "+54.691đ", "27%", 0],
+      ["5781118739", "TikTok Shop", "30/11 19:51", "Khăn tắm cotton 70×140", "115.000đ", "75.957đ", "+39.043đ", "34%", 0],
+      ["2611118809", "Shopee", "30/11 19:27", "Đèn ngủ cảm ứng gỗ", "149.000đ", "91.695đ", "+57.305đ", "38%", 0]
+    ];
+    const CH = { "Shopee": "#ee4d2d", "TikTok Shop": "#14162b" };
+    document.getElementById("rows").innerHTML = R.map((r, i) =>
+      '<div class="trow r' + (r[8] ? " loss" : "") + '" id="tr' + i + '" style="top:' + (204 + i * 68) + 'px">' +
+      (r[8] ? '<i class="ol"></i>' : '') +
+      '<div class="id"><b>' + r[0] + '</b><small><span class="sw"><i style="background:' + CH[r[1]] + '"></i>' + r[1] + '</span> · ' + r[2] + ' · Hoàn thành</small></div>' +
+      '<div class="pr">' + r[3] + '</div><div class="n">' + r[4] + '</div><div class="n c">' + r[5] + '</div><div class="n ' + (r[8] ? "l" : "g") + '">' + r[6] + '</div><div class="n m">' + r[7] + '</div></div>').join("");
+
+    tl.fromTo("#sC", { opacity: 0 }, { opacity: 1, duration: .3, ease: "power1.inOut" }, C0);
+    tl.fromTo("#capC .k", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .5, ease: "expo.out" }, C0 + .2);
+    tl.fromTo("#capC h2", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .6, ease: "expo.out" }, C0 + .28);
+    tl.fromTo("#capC p", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .6, ease: "expo.out" }, C0 + .4);
+    tl.fromTo("#tbl", { opacity: 0, y: 60, scale: .97 }, { opacity: 1, y: 0, scale: 1, duration: .8, ease: "expo.out" }, C0 + .3);
+    tl.fromTo("#tbl .fchips span", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .45, ease: "expo.out", stagger: .06 }, C0 + .6);
+    tl.fromTo("#tbl .trow.hd", { opacity: 0 }, { opacity: 1, duration: .4 }, C0 + .75);
+    // mỗi dòng: mờ + nhoè + hơi thấp, rồi rõ dần; dòng dưới luôn chậm hơn dòng trên
+    tl.fromTo("#rows .trow", { opacity: 0, y: 22, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: .75, ease: "power3.out", stagger: .17 }, C0 + .9);
+    // đơn lỗ nhấp viền đỏ, bong bóng giải thích
+    tl.fromTo("#rows .ol", { opacity: 0 }, { opacity: 1, duration: .18, yoyo: true, repeat: 3, ease: "power1.inOut" }, C0 + 2.95);
+    tl.fromTo("#bubble", { opacity: 0, scale: .6, y: 16 }, { opacity: 1, scale: 1, y: 0, duration: .5, ease: "back.out(2)" }, C0 + 3.15);
+    tl.to("#tbl", { scale: 1.025, duration: 2.6, ease: "sine.inOut" }, C0 + 3.0);
+    tl.to("#sC", { opacity: 0, filter: "blur(8px)", duration: .3, ease: "power1.in" }, C0 + 5.5);
+  })();
+
+  /* =====================================================================
+     D. CARD WALL + PULL-BACK REVEAL (nhịp theo bản mẫu, câu "rồi để Cerno…" ở mốc kéo lùi)
+     ===================================================================== */
+  (function () {
+    const D0 = 14.0, PULL = 2.4, SH = PULL - 1.0;   // bản mẫu kéo lùi ở 1.0 s; ở đây giữ tường thẻ lâu hơn 1.4 s để kịp đọc câu thoại
+    const cards = [
+      { id: "w0", col: "#19c3b1", rgb: "25,195,177", img: "tong-quan.webp", w: 723, x: -123, y: -25, tag: "Tổng quan · lãi thật" },
+      { id: "w1", col: "#8b7dff", rgb: "139,125,255", img: "thu-thay-doi.webp", w: 909, x: -154, y: -91, tag: "Thử thay đổi giá bán" },
+      { id: "w2", col: "#f59e0b", rgb: "245,158,11", img: "hoi-ai.webp", w: 1000, x: -370, y: -110, tag: "Hỏi AI" }
+    ];
+    document.getElementById("wall").innerHTML = cards.map(c =>
+      '<div class="wc" id="' + c.id + '"><div class="face" data-layout-ignore><img id="' + c.id + '-im" src="assets/img/' + c.img + '" style="width:' + c.w + 'px;left:' + c.x + 'px;top:' + c.y + 'px" alt="" />' +
+      (c.id === "w2" ? '<div class="pbar"><span class="txt" id="w2-tx">Sản phẩm nào đang lỗ và vì sao?</span><span class="caret" id="w2-ca"></span><span class="send"><i></i></span></div>' : '') +
+      '<div class="tag" id="' + c.id + '-tg"><i style="background:' + c.col + '"></i>' + c.tag + '</div></div>' +
+      '<div class="rim" style="border:2px solid ' + c.col + ';box-shadow:0 0 12px 1px rgba(' + c.rgb + ',.95),0 0 44px 6px rgba(' + c.rgb + ',.42),0 0 120px 18px rgba(' + c.rgb + ',.16),inset 0 0 22px rgba(' + c.rgb + ',.28)"></div>' +
+      '<div class="sweep" id="' + c.id + '-sw" style="background:conic-gradient(from var(--a,0deg),transparent 0 62%,rgba(' + c.rgb + ',0) 66%,#fff 78%,rgba(' + c.rgb + ',0) 90%,transparent 100%)"></div></div>').join("");
+
+    // bộ đếm 460 -> 0 (đơn lỗ), 42 bước như bản mẫu
+    let col = ""; for (let i = 0; i <= 42; i++) col += "<span>" + Math.round(460 * (1 - i / 42)) + "</span>";
+    const dk = arr => arr.map(p => '<i class="dk" style="left:' + p + '%"></i>').join("");
+    document.getElementById("panel").innerHTML =
+      '<div class="tb"><span class="nm">' + LOGO("gD") + 'Cerno · tự động mỗi ngày</span><span>＋</span><span>↶</span><span>↷</span><span class="sp"></span><div class="kf"><i class="dia"></i><div class="win"><div class="col" id="kfcol">' + col + '</div></div><small>đơn lỗ</small></div></div>' +
+      '<div class="ruler"><span style="left:0%">01/11</span><span style="left:20%">08/11</span><span style="left:40%">15/11</span><span style="left:60%">22/11</span><span style="left:80%">29/11</span></div>' +
+      '<div id="tracks">' +
+      '<div class="trk" style="top:0"><div class="lane-ic">Thông báo</div><div class="clipx" style="left:2%;width:30%;background:#5a4bd0">Cảnh báo lỗ</div><div class="clipx" style="left:36%;width:60%;background:#5a4bd0">Báo cáo hằng tuần qua email + Telegram</div>' + dk([23.6, 65.2, 19.3, 82.4, 29.9, 56.5, 29.6]) + '</div>' +
+      '<div class="trk" style="top:52px"><div class="lane-ic">Gợi ý</div><div class="clipx" style="left:4%;width:24%;background:#12443f;color:#9fe8de">Việc cần làm</div><div class="clipx" style="left:40%;width:24%;background:#12443f;color:#9fe8de">AI gợi ý giá bán</div>' + dk([37.8, 73.3, 32.7]) + '</div>' +
+      '<div class="trk" style="top:104px;height:92px"><div class="lane-ic">Dữ liệu</div><div class="clipx" style="left:0%;width:33%;background:rgba(25,195,177,.5);border:1px solid #19c3b1">Đơn hàng Shopee.xlsx</div><div class="clipx" style="left:33.4%;width:33%;background:rgba(139,125,255,.5);border:1px solid #8b7dff">Google Sheets</div><div class="clipx" style="left:66.8%;width:33%;background:rgba(245,158,11,.5);border:1px solid #f59e0b">Chi phí quảng cáo</div>' + dk([18.5, 59.9, 96.3, 27.0, 46.4, 80.2, 20.2, 59.0, 90.5, 16.3, 46.1, 90.1]) + '</div>' +
+      '<div class="trk wave" style="top:212px;height:44px;background-color:#202650"></div><div class="trk wave" style="top:268px;height:44px;background-color:#1d2148"></div><div id="ph"></div></div>';
+
+    tl.fromTo("#sD", { opacity: 0 }, { opacity: 1, duration: .3, ease: "power1.inOut" }, D0 - .1);
+    // các thẻ đã có sẵn trên màn hình; viền quét sáng chạy suốt cảnh
+    [["#w0-sw", 0, 720], ["#w1-sw", 120, 840], ["#w2-sw", 240, 960]].forEach(s => tl.fromTo(s[0], { "--a": s[1] + "deg", opacity: 0 }, { "--a": s[2] + "deg", opacity: .9, duration: 8.0, ease: "none" }, D0));
+    tl.fromTo("#w0-im", { y: 0 }, { y: -40, duration: 3, ease: "sine.inOut" }, D0);
+    tl.fromTo("#w1-im", { scale: 1.08, transformOrigin: "30% 30%" }, { scale: 1, duration: 2.6, ease: "expo.out" }, D0);
+    tl.fromTo("#w2-im", { y: 0 }, { y: -30, duration: 3, ease: "sine.inOut" }, D0);
+    ["#w0-tg", "#w1-tg", "#w2-tg"].forEach((s, i) => tl.fromTo(s, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .55, ease: "expo.out" }, D0 + .5 + i * .14));
+    tl.fromTo("#w2-tx", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 1.2, ease: "none" }, D0 + .4);
+    tl.fromTo("#w2-ca", { opacity: 1 }, { opacity: 0, duration: .4, repeat: 6, yoyo: true, ease: "steps(1)" }, D0);
+    // câu thoại 1
+    tl.fromTo("#capD1", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .6, ease: "expo.out" }, D0 + .15);
+    tl.to("#capD1", { opacity: 0, y: -40, filter: "blur(6px)", duration: .45, ease: "power3.in" }, D0 + PULL - .15);
+    // PULL-BACK (nhịp y bản mẫu, dời +1.4 s)
+    tl.fromTo("#wall", { scale: 1, y: 0 }, { scale: .68, y: -208, transformOrigin: "50% 0%", duration: 1.1, ease: "power3.inOut" }, D0 + PULL);
+    tl.fromTo("#panel", { y: 720, opacity: 0 }, { y: 0, opacity: 1, duration: 1.1, ease: "expo.out" }, D0 + 1.25 + SH);
+    tl.fromTo("#tracks .dk", { scale: 0 }, { scale: 1, duration: .4, ease: "back.out(2)", stagger: .035 }, D0 + 1.8 + SH);
+    tl.fromTo("#ph", { x: 0 }, { x: 1180, duration: 3.6, ease: "none" }, D0 + 1.6 + SH);
+    tl.fromTo("#kfcol", { y: 0 }, { y: -1428, duration: 3.0, ease: "steps(42)" }, D0 + 1.7 + SH);
+    // câu thoại 2
+    tl.fromTo("#capD2", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .7, ease: "expo.out" }, D0 + PULL + .7);
+    tl.to("#sD", { opacity: 0, duration: .3, ease: "power1.in" }, D0 + 7.75);
+  })();
+
+  /* =====================================================================
+     E. Phân tích theo kênh
+     ===================================================================== */
+  (function () {
+    const E0 = 21.8;
+    const L = [
+      { img: "phan-tich-quang-cao.webp", x: 120, ry: -12, col: "#2563eb", t: "Quảng cáo", s: "ROAS, CPA, ước tính theo ngân sách" },
+      { img: "phan-tich-kenh.webp", x: 690, ry: 0, col: "#e0457b", t: "Mạng xã hội", s: "Facebook, TikTok, YouTube" },
+      { img: "phan-tich-website.webp", x: 1260, ry: 12, col: "#0891b2", t: "Website và SEO", s: "GA4, Search Console" }
+    ];
+    document.getElementById("stageE").innerHTML = L.map((c, i) =>
+      '<div class="ec" id="ec' + i + '" style="left:' + c.x + 'px"><img src="assets/img/' + c.img + '" style="width:646px;left:-106px;top:-22px" alt="" /></div>' +
+      '<div class="el" id="el' + i + '" style="left:' + c.x + 'px"><span><i style="background:' + c.col + '"></i>' + c.t + '</span></div>' +
+      '<div class="el2" id="es' + i + '" style="left:' + c.x + 'px">' + c.s + '</div>').join("");
+    tl.fromTo("#sE", { opacity: 0 }, { opacity: 1, duration: .3, ease: "power1.inOut" }, E0);
+    tl.fromTo("#capE .k", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .5, ease: "expo.out" }, E0 + .15);
+    tl.fromTo("#capE h2", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .6, ease: "expo.out" }, E0 + .25);
+    L.forEach((c, i) => {
+      tl.fromTo("#ec" + i, { opacity: 0, y: 160, rotationY: c.ry * 2.2, rotationX: 18 }, { opacity: 1, y: 0, rotationY: c.ry, rotationX: 6, duration: 1.0, ease: "expo.out" }, E0 + .45 + i * .15);
+      tl.to("#ec" + i, { y: -14, rotationY: c.ry * .5, duration: 2.4, ease: "sine.inOut" }, E0 + 1.2 + i * .15);
+      tl.fromTo("#el" + i, { opacity: 0, y: 20, scale: .9 }, { opacity: 1, y: 0, scale: 1, duration: .5, ease: "back.out(1.8)" }, E0 + .9 + i * .15);
+      tl.fromTo("#es" + i, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .5, ease: "expo.out" }, E0 + 1.05 + i * .15);
+    });
+    tl.to("#sE", { opacity: 0, scale: 1.04, filter: "blur(6px)", duration: .35, ease: "power2.in" }, E0 + 3.9);
+  })();
+
+  /* =====================================================================
+     F. Kết
+     ===================================================================== */
+  (function () {
+    const F0 = 25.8;
+    const arc = document.getElementById("logoArc"); const len = 90;
+    arc.style.strokeDasharray = len;
+    tl.fromTo("#sF", { opacity: 0 }, { opacity: 1, duration: .35, ease: "power1.inOut" }, F0);
+    tl.fromTo("#glowF", { rotation: 0, scale: .7 }, { rotation: 140, scale: 1.1, duration: 4.2, ease: "sine.inOut" }, F0);
+    tl.fromTo("#logoF", { scale: .4, opacity: 0, rotation: -30 }, { scale: 1, opacity: 1, rotation: 0, duration: .8, ease: "back.out(1.8)" }, F0 + .2);
+    tl.fromTo("#logoArc", { strokeDashoffset: len }, { strokeDashoffset: 0, duration: .9, ease: "power3.out" }, F0 + .3);
+    tl.fromTo("#logoDot", { scale: 0, transformOrigin: "35px 32px" }, { scale: 1, duration: .45, ease: "back.out(3)" }, F0 + .85);
+    tl.fromTo("#wordF", { opacity: 0, y: 40, scale: 1.12 }, { opacity: 1, y: 0, scale: 1, duration: .9, ease: "expo.out" }, F0 + .55);
+    tl.fromTo("#tagF", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .6, ease: "expo.out" }, F0 + .75);
+    tl.fromTo("#ctaF", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .6, ease: "expo.out" }, F0 + 1.15);
+    tl.fromTo("#ctaF .btn", { scale: 1 }, { scale: 1.05, duration: .35, yoyo: true, repeat: 1, ease: "power1.inOut" }, F0 + 2.2);
+    tl.fromTo("#noteF", { opacity: 0 }, { opacity: 1, duration: .5 }, F0 + 1.1);
+  })();
+
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+  tl.seek(0);
+})();
+</script>
+</body>
+</html>
