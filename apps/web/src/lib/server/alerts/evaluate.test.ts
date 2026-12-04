@@ -487,6 +487,28 @@ describe("kênh Telegram", () => {
     expect(h.mails).toHaveLength(1);
   });
 
+  it("chỉ Telegram: không gửi email, tin tới Telegram và luật tính là đã báo", async () => {
+    const h = harness([rule({ channels: ["telegram"] })], LOW, vn(2025, 11, 13, 22));
+    const sent: { chat: string; text: string }[] = [];
+    withTg(h, { "an@example.com": "99" }, sent);
+    const s = await run(h);
+    expect(s.notified).toBe(1);
+    expect(h.mails).toHaveLength(0);
+    expect(sent).toHaveLength(1);
+    expect(h.logs.map((l) => [l.channel ?? "email", l.status])).toEqual([["telegram", "sent"]]);
+  });
+
+  it("chỉ Telegram mà người nhận chưa nối: không gửi gì và KHÔNG tính là đã báo (lần sau thử lại)", async () => {
+    const h = harness([rule({ channels: ["telegram"] })], LOW, vn(2025, 11, 13, 22));
+    const sent: { chat: string; text: string }[] = [];
+    withTg(h, {}, sent);
+    const s = await run(h);
+    expect(s.notified).toBe(0);
+    expect(h.mails).toHaveLength(0);
+    expect(sent).toHaveLength(0);
+    expect(h.logs.find((l) => l.channel === "telegram")).toMatchObject({ status: "skipped" });
+  });
+
   it("người đã huỷ nhận thì không gửi kênh nào", async () => {
     const h = harness([rule({ channels: ["email", "telegram"] })], LOW, vn(2025, 11, 13, 22));
     const sent: { chat: string; text: string }[] = [];

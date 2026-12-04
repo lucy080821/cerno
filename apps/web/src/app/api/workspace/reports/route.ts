@@ -17,6 +17,7 @@ import { inlineCidImages, scheduleFor, subscriptionColumns, testSubject } from "
 import { findOrdersSourceId } from "@/lib/server/workspace-notify/context";
 import { buildVerticalDoc } from "@/lib/server/workspace-notify/vertical-doc";
 import { isReportVertical, NO_VERTICAL_DATA, type ReportVertical } from "@/lib/server/workspace-notify/vertical-compose";
+import { telegramOnlyBlock } from "@/lib/server/telegram/guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -165,6 +166,7 @@ export async function POST(req: Request) {
   const tgOthers = input.channels.includes("telegram") ? await telegramOthersInWorkspace(c.workspaceId, "report_subscriptions") : 0;
   const v = reportViolation(plan, input, count ?? 0, true, tgOthers);
   if (v) return fail(v.message, 403, { code: v.code });
+  { const tb = await telegramOnlyBlock(input.channels, [input.recipient_email]); if (tb) return fail(tb, 400); }
   const { data, error } = await c.supabase
     .from("report_subscriptions")
     .insert({ workspace_id: c.workspaceId, dashboard_id: null, created_by: c.user.id, ...columnsFor(input, typed, c.vertical, withVertical, withChannels) })
@@ -189,6 +191,7 @@ export async function PATCH(req: Request) {
   const tgOthers = input.channels.includes("telegram") ? await telegramOthersInWorkspace(c.workspaceId, "report_subscriptions", subId) : 0;
   const v = reportViolation(await planForWorkspace(c.workspaceId), input, 0, false, tgOthers);
   if (v) return fail(v.message, 403, { code: v.code });
+  { const tb = await telegramOnlyBlock(input.channels, [input.recipient_email]); if (tb) return fail(tb, 400); }
   const typed = await hasColumn("report_type");
   if (!typed && input.report_type === "overview") return fail(TYPE_MIGRATION_MSG, 409);
   const withChannels = await hasColumn("channels");

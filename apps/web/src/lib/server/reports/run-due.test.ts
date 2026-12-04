@@ -213,6 +213,26 @@ describe("kênh Telegram", () => {
     expect(h.finished[0][1]).toMatchObject({ last_error: null });
   });
 
+  it("chỉ Telegram: không gửi email, tin tới Telegram và đăng ký chạy đúng lịch", async () => {
+    const chats: { chat: string; text: string }[] = [];
+    const h = harness([sub("an", { channels: ["telegram"] })], tg({ "an@example.com": "9" }, chats));
+    const r = await runDueReports(h.deps);
+    expect(r.sent).toBe(1);
+    expect(h.sent).toHaveLength(0);
+    expect(chats).toHaveLength(1);
+    expect(h.logs.map((l) => [l.channel ?? "email", l.status])).toEqual([["telegram", "sent"]]);
+    expect(h.finished[0][1]).toMatchObject({ last_error: null });
+  });
+
+  it("chỉ Telegram mà chưa nối: báo lỗi rõ, không thử lại email", async () => {
+    const chats: { chat: string; text: string }[] = [];
+    const h = harness([sub("an", { channels: ["telegram"] })], tg({}, chats));
+    const r = await runDueReports(h.deps);
+    expect(r.failed).toBe(1);
+    expect(h.sent).toHaveLength(0);
+    expect(String(h.finished[0][1].last_error)).toContain("Telegram");
+  });
+
   it("chưa nối Telegram: ghi 'bỏ qua' cho kênh đó, email vẫn đi và đăng ký vẫn chạy đúng lịch", async () => {
     const chats: { chat: string; text: string }[] = [];
     const h = harness([sub("an", { channels: ["email", "telegram"] })], tg({}, chats));

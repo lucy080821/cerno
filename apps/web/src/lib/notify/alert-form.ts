@@ -1,5 +1,6 @@
 import { AlertDraft, AlertRuleInput, type AlertFilter, type AlertState, type AlertWindow } from "@dashboard/schema";
 import { formatNumber } from "@dashboard/chart-engine";
+import { normalizeChannels } from "./channels";
 
 /** Phần thuần của giao diện cảnh báo: biểu mẫu, chuyển qua lại với luật, nhãn trạng thái, gợi ý rủi ro báo sớm. */
 
@@ -177,7 +178,7 @@ export function formFromRule(r: RuleLike, schema: AlertSchema, me: string): Aler
     groupBy: m.groupBy ?? "",
     settleHour: m.settleHour ?? null,
     recipients: (r.recipients ?? [me]).join(", "),
-    channels: r.channels?.includes("telegram") ? ["email", "telegram"] : ["email"],
+    channels: normalizeChannels(r.channels),
     cooldown_minutes: r.cooldown_minutes ?? 360,
     notify_recover: r.notify_recover ?? false,
     enabled: r.enabled ?? true,
@@ -246,7 +247,7 @@ export function formToRuleInput(f: AlertForm, opts: { isOwner: boolean; me: stri
     },
     condition,
     recipients,
-    channels: f.channels.includes("telegram") ? ["email", "telegram"] : ["email"],
+    channels: normalizeChannels(f.channels),
     cooldown_minutes: f.cooldown_minutes,
     notify_recover: f.notify_recover,
     enabled: f.enabled,

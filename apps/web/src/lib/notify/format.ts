@@ -1,4 +1,5 @@
 import type { Dashboard, ReportFrequency, ReportSubscriptionInput } from "@dashboard/schema";
+import { normalizeChannels } from "./channels";
 
 /** Phần thuần của giao diện báo cáo định kỳ: nhãn lịch, giá trị mặc định của biểu mẫu, chuyển biểu mẫu thành dữ liệu gửi API. */
 
@@ -69,7 +70,7 @@ export function formFromRow(r: {
   return {
     id: r.id, recipient_email: r.recipient_email, recipient_name: r.recipient_name, frequency: r.frequency,
     weekday: r.weekday ?? 1, month_day: r.month_day ?? 1, hour_vn: r.hour_vn, prompt: r.prompt, widget_ids: r.widget_ids,
-    include_images: r.include_images, link_mode: r.link_mode, report_type: r.report_type ?? "compare", channels: r.channels?.includes("telegram") ? ["email", "telegram"] : ["email"], enabled: r.enabled,
+    include_images: r.include_images, link_mode: r.link_mode, report_type: r.report_type ?? "compare", channels: normalizeChannels(r.channels), enabled: r.enabled,
   };
 }
 
@@ -87,7 +88,7 @@ export function formToInput(f: ReportForm): ReportSubscriptionInput {
     include_images: f.include_images,
     link_mode: f.link_mode,
     report_type: f.report_type,
-    channels: f.channels.includes("telegram") ? ["email", "telegram"] : ["email"],
+    channels: normalizeChannels(f.channels),
     enabled: f.enabled,
   };
 }

@@ -12,6 +12,7 @@ import { createRateLimiter } from "@/lib/server/rate-limit";
 import { composeReport, createComposeCaches } from "@/lib/server/reports/compose";
 import { liveComposeDeps } from "@/lib/server/reports/live";
 import { inlineCidImages, scheduleFor, subscriptionColumns, testSubject } from "@/lib/server/reports/api-helpers";
+import { telegramOnlyBlock } from "@/lib/server/telegram/guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -158,6 +159,7 @@ export async function POST(req: Request, ctx: Params) {
   const tgOthers = input.channels.includes("telegram") && pd ? await telegramOthersInWorkspace(pd.workspaceId, "report_subscriptions") : 0;
   const v = reportViolation(plan, input, count ?? 0, true, tgOthers);
   if (v) return fail(v.message, 403, { code: v.code });
+  { const tb = await telegramOnlyBlock(input.channels, [input.recipient_email]); if (tb) return fail(tb, 400); }
   const { data, error } = await c.supabase
     .from("report_subscriptions")
     .insert({ dashboard_id: c.id, created_by: c.user.id, ...subscriptionColumns(input, typed, chan) })
@@ -184,6 +186,7 @@ export async function PATCH(req: Request, ctx: Params) {
   const tgOthers = input.channels.includes("telegram") && pd ? await telegramOthersInWorkspace(pd.workspaceId, "report_subscriptions", subId) : 0;
   const v = reportViolation(pd?.plan ?? normalizePlan(null), input, 0, false, tgOthers);
   if (v) return fail(v.message, 403, { code: v.code });
+  { const tb = await telegramOnlyBlock(input.channels, [input.recipient_email]); if (tb) return fail(tb, 400); }
   const typed = await hasTypeColumn();
   if (!typed && input.report_type === "overview") return fail(NEEDS_MIGRATION, 409);
   const chan = await hasChannelsColumn();

@@ -12,6 +12,7 @@ import { loadAlertContext } from "@/lib/server/alerts/context";
 import { computeAlert, summarize } from "@/lib/server/alerts/compute";
 import { checkRule } from "@/lib/server/alerts/validate";
 import { liveExec } from "@/lib/server/reports/live";
+import { telegramOnlyBlock } from "@/lib/server/telegram/guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -124,6 +125,7 @@ export async function POST(req: Request, ctx: Params) {
   const tgOthers = input.channels.includes("telegram") && pd ? await telegramOthersInWorkspace(pd.workspaceId, "alert_rules") : 0;
   const v = alertViolation(plan, input, count ?? 0, true, tgOthers);
   if (v) return fail(v.message, 403, { code: v.code });
+  { const tb = await telegramOnlyBlock(input.channels, input.recipients); if (tb) return fail(tb, 400); }
 
   const { data, error } = await c.supabase
     .from("alert_rules")
@@ -185,6 +187,7 @@ export async function PATCH(req: Request, ctx: Params) {
   const tgOthers = input.channels.includes("telegram") && pd ? await telegramOthersInWorkspace(pd.workspaceId, "alert_rules", ruleId) : 0;
   const pv = alertViolation(pd?.plan ?? normalizePlan(null), input, 0, false, tgOthers);
   if (pv) return fail(pv.message, 403, { code: pv.code });
+  { const tb = await telegramOnlyBlock(input.channels, input.recipients); if (tb) return fail(tb, 400); }
 
   const { data: old } = await c.supabase.from("alert_rules").select("metric, condition").eq("id", ruleId).eq("dashboard_id", c.id).maybeSingle();
   if (!old) return fail("Không tìm thấy luật (hoặc bạn không có quyền sửa)", 404);
