@@ -130,7 +130,7 @@
 
 .sub {
   display: block;
-  font-size: 0.76rem;
+  font-size: 0.72rem;
   color: var(--muted);
 }
 
@@ -171,7 +171,7 @@
 }
 
 .costInput {
-  width: 120px;
+  width: 96px;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -222,7 +222,7 @@
   display: grid;
   grid-template-rows: 26px 30px;
   row-gap: 6px;
-  width: 190px;
+  width: 124px;
 }
 
 /* Huy hiệu và nút cùng bề rộng, cùng canh giữa, nên mọi dòng đều thẳng hàng. */
@@ -235,12 +235,14 @@
   box-sizing: border-box;
   white-space: nowrap;
   text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .statusCell .badge {
   height: 26px;
   padding: 0 8px;
-  font-size: 0.76rem;
+  font-size: 0.72rem;
 }
 
 .statusCell .btn {
@@ -592,3 +594,9 @@
 .periodRow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .periodYear { width: 72px; text-align: center; }
 .periodNote { margin-left: auto; font-size: 13px; color: var(--muted); }
+
+.nameCell {
+  width: 150px;
+  max-width: 150px;
+  white-space: normal;
+}

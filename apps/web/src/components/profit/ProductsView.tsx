@@ -483,7 +483,7 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
           <table className={styles.table}>
             <thead>
               <tr>
-                <th style={{ minWidth: 210 }}>Sản phẩm</th><th>Sàn</th><th className={styles.r}>Đã bán</th><th className={styles.r}>Giá bán TB</th><th className={styles.r}>Giá vốn / cái</th>
+                <th style={{ minWidth: 160 }}>Sản phẩm</th><th>Sàn</th><th className={styles.r}>Đã bán</th><th className={styles.r}>Giá bán TB</th><th className={styles.r}>Giá vốn / cái</th>
                 <th className={styles.r}>Phí sàn / đơn</th><th className={styles.r}>Quảng cáo / đơn</th><th className={styles.r}>Lãi mỗi đơn</th><th className={styles.r}>Giá hòa vốn</th>{target && <th className={styles.r}>{`Giá để đạt biên lãi ${Math.round(target.margin * 1000) / 10}%`}</th>}<th>Tình trạng</th>
               </tr>
             </thead>
@@ -495,7 +495,7 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
                 const isMissing = missing(r);
                 return (
                   <tr key={r.key} className={losing(r) ? styles.lossRow : ""}>
-                    <td><b data-i18n-skip>{r.name}</b>{r.sku && r.sku !== r.name && <span className={styles.sub} data-i18n-skip>{r.sku}</span>}</td>
+                    <td className={styles.nameCell}><b data-i18n-skip>{r.name}</b>{r.sku && r.sku !== r.name && <span className={styles.sub} data-i18n-skip>{r.sku}</span>}</td>
                     <td><div className={styles.tags}>{p && p.channels.length ? p.channels.map((c) => <PlatformLogo key={c} channel={c} />) : <span className={styles.muted}>—</span>}</div></td>
                     <td className={styles.r}>{p ? count(p.quantity) : "—"}</td>
                     <td className={styles.r}>{vnd(p?.avgPrice)}</td>
@@ -530,7 +530,7 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
                         : losing(r) ? <span className={`${styles.badge} ${styles.bNeg}`}>Lỗ mỗi đơn</span>
                         : p?.profit !== null && p?.profit !== undefined ? <span className={`${styles.badge} ${styles.bPos}`}>Có lãi</span>
                         : p && p.orders === 0 ? <span className={styles.badge}>Chỉ có đơn hủy/hoàn</span>
-                        : p && p.missingCostOrders > 0 ? <span className={styles.badge}>Chờ giá vốn sản phẩm khác</span>
+                        : p && p.missingCostOrders > 0 ? <span className={styles.badge} title="Chờ giá vốn sản phẩm khác">Chờ giá vốn sản phẩm khác</span>
                         : <span className={styles.badge}>Chưa bán</span>}
                       {p && p.profit !== null && p.orders > 0 && <button type="button" className={styles.btn} onClick={() => setWhatIf({ key: p.key })}>Thử thay đổi</button>}
                       </div>
