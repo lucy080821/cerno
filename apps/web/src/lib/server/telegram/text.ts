@@ -1,6 +1,6 @@
 import type { ReportBody } from "@/lib/server/reports/write-report";
 import type { ReportFacts } from "@/lib/server/reports/facts";
-import { factRows, type AlertEmailInput } from "@/lib/server/mail/alert-email";
+import { factRows, seriesRows, type AlertEmailInput } from "@/lib/server/mail/alert-email";
 import { formatVnTime } from "@/lib/server/mail/report-email";
 import { clip } from "./api";
 
@@ -29,12 +29,18 @@ export function buildAlertChatText(i: AlertEmailInput): string {
   if (i.kind === "error" && i.errorText) out.push("", one(i.errorText, 300));
   const rows = factRows(i, "vi");
   if (rows.length) out.push("", ...rows.map(([k, v]) => `• ${one(k, 80)}: ${one(v, 80)}`));
+  const sr = i.kind === "error" ? null : seriesRows(i, "vi", 6);
+  if (sr) {
+    out.push("", "Các kỳ gần nhất:", ...sr.rows.map((r) => `• ${one(r.label, 40)}${r.current ? " (hiện tại)" : ""}: ${r.value} (${r.change})`));
+    if (sr.stats) out.push(sr.stats);
+  }
   if (i.groups?.items.length) {
     out.push("", `Các ${one(i.groups.groupBy, 40)} vi phạm:`, ...i.groups.items.slice(0, 10).map((g) => `• ${one(g.name, 60)}: ${one(g.detail, 30)}`));
     const more = i.groups.more + Math.max(0, i.groups.items.length - 10);
     if (more > 0) out.push(`• và ${more} nhóm khác`);
   }
   if (i.explain) out.push("", `Nhận định: ${one(i.explain, 400)}`);
+  if (i.detail?.checkedAt) out.push("", `Kiểm tra lúc ${one(i.detail.checkedAt, 30)} (giờ Việt Nam).`);
   out.push("", `Mở dashboard: ${i.dashboardUrl}`);
   if (i.snoozeUrl) out.push(`Tạm hoãn 24 giờ: ${i.snoozeUrl}`);
   if (i.muteUrl) out.push(`Tắt cảnh báo này: ${i.muteUrl}`);

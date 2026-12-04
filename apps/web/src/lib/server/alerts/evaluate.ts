@@ -9,7 +9,7 @@ import { storeWording, STORE_NOUN, scopeWording } from "@/lib/server/mail/store-
 import type { TelegramSend } from "@/lib/server/telegram/api";
 import { buildAlertChatText } from "@/lib/server/telegram/text";
 import { alertChartPng } from "./chart";
-import { computeAlert, computeSeries, summarize, verdictOf, type AlertComputation, type Executor } from "./compute";
+import { computeAlert, computeSeries, summarize, verdictOf, type AlertComputation, type AlertSeries, type Executor } from "./compute";
 import { conditionSentence, metricLabel, thresholdText } from "@/lib/alerts/describe";
 import type { ExplainInput, ExplainResult } from "./explain";
 import { spanLabel } from "./windows";
@@ -233,12 +233,20 @@ async function deliver(
   return sent;
 }
 
-/** Ảnh mini chart 14 kỳ có vạch ngưỡng (chỉ luật một giá trị có khoảng thời gian). Lỗi vẽ thì bỏ ảnh. */
-async function chartFor(draft: AlertDraft2, comp: AlertComputation, ctx: AlertCtx, deps: AlertDeps): Promise<{ image: InlineImage; alt: string } | null> {
+/** Các kỳ gần đây (14 kỳ) của luật một giá trị có khoảng thời gian: dùng cho ảnh mini chart và bảng trong thư. Lỗi thì null. */
+async function seriesFor(draft: AlertDraft2, comp: AlertComputation, ctx: AlertCtx, deps: AlertDeps): Promise<AlertSeries | null> {
   if (comp.kind !== "single") return null;
   try {
-    const series = await computeSeries(draft.metric, { exec: ctx.exec ?? deps.exec, calc: ctx.calcDefs(draft.metric.sourceId), now: deps.now() }, 14);
-    if (!series) return null;
+    return await computeSeries(draft.metric, { exec: ctx.exec ?? deps.exec, calc: ctx.calcDefs(draft.metric.sourceId), now: deps.now() }, 14);
+  } catch {
+    return null;
+  }
+}
+
+/** Ảnh mini chart 14 kỳ có vạch ngưỡng. Lỗi vẽ thì bỏ ảnh. */
+function chartFor(draft: AlertDraft2, series: AlertSeries | null, ctx: AlertCtx): { image: InlineImage; alt: string } | null {
+  if (!series) return null;
+  try {
     const c = draft.condition;
     const threshold = c.type === "threshold" ? c.value : null;
     const title = `${metricLabel(draft.metric, ctx.calc.map((x) => x.name))} · ${series.labels.length} kỳ gần nhất`;
@@ -352,9 +360,21 @@ export async function processRule(rule: RuleRow, deps: AlertDeps, ctxCache: Map<
       }));
       parts.groups = { groupBy: comp.groupBy, items, more: Math.max(0, comp.violating.length - items.length) };
     }
+    const calcNames = ctx.calc.map((c) => c.name);
+    const series = await seriesFor(draft, comp, ctx, deps);
+    const cond = draft.condition;
+    parts.detail = {
+      metricName: metricLabel(draft.metric, calcNames),
+      metricNameEn: metricLabel(draft.metric, calcNames, "en"),
+      ...(ctx.sources.find((x) => x.id === draft.metric.sourceId)?.name ? { sourceName: ctx.sources.find((x) => x.id === draft.metric.sourceId)!.name } : {}),
+      threshold: cond.type === "threshold" ? { op: cond.op, value: cond.value } : null,
+      series,
+      checkedAt: dmyHm(deps.now().toISOString()),
+      cooldownMinutes: rule.cooldown_minutes,
+    };
     let image: InlineImage | null = null;
     if (notify !== "recover") {
-      const chart = await chartFor(draft, comp, ctx, deps);
+      const chart = chartFor(draft, series, ctx);
       if (chart) {
         image = chart.image;
         parts.chart = { cid: chart.image.cid, alt: chart.alt };

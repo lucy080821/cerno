@@ -10,6 +10,8 @@ import { evaluateStaleRules } from "@/lib/server/alerts/evaluate";
 import { liveAlertDeps } from "@/lib/server/alerts/live";
 import { purgeOldReportImages } from "@/lib/server/mail/hosted-images";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { syncDueYoutube } from "@/lib/youtube/source";
+import { syncDueYoutubeAnalytics } from "@/lib/youtube/analytics-sync";
 import { measureDueActions } from "@/lib/server/profit-actions";
 
 export const runtime = "nodejs";
@@ -52,6 +54,17 @@ async function handle(request: NextRequest) {
     } catch {
       /* bỏ qua: báo cáo vẫn dùng dữ liệu đã có */
     }
+    // Kênh YouTube (công khai + Analytics) cũng đọc lại trước khi gửi: Hostinger chỉ gọi route này, nên nếu thiếu thì nguồn YouTube
+    // không bao giờ tự cập nhật và cảnh báo dựa trên nó không được kiểm. Mỗi lần đồng bộ xong sẽ tự chạy cảnh báo của nguồn đó.
+    let youtube: unknown = null;
+    try {
+      youtube = {
+        public: await syncDueYoutube(createAdminClient()),
+        analytics: await syncDueYoutubeAnalytics(createAdminClient()),
+      };
+    } catch (e) {
+      youtube = { error: e instanceof Error ? e.message : "youtube_failed" };
+    }
     const origin = requestOrigin(request);
     const summary = await runDueReports(liveRunDeps(origin));
     // Luật "không có dữ liệu mới trong X giờ" kiểm theo giờ, không cần dữ liệu đổi (lỗi không chặn phần còn lại).
@@ -76,7 +89,7 @@ async function handle(request: NextRequest) {
     } catch {
       actions = { error: "actions_failed" };
     }
-    return NextResponse.json({ ...summary, sync, stale, purgedImages: purged, actions });
+    return NextResponse.json({ ...summary, sync, youtube, stale, purgedImages: purged, actions });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Lỗi" }, { status: 500 });
   }

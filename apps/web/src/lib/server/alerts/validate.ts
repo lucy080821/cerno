@@ -8,6 +8,8 @@ import type { AlertCondition, AlertMetric } from "@dashboard/schema";
 
 export interface SourceInfo {
   id: string;
+  /** Tên hiển thị của nguồn (có khi người gọi cung cấp). */
+  name?: string;
   columns: { name: string; type: string }[];
 }
 

@@ -31,6 +31,20 @@ export interface AlertEmailEn {
   errorText?: string;
 }
 
+/** Chi tiết thêm để thư đủ thông tin: chỉ số nào, ở nguồn nào, các kỳ gần đây, thời điểm kiểm tra. Tất cả đều tuỳ chọn. */
+export interface AlertEmailDetail {
+  metricName?: string;
+  metricNameEn?: string;
+  sourceName?: string;
+  /** Ngưỡng số của luật "ngưỡng" (để tính chênh lệch). */
+  threshold?: { op: "lt" | "lte" | "gt" | "gte"; value: number } | null;
+  /** Các kỳ gần đây từ cũ đến mới; phần tử cuối là kỳ hiện tại. */
+  series?: { labels: string[]; values: (number | null)[] } | null;
+  /** Thời điểm kiểm tra, đã định dạng giờ Việt Nam. */
+  checkedAt?: string | null;
+  cooldownMinutes?: number;
+}
+
 export interface AlertEmailInput {
   appName: string;
   kind: AlertEmailKind;
@@ -55,6 +69,8 @@ export interface AlertEmailInput {
   errorText?: string;
   /** Chữ động bằng tiếng Anh cho phần tiếng Anh của thư. */
   en?: AlertEmailEn;
+  /** Chi tiết bổ sung (chỉ số, nguồn, các kỳ gần đây, thời điểm kiểm tra). */
+  detail?: AlertEmailDetail;
   snoozeUrl: string | null;
   muteUrl: string | null;
   unsubscribeUrl: string;
@@ -78,6 +94,10 @@ const T = {
     more: (n: number) => `và ${n} nhóm khác`, groupsOf: (g: string) => `Các ${g} vi phạm`,
     ruleFailed: (r: string) => `Luật “${r}” không chạy được`, backNormal: "Chỉ số đã trở lại bình thường",
     stillBad: "Vẫn đang vi phạm điều kiện", happened: "Điều kiện cảnh báo đã xảy ra", defaultRule: "Cảnh báo",
+    recent: "Các kỳ gần nhất", period: "Kỳ", value: "Giá trị", vsPrev: "So với kỳ trước", current: "hiện tại",
+    stats: (avg: string, hi: string, lo: string) => `Các kỳ trước: trung bình ${avg} · cao nhất ${hi} · thấp nhất ${lo}`,
+    checked: (at: string) => `Kiểm tra lúc ${at} (giờ Việt Nam).`,
+    again: (c: string) => `Nếu vẫn vi phạm, bạn sẽ nhận nhắc lại sau tối thiểu ${c}.`,
   },
   en: {
     noteWhy: "You are receiving this email because you were added to this dashboard's alert recipients.",
@@ -86,11 +106,44 @@ const T = {
     more: (n: number) => `and ${n} more groups`, groupsOf: (g: string) => `Groups in violation (${g})`,
     ruleFailed: (r: string) => `The rule “${r}” could not run`, backNormal: "The metric is back to normal",
     stillBad: "The condition is still being violated", happened: "The alert condition has occurred", defaultRule: "Alert",
+    recent: "Recent periods", period: "Period", value: "Value", vsPrev: "vs previous", current: "current",
+    stats: (avg: string, hi: string, lo: string) => `Previous periods: average ${avg} · highest ${hi} · lowest ${lo}`,
+    checked: (at: string) => `Checked at ${at} (Vietnam time).`,
+    again: (c: string) => `If it is still violated, you will get a reminder after at least ${c}.`,
   },
 } as const;
 
 const num = (n: number | null | undefined) => (n === null || n === undefined || !Number.isFinite(n) ? "—" : formatNumber(Math.round(n * 100) / 100));
 const pct = (n: number | null | undefined) => (n === null || n === undefined || !Number.isFinite(n) ? "—" : `${n > 0 ? "+" : n < 0 ? "−" : ""}${formatNumber(Math.round(Math.abs(n) * 10) / 10)}%`);
+
+const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${formatNumber(Math.round(Math.abs(n) * 100) / 100)}`;
+
+function cooldownText(min: number, lang: Lang): string {
+  if (min % 1440 === 0 && min >= 1440) { const d = min / 1440; return lang === "en" ? `${d} day${d > 1 ? "s" : ""}` : `${d} ngày`; }
+  if (min % 60 === 0 && min >= 60) { const h = min / 60; return lang === "en" ? `${h} hour${h > 1 ? "s" : ""}` : `${h} giờ`; }
+  return lang === "en" ? `${min} minutes` : `${min} phút`;
+}
+
+export interface SeriesRow { label: string; value: string; change: string; current: boolean }
+
+/** Bảng các kỳ gần nhất (tối đa `max` kỳ, mới nhất ở CUỐI) và dòng thống kê các kỳ trước. null nếu không đủ dữ liệu. */
+export function seriesRows(i: AlertEmailInput, lang: Lang, max = 8): { rows: SeriesRow[]; stats: string | null } | null {
+  const sr = i.detail?.series;
+  if (!sr || sr.values.filter((v) => v !== null).length < 2) return null;
+  const from = Math.max(0, sr.values.length - max);
+  const rows: SeriesRow[] = [];
+  for (let k = from; k < sr.values.length; k++) {
+    const v = sr.values[k]!;
+    const prev = k > 0 ? sr.values[k - 1] : null;
+    const change = v !== null && prev !== null && prev !== undefined && prev !== 0 ? pct(((v - prev) / Math.abs(prev)) * 100) : "—";
+    rows.push({ label: sr.labels[k] ?? "", value: num(v), change, current: k === sr.values.length - 1 });
+  }
+  const before = sr.values.slice(0, -1).filter((v): v is number => v !== null && Number.isFinite(v));
+  const stats = before.length >= 2
+    ? T[lang].stats(num(before.reduce((a, b) => a + b, 0) / before.length), num(Math.max(...before)), num(Math.min(...before)))
+    : null;
+  return { rows, stats };
+}
 
 /** Các dòng "giá trị" (nhãn, giá trị) từ tóm tắt, theo ngôn ngữ. */
 export function factRows(i: AlertEmailInput, lang: Lang): [string, string][] {
@@ -99,6 +152,10 @@ export function factRows(i: AlertEmailInput, lang: Lang): [string, string][] {
   const t = T[lang];
   const rows: [string, string][] = [];
   const threshold = en ? i.en?.thresholdText ?? i.thresholdText : i.thresholdText;
+  const d = i.detail;
+  const metricName = en ? d?.metricNameEn ?? d?.metricName : d?.metricName;
+  if (metricName) rows.push([en ? "Metric" : "Chỉ số", metricName]);
+  if (d?.sourceName) rows.push([en ? "Data source" : "Nguồn dữ liệu", d.sourceName]);
   if (i.stale) {
     rows.push(
       [en ? "Data last changed" : "Dữ liệu đổi lần cuối", i.stale.sinceText ?? t.unknown],
@@ -113,6 +170,11 @@ export function factRows(i: AlertEmailInput, lang: Lang): [string, string][] {
   if (s.kind === "single") {
     rows.push([en ? "Current value" : "Giá trị hiện tại", num(s.value)]);
     if (threshold) rows.push([en ? "Alert condition" : "Điều kiện báo", threshold]);
+    if (d?.threshold && typeof s.value === "number" && Number.isFinite(s.value)) {
+      const diff = s.value - d.threshold.value;
+      const rel = d.threshold.value !== 0 ? ` (${pct((diff / Math.abs(d.threshold.value)) * 100)})` : "";
+      rows.push([en ? "Difference from threshold" : "Chênh so với ngưỡng", `${signed(diff)}${rel}`]);
+    }
     if (s.prev !== undefined && s.prev !== null) {
       const k = en ? "Comparison period" : "Kỳ so sánh";
       rows.push([prevLabel ? `${k} (${prevLabel})` : k, num(s.prev)]);
@@ -159,6 +221,22 @@ export function buildAlertEmail(i: AlertEmailInput): BuiltEmail {
         rows.map(([k, v]) => `<tr><td style="${cell}color:#6b7280;width:46%">${e(k)}</td><td style="${cell}color:#14162b;font-weight:700">${e(v)}</td></tr>`).join("") +
         `</table>`
       : "";
+    const sr = i.kind === "error" ? null : seriesRows(i, lang);
+    const recent = sr
+      ? `<div style="margin:0 0 14px"><div style="margin:0 0 6px;${FONT}font-size:14px;font-weight:700;color:#14162b">${e(t.recent)}</div>` +
+        `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse"><tr>` +
+        [t.period, t.value, t.vsPrev].map((h, k) => `<td style="${cell}font-size:12px;color:#6b7280;${k ? "text-align:right;" : ""}">${e(h)}</td>`).join("") + `</tr>` +
+        sr.rows.map((r) => {
+          const bg = r.current ? "background:#fef2f2;font-weight:700;" : "";
+          return `<tr><td style="${cell}${bg}">${e(r.label)}${r.current ? ` <span style="color:#b91c1c;font-size:12px">(${e(t.current)})</span>` : ""}</td>` +
+            `<td style="${cell}${bg}text-align:right">${e(r.value)}</td><td style="${cell}${bg}text-align:right;color:#6b7280">${e(r.change)}</td></tr>`;
+        }).join("") +
+        `</table>${sr.stats ? `<div style="margin:6px 0 0;${FONT}font-size:12px;color:#6b7280">${e(sr.stats)}</div>` : ""}</div>`
+      : "";
+    const when = i.detail?.checkedAt
+      ? `<p style="margin:0 0 14px;${FONT}font-size:12px;line-height:1.6;color:#6b7280">${e(t.checked(i.detail.checkedAt))}` +
+        `${i.kind === "fire" && i.detail.cooldownMinutes ? ` ${e(t.again(cooldownText(i.detail.cooldownMinutes, lang)))}` : ""}</p>`
+      : "";
     const groups =
       i.groups && i.groups.items.length
         ? `<div style="margin:0 0 14px;${FONT}font-size:14px;line-height:1.6;color:#1f2937"><strong>${e(t.groupsOf(i.groups.groupBy))}:</strong><ul style="margin:6px 0 0;padding-left:20px">` +
@@ -180,7 +258,7 @@ export function buildAlertEmail(i: AlertEmailInput): BuiltEmail {
     return (
       `<h2 style="margin:0 0 6px;${FONT}font-size:16px;color:#14162b">${e(headline(lang))}</h2>` +
       `<p style="margin:0 0 6px;${FONT}font-size:14px;line-height:1.6;color:#1f2937">${e(sentenceOf(lang))}.</p>` +
-      `${error}${table}${groups}${explain}${chart}`
+      `${error}${table}${explain}${recent}${groups}${chart}${when}`
     );
   };
 
@@ -213,6 +291,12 @@ export function buildAlertEmail(i: AlertEmailInput): BuiltEmail {
     const rows = factRows(i, lang);
     for (const [k, v] of rows) out.push(`- ${k}: ${v}`);
     if (rows.length) out.push("");
+    const sr = i.kind === "error" ? null : seriesRows(i, lang);
+    if (sr) {
+      out.push(`${t.recent}:`, ...sr.rows.map((r) => `- ${r.label}${r.current ? ` (${t.current})` : ""}: ${r.value} (${r.change})`));
+      if (sr.stats) out.push(sr.stats);
+      out.push("");
+    }
     if (i.groups && i.groups.items.length) {
       out.push(`${t.groupsOf(i.groups.groupBy)}:`, ...i.groups.items.map((g) => `- ${g.name}: ${g.detail}`));
       if (i.groups.more > 0) out.push(`- ${t.more(i.groups.more)}`);
@@ -221,6 +305,9 @@ export function buildAlertEmail(i: AlertEmailInput): BuiltEmail {
     const ex = explainOf(lang);
     if (ex) out.push(`${t.insight} ${ex}`, "");
     if (i.chart) out.push(lang === "vi" ? t.chartNote : T.en.chartNote, "");
+    if (i.detail?.checkedAt) {
+      out.push(t.checked(i.detail.checkedAt) + (i.kind === "fire" && i.detail.cooldownMinutes ? ` ${t.again(cooldownText(i.detail.cooldownMinutes, lang))}` : ""), "");
+    }
     return out;
   };
   const tx: string[] = [

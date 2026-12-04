@@ -2,7 +2,6 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { importTable, UploadError } from "@/lib/uploads/file-source";
 import type { UploadTable } from "@/lib/uploads/table";
-import { startOfDayVn } from "@/lib/plan";
 import { getAccessToken } from "@/lib/oauth/store";
 import { OAuthError } from "@/lib/oauth/types";
 import { inWorkspaceQueue } from "@/lib/server/workspace-queue";
@@ -76,9 +75,16 @@ export async function syncYoutubeAnalytics(admin: SupabaseClient, connectionId: 
   }
 }
 
-/** Cron: đồng bộ các kết nối YouTube Analytics chưa chạy trong ngày dương lịch (giờ VN). Lỗi một kết nối không ảnh hưởng kết nối khác. */
+/**
+ * Chu kỳ đồng bộ YouTube Analytics. Số liệu của Analytics trễ 1–2 ngày và được YouTube bổ sung dần, nên lấy một lần lúc nửa đêm
+ * sẽ thiếu ngày hôm qua cho tới tận hôm sau; lấy mỗi vài giờ thì dữ liệu (và cảnh báo dựa trên nó) luôn gần nhất có thể.
+ * Mỗi lần tốn 3 truy vấn Analytics, rất nhỏ so với hạn mức.
+ */
+export const ANALYTICS_SYNC_HOURS = 6;
+
+/** Cron: đồng bộ các kết nối YouTube Analytics chưa chạy trong `ANALYTICS_SYNC_HOURS` giờ. Lỗi một kết nối không ảnh hưởng kết nối khác. */
 export async function syncDueYoutubeAnalytics(admin: SupabaseClient, limit = 5): Promise<{ checked: number; synced: number; failed: number }> {
-  const cutoff = startOfDayVn(new Date());
+  const cutoff = new Date(Date.now() - ANALYTICS_SYNC_HOURS * 3600_000).toISOString();
   const { data } = await admin
     .from("oauth_connections")
     .select("id, workspace_id")

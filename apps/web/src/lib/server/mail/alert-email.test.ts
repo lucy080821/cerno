@@ -175,3 +175,40 @@ describe("buildAlertEmail: song ngữ", () => {
     expect(r.html).toContain(base.sentence);
   });
 });
+
+describe("buildAlertEmail: chi tiết bổ sung", () => {
+  const s: ComputationSummary = { kind: "single", verdict: "firing", label: "7 ngày qua (27/11 – 03/12/2026)", value: 4, prev: null, changePct: null };
+  const detail = {
+    metricName: "Tổng Người đăng ký ròng", metricNameEn: "Total Người đăng ký ròng", sourceName: "YouTube Analytics (theo ngày)",
+    threshold: { op: "gt" as const, value: 0 },
+    series: { labels: ["10/11", "17/11", "24/11", "27/11"], values: [10, 8, 6, 4] as (number | null)[] },
+    checkedAt: "04/12/2026 13:02", cooldownMinutes: 60,
+  };
+  const m = buildAlertEmail({ ...base, summary: s, thresholdText: "cao hơn 0", detail });
+  it("nêu chỉ số, nguồn, chênh so với ngưỡng", () => {
+    expect(m.html).toContain("Tổng Người đăng ký ròng");
+    expect(m.html).toContain("YouTube Analytics (theo ngày)");
+    expect(m.html).toContain("Chênh so với ngưỡng");
+    expect(m.text).toContain("- Chênh so với ngưỡng: +4");
+  });
+  it("có bảng các kỳ gần nhất, kỳ hiện tại được đánh dấu, kèm thống kê các kỳ trước", () => {
+    expect(m.html).toContain("Các kỳ gần nhất");
+    expect(m.html).toContain("(hiện tại)");
+    expect(m.text).toContain("- 27/11 (hiện tại): 4 (−33,3%)");
+    expect(m.text).toContain("Các kỳ trước: trung bình 8 · cao nhất 10 · thấp nhất 6");
+  });
+  it("có thời điểm kiểm tra và hạn nhắc lại, cả hai thứ tiếng", () => {
+    expect(m.text).toContain("Kiểm tra lúc 04/12/2026 13:02 (giờ Việt Nam). Nếu vẫn vi phạm, bạn sẽ nhận nhắc lại sau tối thiểu 1 giờ.");
+    expect(m.text).toContain("Checked at 04/12/2026 13:02 (Vietnam time). If it is still violated, you will get a reminder after at least 1 hour.");
+    expect(m.text).toContain("Recent periods:");
+  });
+  it("không có chi tiết thì thư vẫn như cũ (không bảng kỳ, không dòng kiểm tra)", () => {
+    const plain = buildAlertEmail(base);
+    expect(plain.html).not.toContain("Các kỳ gần nhất");
+    expect(plain.text).not.toContain("Kiểm tra lúc");
+  });
+  it("thoát HTML tên nguồn", () => {
+    const x = buildAlertEmail({ ...base, detail: { sourceName: '<img src=x onerror=1>' } });
+    expect(x.html).not.toContain("<img src=x");
+  });
+});
