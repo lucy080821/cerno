@@ -99,6 +99,34 @@ describe("lãi từng đơn", () => {
     expect(ao.breakEvenPrice).toBeCloseTo((170_000 + 20_000) / 2);
   });
 
+  it("lãi sản phẩm đã trừ phần mất ở đơn hoàn/hủy, cộng các sản phẩm khớp tổng lãi", () => {
+    const orders = buildOrders([
+      // Áo: một đơn giao được (lãi 100K - 40K - 10K phí - 4K quảng cáo = 46K).
+      line({ [COL.orderId]: "OK", [COL.platformFee]: 10_000, [COL.adCost]: 4_000 }),
+      // Áo: một đơn hoàn (mất phí sàn 7K + quảng cáo 5K), doanh thu thực = 0 nhưng giá trị gốc 100K.
+      line({ [COL.orderId]: "R", [COL.status]: "Hoàn trả", [COL.netRevenue]: 0, [COL.cost]: 0, [COL.platformFee]: 7_000, [COL.adCost]: 5_000 }),
+      // Đơn hủy nhiều dòng: quảng cáo 12K chia theo giá trị gốc 100K (Áo) : 300K (Quần).
+      line({ [COL.orderId]: "H", [COL.status]: "Đã hủy", [COL.netRevenue]: 0, [COL.cost]: 0, [COL.adCost]: 12_000 }),
+      line({ [COL.orderId]: "H", [COL.status]: "Đã hủy", [COL.sku]: "SKU2", [COL.product]: "Quần", [COL.revenue]: 300_000, [COL.netRevenue]: 0, [COL.cost]: 0, [COL.orders]: 0 }),
+      // Quần: một đơn giao được để có lãi sản phẩm.
+      line({ [COL.orderId]: "Q", [COL.sku]: "SKU2", [COL.product]: "Quần", [COL.revenue]: 300_000, [COL.netRevenue]: 300_000, [COL.cost]: 100_000 }),
+    ]);
+    const s = summarize(orders);
+    const ao = s.products.find((p) => p.key === "SKU1")!;
+    const quan = s.products.find((p) => p.key === "SKU2")!;
+    // Áo gánh 7K + 5K (đơn hoàn) + 3K (1/4 của 12K đơn hủy).
+    expect(ao.returnCancelLoss).toBeCloseTo(15_000);
+    expect(ao.returnCancelOrders).toBe(2);
+    expect(quan.returnCancelLoss).toBeCloseTo(9_000);
+    expect(quan.returnCancelOrders).toBe(1);
+    expect(ao.orders).toBe(1); // chỉ đếm đơn giao được
+    expect(ao.profit).toBeCloseTo(100_000 - 40_000 - 10_000 - 4_000 - 15_000);
+    // Giá hòa vốn tính cả phần mất ở đơn hoàn/hủy.
+    expect(ao.breakEvenPrice).toBeCloseTo(40_000 + 10_000 + 4_000 + 15_000);
+    // Cộng lãi các sản phẩm = tổng lãi cửa hàng.
+    expect(s.products.reduce((n, p) => n + (p.profit ?? 0), 0)).toBeCloseTo(s.profit);
+  });
+
   it("lọc, đếm và sắp xếp danh sách đơn", () => {
     const orders = buildOrders([
       line({ [COL.orderId]: "L", [COL.cost]: 120_000 }),

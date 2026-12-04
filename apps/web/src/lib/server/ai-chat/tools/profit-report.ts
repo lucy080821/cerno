@@ -171,6 +171,8 @@ export async function profitReport(raw: unknown, sources: SourceInfo[], deps: To
         fee: num(p.fee),
         ad: num(p.adCost),
         ship_cost: num(p.shipCost),
+        return_cancel_loss: num(p.returnCancelLoss),
+        return_cancel_orders: p.returnCancelOrders,
         profit: num(p.profit),
         profit_per_order: num(p.profitPerOrder),
         avg_price: num(p.avgPrice),

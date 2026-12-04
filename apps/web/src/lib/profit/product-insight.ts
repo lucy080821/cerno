@@ -2,7 +2,7 @@ import type { ProductProfit } from "./order-profit";
 
 /**
  * Số liệu "xem nhanh" của MỘT sản phẩm (từ `ProductProfit`, đã gộp mọi đơn): tiền đi đâu trên mỗi đơn, biên lãi, và vì sao lỗ.
- * Hàm thuần, có test. Cùng công thức với `summarize()`: lãi = doanh thu thực + ship khách trả − phí sàn − giá vốn − quảng cáo − ship shop chịu.
+ * Hàm thuần, có test. Cùng công thức với `summarize()`: lãi = doanh thu thực + ship khách trả − phí sàn − giá vốn − quảng cáo − ship shop chịu − phần mất ở đơn hoàn/hủy.
  */
 export interface ProductInsight {
   orders: number;
@@ -12,6 +12,8 @@ export interface ProductInsight {
   costPerOrder: number;
   adPerOrder: number;
   shipPerOrder: number;
+  /** Mỗi đơn thành công gánh bao nhiêu phần mất ở các đơn hoàn/hủy của sản phẩm này (phí sàn còn bị thu, quảng cáo, ship). */
+  returnPerOrder: number;
   /** null khi còn đơn chưa có giá vốn. */
   profitPerOrder: number | null;
   /** Lãi trên doanh thu thực; null khi chưa có lãi hoặc doanh thu bằng 0. */
@@ -43,6 +45,7 @@ export function productInsight(p: ProductProfit): ProductInsight {
     costPerOrder: p.cost / o,
     adPerOrder: p.adCost / o,
     shipPerOrder: p.shipCost / o,
+    returnPerOrder: p.returnCancelLoss / o,
     profitPerOrder: p.profit === null ? null : p.profit / o,
     margin: p.profit !== null && p.revenue > 0 ? p.profit / p.revenue : null,
     shares: { fee: share(p.fee), cost: share(p.cost), ads: share(p.adCost), ship: share(p.shipCost) },

@@ -105,9 +105,10 @@ describe("giá để đạt biên lãi mục tiêu", () => {
 
   it("nghiệm khớp công thức giải tay (phí 10% + 3.000, vốn 40.000, quảng cáo 10.000)", () => {
     const orders = buildOrders(rows(), fee);
-    // Mỗi đơn SKU1: lãi = P − (0,1P + 3.000) − 40.000 − 10.000 = 0,9P − 53.000; biên 25% ⇒ 0,9P − 53.000 = 0,25P ⇒ P = 81.538,46…
+    // Mỗi đơn SKU1 giao được: lãi = P − (0,1P + 3.000) − 40.000 − 10.000 = 0,9P − 53.000. Hai đơn (A, B) cộng 5.000 quảng cáo mất ở đơn hủy D
+    // (không đổi theo giá). Biên 25%: 1,8P − 106.000 − 5.000 = 0,25 × 2P ⇒ 1,3P = 111.000 ⇒ P = 85.384,6…
     const r = priceForMargin(orders, "SKU1", 0.25, fee);
-    expect(r.ok && r.price).toBeCloseTo(81_538.46, -1);
+    expect(r.ok && r.price).toBeCloseTo(85_384.6, -1);
   });
 
   it("báo thiếu giá vốn, không có dữ liệu, không đạt được", () => {

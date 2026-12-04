@@ -18,9 +18,9 @@ describe("snapshot", () => {
   it("sản phẩm: lãi mỗi đơn, biên lãi, giá TB, quảng cáo mỗi đơn", () => {
     const x = snapshotOf(s, "product", "SKU1", { from: "2026-11-01", to: "2026-11-14" });
     expect(x.orders).toBe(2);
-    // 100.000 − 10.000 − 40.000 − 10.000 = 40.000 mỗi đơn
-    expect(x.profitPerOrder).toBe(40_000);
-    expect(x.margin).toBeCloseTo(0.4, 9);
+    // Hai đơn giao được lãi 40.000 mỗi đơn (100.000 − 10.000 − 40.000 − 10.000), trừ 10.000 quảng cáo mất ở đơn hủy C: 70.000 / 2 đơn.
+    expect(x.profitPerOrder).toBe(35_000);
+    expect(x.margin).toBeCloseTo(0.35, 9);
     expect(x.avgPrice).toBe(100_000);
     expect(x.adPerOrder).toBe(10_000);
   });

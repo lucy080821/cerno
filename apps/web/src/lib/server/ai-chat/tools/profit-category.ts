@@ -29,6 +29,8 @@ interface Acc {
   fee: number;
   ad: number;
   ship: number;
+  /** Phần mất ở đơn hoàn/hủy của các sản phẩm trong ngành (đã trừ vào lãi). */
+  ret: number;
   /** Lãi cộng các sản phẩm đã đủ giá vốn, và doanh thu của đúng các sản phẩm đó (mẫu số của biên lãi). */
   profit: number;
   revenueKnown: number;
@@ -37,7 +39,7 @@ interface Acc {
   orderLines: number;
   top: ProductProfit[];
 }
-const emptyAcc = (): Acc => ({ products: 0, quantity: 0, revenue: 0, cost: 0, fee: 0, ad: 0, ship: 0, profit: 0, revenueKnown: 0, missingCost: 0, auto: 0, orderLines: 0, top: [] });
+const emptyAcc = (): Acc => ({ products: 0, quantity: 0, revenue: 0, cost: 0, fee: 0, ad: 0, ship: 0, ret: 0, profit: 0, revenueKnown: 0, missingCost: 0, auto: 0, orderLines: 0, top: [] });
 
 export type CategorySort = "profit_desc" | "profit_asc" | "revenue_desc";
 
@@ -55,6 +57,7 @@ export function categoryBreakdown(products: ProductProfit[], categoryOf: Categor
     g.fee += p.fee;
     g.ad += p.adCost;
     g.ship += p.shipCost;
+    g.ret += p.returnCancelLoss;
     g.orderLines += p.orders;
     if (p.profit === null) g.missingCost++;
     else {
@@ -77,6 +80,7 @@ export function categoryBreakdown(products: ProductProfit[], categoryOf: Categor
     fee: num(g.fee),
     ad: num(g.ad),
     ship_cost: num(g.ship),
+    return_cancel_loss: num(g.ret),
     profit: num(g.profit),
     margin_pct: g.revenueKnown > 0 ? r2((g.profit / g.revenueKnown) * 100) : null,
     profit_share_pct: totalProfit !== 0 ? r2((g.profit / totalProfit) * 100) : null,

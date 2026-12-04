@@ -77,8 +77,9 @@ describe("lãi từng đơn có phí ship shop chịu", () => {
     expect(b.profit).toBe(a.profit - 39_000);
     const prodBefore = a.products.find((p) => p.sku === "SP1")!;
     const prodAfter = b.products.find((p) => p.sku === "SP1")!;
-    expect(prodAfter.shipCost).toBe(12_000); // chỉ đơn hợp lệ được chia cho sản phẩm
-    expect(prodAfter.profit).toBe(prodBefore.profit! - 12_000);
+    expect(prodAfter.shipCost).toBe(12_000); // phí ship của đơn hợp lệ
+    expect(prodAfter.returnCancelLoss - prodBefore.returnCancelLoss).toBe(27_000); // đơn hoàn B: 12.000 + 15.000 chiều hoàn, tách riêng
+    expect(prodAfter.profit).toBe(prodBefore.profit! - 12_000 - 27_000); // cộng lãi sản phẩm vẫn khớp tổng lãi (giảm 39.000)
     expect(prodAfter.breakEvenPrice).toBeGreaterThan(prodBefore.breakEvenPrice!);
   });
 

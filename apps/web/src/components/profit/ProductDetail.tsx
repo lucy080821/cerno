@@ -36,6 +36,7 @@ export function ProductDetailModal({ p, onClose }: { p: ProductProfit; onClose: 
     { label: "Giá vốn", value: i.costPerOrder, kind: "neg" as const },
     { label: "Quảng cáo", value: i.adPerOrder, kind: "neg" as const },
     ...(p.shipCost > 0 ? [{ label: "Ship shop chịu", value: i.shipPerOrder, kind: "neg" as const }] : []),
+    ...(p.returnCancelLoss > 0 ? [{ label: "Hoàn/hủy", value: i.returnPerOrder, kind: "neg" as const }] : []),
     { label: "Lãi", value: 0, kind: "result" as const },
   ];
   const seek = encodeURIComponent(p.sku ?? p.name);
@@ -87,6 +88,7 @@ export function ProductDetailModal({ p, onClose }: { p: ProductProfit; onClose: 
             <tr><td>Giá vốn</td><td className={`${styles.r} ${styles.neg}`}>-{vnd(p.cost)}{i.shares.cost !== null && <span className={styles.muted}>{` (${pct(i.shares.cost, 0)})`}</span>}</td></tr>
             <tr><td>Quảng cáo</td><td className={`${styles.r} ${styles.neg}`}>-{vnd(p.adCost)}{i.shares.ads !== null && <span className={styles.muted}>{` (${pct(i.shares.ads, 0)})`}</span>}</td></tr>
             {p.shipCost > 0 && <tr><td>Phí ship shop chịu<span className={styles.muted}> (ước tính)</span></td><td className={`${styles.r} ${styles.neg}`}>-{vnd(p.shipCost)}</td></tr>}
+            {p.returnCancelLoss > 0 && <tr><td>Lỗ do đơn hoàn/hủy<span className={styles.muted}>{` (${count(p.returnCancelOrders)} đơn)`}</span></td><td className={`${styles.r} ${styles.neg}`}>-{vnd(p.returnCancelLoss)}</td></tr>}
             <tr><td><b>Tổng lãi</b></td><td className={styles.r}>{p.profit === null ? "—" : <b className={p.profit < 0 ? styles.neg : styles.pos}>{signed(p.profit)}</b>}</td></tr>
           </tbody>
         </table>

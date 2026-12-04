@@ -198,6 +198,13 @@ export interface ProductProfit {
   /** Phí ship shop chịu (ước tính) chia cho sản phẩm. */
   shipCost: number;
   shippingIn: number;
+  /**
+   * Số tiền (dương) mất ở các đơn HOÀN TRẢ và đơn HỦY có sản phẩm này: phí sàn còn bị thu, quảng cáo đã chi, phí ship shop chịu.
+   * Chia cho các dòng của đơn theo giá trị gốc của dòng (đơn hoàn/hủy có doanh thu thực = 0). Đã trừ vào `profit`.
+   */
+  returnCancelLoss: number;
+  /** Số đơn hoàn trả/hủy có sản phẩm này. */
+  returnCancelOrders: number;
   /** null khi còn đơn chưa có giá vốn. */
   profit: number | null;
   profitPerOrder: number | null;
@@ -269,6 +276,12 @@ export interface ProfitSummary {
 
 const dayOf = (d: string | null) => (d ? d.slice(0, 10) : null);
 
+/** Tỷ lệ của từng dòng trong đơn HOÀN/HỦY: theo giá trị gốc của dòng (doanh thu thực của đơn này đã về 0), đều nhau nếu không có giá trị. */
+function badShares(o: OrderProfit): number[] {
+  const total = o.lines.reduce((n, l) => n + Math.max(0, l.gross), 0);
+  return o.lines.map((l) => (total > 0 ? Math.max(0, l.gross) / total : 1 / o.lines.length));
+}
+
 /** Chia một khoản cấp đơn cho các dòng theo tỷ lệ doanh thu (đều nhau nếu doanh thu bằng 0). */
 function shares(o: OrderProfit): number[] {
   const total = o.lines.reduce((n, l) => n + Math.max(0, l.revenue), 0);
@@ -287,7 +300,7 @@ export function summarize(orders: OrderProfit[]): ProfitSummary {
   const days = new Map<string, { profit: number; orders: number }>();
   const chans = new Map<string, { orders: number; profit: number; computable: number; loss: number }>();
   const reasons = new Map<LossReason, ReasonStat>();
-  const prods = new Map<string, ProductProfit & { _orders: Set<string>; _unknown: boolean; _channels: Set<string> }>();
+  const prods = new Map<string, ProductProfit & { _orders: Set<string>; _bad: Set<string>; _unknown: boolean; _channels: Set<string> }>();
 
   for (const o of orders) {
     const d = dayOf(o.date);
@@ -304,17 +317,22 @@ export function summarize(orders: OrderProfit[]): ProfitSummary {
     ch.orders++;
     chans.set(o.channel, ch);
 
-    // Sản phẩm: chỉ tính phần lãi của đơn hợp lệ đã đủ giá vốn; đơn thiếu giá vốn đếm riêng.
-    const sh = shares(o);
+    // Sản phẩm: lãi của đơn hợp lệ đã đủ giá vốn, TRỪ phần mất ở đơn hoàn/hủy (phí sàn, quảng cáo, ship) để cộng lãi các sản phẩm
+    // khớp tổng lãi; đơn thiếu giá vốn đếm riêng.
+    const sh = o.valid ? shares(o) : badShares(o);
     o.lines.forEach((l, i) => {
       const key = productKey(l.sku, l.product) ?? "(không rõ sản phẩm)";
       let p = prods.get(key);
       if (!p) {
-        p = { key, sku: l.sku, name: l.product ?? l.sku ?? key, channels: [], quantity: 0, orders: 0, revenue: 0, cost: 0, fee: 0, adCost: 0, shipCost: 0, shippingIn: 0, profit: null, profitPerOrder: null, avgPrice: null, unitCost: null, breakEvenPrice: null, missingCostOrders: 0, costMissing: false, _orders: new Set(), _unknown: false, _channels: new Set() };
+        p = { key, sku: l.sku, name: l.product ?? l.sku ?? key, channels: [], quantity: 0, orders: 0, revenue: 0, cost: 0, fee: 0, adCost: 0, shipCost: 0, shippingIn: 0, profit: null, profitPerOrder: null, avgPrice: null, unitCost: null, breakEvenPrice: null, missingCostOrders: 0, costMissing: false, returnCancelLoss: 0, returnCancelOrders: 0, _orders: new Set(), _bad: new Set(), _unknown: false, _channels: new Set() };
         prods.set(key, p);
       }
       p._channels.add(o.channel);
-      if (!o.valid) return;
+      if (!o.valid) {
+        p._bad.add(`${o.channel}\u0000${o.id}`);
+        p.returnCancelLoss += (o.fee + o.adCost + o.shipCost) * sh[i];
+        return;
+      }
       p._orders.add(`${o.channel}\u0000${o.id}`);
       if (!o.costKnown) {
         p.missingCostOrders++;
@@ -381,20 +399,21 @@ export function summarize(orders: OrderProfit[]): ProfitSummary {
     .sort((a, b) => b.orders - a.orders);
   s.reasons = [...reasons.values()].sort((a, b) => a.amount - b.amount);
   s.products = [...prods.values()]
-    .map(({ _orders, _unknown, _channels, ...p }) => {
+    .map(({ _orders, _bad, _unknown, _channels, ...p }) => {
       const orders = _orders.size;
       const known = p.missingCostOrders === 0 && !_unknown && orders > 0;
-      const profit = known ? p.revenue + p.shippingIn - p.fee - p.cost - p.adCost - p.shipCost : null;
+      const profit = known ? p.revenue + p.shippingIn - p.fee - p.cost - p.adCost - p.shipCost - p.returnCancelLoss : null;
       return {
         ...p,
         channels: [..._channels].sort(),
         orders,
+        returnCancelOrders: _bad.size,
         costMissing: _unknown,
         profit,
         profitPerOrder: profit !== null && orders ? profit / orders : null,
         avgPrice: p.quantity > 0 ? p.revenue / p.quantity : null,
         unitCost: known && p.quantity > 0 ? p.cost / p.quantity : null,
-        breakEvenPrice: known && p.quantity > 0 ? (p.cost + p.fee + p.adCost + p.shipCost - p.shippingIn) / p.quantity : null,
+        breakEvenPrice: known && p.quantity > 0 ? (p.cost + p.fee + p.adCost + p.shipCost + p.returnCancelLoss - p.shippingIn) / p.quantity : null,
       };
     })
     .sort((a, b) => b.revenue - a.revenue);
