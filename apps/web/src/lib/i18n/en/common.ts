@@ -161,7 +161,7 @@ export const EN_COMMON: Dict = {
   "Lỗi truy vấn:": "Query error:",
   "Thiếu hoặc sai thông tin file/tab": "Missing or wrong file/tab information",
   "Bạn chưa có workspace": "You don't have a workspace yet",
-  "Đã đạt giới hạn {0} nguồn dữ liệu (bản miễn phí).": "The limit of {0} data sources has been reached (free plan).",
+  "Đã đạt giới hạn {0} nguồn dữ liệu của gói hiện tại. Hãy xóa bớt nguồn không dùng hoặc nâng cấp gói.": "The limit of {0} data sources for your current plan has been reached. Delete unused sources or upgrade your plan.",
   "Tab này đã được thêm rồi.": "This tab has already been added.",
   "Bạn không có quyền sửa": "You don't have edit permission",
   "Vừa cập nhật xong. Thử lại sau {0} giây.": "Just updated. Try again in {0} seconds.",

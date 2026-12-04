@@ -3,7 +3,8 @@
  * luôn khớp thực tế. (Số dashboard tối đa còn được ép ở DB bằng trigger trong migration 0004: nhớ đổi cả hai.)
  */
 export const MAX_DASHBOARDS_PER_WORKSPACE = 20;
-export const MAX_SOURCES_PER_WORKSPACE = 10;
+/** Số nguồn dữ liệu tối đa của gói MIỄN PHÍ (gói Trả phí: `PLAN_LIMITS.paid.maxSources`). */
+export const MAX_SOURCES_PER_WORKSPACE = 5;
 /**
  * Tổng số dòng dữ liệu đã đồng bộ tối đa của MỘT workspace (cộng mọi nguồn). Giữ cơ sở dữ liệu miễn phí (500 MB) không bị
  * vài nguồn lớn chiếm hết. Nguồn vượt hạn mức bị cắt bớt khi đồng bộ và có thông báo.
@@ -37,6 +38,8 @@ export interface PlanLimits {
   aiAlertParsePerMonth: number | null;
   /** Số email báo cáo + cảnh báo tối đa mỗi NGÀY cho một workspace. */
   mailsPerDay: number;
+  /** Số nguồn dữ liệu tối đa của một workspace (Google Sheets, file tải lên, YouTube... cộng lại). */
+  maxSources: number;
 }
 
 export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
@@ -52,6 +55,7 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     telegramReports: 1,
     aiAlertParsePerMonth: 5,
     mailsPerDay: 30,
+    maxSources: MAX_SOURCES_PER_WORKSPACE,
   },
   paid: {
     label: "Trả phí",
@@ -65,6 +69,7 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     telegramReports: Number.POSITIVE_INFINITY,
     aiAlertParsePerMonth: null,
     mailsPerDay: 200,
+    maxSources: 30,
   },
 };
 
@@ -80,14 +85,13 @@ export const AI_FREE_MONTHLY = 30;
 
 /**
  * Quyền lợi dự kiến của gói Trả phí mà code CHƯA áp dụng: hiện mọi workspace vẫn dùng chung hạn mức của gói Miễn phí cho các mục này
- * (số dashboard, số nguồn, số dòng, lượt AI, lịch sử phiên bản). Trang /upgrade ghi rõ là "sắp áp dụng". Khi code kiểm hạn mức theo gói
+ * (số dashboard, số dòng, lượt AI, lịch sử phiên bản). Trang /upgrade ghi rõ là "sắp áp dụng". Khi code kiểm hạn mức theo gói
  * cho từng mục thì chuyển giá trị vào `PlanLimits`/`PLAN_LIMITS` và bỏ khỏi bảng này.
  */
 export const PLANNED_PAID = {
   aiDaily: 30,
   aiMonthly: 300,
   dashboards: 100,
-  sources: 30,
   rows: 1_000_000,
   autoRevisions: 100,
   namedRevisions: 50,

@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Row } from "@dashboard/chart-engine";
 import { maxRowsFor } from "@/lib/google/sheet-data";
-import { MAX_ROWS_PER_WORKSPACE, MAX_SOURCES_PER_WORKSPACE } from "@/lib/limits";
+import { MAX_ROWS_PER_WORKSPACE } from "@/lib/limits";
+import { maxSourcesFor, sourceLimitMessage } from "@/lib/sources-limit";
 import { evaluateAlertsAfterChange } from "@/lib/server/alerts/after-change";
 import { invalidateSourceCache } from "@/lib/server/row-cache";
 import { writeSourceRows } from "@/lib/server/source-write";
@@ -92,7 +93,8 @@ export async function writeCanonicalOrders(args: {
   let created = false;
   if (!src) {
     const { count } = await user.from("data_sources").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId);
-    if ((count ?? 0) >= MAX_SOURCES_PER_WORKSPACE) throw new ImportError(`Đã đạt giới hạn ${MAX_SOURCES_PER_WORKSPACE} nguồn dữ liệu (bản miễn phí).`, 403);
+    const maxSources = await maxSourcesFor(admin, workspaceId);
+    if ((count ?? 0) >= maxSources) throw new ImportError(sourceLimitMessage(maxSources), 403);
     const ins = await user
       .from("data_sources")
       .insert({

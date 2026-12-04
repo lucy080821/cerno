@@ -5,7 +5,8 @@ import { FileError, readSheets } from "@/lib/orders/files";
 import { invalidateSourceCache } from "@/lib/server/row-cache";
 import { evaluateAlertsAfterChange } from "@/lib/server/alerts/after-change";
 import { writeSourceRows } from "@/lib/server/source-write";
-import { MAX_ROWS_PER_WORKSPACE, MAX_SOURCES_PER_WORKSPACE } from "@/lib/limits";
+import { MAX_ROWS_PER_WORKSPACE } from "@/lib/limits";
+import { maxSourcesFor, sourceLimitMessage } from "@/lib/sources-limit";
 import { tableFromRaw, type UploadTable } from "./table";
 import { FILE_SOURCE_PREFIX, isReplaceableUpload, nameFromFile } from "./naming";
 
@@ -77,7 +78,8 @@ export async function importTable(args: {
     if (!src || !isReplaceableUpload(String(src.spreadsheet_id))) throw new UploadError("Không tìm thấy nguồn tải file cần thay.", 404);
   } else {
     const { count } = await user.from("data_sources").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId);
-    if ((count ?? 0) >= MAX_SOURCES_PER_WORKSPACE) throw new UploadError(`Đã đạt giới hạn ${MAX_SOURCES_PER_WORKSPACE} nguồn dữ liệu (bản miễn phí).`, 403);
+    const maxSources = await maxSourcesFor(admin, workspaceId);
+    if ((count ?? 0) >= maxSources) throw new UploadError(sourceLimitMessage(maxSources), 403);
     const ins = await user
       .from("data_sources")
       .insert({

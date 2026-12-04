@@ -107,6 +107,7 @@ export async function loadSidebar(supabase: SupabaseClient, userId: string, user
     alertsFiring,
     plan: ws.plan,
     planLabel: PLAN_LIMITS[ws.plan].label,
+    maxSources: PLAN_LIMITS[ws.plan].maxSources,
     sources: sourceRows.count,
     sourceList: sourceRows.list,
     dashboards: dashboardRows,

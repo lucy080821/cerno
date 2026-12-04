@@ -62,7 +62,7 @@ export default function UpgradePage() {
       title: "Dữ liệu và dashboard",
       rows: [
         { label: "Dashboard", free: `${MAX_DASHBOARDS_PER_WORKSPACE} dashboard`, paid: `${PLANNED_PAID.dashboards} dashboard`, soon: true },
-        { label: "Nguồn dữ liệu", free: `${MAX_SOURCES_PER_WORKSPACE} nguồn`, paid: `${PLANNED_PAID.sources} nguồn`, soon: true },
+        { label: "Nguồn dữ liệu", free: `${MAX_SOURCES_PER_WORKSPACE} nguồn`, paid: `${PLAN_LIMITS.paid.maxSources} nguồn` },
         { label: "Tổng số dòng dữ liệu", free: `${num(MAX_ROWS_PER_WORKSPACE)} dòng`, paid: `${num(PLANNED_PAID.rows)} dòng`, soon: true },
         { label: "Chia sẻ và nhúng dashboard", free: "Đủ dùng", paid: "Không giới hạn", soon: true },
         { label: "Lịch sử phiên bản dashboard", free: `${REVISIONS_FREE.auto} bản tự động, ${REVISIONS_FREE.named} mốc đặt tên`, paid: `${PLANNED_PAID.autoRevisions} bản tự động, ${PLANNED_PAID.namedRevisions} mốc đặt tên`, soon: true },

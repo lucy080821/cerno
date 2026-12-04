@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { GoogleAuthError, getAccessToken, isValidSpreadsheetId } from "@/lib/google/api";
 import { syncSource } from "@/lib/google/sync";
-import { MAX_SOURCES_PER_WORKSPACE } from "@/lib/limits";
+import { maxSourcesFor, sourceLimitMessage } from "@/lib/sources-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -59,11 +59,9 @@ export async function POST(request: NextRequest) {
     .from("data_sources")
     .select("id", { count: "exact", head: true })
     .eq("workspace_id", member.workspace_id);
-  if ((count ?? 0) >= MAX_SOURCES_PER_WORKSPACE) {
-    return NextResponse.json(
-      { error: `Đã đạt giới hạn ${MAX_SOURCES_PER_WORKSPACE} nguồn dữ liệu (bản miễn phí).` },
-      { status: 403 },
-    );
+  const maxSources = await maxSourcesFor(supabase, member.workspace_id as string);
+  if ((count ?? 0) >= maxSources) {
+    return NextResponse.json({ error: sourceLimitMessage(maxSources) }, { status: 403 });
   }
 
   try {
