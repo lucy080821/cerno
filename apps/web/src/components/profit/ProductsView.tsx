@@ -17,6 +17,7 @@ import { useProfitSummary } from "./useProfit";
 import { PlatformLogo } from "./PlatformLogo";
 import { WhatIfHost, type WhatIfPreset } from "./WhatIfDialog";
 import { PagedRows } from "@/components/ui/Pager";
+import { boundOf, EMPTY_FILTER, filterProducts, isFiltering, STATUS_ORDER, type ProductFilter, type ProductStatus } from "@/lib/profit/product-filter";
 import styles from "./profit.module.css";
 
 type Filter = "all" | "missing" | "loss";
@@ -29,11 +30,16 @@ interface RowView {
   catalogCost: number | null;
 }
 
+const STATUS_LABEL: Record<ProductStatus, string> = {
+  profit: "Có lãi", loss: "Lỗ mỗi đơn", missing: "Thiếu giá vốn", onlybad: "Chỉ có đơn hủy/hoàn", waiting: "Chờ giá vốn sản phẩm khác", unsold: "Chưa bán",
+};
+
 const toInput = (n: number | null | undefined) => (n === null || n === undefined ? "" : String(Math.round(n * 100) / 100));
 
 export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
   const { data, error, loading, reload } = useProfitSummary({ ignorePeriod: true });
-  const [filter, setFilter] = useState<Filter>(initialFilter);
+  const [flt, setFlt] = useState<ProductFilter>({ ...EMPTY_FILTER, status: initialFilter });
+  const patchFlt = (p: Partial<ProductFilter>) => setFlt((f) => ({ ...f, ...p }));
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -89,7 +95,9 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
 
   const missing = (r: RowView) => !!r.product && r.product.costMissing && r.catalogCost === null;
   const losing = (r: RowView) => r.product?.profit !== null && r.product?.profit !== undefined && r.product.profit < 0;
-  const shown = rows.filter((r) => (filter === "missing" ? missing(r) : filter === "loss" ? losing(r) : true));
+  const shown = filterProducts(rows, flt);
+  const channelOptions = [...new Set(rows.flatMap((r) => r.product?.channels ?? []))].sort();
+  const rangeBad = (t: string) => !!t.trim() && boundOf(t) === null;
   const missingCount = rows.filter(missing).length;
   const missingOrders = data.summary?.missingCost ?? 0;
   const canEdit = data.editable && data.catalog.available;
@@ -338,13 +346,13 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
       {missingCount > 0 && (
         <div className={styles.warn}>
           <span style={{ flex: 1 }}><b>{count(missingCount)}</b> sản phẩm chưa có giá vốn nên <b>{count(missingOrders)}</b> đơn chưa tính được lãi. Nhập giá vốn một lần, Cerno tính lại mọi đơn cũ và mới.</span>
-          <button className={styles.btn} onClick={() => setFilter("missing")}>Xem các sản phẩm này</button>
+          <button className={styles.btn} onClick={() => patchFlt({ status: "missing" })}>Xem các sản phẩm này</button>
         </div>
       )}
 
       <div className={styles.toolbar}>
         {([["all", "Tất cả"], ["missing", "Thiếu giá vốn"], ["loss", "Đang lỗ"]] as [Filter, string][]).map(([k, label]) => (
-          <button key={k} className={`${styles.chip} ${filter === k ? styles.chipOn : ""}`} onClick={() => setFilter(k)}>{label}</button>
+          <button key={k} className={`${styles.chip} ${flt.status === k ? styles.chipOn : ""}`} onClick={() => patchFlt({ status: k })}>{label}</button>
         ))}
         <span style={{ flex: 1 }} />
         {canEdit && <button className={styles.btn} onClick={() => setPasteOpen((v) => !v)}>Dán từ Excel</button>}
@@ -478,7 +486,42 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
         {target && target.skipped > 0 && <p className={styles.small}>{`Chưa tính ${count(target.skipped)} sản phẩm do quá thời gian, hãy thử lại.`}</p>}
       </Card>
 
-      <Card title="Sản phẩm" aside={`${count(shown.length)} sản phẩm · giá vốn là giá mỗi cái`}>
+      <Card title="Sản phẩm" aside={isFiltering(flt) ? `${count(shown.length)} / ${count(rows.length)} sản phẩm · giá vốn là giá mỗi cái` : `${count(shown.length)} sản phẩm · giá vốn là giá mỗi cái`}>
+        <div className={styles.filterBar}>
+          <div className={styles.filterRow}>
+          <input
+            className={`${styles.input} ${styles.filterSearch}`}
+            type="search"
+            value={flt.q}
+            placeholder="Tìm tên hoặc mã SKU…"
+            aria-label="Tìm sản phẩm"
+            onChange={(e) => patchFlt({ q: e.target.value })}
+          />
+          <select className={styles.input} value={flt.channel} aria-label="Lọc theo sàn" onChange={(e) => patchFlt({ channel: e.target.value })}>
+            <option value="all">Tất cả sàn</option>
+            {channelOptions.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+          <select className={styles.input} value={flt.status} aria-label="Lọc theo tình trạng" onChange={(e) => patchFlt({ status: e.target.value as ProductFilter["status"] })}>
+            <option value="all">Tất cả tình trạng</option>
+            {STATUS_ORDER.map((st) => <option key={st} value={st}>{STATUS_LABEL[st]}</option>)}
+          </select>
+          </div>
+          <div className={styles.filterRow}>
+          <div className={styles.range}>
+            <span className={styles.small}>Lãi mỗi đơn</span>
+            <input className={`${styles.input} ${styles.rangeInput}`} inputMode="decimal" placeholder="từ" aria-label="Lãi mỗi đơn từ" aria-invalid={rangeBad(flt.profitMin)} value={flt.profitMin} onChange={(e) => patchFlt({ profitMin: e.target.value })} />
+            <span className={styles.small}>–</span>
+            <input className={`${styles.input} ${styles.rangeInput}`} inputMode="decimal" placeholder="đến" aria-label="Lãi mỗi đơn đến" aria-invalid={rangeBad(flt.profitMax)} value={flt.profitMax} onChange={(e) => patchFlt({ profitMax: e.target.value })} />
+          </div>
+          <div className={styles.range}>
+            <span className={styles.small}>Giá bán</span>
+            <input className={`${styles.input} ${styles.rangeInput}`} inputMode="decimal" placeholder="từ" aria-label="Giá bán từ" aria-invalid={rangeBad(flt.priceMin)} value={flt.priceMin} onChange={(e) => patchFlt({ priceMin: e.target.value })} />
+            <span className={styles.small}>–</span>
+            <input className={`${styles.input} ${styles.rangeInput}`} inputMode="decimal" placeholder="đến" aria-label="Giá bán đến" aria-invalid={rangeBad(flt.priceMax)} value={flt.priceMax} onChange={(e) => patchFlt({ priceMax: e.target.value })} />
+          </div>
+          {isFiltering(flt) && <button className={styles.btn} onClick={() => setFlt({ ...EMPTY_FILTER })}>Xóa lọc</button>}
+          </div>
+        </div>
         <div className={styles.tableWrap}>
           <table className={styles.table}>
             <thead>
@@ -488,7 +531,7 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
               </tr>
             </thead>
             <tbody>
-              <PagedRows colSpan={target ? 11 : 10} resetKey={filter}>
+              <PagedRows colSpan={target ? 11 : 10} resetKey={JSON.stringify(flt)}>
               {shown.map((r) => {
                 const p = r.product;
                 const value = edits[r.key] ?? toInput(r.catalogCost ?? p?.unitCost ?? null);
@@ -539,7 +582,7 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
                 );
               })}
               </PagedRows>
-              {shown.length === 0 && <tr><td colSpan={target ? 11 : 10} className={styles.muted} style={{ textAlign: "center", padding: 28 }}>Không có sản phẩm nào.</td></tr>}
+              {shown.length === 0 && <tr><td colSpan={target ? 11 : 10} className={styles.muted} style={{ textAlign: "center", padding: 28 }}>{isFiltering(flt) ? "Không có sản phẩm nào khớp bộ lọc." : "Không có sản phẩm nào."}</td></tr>}
             </tbody>
           </table>
         </div>

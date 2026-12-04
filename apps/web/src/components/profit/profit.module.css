@@ -600,3 +600,43 @@
   max-width: 150px;
   white-space: normal;
 }
+
+.filterBar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.filterRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+.filterRow > .input:not(.filterSearch) {
+  min-width: 170px;
+}
+
+.filterSearch {
+  flex: 1 1 260px;
+  min-width: 200px;
+  max-width: 420px;
+}
+
+.range {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rangeInput {
+  width: 92px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.rangeInput[aria-invalid="true"] {
+  border-color: var(--red, #dc2626);
+}
