@@ -118,7 +118,7 @@ export function SourcesView({ current = null, sources, orderSheets, apiKey, appI
               <div className={s.cHead}><span className={s.cIcon}><Glyph d={ICON.link} /></span><span className={`${s.cTag} ${s.cTagAuto}`}>Tự động cập nhật</span></div>
               <h4>YouTube Analytics (kênh của bạn)</h4>
               <p>Đăng nhập Google một lần để lấy chỉ số chuyên sâu: thời gian xem, người đăng ký mới và mất, nguồn truy cập, từng video. Cerno chỉ đọc, không đăng hay sửa gì trên kênh.</p>
-              <dl className={s.cMeta}><dt>Định kỳ</dt><dd>Mỗi 6 giờ hoặc bấm Cập nhật</dd></dl>
+              <dl className={s.cMeta}><dt>Định kỳ</dt><dd>Mỗi 1–2 giờ hoặc bấm Cập nhật</dd></dl>
               <div className={s.cAction}><ConnectYoutubeAnalytics ready={analyticsReady} /></div>
             </div>
           </div>

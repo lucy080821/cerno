@@ -78,9 +78,9 @@ export async function syncYoutubeAnalytics(admin: SupabaseClient, connectionId: 
 /**
  * Chu kỳ đồng bộ YouTube Analytics. Số liệu của Analytics trễ 1–2 ngày và được YouTube bổ sung dần, nên lấy một lần lúc nửa đêm
  * sẽ thiếu ngày hôm qua cho tới tận hôm sau; lấy mỗi vài giờ thì dữ liệu (và cảnh báo dựa trên nó) luôn gần nhất có thể.
- * Mỗi lần tốn 3 truy vấn Analytics, rất nhỏ so với hạn mức.
+ * Mỗi lần tốn 3 truy vấn Analytics (cron chạy mỗi 30 phút nên thực tế 1–2 giờ/lần), rất nhỏ so với hạn mức.
  */
-export const ANALYTICS_SYNC_HOURS = 6;
+export const ANALYTICS_SYNC_HOURS = 1.5;
 
 /** Cron: đồng bộ các kết nối YouTube Analytics chưa chạy trong `ANALYTICS_SYNC_HOURS` giờ. Lỗi một kết nối không ảnh hưởng kết nối khác. */
 export async function syncDueYoutubeAnalytics(admin: SupabaseClient, limit = 5): Promise<{ checked: number; synced: number; failed: number }> {

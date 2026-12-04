@@ -110,7 +110,7 @@ export const EN_APPS: Dict = {
   "Đã cập nhật {0} video.": "Updated {0} videos.",
   "Dán link kênh để lấy số liệu công khai của các video: lượt xem, thích, bình luận, thời lượng. Không cần đăng nhập thêm.": "Paste the channel link to read the public numbers of its videos: views, likes, comments, duration. No extra sign-in needed.",
   "Kênh YouTube (công khai)": "YouTube channel (public)",
-  "Mỗi 6 giờ hoặc bấm Cập nhật": "Every 6 hours or click Update",
+  "Mỗi 1–2 giờ hoặc bấm Cập nhật": "Every 1–2 hours or click Update",
   "Hãy dán link kênh YouTube.": "Paste a YouTube channel link.",
   "Không cập nhật được kênh.": "Couldn't update the channel.",
   "Không tìm thấy nguồn YouTube": "YouTube source not found",
