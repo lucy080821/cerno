@@ -122,6 +122,12 @@ export const EN_LEAKS: Dict = {
   "Gửi link xem, mời đồng nghiệp theo email, nhúng vào website, hoặc để báo cáo và cảnh báo tự gửi tới email và Telegram của bạn.":
     "Send a view link, invite colleagues by email, embed it in a website, or let reports and alerts arrive in your email and Telegram on their own.",
   "Nhiều nguồn dữ liệu": "Many data sources",
+  "Tự cập nhật": "Auto-updating",
+  "File bán hàng": "Sales files",
+  "Excel, CSV tải lên": "Excel, CSV uploads",
+  "Biểu đồ tương tác": "Interactive charts",
+  "Email, Telegram": "Email, Telegram",
+  "Nhận định, gợi ý": "Insights, tips",
   "Dashboard, insight, phân tích": "Dashboards, insights, analysis",
   "Ngoài biểu đồ còn có bảng dữ liệu (cuộn, sắp xếp theo cột), thẻ KPI, ô văn bản và ảnh (tải ảnh từ máy). Mọi thành phần chỉnh được chữ, màu, viền, bo góc, căn lề.":
     "Besides charts there are data tables (scrollable, sortable by column), KPI cards, text boxes and images (uploaded from your computer). Every element lets you adjust text, colour, border, corner radius and alignment.",

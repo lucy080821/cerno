@@ -614,6 +614,35 @@
   fill: rgba(20, 22, 43, 0.225);
 }
 
+.flowName {
+  fill: #14162b;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.flowSub {
+  fill: #5d6782;
+  font-size: 13px;
+}
+
+.fileBody {
+  fill: #fff;
+  stroke: rgba(20, 22, 43, 0.2);
+  stroke-width: 1.5;
+}
+
+.fileFold {
+  fill: none;
+  stroke: rgba(20, 22, 43, 0.2);
+  stroke-width: 1.5;
+}
+
+.fileText {
+  fill: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
 .bar {
   transform-box: fill-box;
   transform-origin: bottom;
