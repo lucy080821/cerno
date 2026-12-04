@@ -164,10 +164,8 @@ a {
   position: relative;
   overflow: hidden;
   padding: 120px 24px 40px;
-  background:
-    radial-gradient(900px 480px at 15% 55%, rgba(34, 211, 238, 0.14), transparent 60%),
-    radial-gradient(900px 520px at 85% 60%, rgba(167, 139, 250, 0.14), transparent 60%),
-    linear-gradient(180deg, #f7f8fc 0%, #eef0f8 100%);
+  /* trong suốt để nền mạch điện (cố định phía sau) lộ ra; chỉ có quầng sáng nhẹ ở giữa cho chữ dễ đọc */
+  background: radial-gradient(700px 420px at 50% 42%, rgba(240, 242, 250, 0.55), transparent 70%);
 }
 
 /* lưới mờ làm nền */
@@ -179,7 +177,7 @@ a {
     linear-gradient(var(--line) 1px, transparent 1px),
     linear-gradient(90deg, var(--line) 1px, transparent 1px);
   background-size: 56px 56px;
-  opacity: 0.35;
+  opacity: 0.22;
   mask-image: radial-gradient(ellipse at 50% 60%, #000 30%, transparent 75%);
   -webkit-mask-image: radial-gradient(ellipse at 50% 60%, #000 30%, transparent 75%);
   pointer-events: none;

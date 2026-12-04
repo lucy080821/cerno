@@ -842,15 +842,30 @@
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  /* lưới chấm rất mờ, mờ dần về giữa để không tranh với nội dung */
-  background-image: radial-gradient(rgba(20, 22, 43, 0.063) 1px, transparent 1.2px);
-  background-size: 30px 30px;
-  -webkit-mask-image: radial-gradient(ellipse at 50% 45%, transparent 18%, #000 85%);
-  mask-image: radial-gradient(ellipse at 50% 45%, transparent 18%, #000 85%);
+  /* nền dịu hơn trắng: xám xanh nhạt + hai quầng màu thương hiệu để mạch điện nổi lên */
+  background:
+    radial-gradient(760px 520px at 8% 28%, rgba(25, 195, 177, 0.2), transparent 70%),
+    radial-gradient(820px 560px at 94% 62%, rgba(109, 94, 252, 0.22), transparent 70%),
+    linear-gradient(180deg, #e3e6f2 0%, #d9ddec 100%);
+}
+
+/* lưới chấm, mờ dần về giữa để không tranh với nội dung */
+.circuit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(20, 22, 43, 0.17) 1px, transparent 1.3px);
+  background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 45%, transparent 12%, #000 80%);
+  mask-image: radial-gradient(ellipse at 50% 45%, transparent 12%, #000 80%);
 }
 
 .circuitSvg {
   position: absolute;
+  z-index: 1;
+  /* đường mạch mờ dần ở cột giữa để không cắt ngang chữ */
+  -webkit-mask-image: radial-gradient(ellipse 30% 58% at 50% 40%, transparent 42%, #000 100%);
+  mask-image: radial-gradient(ellipse 30% 58% at 50% 40%, transparent 42%, #000 100%);
   inset: 0;
   width: 100%;
   height: 100%;
@@ -858,38 +873,38 @@
 
 .trace {
   fill: none;
-  stroke: rgba(20, 22, 43, 0.09);
-  stroke-width: 1.5;
+  stroke: rgba(20, 22, 43, 0.22);
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .traceA {
-  stroke: rgba(109, 94, 252, 0.34);
+  stroke: rgba(109, 94, 252, 0.7);
 }
 
 .traceB {
-  stroke: rgba(25, 195, 177, 0.3);
+  stroke: rgba(14, 165, 150, 0.65);
 }
 
 .node {
-  fill: var(--bg);
-  stroke: rgba(20, 22, 43, 0.198);
+  fill: #e3e6f2;
+  stroke: rgba(20, 22, 43, 0.4);
   stroke-width: 1.5;
 }
 
 .nodeFill {
-  fill: rgba(20, 22, 43, 0.252);
+  fill: rgba(20, 22, 43, 0.5);
 }
 
 .pulse {
   fill: var(--brand-b);
-  filter: drop-shadow(0 0 5px var(--brand-b)) drop-shadow(0 0 12px var(--brand-b));
+  filter: drop-shadow(0 0 6px var(--brand-b)) drop-shadow(0 0 16px var(--brand-b));
 }
 
 .pulseA {
   fill: var(--brand-a);
-  filter: drop-shadow(0 0 5px var(--brand-a)) drop-shadow(0 0 12px var(--brand-a));
+  filter: drop-shadow(0 0 6px var(--brand-a)) drop-shadow(0 0 16px var(--brand-a));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -900,7 +915,7 @@
 
 @media (max-width: 700px) {
   .circuit {
-    opacity: 0.6;
+    opacity: 0.85;
   }
 }
 
