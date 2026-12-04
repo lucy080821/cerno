@@ -525,13 +525,15 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
                       </td>
                     )}
                     <td>
+                      <div className={styles.statusCell}>
                       {isMissing ? <span className={`${styles.badge} ${styles.bWarn}`}>Thiếu giá vốn</span>
                         : losing(r) ? <span className={`${styles.badge} ${styles.bNeg}`}>Lỗ mỗi đơn</span>
                         : p?.profit !== null && p?.profit !== undefined ? <span className={`${styles.badge} ${styles.bPos}`}>Có lãi</span>
                         : p && p.orders === 0 ? <span className={styles.badge}>Chỉ có đơn hủy/hoàn</span>
                         : p && p.missingCostOrders > 0 ? <span className={styles.badge}>Chờ giá vốn sản phẩm khác</span>
                         : <span className={styles.badge}>Chưa bán</span>}
-                      {p && p.profit !== null && p.orders > 0 && <button type="button" className={styles.btn} style={{ marginTop: 6, padding: "4px 10px", fontSize: "0.8rem" }} onClick={() => setWhatIf({ key: p.key })}>Thử thay đổi</button>}
+                      {p && p.profit !== null && p.orders > 0 && <button type="button" className={styles.btn} onClick={() => setWhatIf({ key: p.key })}>Thử thay đổi</button>}
+                      </div>
                     </td>
                   </tr>
                 );

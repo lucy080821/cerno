@@ -218,6 +218,19 @@
   background: rgba(20, 22, 43, 0.072);
 }
 
+.statusCell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.statusCell .btn {
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
 .bPos {
   background: rgba(52, 211, 153, 0.15);
   color: var(--green);
