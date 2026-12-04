@@ -49,8 +49,8 @@ export async function syncYoutubeAnalytics(admin: SupabaseClient, connectionId: 
     const perVideo = buildVideoAnalytics(videos, meta);
 
     for (const [spreadsheetId, name, sheetName, t] of [
-      [ytAnDailyId(channelId), `YouTube Analytics (theo ngày): ${label}`, "Theo ngày", table(DAILY_AN_COLUMNS, daily)],
-      [ytAnVideosId(channelId), `YouTube Analytics (theo video, ${VIDEO_DAYS} ngày): ${label}`, "Theo video", table(VIDEO_AN_COLUMNS, perVideo)],
+      [ytAnDailyId(channelId), `${label} · YouTube Analytics (theo ngày)`, "Theo ngày", table(DAILY_AN_COLUMNS, daily)],
+      [ytAnVideosId(channelId), `${label} · YouTube Analytics (theo video, ${VIDEO_DAYS} ngày)`, "Theo video", table(VIDEO_AN_COLUMNS, perVideo)],
     ] as const) {
       const { data: existing } = await admin.from("data_sources").select("id").eq("workspace_id", workspaceId).eq("spreadsheet_id", spreadsheetId).maybeSingle();
       if (!existing && !userId) throw new UploadError("Người tạo kết nối đã bị xóa; hãy kết nối lại.", 409);

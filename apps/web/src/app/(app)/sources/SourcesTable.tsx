@@ -98,7 +98,7 @@ function SourceLine({ source }: { source: SourceRow }) {
         <td><span className={s.type}>{youtube || ytDaily ? "YouTube" : upload || fileSource ? "File tải lên" : "Google Sheet"}</span></td>
         <td className={s.num}>{nf.format(source.row_count)}<div className={s.sub}>{`${source.columns.length} cột`}</div></td>
         <td className={s.when}>{vnDateTime(source.last_synced_at)}</td>
-        <td>{youtube || ytDaily ? "Tự động mỗi ngày" : upload || fileSource ? "Tải file thủ công" : `Tự động mỗi ${AUTO_SYNC_MINUTES / 60} giờ`}</td>
+        <td>{isYoutubeAnalyticsSourceId(source.spreadsheet_id) ? "Tự động mỗi 1–2 giờ" : youtube || ytDaily ? "Tự động mỗi ngày" : upload || fileSource ? "Tải file thủ công" : `Tự động mỗi ${AUTO_SYNC_MINUTES / 60} giờ`}</td>
         <td><StatusCell status={status} /></td>
         <td className={s.actions}>
           <button className={s.btn} onClick={() => setOpen((o) => !o)} aria-expanded={open}>{open ? "Ẩn dữ liệu" : "Xem dữ liệu"}</button>

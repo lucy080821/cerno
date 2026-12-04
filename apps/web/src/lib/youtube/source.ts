@@ -57,7 +57,7 @@ async function recordDaily(args: { user: SupabaseClient; admin: SupabaseClient; 
       userId: userId ?? "",
       workspaceId,
       table,
-      name: `YouTube theo ngày: ${data.title}`.slice(0, 120),
+      name: `${data.title} · YouTube theo ngày`.slice(0, 120),
       sheetName: "Theo ngày",
       ...(existing ? { replaceId: existing.id as string } : { spreadsheetId }),
     });
