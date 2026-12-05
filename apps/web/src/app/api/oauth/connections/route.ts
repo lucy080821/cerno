@@ -3,12 +3,12 @@ import { sameOrigin } from "@/lib/account-utils";
 import { requireEditor } from "@/lib/orders/request";
 import { OAuthError } from "@/lib/oauth/types";
 import { deleteConnection } from "@/lib/oauth/store";
+import { canSync, syncConnection } from "@/lib/oauth/sync";
 import { createRateLimiter } from "@/lib/server/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { inWorkspaceQueue } from "@/lib/server/workspace-queue";
 import { UploadError } from "@/lib/uploads/file-source";
 import { AnalyticsError } from "@/lib/youtube/analytics";
-import { syncYoutubeAnalytics } from "@/lib/youtube/analytics-sync";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,9 +40,9 @@ export async function POST(request: NextRequest) {
   if (typeof body?.id !== "string" || !UUID.test(body.id)) return NextResponse.json({ error: "Thiếu mã kết nối" }, { status: 400 });
   // Đọc qua RLS: chỉ thấy kết nối của workspace mình.
   const { data: conn } = await auth.supabase.from("oauth_connections").select("id, provider").eq("id", body.id).eq("workspace_id", auth.workspaceId).maybeSingle();
-  if (!conn || conn.provider !== "google_youtube") return NextResponse.json({ error: "Không tìm thấy kết nối" }, { status: 404 });
+  if (!conn || !canSync(conn.provider as string)) return NextResponse.json({ error: "Không tìm thấy kết nối" }, { status: 404 });
   try {
-    const r = await inWorkspaceQueue(auth.workspaceId, () => syncYoutubeAnalytics(createAdminClient(), conn.id as string));
+    const r = await inWorkspaceQueue(auth.workspaceId, () => syncConnection(createAdminClient(), conn.provider as string, conn.id as string));
     return NextResponse.json(r);
   } catch (e) {
     if (e instanceof OAuthError || e instanceof AnalyticsError || e instanceof UploadError) return NextResponse.json({ error: e.message, ...(e instanceof OAuthError ? { code: e.code } : {}) }, { status: e.status });

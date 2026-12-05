@@ -10,6 +10,8 @@ export interface TokenSet {
   expiresAt: number;
   /** Các quyền thật sự được cấp (người dùng có thể bỏ tích một số quyền). */
   scopes: string[];
+  /** Nhà cung cấp trả luôn thông tin tài khoản cùng token (TikTok Shop) thì điền ở đây, khỏi gọi `identify`. */
+  account?: AccountInfo;
 }
 
 export interface AccountInfo {
@@ -38,7 +40,8 @@ export interface OAuthProvider {
   authorizeUrl(args: { redirectUri: string; state: string; env: Record<string, string | undefined> }): string;
   exchange(args: { code: string; redirectUri: string; env: Record<string, string | undefined>; f?: Fetch }): Promise<TokenSet>;
   refresh(args: { refreshToken: string; env: Record<string, string | undefined>; f?: Fetch }): Promise<TokenSet>;
-  identify(args: { accessToken: string; f?: Fetch }): Promise<AccountInfo>;
+  /** Bắt buộc nếu `exchange` không trả `account`. */
+  identify?(args: { accessToken: string; f?: Fetch }): Promise<AccountInfo>;
   /** Thu hồi quyền ở phía nhà cung cấp (làm hết sức). */
   revoke?(args: { token: string; f?: Fetch }): Promise<void>;
 }

@@ -4,10 +4,10 @@ import { requireEditor } from "@/lib/orders/request";
 import { getProvider } from "@/lib/oauth/registry";
 import { stateSecret, verifyState } from "@/lib/oauth/state";
 import { saveConnection } from "@/lib/oauth/store";
+import { canSync, syncConnection } from "@/lib/oauth/sync";
 import { OAuthError } from "@/lib/oauth/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { inWorkspaceQueue } from "@/lib/server/workspace-queue";
-import { syncYoutubeAnalytics } from "@/lib/youtube/analytics-sync";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,13 +42,15 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const tokens = await provider.exchange({ code, redirectUri, env: process.env });
     // Người dùng có thể bỏ tích một số quyền trên màn hình đồng ý: thiếu quyền bắt buộc thì không lưu kết nối hỏng.
     if (!provider.requiredScopes.every((s) => tokens.scopes.includes(s))) throw new OAuthError("Thiếu quyền bắt buộc.", "missing_scope");
-    const account = await provider.identify({ accessToken: tokens.accessToken });
+    // Nhà cung cấp trả sẵn tài khoản cùng token (TikTok Shop) thì dùng luôn, không thì hỏi thêm (Google/YouTube).
+    const account = tokens.account ?? (provider.identify ? await provider.identify({ accessToken: tokens.accessToken }) : null);
+    if (!account) throw new OAuthError("Không nhận diện được tài khoản.", "no_account");
     const admin = createAdminClient();
     const connectionId = await saveConnection(admin, { workspaceId: auth.workspaceId, userId: auth.user.id, provider: provider.id, account, tokens });
     // Đồng bộ lần đầu ngay để người dùng thấy dữ liệu; lỗi ở đây không làm mất kết nối (cron sẽ thử lại, lỗi hiện ở trang Nguồn dữ liệu).
     let synced = true;
     try {
-      await inWorkspaceQueue(auth.workspaceId, () => syncYoutubeAnalytics(admin, connectionId));
+      if (canSync(provider.id)) await inWorkspaceQueue(auth.workspaceId, () => syncConnection(admin, provider.id, connectionId));
     } catch (e) {
       synced = false;
       console.error("[oauth/callback] sync", e instanceof Error ? e.message : e);

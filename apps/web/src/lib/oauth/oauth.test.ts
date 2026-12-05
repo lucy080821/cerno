@@ -4,6 +4,7 @@ import { safeReturn, signState, stateSecret, verifyState } from "./state";
 import { googleYoutube } from "./google";
 import { getProvider } from "./registry";
 import { OAuthError } from "./types";
+import { expiryMs, looksRevoked, tiktokShop } from "./tiktok-shop";
 
 const KEY = Buffer.alloc(32, 7).toString("base64");
 const secret = stateSecret({ TOKEN_ENCRYPTION_KEY: KEY });
@@ -79,12 +80,76 @@ describe("provider google_youtube", () => {
   });
   it("nhận diện kênh; tài khoản không có kênh thì báo no_account", async () => {
     const ok = (async () => new Response(JSON.stringify({ items: [{ id: "UCx", snippet: { title: "Kênh A" } }] }), { status: 200 })) as unknown as typeof fetch;
-    await expect(googleYoutube.identify({ accessToken: "A", f: ok })).resolves.toEqual({ accountId: "UCx", accountName: "Kênh A" });
+    await expect(googleYoutube.identify!({ accessToken: "A", f: ok })).resolves.toEqual({ accountId: "UCx", accountName: "Kênh A" });
     const none = (async () => new Response(JSON.stringify({ items: [] }), { status: 200 })) as unknown as typeof fetch;
-    await expect(googleYoutube.identify({ accessToken: "A", f: none })).rejects.toMatchObject({ code: "no_account" });
+    await expect(googleYoutube.identify!({ accessToken: "A", f: none })).rejects.toMatchObject({ code: "no_account" });
   });
   it("chỉ cấu hình khi có cả client id và secret", () => {
     expect(googleYoutube.configured(ENV)).toBe(true);
     expect(googleYoutube.configured({ GOOGLE_CLIENT_ID: "x" })).toBe(false);
+  });
+});
+
+describe("provider tiktok_shop", () => {
+  const TT = { TIKTOK_SHOP_APP_KEY: "key1", TIKTOK_SHOP_APP_SECRET: "secret1", TIKTOK_SHOP_SERVICE_ID: "svc1" };
+  const ok = (data: object) => (async () => new Response(JSON.stringify({ code: 0, message: "success", data }), { status: 200 })) as unknown as typeof fetch;
+
+  it("có trong registry; id hợp ràng buộc của DB", () => {
+    expect(getProvider("tiktok_shop")).toBe(tiktokShop);
+    expect(tiktokShop.id).toMatch(/^[a-z][a-z0-9_]{1,30}$/);
+  });
+  it("chỉ cấu hình khi có đủ app key, app secret và service id", () => {
+    expect(tiktokShop.configured(TT)).toBe(true);
+    expect(tiktokShop.configured({ ...TT, TIKTOK_SHOP_SERVICE_ID: " " })).toBe(false);
+    expect(tiktokShop.configured({ TIKTOK_SHOP_APP_KEY: "k" })).toBe(false);
+  });
+  it("URL cấp quyền chỉ có service_id + state, không lộ app secret", () => {
+    const u = new URL(tiktokShop.authorizeUrl({ redirectUri: "https://x.vn/cb", state: "S", env: TT }));
+    expect(u.origin + u.pathname).toBe("https://services.tiktokshop.com/open/authorize");
+    expect(u.searchParams.get("service_id")).toBe("svc1");
+    expect(u.searchParams.get("state")).toBe("S");
+    expect(u.toString()).not.toContain("secret1");
+  });
+  it("đổi mã: gửi auth_code, trả token + tài khoản lấy từ open_id/seller_name", async () => {
+    let url = "";
+    const f = (async (u: string) => {
+      url = u;
+      return new Response(JSON.stringify({ code: 0, data: { access_token: "A", access_token_expire_in: 4102444800, refresh_token: "R", open_id: "oid", seller_name: "Shop Qilin", granted_scopes: ["seller.order.info", 5] } }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const t = await tiktokShop.exchange({ code: "C", redirectUri: "https://x.vn/cb", env: TT, f });
+    expect(t).toMatchObject({ accessToken: "A", refreshToken: "R", scopes: ["seller.order.info"], account: { accountId: "oid", accountName: "Shop Qilin" } });
+    expect(t.expiresAt).toBe(4102444800 * 1000);
+    const q = new URL(url).searchParams;
+    expect(q.get("auth_code")).toBe("C");
+    expect(q.get("grant_type")).toBe("authorized_code");
+    expect(q.get("app_key")).toBe("key1");
+  });
+  it("thiếu open_id hoặc access_token thì từ chối thay vì lưu kết nối hỏng", async () => {
+    await expect(tiktokShop.exchange({ code: "C", redirectUri: "", env: TT, f: ok({ access_token: "A" }) })).rejects.toMatchObject({ code: "failed" });
+    await expect(tiktokShop.exchange({ code: "C", redirectUri: "", env: TT, f: ok({ open_id: "o" }) })).rejects.toMatchObject({ code: "failed" });
+  });
+  it("làm mới: refresh token hết hạn → revoked; lỗi khác (kể cả HTTP 500, mạng) → failed và không lộ nội dung", async () => {
+    const expired = (async () => new Response(JSON.stringify({ code: 105002, message: "refresh_token expired" }), { status: 200 })) as unknown as typeof fetch;
+    await expect(tiktokShop.refresh({ refreshToken: "R", env: TT, f: expired })).rejects.toMatchObject({ code: "revoked" });
+    const other = (async () => new Response(JSON.stringify({ code: 1, message: "SECRET-DETAIL internal" }), { status: 500 })) as unknown as typeof fetch;
+    const e = (await tiktokShop.refresh({ refreshToken: "R", env: TT, f: other }).catch((x) => x)) as OAuthError;
+    expect(e.code).toBe("failed");
+    expect(e.message).not.toContain("SECRET-DETAIL");
+    const down = (async () => { throw new Error("boom app_secret=secret1"); }) as unknown as typeof fetch;
+    const d = (await tiktokShop.refresh({ refreshToken: "R", env: TT, f: down }).catch((x) => x)) as OAuthError;
+    expect(d.code).toBe("failed");
+    expect(d.message).not.toContain("secret1");
+  });
+  it("lỗi khi ĐỔI MÃ (mã dùng rồi/sai) không bị coi là thu hồi quyền", async () => {
+    const bad = (async () => new Response(JSON.stringify({ code: 105001, message: "auth_code expired" }), { status: 200 })) as unknown as typeof fetch;
+    await expect(tiktokShop.exchange({ code: "C", redirectUri: "", env: TT, f: bad })).rejects.toMatchObject({ code: "failed" });
+  });
+  it("hạn token: mốc Unix hoặc số giây còn lại; vô nghĩa thì 1 giờ", () => {
+    expect(expiryMs(2_000_000_000, 5)).toBe(2_000_000_000_000);
+    expect(expiryMs(600, 1000)).toBe(1000 + 600_000);
+    expect(expiryMs(undefined, 1000)).toBe(1000 + 3_600_000);
+    expect(expiryMs(-5, 1000)).toBe(1000 + 3_600_000);
+    expect(looksRevoked("Refresh token is invalid")).toBe(true);
+    expect(looksRevoked("rate limited")).toBe(false);
   });
 });
