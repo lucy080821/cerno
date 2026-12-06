@@ -844,3 +844,15 @@ b.bad,
     flex-basis: 100%;
   }
 }
+
+/* Hàng "Mở kịch bản đã lưu" đầu cột trái. */
+.savedRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.savedRow select {
+  flex: 1;
+  min-width: 0;
+}

@@ -89,3 +89,10 @@ export function startOfDayVn(now: Date): string {
   const vn = new Date(now.getTime() + 7 * 3_600_000);
   return new Date(Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate()) - 7 * 3_600_000).toISOString();
 }
+
+/** Lỗi khi lưu kịch bản định giá vượt số lượng của gói (đếm cả workspace). */
+export function scenarioViolation(plan: Plan, existing: number): PlanViolation | null {
+  const l = limitsOf(plan);
+  if (existing < l.savedScenarios) return null;
+  return violation(`Gói ${l.label} chỉ lưu tối đa ${l.savedScenarios} kịch bản định giá. Hãy xoá bớt kịch bản cũ hoặc nâng cấp để lưu thêm.`);
+}

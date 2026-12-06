@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AlertCondition } from "@dashboard/schema";
 import { EN_DICT } from "@/lib/i18n";
-import { aiParseViolation, alertViolation, mailLimitMessage, reportViolation } from "./plan";
+import { aiParseViolation, alertViolation, mailLimitMessage, reportViolation, scenarioViolation } from "./plan";
 
 /** Mọi thông báo giới hạn của gói có thể hiện ra phải có bản dịch tiếng Anh (chúng ghép động nên coverage test không thấy). */
 function allMessages(): string[] {
@@ -11,6 +11,10 @@ function allMessages(): string[] {
     { type: "anomaly", sensitivity: "low", lookback: 4 }, { type: "per_group", inner: { type: "threshold", op: "lt", value: 1 } }, { type: "stale", hours: 1 },
   ].map((c) => AlertCondition.parse(c));
   for (const plan of ["free", "paid"] as const) {
+    for (const n of [0, 2, 3, 99, 100]) {
+      const sv = scenarioViolation(plan, n);
+      if (sv) out.add(sv.message);
+    }
     for (const frequency of ["daily", "weekly", "monthly"] as const) {
       for (const n of [0, 1, 5, 19, 20, 29, 30, 99]) {
         for (const isNew of [true, false]) {

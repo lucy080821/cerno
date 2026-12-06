@@ -640,3 +640,11 @@
 .rangeInput[aria-invalid="true"] {
   border-color: var(--red, #dc2626);
 }
+
+/* Tiêu đề mục nhỏ bên trong một thẻ (vd "Sản phẩm đang kéo lãi xuống"). */
+.subhead {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}

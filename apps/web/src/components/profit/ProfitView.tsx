@@ -8,9 +8,11 @@ import { REASON_LABEL } from "./reasons";
 import { Card, ErrorBox, FeeEstimateNote, ShipEstimateNote, autoCategoryCount, Kpi, Loading, MissingCostNote, NoOrders } from "./Shared";
 import { useProfitSummary } from "./useProfit";
 import { EmptyPeriod, PeriodBar } from "./PeriodBar";
-import { isFiltering } from "@/lib/profit/period";
+import { isFiltering, periodRange } from "@/lib/profit/period";
 import { usePeriod } from "@/lib/profit/period-store";
 import { PagedRows } from "@/components/ui/Pager";
+import { LeakOverview } from "./LeakOverview";
+import { SkuCompare } from "./SkuCompare";
 import styles from "./profit.module.css";
 
 /** Trang Lãi lỗ: tiền đi đâu, đơn nào lỗ và vì sao, lãi theo ngày, kênh, sản phẩm. */
@@ -39,6 +41,7 @@ export function ProfitView() {
         <Kpi label="Đơn đang lỗ" value={count(s.loss)} tone={s.loss ? "neg" : undefined} note={`Mất ${compact(-s.lossAmount)}`} />
         <Kpi label="Đơn lãi dưới 5%" value={count(s.thin)} note="Bán thêm gần như không có lãi" />
       </div>
+      <LeakOverview summary={s} />
       <div className={styles.grid2}>
         <Card title="Từ doanh thu đến lãi thật" aside={s.dateMin && s.dateMax ? `${s.dateMin} → ${s.dateMax}` : undefined}>
           <Waterfall
@@ -90,6 +93,7 @@ export function ProfitView() {
           </table>
         </div>
       </Card>
+      <SkuCompare products={s.products} range={periodRange(period)} plan={data.plan} />
       <ProductProfitCard products={s.products} />
     </div>
   );

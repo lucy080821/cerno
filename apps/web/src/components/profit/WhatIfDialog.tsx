@@ -5,6 +5,10 @@ import { parseNumber } from "@/lib/google/parse-number";
 import type { ActionInput, ActionPlan, ActionKind, MeasureDays } from "@/lib/profit/actions";
 import { MEASURE_DAYS, DEFAULT_MEASURE_DAYS } from "@/lib/profit/actions";
 import { simulateScenario, useActions, type ScenarioBody, type ScenarioResponse } from "@/lib/profit/actions-api";
+import { useDialog } from "@/components/ui/DialogProvider";
+import { showPlanLimit } from "@/lib/upgrade";
+import type { ScenarioSpecT } from "@/lib/profit/scenarios";
+import { ScenarioError, useScenarios, type SavedScenario } from "@/lib/profit/scenarios-api";
 import type { ProductProfit } from "@/lib/profit/order-profit";
 import { pct, signed, vnd } from "./format";
 import styles from "./profit.module.css";
@@ -12,6 +16,15 @@ import w from "./whatif.module.css";
 
 const NO_PRODUCT = "";
 const toInput = (n: number | null | undefined) => (n === null || n === undefined ? "" : String(Math.round(n)));
+
+/** Kịch bản đã lưu của workspace (từ `useScenarios`), truyền vào hộp thoại. Thiếu migration 0033 thì `available` = false. */
+export interface ScenarioLibrary {
+  available: boolean;
+  editable: boolean;
+  items: SavedScenario[];
+  save: (name: string, spec: ScenarioSpecT) => Promise<void>;
+  remove: (id: string) => Promise<void>;
+}
 
 export interface WhatIfPreset {
   /** Khoá sản phẩm chọn sẵn (`ProductProfit.key`). */
@@ -106,9 +119,10 @@ function MetricRow({ label, before, after, tone }: { label: string; before: stri
  * "Thử thay đổi": kéo giá bán, nhập giá vốn mới hoặc đổi quảng cáo rồi xem lãi trước/sau (mô phỏng chỉ đọc, `POST /api/profit/simulate`).
  * Giả định số đơn không đổi. Nếu bạn đã đổi thật trên sàn, bấm "Theo dõi thay đổi này" để Cerno đo lại sau vài ngày.
  */
-export function WhatIfDialog({ products, preset, canTrack, onTrack, onClose }: {
+export function WhatIfDialog({ products, preset, canTrack, onTrack, onClose, library }: {
   products: ProductProfit[];
   preset?: WhatIfPreset;
+  library?: ScenarioLibrary;
   /** Có quyền ghi (owner/editor) và đã chạy migration 0027. */
   canTrack: boolean;
   onTrack: (input: ActionInput) => Promise<void>;
@@ -127,6 +141,8 @@ export function WhatIfDialog({ products, preset, canTrack, onTrack, onClose }: {
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [savedId, setSavedId] = useState("");
+  const dialog = useDialog();
 
   const product = choices.find((p) => p.key === key) ?? null;
   const num = (t: string): number | null => (t.trim() === "" ? null : parseNumber(t));
@@ -187,6 +203,53 @@ export function WhatIfDialog({ products, preset, canTrack, onTrack, onClose }: {
   const productResult = result?.products.find((p) => p.key === key) ?? null;
   const kind: ActionKind = plan.deltaPct !== undefined ? "whatif_price" : plan.unitCost !== undefined ? "whatif_cost" : "whatif_ads";
 
+  /** Mở một kịch bản đã lưu: điền lại sản phẩm và các ô đổi; kết quả được tính lại trên dữ liệu hiện tại. */
+  function openSaved(id: string) {
+    setSavedId(id);
+    const s = library?.items.find((x) => x.id === id);
+    if (!s) return;
+    setKey(s.spec.key);
+    setPriceText(s.spec.deltaPct != null ? String(s.spec.deltaPct) : "");
+    setCostText(s.spec.unitCost != null ? String(s.spec.unitCost) : "");
+    setAdsText(s.spec.adsDeltaPct != null ? String(s.spec.adsDeltaPct) : "");
+  }
+
+  async function saveScenario() {
+    if (!product || !library) return;
+    const name = await dialog.prompt({
+      label: "Tên kịch bản",
+      defaultValue: `${product.name} ${priceText.trim() ? pctLabel(price ?? 0) : ""}`.trim(),
+      maxLength: 120,
+      validate: (v: string) => (v.trim() ? null : "Đặt tên cho kịch bản"),
+    });
+    if (!name) return;
+    setError("");
+    try {
+      await library.save(name.trim(), {
+        key: product.key,
+        productName: product.name,
+        deltaPct: price !== null && price !== 0 && priceOk ? price : null,
+        unitCost: cost !== null && costOk ? cost : null,
+        adsDeltaPct: hasAds && adsOk ? ads : null,
+      });
+    } catch (e) {
+      if (e instanceof ScenarioError && e.planLimit) return void (await showPlanLimit(dialog, e.message));
+      setError(e instanceof Error ? e.message : "Không lưu được kịch bản.");
+    }
+  }
+
+  async function removeSaved() {
+    if (!library || !savedId) return;
+    const ok = await dialog.confirm({ title: "Xoá kịch bản này?", message: "Kịch bản đã lưu sẽ mất. Dữ liệu đơn hàng không bị ảnh hưởng.", confirmText: "Xoá", tone: "danger" });
+    if (!ok) return;
+    try {
+      await library.remove(savedId);
+      setSavedId("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Không xoá được kịch bản.");
+    }
+  }
+
   async function track() {
     setSaving(true);
     setError("");
@@ -228,6 +291,15 @@ export function WhatIfDialog({ products, preset, canTrack, onTrack, onClose }: {
 
         <div className={w.body}>
           <div className={w.left}>
+            {library?.available && library.items.length > 0 && (
+              <div className={w.savedRow}>
+                <select className={w.select} aria-label="Kịch bản đã lưu" value={savedId} onChange={(e) => openSaved(e.target.value)}>
+                  <option value="">Mở kịch bản đã lưu…</option>
+                  {library.items.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                </select>
+                {savedId && library.editable && <button type="button" className={w.btn} onClick={() => void removeSaved()}>Xoá</button>}
+              </div>
+            )}
             <section className={w.section}>
               <h3 className={w.secHead}><span className={w.secNum}>1</span>Sản phẩm</h3>
               <select id="whatif-product" className={w.select} value={key} aria-label="Sản phẩm" onChange={(e) => setKey(e.target.value)}>
@@ -386,6 +458,7 @@ export function WhatIfDialog({ products, preset, canTrack, onTrack, onClose }: {
                     : "Mô phỏng tính trên toàn bộ đơn hàng đã có giá vốn."}
               </span>
               <button type="button" className={w.btn} onClick={onClose}>Đóng</button>
+              {valid && result && product && library?.available && library.editable && <button type="button" className={w.btn} onClick={() => void saveScenario()}>Lưu kịch bản</button>}
               {valid && result && canTrack && !saved && <button type="button" className={w.primary} onClick={() => setTracking(true)}>Theo dõi thay đổi này</button>}
             </>
           )}
@@ -398,5 +471,9 @@ export function WhatIfDialog({ products, preset, canTrack, onTrack, onClose }: {
 /** Hộp thoại "Thử thay đổi" đã nối sẵn với việc theo dõi (chỉ gọi API việc đã làm khi hộp thoại được mở). */
 export function WhatIfHost({ products, preset, onClose }: { products: ProductProfit[]; preset?: WhatIfPreset; onClose: () => void }) {
   const { data, add } = useActions();
-  return <WhatIfDialog products={products} preset={preset} canTrack={!!data?.available && !!data?.editable} onTrack={async (input) => { await add(input); }} onClose={onClose} />;
+  const lib = useScenarios();
+  const library: ScenarioLibrary | undefined = lib.data
+    ? { available: lib.data.available, editable: lib.data.editable, items: lib.data.scenarios, save: lib.save, remove: lib.remove }
+    : undefined;
+  return <WhatIfDialog products={products} preset={preset} canTrack={!!data?.available && !!data?.editable} onTrack={async (input) => { await add(input); }} onClose={onClose} library={library} />;
 }

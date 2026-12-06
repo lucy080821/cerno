@@ -40,6 +40,10 @@ export interface PlanLimits {
   mailsPerDay: number;
   /** Số nguồn dữ liệu tối đa của một workspace (Google Sheets, file tải lên, YouTube... cộng lại). */
   maxSources: number;
+  /** Số kịch bản định giá được LƯU cho cả workspace (hộp thoại "Thử thay đổi"). */
+  savedScenarios: number;
+  /** So sánh lãi từng sản phẩm giữa kỳ này và kỳ trước (trang Lãi lỗ). */
+  profitCompare: boolean;
 }
 
 export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
@@ -56,6 +60,8 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     aiAlertParsePerMonth: 5,
     mailsPerDay: 30,
     maxSources: MAX_SOURCES_PER_WORKSPACE,
+    savedScenarios: 3,
+    profitCompare: false,
   },
   paid: {
     label: "Trả phí",
@@ -70,6 +76,8 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     aiAlertParsePerMonth: null,
     mailsPerDay: 200,
     maxSources: 30,
+    savedScenarios: 100,
+    profitCompare: true,
   },
 };
 

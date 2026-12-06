@@ -197,6 +197,8 @@ export const EN_NOTIFY: Dict = {
   "toàn bộ dữ liệu": "all data",
 
   // Gói và hạn mức (Bước 7): thông báo giới hạn (khớp với lib/plan.ts; có test giữ cho đủ)
+  "Gói Miễn phí chỉ lưu tối đa 3 kịch bản định giá. Hãy xoá bớt kịch bản cũ hoặc nâng cấp để lưu thêm.": "The Free plan saves at most 3 pricing scenarios. Delete some old ones or upgrade to save more.",
+  "Gói Trả phí chỉ lưu tối đa 100 kịch bản định giá. Hãy xoá bớt kịch bản cũ hoặc nâng cấp để lưu thêm.": "The Paid plan saves at most 100 pricing scenarios. Delete some old ones to save more.",
   "Gói Miễn phí chưa có cảnh báo loại “bất thường”. Hãy nâng cấp để dùng loại này.": "The Free plan doesn't include “unusual change” alerts. Upgrade to use this type.",
   "Gói Miễn phí chưa có cảnh báo loại “không có dữ liệu mới”. Hãy nâng cấp để dùng loại này.": "The Free plan doesn't include “no new data” alerts. Upgrade to use this type.",
   "Gói Miễn phí chưa có cảnh báo loại “theo từng nhóm”. Hãy nâng cấp để dùng loại này.": "The Free plan doesn't include “per group” alerts. Upgrade to use this type.",

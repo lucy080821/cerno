@@ -11,6 +11,8 @@ import { usePeriod } from "@/lib/profit/period-store";
 export interface SummaryResponse {
   source: { id: string; rowCount: number; lastSyncedAt: string | null } | null;
   editable: boolean;
+  /** Gói của workspace (free | paid), để khoá các tính năng trả phí. */
+  plan?: "free" | "paid";
   summary?: ProfitSummary;
   todos?: Todo[];
   catalog: { available: boolean; entries: CostEntry[] };

@@ -6,6 +6,7 @@ import { computeProfitRange, findOrdersSource, loadCatalog, membershipOf } from 
 import { parseRangeParams } from "@/lib/profit/period";
 import { buildTodos } from "@/lib/profit/todos";
 import { feePayload, loadFeeConfig } from "@/lib/server/fees";
+import { planForWorkspace } from "@/lib/server/plan";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,14 +28,14 @@ export async function GET(req: Request) {
   const range = parseRangeParams(sp.get("from"), sp.get("to"));
 
   // Ba truy vấn độc lập chạy song song (trước đây nối đuôi nhau).
-  const [source, catalog, fees] = await Promise.all([findOrdersSource(supabase, workspaceId), loadCatalog(supabase, workspaceId), loadFeeConfig(supabase, workspaceId)]);
+  const [source, catalog, fees, plan] = await Promise.all([findOrdersSource(supabase, workspaceId), loadCatalog(supabase, workspaceId), loadFeeConfig(supabase, workspaceId), planForWorkspace(workspaceId)]);
   if (!source) {
     return NextResponse.json({ source: null, editable, catalog: { available: catalog.available, entries: catalog.entries } }, { headers: { "cache-control": "private, no-store" } });
   }
   try {
     const { summary, fullSummary } = await computeProfitRange(source.id, fees, range);
     return NextResponse.json(
-      { source, editable, summary, range, dataRange: { min: fullSummary.dateMin, max: fullSummary.dateMax }, todos: buildTodos(summary), catalog: { available: catalog.available, entries: catalog.entries }, fees: feePayload(fees, summary.products.map((p) => ({ key: p.key, name: p.name, channels: p.channels }))) },
+      { source, editable, plan, summary, range, dataRange: { min: fullSummary.dateMin, max: fullSummary.dateMax }, todos: buildTodos(summary), catalog: { available: catalog.available, entries: catalog.entries }, fees: feePayload(fees, summary.products.map((p) => ({ key: p.key, name: p.name, channels: p.channels }))) },
       { headers: { "cache-control": "private, no-store" } },
     );
   } catch (e) {
