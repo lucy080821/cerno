@@ -78,6 +78,9 @@ export interface PlatformRow {
   prevPosts: number;
 }
 
+export type { ScaleRow } from "./ad-scale";
+import type { ScaleRow } from "./ad-scale";
+
 export interface CampaignRow {
   name: string;
   platform: string;
@@ -155,6 +158,8 @@ export type Block =
   | { type: "campaigns"; rows: CampaignRow[]; days: number; /** Chi tối thiểu để đánh giá hiệu quả một chiến dịch (có = hiện cột Đánh giá). */ minSpend?: number }
   /** Đánh giá hiệu quả quảng cáo: tổng thể, từng nền tảng và mức chuẩn mặc định (giao diện cho người dùng đổi mức chuẩn rồi tính lại bằng `judge`). */
   | { type: "ad_verdict"; days: number; minSpend: number; bench: AdBench; total: AdTotals; platforms: AdTotals[] }
+  /** "Dồn hay rải ngân sách": mọi chiến dịch có chi trong kỳ (giao diện phân loại bằng `planScale` theo biên lãi người dùng chọn). */
+  | { type: "ad_scale"; days: number; rows: ScaleRow[] }
   | { type: "sources"; rows: SourceRow[]; days: number }
   | { type: "pages"; rows: PageRow[]; days: number }
   | { type: "queries"; rows: QueryRow[]; days: number }

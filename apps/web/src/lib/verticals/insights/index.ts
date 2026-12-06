@@ -14,6 +14,7 @@ export { analyzeSocialDaily } from "./daily";
 export { analyzeVideos } from "./video";
 export { analyzeAds } from "./ads";
 export * from "./ad-verdict";
+export { planScale, poissonBounds, TEST_DAYS, TEST_MULTIPLE, type ScaleAdvice, type ScaleItem, type ScaleMode, type ScalePlan, type ScaleStatus } from "./ad-scale";
 export { analyzeSeo, analyzeWeb, expectedCtr } from "./web";
 export { fitBudgetModel, projectBudget } from "./ad-forecast";
 export { windowDays as windowDaysForTest } from "./daily";

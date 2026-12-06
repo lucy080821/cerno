@@ -351,6 +351,8 @@ export function BlockView({ block }: { block: Block }) {
       return <CampaignsTable rows={block.rows} days={block.days} minSpend={block.minSpend} />;
     case "ad_verdict":
       return null; // vẽ riêng ở đầu trang bằng AdVerdictCard
+    case "ad_scale":
+      return null; // vẽ riêng bằng AdScaleCard
     case "sources":
       return <SourcesTable rows={block.rows} days={block.days} />;
     case "pages":

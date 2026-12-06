@@ -136,6 +136,15 @@ describe("channel_insights cho ad và digital", () => {
     expect(j.reading_notes).toContain("ƯỚC TÍNH");
     expect(r.content).not.toMatch(/undefined|NaN|Infinity/);
   });
+  it("ad: có bảng dồn hay rải ngân sách và vẫn vừa giới hạn kể cả khi kèm ước tính theo ngân sách", async () => {
+    const r = await runTool("channel_insights", JSON.stringify({ source: "s5", budget: 30_000_000, days: 30 }), [adSrc], moneyDeps("ad"));
+    expect(r.content.length).toBeLessThan(9000);
+    const j = JSON.parse(r.content);
+    const t = j.tables.find((x: { name: string }) => x.name === "don_hay_rai_ngan_sach");
+    expect(t).toBeDefined();
+    expect(t.campaigns.length).toBeGreaterThan(0);
+    expect(r.content).not.toMatch(/undefined|NaN|Infinity/);
+  });
   it("ad: có budget thì trả KHOẢNG thấp–cao và mức tin cậy cho từng phạm vi; ngân sách gấp đôi thì kém chắc chắn", async () => {
     const usual = (await runTool("channel_insights", JSON.stringify({ source: "s5", budget: 30_000_000, days: 30 }), [adSrc], moneyDeps("ad")));
     const j = JSON.parse(usual.content);

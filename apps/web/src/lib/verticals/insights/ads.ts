@@ -126,6 +126,11 @@ export function analyzeAds(ctx: Ctx): InsightReport {
       const p = byPlat.get(a.plat) ?? byPlat.set(a.plat, emptyAgg(a.plat, a.plat)).get(a.plat)!;
       add(p, { date: "", plat: a.plat, camp: a.name, spend: a.spend, impr: a.impr, clicks: a.clicks, conv: a.conv, rev: a.rev });
     }
+    report.blocks.push({
+      type: "ad_scale",
+      days: W,
+      rows: camps.slice(0, 40).map(({ a }) => ({ name: a.name, platform: a.plat, spend: a.spend, clicks: col.nhap_chuot ? a.clicks : 0, conversions: hasConv ? a.conv : null, revenue: hasRev ? a.rev : null })),
+    });
     report.blocks.push({ type: "ad_verdict", days: W, minSpend: bar, bench: DEFAULT_AD_BENCH, total: totals(total, ""), platforms: [...byPlat.values()].sort((x, y) => y.spend - x.spend).slice(0, 6).map((p) => totals(p, p.plat)) });
   }
 

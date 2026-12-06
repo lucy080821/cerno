@@ -1,5 +1,5 @@
 import { insightText, noteText, THEME_TITLE, TILE_LABEL, tileView, VERDICT_LABEL, verdictLine } from "@/components/vertical/insight-text";
-import { breakEvenRoas, DEFAULT_AD_BENCH, goodRoas, judge, projectBudget, type Block, type InsightReport } from "@/lib/verticals/insights";
+import { breakEvenRoas, DEFAULT_AD_BENCH, goodRoas, judge, planScale, projectBudget, type Block, type InsightReport } from "@/lib/verticals/insights";
 import type { VerticalId } from "@/lib/verticals/registry";
 import type { SourceInfo } from "../sources";
 import { InsightsArgs } from "./args";
@@ -10,6 +10,8 @@ import { ToolError } from "./util";
 /* ------------------------------ channel_insights ------------------------------ */
 
 const MAX_INSIGHTS = 14;
+/** Trần độ dài của kết quả (công cụ cắt ở 9.000 ký tự). */
+const PAYLOAD_CHARS = 8800;
 const r0 = (x: number | null | undefined): number | null => (x === null || x === undefined || !Number.isFinite(x) ? null : Math.round(x));
 const r2 = (x: number | null | undefined): number | null => (x === null || x === undefined || !Number.isFinite(x) ? null : Math.round(x * 100) / 100);
 const r4 = (x: number | null | undefined): number | null => (x === null || x === undefined || !Number.isFinite(x) ? null : Math.round(x * 10000) / 10000);
@@ -25,7 +27,7 @@ const KIND: Record<InsightReport["profile"], string> = {
 const READING: Record<InsightReport["profile"], string> = {
   youtube: "Các nhận định là TƯƠNG QUAN trong dữ liệu của người dùng, chưa chắc là nguyên nhân. So sánh dùng trung vị và chỉ video đã đăng từ 3 tuần trở lên. Không có nhận định nào về một chủ đề nghĩa là chưa đủ dữ liệu hoặc chưa thấy khác biệt, không phải là không có vấn đề.",
   social: "Các nhận định là TƯƠNG QUAN trong dữ liệu của người dùng, chưa chắc là nguyên nhân. So sánh kỳ gần nhất với kỳ liền trước cùng độ dài. Không có nhận định nào về một chủ đề nghĩa là chưa đủ dữ liệu hoặc chưa thấy khác biệt, không phải là không có vấn đề.",
-  ad: "Số tiền 'có thể thêm' là ƯỚC TÍNH kèm giả định (hiệu quả thường giảm khi tăng ngân sách), không phải cam kết: nói là 'khoảng', nêu giả định, đề xuất thử từng bước nhỏ 10 đến 20% rồi đo lại. Kỳ so sánh là kỳ gần nhất với kỳ liền trước cùng độ dài. Không có nhận định nào nghĩa là chưa đủ dữ liệu hoặc chưa thấy khác biệt, không phải là không có vấn đề. Doanh thu từ quảng cáo chưa trừ giá vốn và phí. Kết luận 'hiệu quả / không hiệu quả' (danh_gia_hieu_qua và verdict từng chiến dịch) dựa trên mức chuẩn mặc định (biên lãi gộp 30% => ROAS hòa vốn 3,33; tỷ lệ nhấp 1%; tỷ lệ chuyển đổi 2%), chưa chắc đúng với shop này: luôn nêu mức chuẩn đã dùng và hỏi biên lãi thật nếu người dùng cần kết luận chắc hơn.",
+  ad: "Số tiền 'có thể thêm' là ƯỚC TÍNH kèm giả định (hiệu quả thường giảm khi tăng ngân sách), không phải cam kết: nói là 'khoảng', nêu giả định, đề xuất thử từng bước nhỏ 10 đến 20% rồi đo lại. Kỳ so sánh là kỳ gần nhất với kỳ liền trước cùng độ dài. Không có nhận định nào nghĩa là chưa đủ dữ liệu hoặc chưa thấy khác biệt, không phải là không có vấn đề. Doanh thu từ quảng cáo chưa trừ giá vốn và phí. Kết luận 'hiệu quả / không hiệu quả' (danh_gia_hieu_qua và verdict từng chiến dịch) dựa trên mức chuẩn mặc định (biên lãi gộp 30% => ROAS hòa vốn 3,33; tỷ lệ nhấp 1%; tỷ lệ chuyển đổi 2%), chưa chắc đúng với shop này: luôn nêu mức chuẩn đã dùng và hỏi biên lãi thật nếu người dùng cần kết luận chắc hơn. Câu hỏi \"dồn tiền vào một sản phẩm hay rải đều\": dùng bảng don_hay_rai_ngan_sach (sản phẩm thắng/thua/đang thử, số tiền thử một sản phẩm, mức dừng khi chưa ra đơn, số sản phẩm nên thử cùng lúc với ngân sách hiện tại); giải thích vì sao rải mỏng làm không sản phẩm nào đủ đơn để kết luận.",
   web: "Các nhận định là TƯƠNG QUAN trong dữ liệu của người dùng, chưa chắc là nguyên nhân. Số 'có thể thêm' là ước tính (đã chiết khấu hiệu quả khi mở rộng). Kỳ so sánh là kỳ gần nhất với kỳ liền trước cùng độ dài. Không có nhận định nào nghĩa là chưa đủ dữ liệu, không phải là không có vấn đề.",
   seo: "Số lượt nhấp 'có thể thêm' là ƯỚC TÍNH theo tỷ lệ nhấp phổ biến ở từng vị trí tìm kiếm; kết quả thật phụ thuộc đối thủ và loại từ khoá, nói là 'khoảng' và đề xuất thử rồi đo lại. Kỳ so sánh là kỳ gần nhất với kỳ liền trước cùng độ dài. Không có nhận định nào nghĩa là chưa đủ dữ liệu, không phải là không có vấn đề.",
 };
@@ -59,6 +61,25 @@ export function insightsPayload(source: SourceInfo, report: InsightReport, opts:
         benchmarks_used: { gross_margin: bench.margin, break_even_roas: r2(breakEvenRoas(bench)), good_roas_from: r2(goodRoas(bench)), ctr: bench.ctr, conversion_rate: bench.cvr, note: "mức chuẩn mặc định phổ biến, người dùng đổi được ở trang; nói rõ mức chuẩn khi kết luận" },
         overall: { ...one(b.total, 0), conversion_rate: r4(b.total.cvr), ctr: r4(b.total.ctr) },
         platforms: b.platforms.map((p) => ({ platform: p.name, spend: r0(p.spend), ...one(p, b.minSpend) })),
+      };
+    }
+    if (b.type === "ad_scale") {
+      const p = planScale(b.rows, DEFAULT_AD_BENCH, { days: b.days });
+      if (!p.mode) return null;
+      const STATUS = { winner: "thắng (nên dồn tiền)", loser: "thua (nên dừng)", testing: "đang thử (chưa đủ đơn)", breakeven: "sát hòa vốn" } as const;
+      const a = p.advice;
+      const daily = new Map(a.allocation.map((x) => [`${x.platform}\u0000${x.name}`, x.daily]));
+      return {
+        name: "don_hay_rai_ngan_sach",
+        headline: { focus: "dồn tiền vào sản phẩm thắng", too_thin: "đang rải tiền quá mỏng", test_focused: "chưa có sản phẩm thắng, thử tập trung", no_data: "chưa đủ dữ liệu" }[a.headline],
+        break_even_cost_per_order: r0(a.breakEvenCpa),
+        test_cost_per_product: r0(a.testCost),
+        stop_if_spent_without_order: a.breakEvenCpa !== null ? r0(a.breakEvenCpa * Math.log(10)) : null,
+        daily_budget: r0(a.dailyBudget),
+        max_tests_at_once: a.maxTests,
+        underfunded_tests: a.underfunded,
+        // Số liệu chi/đơn/ROAS của từng chiến dịch nằm ở bảng tung_chien_dich; ở đây chỉ kết luận và gợi ý.
+        campaigns: p.items.slice(0, 10).map((i) => ({ campaign: i.name, status: STATUS[i.status], spend_more_to_decide: r0(i.needMore), suggested_daily: r0(daily.get(`${i.platform}\u0000${i.name}`) ?? 0) })),
       };
     }
     if (b.type === "sources") return { name: "tung_nguon_truy_cap", days: b.days, sources: b.rows.slice(0, 8).map((x) => ({ source: x.name, sessions: r0(x.sessions), prev_sessions: r0(x.prevSessions), conversions: r0(x.conversions), conversion_rate: r4(x.cr), revenue: r0(x.revenue) })) };
@@ -115,6 +136,12 @@ export function insightsPayload(source: SourceInfo, report: InsightReport, opts:
         caveat: "Ước tính từ ngày chi tiêu gần đây của chính người dùng, giả định hiệu quả mỗi đồng giảm dần khi tăng ngân sách. Luôn nêu KHOẢNG và mức tin cậy, không nói là cam kết.",
       };
     }
+  }
+  // Giữ cả kết quả dưới giới hạn của công cụ (9.000 ký tự, quá thì bị cắt giữa chừng và JSON hỏng): bớt dần bảng "dồn hay rải".
+  const scale = (out.tables as Record<string, unknown>[]).find((t) => t.name === "don_hay_rai_ngan_sach") as { campaigns?: unknown[] } | undefined;
+  for (const n of [6, 3, 0]) {
+    if (!scale?.campaigns || JSON.stringify(out).length <= PAYLOAD_CHARS) break;
+    scale.campaigns = scale.campaigns.slice(0, n);
   }
   return out;
 }

@@ -9,6 +9,7 @@ import profit from "@/components/profit/profit.module.css";
 import { useShell } from "@/lib/shell/store";
 import { headlines, type Insight, type InsightReport } from "@/lib/verticals/insights";
 import { AdVerdictCard } from "./AdVerdictCard";
+import { AdScaleCard } from "./AdScaleCard";
 import { BLOCK_TITLE, BlockView, Sparkline, SPARK_FOR, blockKey, derivedCharts, isChartBlock } from "./InsightCharts";
 import { INSIGHT_COPY, type InsightVertical } from "./insight-copy";
 import { askAboutInsight, insightText, noteText, THEME_ORDER, THEME_TITLE, TILE_LABEL, tileView } from "./insight-text";
@@ -106,7 +107,8 @@ export function InsightsBody({ data, vertical = "social" }: { data: Payload; ver
   const topIds = new Set(top.map((i) => i.id));
   const rest = report.insights.filter((i) => !topIds.has(i.id));
   const chartBlocks = report.blocks.filter(isChartBlock);
-  const detailBlocks = report.blocks.filter((b) => !isChartBlock(b) && b.type !== "ad_verdict");
+  const detailBlocks = report.blocks.filter((b) => !isChartBlock(b) && b.type !== "ad_verdict" && b.type !== "ad_scale");
+  const scaleBlock = report.blocks.find((b) => b.type === "ad_scale");
   const verdictBlock = report.blocks.find((b) => b.type === "ad_verdict");
   const campaignRows = report.blocks.find((b) => b.type === "campaigns");
   const derived = derivedCharts(report.blocks);
@@ -142,6 +144,7 @@ export function InsightsBody({ data, vertical = "social" }: { data: Payload; ver
       )}
 
       {verdictBlock && verdictBlock.type === "ad_verdict" && <AdVerdictCard block={verdictBlock} campaigns={campaignRows && campaignRows.type === "campaigns" ? campaignRows.rows : []} />}
+      {scaleBlock && scaleBlock.type === "ad_scale" && scaleBlock.rows.length > 0 && <AdScaleCard block={scaleBlock} />}
 
       {top.length > 0 && (
         <section className={profit.stack}>

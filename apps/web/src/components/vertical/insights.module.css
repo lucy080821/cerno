@@ -77,3 +77,16 @@
 .vFields label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
 .pctWrap { display: flex; align-items: center; gap: 6px; }
 .pctWrap input { width: 84px; text-align: right; }
+
+/* Dồn hay rải ngân sách */
+.scaleHead { padding: 12px 14px; border-radius: 12px; border-left: 4px solid var(--line); background: rgba(20, 22, 43, 0.03); }
+.scaleHead b { display: block; font-size: 1.02rem; }
+.scaleHead p { margin: 4px 0 0; color: var(--muted); line-height: 1.5; }
+.scaleGood { border-left-color: var(--green); background: rgba(5, 150, 105, 0.07); }
+.scaleWarn { border-left-color: var(--amber); background: rgba(217, 119, 6, 0.07); }
+.scaleBad { border-left-color: #dc2626; background: rgba(220, 38, 38, 0.06); }
+.scaleRules { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.scaleRules > div { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 0.88rem; }
+.scaleRules span { color: var(--muted); }
+.scaleBudget { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; font-weight: 600; }
+.scaleBudget input { width: 130px; }
