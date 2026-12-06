@@ -16,6 +16,9 @@ import {
 import { site } from "@/lib/site";
 import { CheckoutButton } from "@/components/upgrade/CheckoutButton";
 
+// Không build tĩnh: nếu không, CDN của Hostinger giữ HTML cũ (nút liên hệ) rất lâu sau khi deploy.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: `Gói Miễn phí và Trả phí | ${site.name}`,
   description: `So sánh gói Miễn phí và Trả phí của ${site.name}: ${PLAN_PRICE.paidMonthlyVnd.toLocaleString("vi-VN")}đ mỗi tháng cho mỗi cửa hàng, không tính theo số người dùng.`,
