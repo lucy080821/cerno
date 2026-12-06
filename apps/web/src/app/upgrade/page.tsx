@@ -16,6 +16,7 @@ import {
   REVISIONS_FREE,
 } from "@/lib/limits";
 import { site } from "@/lib/site";
+import { CheckoutButton } from "@/components/upgrade/CheckoutButton";
 
 export const metadata: Metadata = {
   title: `Gói Miễn phí và Trả phí | ${site.name}`,
@@ -121,7 +122,7 @@ export default function UpgradePage() {
             <p className={u.per}>Một giá cố định cho mỗi cửa hàng (workspace)</p>
             <ul>{paidHas.map((t) => <li key={t}>{t}</li>)}</ul>
             {mailOk ? (
-              <a className={`${u.btn} ${u.big}`} href={mailto}>Liên hệ để nâng cấp</a>
+              <CheckoutButton fallbackHref={mailto} priceText={`${price}đ`} />
             ) : (
               <span className={`${u.btn} ${u.big}`}>Chưa cấu hình email liên hệ</span>
             )}
@@ -171,7 +172,7 @@ export default function UpgradePage() {
 
         <div className={u.cta}>
           {mailOk ? (
-            <a className={`${u.btn} ${u.big}`} href={mailto}>Liên hệ để nâng cấp</a>
+            <CheckoutButton fallbackHref={mailto} priceText={`${price}đ`} />
           ) : (
             <span className={`${u.btn} ${u.big}`}>Chưa cấu hình email liên hệ</span>
           )}

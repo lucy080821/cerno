@@ -194,6 +194,7 @@ export default function PrivacyPage() {
               <tr><td>Telegram</td><td>Gửi báo cáo và cảnh báo vào Telegram, chỉ khi bạn tự kết nối Telegram và bật kênh này</td><td>Mã cuộc trò chuyện Telegram và tên hiển thị bạn dùng trên Telegram; nội dung báo cáo hoặc cảnh báo (số liệu, tên chỉ số, link). Telegram xử lý theo chính sách riêng của họ: <a href="https://telegram.org/privacy" target="_blank" rel="noreferrer">telegram.org/privacy</a></td></tr>
               <tr><td>Google (Gmail)</td><td>Gửi email mời chia sẻ dashboard, mã đăng nhập một lần cho người được mời, và báo cáo định kỳ cho người nhận</td><td>Email người nhận; tên và email của người mời, tên dashboard, vai trò, link mở dashboard; nội dung báo cáo (số liệu, phân tích, ảnh biểu đồ)</td></tr>
               <tr><td>Google (YouTube API Services)</td><td>Đọc số liệu của kênh YouTube khi bạn kết nối YouTube Analytics, và số liệu công khai của các kênh đã kết nối bằng link trước đây</td><td>Mã kênh và quyền chỉ-đọc bạn cấp; chỉ nhận về số liệu của kênh và video</td></tr>
+              <tr><td>PayOS</td><td>Thanh toán gói Trả phí khi bạn bấm “Nâng cấp”</td><td>Số tiền, mã đơn và mã giao dịch. Số thẻ hoặc tài khoản ngân hàng bạn nhập ở trang của PayOS không đi qua Cerno và Cerno không lưu</td></tr>
               <tr><td>Nhà cung cấp hosting</td><td>Chạy ứng dụng web</td><td>Dữ liệu đi qua máy chủ khi bạn dùng dịch vụ; nhật ký truy cập</td></tr>
             </tbody>
           </table>

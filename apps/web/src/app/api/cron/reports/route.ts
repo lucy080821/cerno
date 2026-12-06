@@ -13,6 +13,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { syncDueYoutube } from "@/lib/youtube/source";
 import { syncDueYoutubeAnalytics } from "@/lib/youtube/analytics-sync";
 import { measureDueActions } from "@/lib/server/profit-actions";
+import { runBillingJobs } from "@/lib/server/billing/service";
+import { sendMail } from "@/lib/server/mail";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -89,7 +91,14 @@ async function handle(request: NextRequest) {
     } catch {
       actions = { error: "actions_failed" };
     }
-    return NextResponse.json({ ...summary, sync, youtube, stale, purgedImages: purged, actions });
+    // Gói trả phí: hạ gói đã hết hạn, nhắc gia hạn trước khi hết hạn (làm hết sức, không ảnh hưởng báo cáo).
+    let billing: unknown = null;
+    try {
+      billing = await runBillingJobs({ admin: createAdminClient(), now: new Date(), sendMail, origin: requestOrigin(request) });
+    } catch {
+      billing = { error: "billing_failed" };
+    }
+    return NextResponse.json({ ...summary, sync, youtube, stale, purgedImages: purged, actions, billing });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Lỗi" }, { status: 500 });
   }

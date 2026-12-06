@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MAX_SOURCES_PER_WORKSPACE, PLAN_LIMITS } from "@/lib/limits";
-import { normalizePlan, type Plan } from "@/lib/plan";
+import { effectivePlan, type Plan } from "@/lib/plan";
 import { buildTodos } from "@/lib/profit/todos";
 import { channelLine, shopName } from "@/lib/shell/sidebar";
 import { computeProfitFor, findOrdersSource } from "./profit";
@@ -60,13 +60,13 @@ export async function loadSidebar(supabase: SupabaseClient, userId: string, user
 
   const [ws, sourceRows, dashboardRows, alertsFiring, profit, doneKeys] = await Promise.all([
     attempt("plan", async () => {
-      const { data, error } = await supabase.from("workspaces").select("name, plan").eq("id", mem).maybeSingle();
+      const { data, error } = await supabase.from("workspaces").select("name, plan, plan_until").eq("id", mem).maybeSingle();
       if (error) {
         // Chưa chạy migration 0014 (chưa có cột plan): chỉ đọc tên.
         const { data: d2 } = await supabase.from("workspaces").select("name").eq("id", mem).maybeSingle();
         return { name: (d2?.name as string | undefined) ?? null, plan: "free" as Plan };
       }
-      return { name: (data?.name as string | undefined) ?? null, plan: normalizePlan(data?.plan) };
+      return { name: (data?.name as string | undefined) ?? null, plan: effectivePlan(data?.plan, data?.plan_until as string | null | undefined, new Date()) };
     }, { name: null, plan: "free" as Plan }),
     attempt("sources", async () => {
       const { data, count } = await supabase.from("data_sources").select("id, name, sheet_name", { count: "exact" }).eq("workspace_id", mem).order("created_at", { ascending: false }).limit(TREE_LIMIT);

@@ -1,0 +1,32 @@
+import type { Dict } from "../translate";
+
+/** Nâng cấp gói Trả phí qua PayOS: nút nâng cấp, trang trở về sau thanh toán, thông báo lỗi. */
+export const EN_BILLING: Dict = {
+  "Chỉ chủ workspace mới nâng cấp được gói.": "Only the workspace owner can upgrade the plan.",
+  "Không tạo được đơn, thử lại sau.": "Could not create the order. Try again later.",
+  "Mã đơn không hợp lệ": "Invalid order code",
+  "Không tìm thấy đơn": "Order not found",
+  "{0}đ": "{0} VND",
+  "Nâng cấp · {0}/tháng": "Upgrade · {0}/month",
+  "Đang chuyển đến thanh toán…": "Redirecting to payment…",
+  "Chưa nâng cấp được": "Upgrade not completed",
+  "Không tạo được đơn thanh toán, thử lại sau.": "Could not create the payment order. Try again later.",
+  "Đang xác nhận thanh toán…": "Confirming your payment…",
+  "Thường mất vài giây sau khi ngân hàng báo đã nhận tiền. Bạn có thể để trang này mở.": "It usually takes a few seconds after the bank confirms the transfer. You can keep this page open.",
+  "Đã nâng cấp gói Trả phí": "Upgraded to the Paid plan",
+  "Cảm ơn bạn. Gói Trả phí đang dùng đến": "Thank you. The Paid plan is active until",
+  ". Trước khi hết hạn, Cerno sẽ gửi email nhắc gia hạn.": ". Before it expires, Cerno will send a renewal reminder email.",
+  "Về trang tổng quan": "Go to the overview",
+  "Thanh toán chưa thành công": "Payment not completed",
+  "Chưa có tiền được ghi nhận cho đơn này. Bạn có thể thử lại từ trang nâng cấp.": "No payment was recorded for this order. You can try again from the upgrade page.",
+  "Quay lại trang nâng cấp": "Back to the upgrade page",
+  "Không kiểm tra được đơn": "Could not check the order",
+  "Có thể đơn không tồn tại hoặc không thuộc workspace của bạn. Nếu bạn đã trả tiền, hãy liên hệ để được hỗ trợ.": "The order may not exist or may not belong to your workspace. If you have already paid, contact us for help.",
+  "Xác nhận thanh toán": "Payment confirmation",
+  "Không kết nối được cổng thanh toán.": "Could not reach the payment gateway.",
+  "Cổng thanh toán từ chối tạo đơn, thử lại sau.": "The payment gateway declined to create the order. Try again later.",
+  "Thanh toán tự động chưa mở. Hãy liên hệ để nâng cấp.": "Online payment is not open yet. Contact us to upgrade.",
+  "Không ghi được thanh toán.": "Could not record the payment.",
+  "Thanh toán gói Trả phí khi bạn bấm “Nâng cấp”": "Payment for the Paid plan when you click “Upgrade”",
+  "Số tiền, mã đơn và mã giao dịch. Số thẻ hoặc tài khoản ngân hàng bạn nhập ở trang của PayOS không đi qua Cerno và Cerno không lưu": "Amount, order code and transaction code. Card or bank account numbers you enter on the PayOS page do not pass through Cerno, and Cerno does not store them.",
+};

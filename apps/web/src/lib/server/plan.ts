@@ -1,7 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PLAN_LIMITS } from "@/lib/limits";
-import { monthKeyVn, normalizePlan, startOfDayVn, type Plan } from "@/lib/plan";
+import { effectivePlan, monthKeyVn, normalizePlan, startOfDayVn, type Plan } from "@/lib/plan";
 
 /**
  * Gói và bộ đếm hạn mức phía server (service role). Chịu được việc migration 0014 chưa chạy: gói mặc định là miễn phí,
@@ -18,8 +18,8 @@ export async function planForDashboard(dashboardId: string): Promise<DashboardPl
   const admin = createAdminClient();
   const { data: d } = await admin.from("dashboards").select("workspace_id").eq("id", dashboardId).maybeSingle();
   if (!d) return null;
-  const { data: w } = await admin.from("workspaces").select("plan").eq("id", d.workspace_id).maybeSingle();
-  return { plan: normalizePlan(w?.plan), workspaceId: d.workspace_id as string };
+  const { data: w } = await admin.from("workspaces").select("plan, plan_until").eq("id", d.workspace_id).maybeSingle();
+  return { plan: effectivePlan(w?.plan, w?.plan_until, new Date()), workspaceId: d.workspace_id as string };
 }
 
 /** Số email đã gửi thành công hôm nay (giờ VN) của workspace. null nếu không đếm được. */
@@ -40,8 +40,8 @@ export async function mailAllowedForDashboard(dashboardId: string, now = new Dat
 
 /** Gói của một workspace (luật/báo cáo theo cửa hàng không có dashboard). */
 export async function planForWorkspace(workspaceId: string): Promise<Plan> {
-  const { data: w } = await createAdminClient().from("workspaces").select("plan").eq("id", workspaceId).maybeSingle();
-  return normalizePlan(w?.plan);
+  const { data: w } = await createAdminClient().from("workspaces").select("plan, plan_until").eq("id", workspaceId).maybeSingle();
+  return effectivePlan(w?.plan, w?.plan_until, new Date());
 }
 
 /** Còn được gửi thêm email hôm nay không (theo gói của workspace). Không đếm được thì cho phép. */

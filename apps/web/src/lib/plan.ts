@@ -96,3 +96,13 @@ export function scenarioViolation(plan: Plan, existing: number): PlanViolation |
   if (existing < l.savedScenarios) return null;
   return violation(`Gói ${l.label} chỉ lưu tối đa ${l.savedScenarios} kịch bản định giá. Hãy xoá bớt kịch bản cũ hoặc nâng cấp để lưu thêm.`);
 }
+
+/**
+ * Gói thực tế tại thời điểm `now`: gói Trả phí đã quá hạn (`plan_until` trước now) thì coi là Miễn phí, kể cả khi cron chưa kịp hạ.
+ * `planUntil` NULL = nâng cấp thủ công cũ, không hết hạn.
+ */
+export function effectivePlan(plan: unknown, planUntil: string | null | undefined, now: Date): Plan {
+  const p = normalizePlan(plan);
+  if (p === "paid" && planUntil && Date.parse(planUntil) < now.getTime()) return "free";
+  return p;
+}

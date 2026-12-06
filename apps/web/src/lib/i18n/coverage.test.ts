@@ -21,6 +21,7 @@ const IGNORE_FILES = [
   /lib\/shell\/page-context\.ts$/, // mô tả trang đang xem gửi cho AI (không hiển thị)
   /server\/ai-chat\//, // lời nhắc, mô tả công cụ và lỗi gửi cho AI / log server (giao diện trang Hỏi AI dịch riêng)
   /api\/ai\//, // thông báo lỗi của API Hỏi AI
+  /server\/billing\/reminder-mail\.ts$/, // email nhắc gia hạn: song ngữ sẵn trong mã (như thư báo cáo)
   /api\/chat\/route\.ts$/, // lời nhắc hệ thống gửi cho AI
   /ai-tools\.ts$/, // mô tả công cụ gửi cho AI
   /ai-context\.ts$/, // ngữ cảnh gửi cho AI
