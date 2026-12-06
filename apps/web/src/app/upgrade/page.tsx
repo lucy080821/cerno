@@ -27,9 +27,19 @@ export const metadata: Metadata = {
 const FREQ: Record<string, string> = { daily: "Hằng ngày", weekly: "Hằng tuần", monthly: "Hằng tháng" };
 const num = (n: number) => n.toLocaleString("vi-VN");
 
-/** Một dòng so sánh. `soon` = quyền lợi gói Trả phí đã định nhưng CHƯA được áp dụng trong code (xem PLANNED_PAID). */
-type Row = { label: string; free: string; paid: string; soon?: boolean };
+/**
+ * Một dòng so sánh. `true`/`false` = có/không (vẽ dấu ✓ hoặc gạch), chuỗi = hạn mức cụ thể.
+ * `soon` = quyền lợi gói Trả phí đã định nhưng CHƯA được áp dụng trong code (xem PLANNED_PAID).
+ */
+type Cell = string | boolean;
+type Row = { label: string; hint?: string; free: Cell; paid: Cell; soon?: boolean };
 type Group = { title: string; rows: Row[] };
+
+function CellValue({ v }: { v: Cell }) {
+  if (v === true) return <span className={u.yes} aria-label="Có">✓</span>;
+  if (v === false) return <span className={u.no} aria-label="Không">—</span>;
+  return <>{v}</>;
+}
 
 export default function UpgradePage() {
   const f = PLAN_LIMITS.free;
@@ -41,33 +51,45 @@ export default function UpgradePage() {
 
   const groups: Group[] = [
     {
+      title: "Lãi từng đơn",
+      rows: [
+        { label: "Lãi thật từng đơn, sản phẩm, kênh bán", free: true, paid: true },
+        { label: "Việc cần làm, hoàn và hủy, chi phí", free: true, paid: true },
+        { label: "Thử thay đổi giá bán, giá vốn, quảng cáo", free: true, paid: true },
+        { label: "Kịch bản định giá được lưu", free: `${f.savedScenarios} kịch bản`, paid: `${p.savedScenarios} kịch bản` },
+        { label: "Tiền đang rò rỉ", hint: "Gom các khoản mất tiền theo nguyên nhân và sản phẩm", free: f.leakDetection, paid: p.leakDetection },
+        { label: "Giá bán để đạt biên lãi mong muốn", hint: "Tính giá bán cho từng sản phẩm theo biên lãi mục tiêu", free: f.smartPricing, paid: p.smartPricing },
+        { label: "So sánh lãi từng sản phẩm với kỳ trước", hint: "Sản phẩm nào đang tăng, giảm lãi và vì sao", free: f.profitCompare, paid: p.profitCompare },
+      ],
+    },
+    {
+      title: "AI",
+      rows: [
+        { label: "Hỏi AI bằng mô hình miễn phí", free: true, paid: true },
+        { label: "Claude (AI nâng cao)", hint: "Trả lời sâu hơn, tự tra số liệu nhiều bước", free: f.claude, paid: p.claude },
+        { label: "Lượt Claude mỗi người", free: false, paid: `${p.claudeDaily} lượt mỗi ngày, ${num(p.claudeMonthly)} lượt mỗi tháng` },
+        { label: "AI viết phân tích trong báo cáo", free: f.aiReports, paid: "Có, theo yêu cầu riêng của từng người nhận" },
+        { label: "Tạo cảnh báo bằng AI", free: `${f.aiAlertParsePerMonth} lần mỗi tháng`, paid: "Không giới hạn" },
+      ],
+    },
+    {
       title: "Báo cáo và cảnh báo",
       rows: [
         { label: "Người nhận báo cáo mỗi dashboard", free: `${f.reportSubscriptions} người`, paid: `${p.reportSubscriptions} người` },
         { label: "Tần suất báo cáo", free: f.reportFrequencies.map((x) => FREQ[x]).join(", "), paid: p.reportFrequencies.map((x) => FREQ[x]).join(", ") },
-        { label: "Phân tích do AI viết trong báo cáo", free: "Không (chỉ bảng số và biểu đồ)", paid: "Có, theo yêu cầu riêng của từng người nhận" },
         { label: "Cảnh báo mỗi dashboard", free: `${f.alertRules} cảnh báo`, paid: `${p.alertRules} cảnh báo` },
         { label: "Loại cảnh báo", free: "Vượt ngưỡng, thay đổi so với kỳ trước", paid: "Cả 5 loại: thêm bất thường, không có dữ liệu mới, theo từng nhóm" },
-        { label: "Tạo cảnh báo bằng AI", free: `${f.aiAlertParsePerMonth} lần mỗi tháng`, paid: "Không giới hạn" },
-        { label: "Nơi nhận báo cáo và cảnh báo", free: `Email; Telegram cho ${f.telegramReports} báo cáo và ${f.telegramAlertRules} cảnh báo`, paid: "Email và Telegram, không giới hạn số luật trong hạn mức gói" },
+        { label: "Gửi qua Telegram", free: `${f.telegramReports} báo cáo và ${f.telegramAlertRules} cảnh báo`, paid: "Không giới hạn trong hạn mức gói" },
         { label: "Email gửi đi mỗi ngày", free: `${f.mailsPerDay} email`, paid: `${p.mailsPerDay} email` },
-      ],
-    },
-    {
-      title: "Hỏi AI (Claude)",
-      rows: [
-        { label: "Claude (AI nâng cao)", free: "Không có", paid: "Có" },
-        { label: "Lượt Claude mỗi ngày", free: "Không có", paid: `${p.claudeDaily} lượt` },
-        { label: "Lượt Claude mỗi tháng", free: "Không có", paid: `${p.claudeMonthly} lượt` },
       ],
     },
     {
       title: "Dữ liệu và dashboard",
       rows: [
+        { label: "Nguồn dữ liệu", free: `${MAX_SOURCES_PER_WORKSPACE} nguồn`, paid: `${p.maxSources} nguồn` },
         { label: "Dashboard", free: `${MAX_DASHBOARDS_PER_WORKSPACE} dashboard`, paid: `${PLANNED_PAID.dashboards} dashboard`, soon: true },
-        { label: "Nguồn dữ liệu", free: `${MAX_SOURCES_PER_WORKSPACE} nguồn`, paid: `${PLAN_LIMITS.paid.maxSources} nguồn` },
         { label: "Tổng số dòng dữ liệu", free: `${num(MAX_ROWS_PER_WORKSPACE)} dòng`, paid: `${num(PLANNED_PAID.rows)} dòng`, soon: true },
-        { label: "Chia sẻ và nhúng dashboard", free: "Đủ dùng", paid: "Không giới hạn", soon: true },
+        { label: "Chia sẻ link, mời theo email, nhúng iframe", free: true, paid: true },
         { label: "Lịch sử phiên bản dashboard", free: `${REVISIONS_FREE.auto} bản tự động, ${REVISIONS_FREE.named} mốc đặt tên`, paid: `${PLANNED_PAID.autoRevisions} bản tự động, ${PLANNED_PAID.namedRevisions} mốc đặt tên`, soon: true },
       ],
     },
@@ -78,20 +100,20 @@ export default function UpgradePage() {
   ];
 
   const freeHas = [
-    "Dashboard kéo-thả tự do từ Google Sheets, file Excel/CSV, YouTube",
-    "Lãi từng đơn Shopee, TikTok Shop, Facebook và việc cần làm",
-    "12+ loại biểu đồ, bộ lọc, lọc chéo, dự báo, nhiều trang",
+    "Lãi thật từng đơn Shopee, TikTok Shop, Facebook",
+    "Việc cần làm, hoàn và hủy, thử thay đổi giá",
+    "Dashboard kéo-thả tự do từ Google Sheets, file Excel/CSV",
     "Chia sẻ link xem, mời theo email, nhúng iframe",
     "Báo cáo email hằng tuần và 2 cảnh báo cơ bản",
-    "Hỏi AI trên dữ liệu của bạn",
+    "Hỏi AI bằng mô hình miễn phí",
   ];
   const paidHas = [
     "Mọi thứ của gói Miễn phí",
-    "Báo cáo hằng ngày, hằng tuần, hằng tháng cho tối đa 20 người nhận",
-    "AI viết phân tích riêng cho từng người nhận",
-    "Đủ 5 loại cảnh báo, tối đa 30 cảnh báo mỗi dashboard",
-    "Hạn mức Hỏi AI, nguồn dữ liệu và dashboard cao hơn (sắp áp dụng)",
-    "Lịch sử phiên bản dài hơn và hỗ trợ ưu tiên (sắp áp dụng)",
+    "Tiền đang rò rỉ: thấy ngay tiền mất ở đâu",
+    "Giá bán để đạt biên lãi mong muốn, so sánh lãi sản phẩm với kỳ trước",
+    `Claude (AI nâng cao): ${p.claudeDaily} lượt mỗi ngày, AI viết phân tích trong báo cáo`,
+    `Báo cáo hằng ngày, hằng tuần, hằng tháng cho tối đa ${p.reportSubscriptions} người nhận`,
+    `Đủ 5 loại cảnh báo, tối đa ${p.alertRules} cảnh báo mỗi dashboard, ${p.maxSources} nguồn dữ liệu`,
   ];
 
   return (
@@ -148,10 +170,13 @@ export default function UpgradePage() {
                 </tr>
                 {g.rows.map((r) => (
                   <tr key={r.label}>
-                    <th scope="row">{r.label}</th>
-                    <td>{r.free}</td>
+                    <th scope="row">
+                      {r.label}
+                      {r.hint && <span className={u.hint}>{r.hint}</span>}
+                    </th>
+                    <td><CellValue v={r.free} /></td>
                     <td className={u.paid}>
-                      {r.paid}
+                      <CellValue v={r.paid} />
                       {r.soon && <span className={u.soon}>Sắp áp dụng</span>}
                     </td>
                   </tr>
@@ -167,9 +192,9 @@ export default function UpgradePage() {
 
         <h2 className={u.cmpTitle}>Thanh toán</h2>
         <p className={u.fine}>
-          Chúng tôi đang làm thanh toán trực tuyến tự động (chuyển khoản, ví điện tử, thẻ). Trong lúc chờ, chúng tôi nâng cấp
-          tài khoản thủ công sau khi bạn liên hệ. Hãy gửi kèm email bạn dùng để đăng nhập để chúng tôi nâng cấp đúng tài khoản. Giá
-          đã gồm mọi tính năng nêu trên, không phí ẩn.
+          Thanh toán bằng chuyển khoản ngân hàng qua mã QR (PayOS), trả trước từng tháng. Gói được nâng ngay sau khi chuyển khoản
+          thành công. Cerno không tự trừ tiền: gần hết hạn bạn nhận email nhắc gia hạn, không gia hạn thì cửa hàng tự về gói Miễn
+          phí và dữ liệu vẫn được giữ nguyên. Giá đã gồm mọi tính năng nêu trên, không phí ẩn.
         </p>
 
         <div className={u.cta}>

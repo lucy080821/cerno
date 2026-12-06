@@ -93,6 +93,37 @@ export function DayBars({ data, height = 200 }: { data: { date: string; profit: 
   );
 }
 
+/** Cột theo kỳ (tuần/tháng/quý) có nhãn giá trị trên đầu cột; ít cột nên dễ đọc hơn cột theo ngày. */
+export function PeriodBars({ data, height = 220 }: { data: { key: string; label: string; value: number }[]; height?: number }) {
+  if (data.length === 0) return null;
+  const w = 640, pt = 22, pb = 26, ih = height - pt - pb;
+  const hi = Math.max(0, ...data.map((d) => d.value)), lo = Math.min(0, ...data.map((d) => d.value));
+  const span = hi - lo || 1;
+  const Y = (v: number) => pt + ((hi - v) / span) * ih;
+  const slot = w / data.length, bw = Math.max(6, Math.min(48, slot * 0.62));
+  const every = Math.max(1, Math.ceil(data.length / 12));
+  const showValues = data.length <= 16;
+  return (
+    <svg viewBox={`0 0 ${w} ${height}`} width="100%" role="img" style={{ display: "block" }}>
+      <line x1={0} x2={w} y1={Y(0)} y2={Y(0)} stroke="var(--line)" />
+      {data.map((d, i) => {
+        const cx = slot * (i + 0.5), y1 = Y(Math.max(0, d.value)), y2 = Y(Math.min(0, d.value));
+        return (
+          <g key={d.key}>
+            <rect x={cx - bw / 2} y={y1} width={bw} height={Math.max(1, y2 - y1)} rx={4} fill={d.value >= 0 ? POS : NEG}>
+              <title>{`${d.label}: ${compact(d.value)}`}</title>
+            </rect>
+            {showValues && d.value !== 0 && (
+              <text x={cx} y={d.value >= 0 ? y1 - 5 : y2 + 12} textAnchor="middle" fontSize={11} fontWeight={600} fill="var(--text)">{compact(d.value)}</text>
+            )}
+            {i % every === 0 && <text x={cx} y={height - 8} textAnchor="middle" fontSize={11} fill="var(--muted)">{d.label}</text>}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
 /** Thanh ngang có nhãn, giá trị âm màu đỏ. */
 export function HBars({ rows, userLabels = true }: { rows: { label: string; value: number; text: string; tone?: "pos" | "neg" | "base" }[]; userLabels?: boolean }) {
   const max = Math.max(1, ...rows.map((r) => Math.abs(r.value)));

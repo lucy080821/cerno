@@ -52,3 +52,65 @@ export function cumulativeProfit(daily: { date: string; profit: number }[]): { d
       return { date: d.date, value: running };
     });
 }
+
+export type ProfitGrain = "day" | "week" | "month" | "quarter";
+
+export interface PeriodProfit {
+  /** Khoá sắp xếp: ngày đầu của kỳ (yyyy-mm-dd). */
+  key: string;
+  /** Nhãn ngắn trên trục: 05/03 (ngày, tuần), T3/26 (tháng), Q1/26 (quý). */
+  label: string;
+  profit: number;
+  orders: number;
+}
+
+const DAY_MS = 86_400_000;
+const utc = (d: string) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
+const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+/**
+ * Gộp lãi theo ngày thành kỳ dài hơn để biểu đồ không dày đặc: tối đa ~14 ngày thì theo ngày, tối đa ~16 tuần thì theo tuần
+ * (bắt đầu thứ Hai), tối đa ~3 năm thì theo tháng, dài hơn thì theo quý. Kỳ không có đơn nào vẫn hiện với lãi 0.
+ */
+export function profitByPeriod(daily: { date: string; profit: number; orders?: number }[]): { grain: ProfitGrain; rows: PeriodProfit[] } {
+  const days = daily.filter((d) => /^\d{4}-\d{2}-\d{2}/.test(d.date));
+  if (days.length === 0) return { grain: "day", rows: [] };
+  const sorted = [...days].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const first = utc(sorted[0].date), last = utc(sorted[sorted.length - 1].date);
+  const span = Math.round((last - first) / DAY_MS) + 1;
+  const grain: ProfitGrain = span <= 14 ? "day" : span <= 112 ? "week" : span <= 1096 ? "month" : "quarter";
+
+  const startOf = (ms: number): number => {
+    const d = new Date(ms);
+    if (grain === "day") return ms;
+    if (grain === "week") return ms - ((d.getUTCDay() + 6) % 7) * DAY_MS;
+    const m = grain === "month" ? d.getUTCMonth() : Math.floor(d.getUTCMonth() / 3) * 3;
+    return Date.UTC(d.getUTCFullYear(), m, 1);
+  };
+  const next = (ms: number): number => {
+    const d = new Date(ms);
+    if (grain === "day") return ms + DAY_MS;
+    if (grain === "week") return ms + 7 * DAY_MS;
+    return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + (grain === "month" ? 1 : 3), 1);
+  };
+  const labelOf = (ms: number): string => {
+    const k = iso(ms);
+    const yy = k.slice(2, 4);
+    if (grain === "month") return `T${+k.slice(5, 7)}/${yy}`;
+    if (grain === "quarter") return `Q${Math.floor((+k.slice(5, 7) - 1) / 3) + 1}/${yy}`;
+    return `${k.slice(8, 10)}/${k.slice(5, 7)}`;
+  };
+
+  const map = new Map<string, PeriodProfit>();
+  for (let ms = startOf(first); ms <= last; ms = next(ms)) {
+    const key = iso(ms);
+    map.set(key, { key, label: labelOf(ms), profit: 0, orders: 0 });
+  }
+  for (const d of sorted) {
+    const row = map.get(iso(startOf(utc(d.date))));
+    if (!row) continue;
+    row.profit += d.profit;
+    row.orders += d.orders ?? 0;
+  }
+  return { grain, rows: [...map.values()] };
+}
