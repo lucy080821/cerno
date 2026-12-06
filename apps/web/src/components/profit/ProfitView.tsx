@@ -12,6 +12,7 @@ import { isFiltering, periodRange } from "@/lib/profit/period";
 import { usePeriod } from "@/lib/profit/period-store";
 import { PagedRows } from "@/components/ui/Pager";
 import { LeakOverview } from "./LeakOverview";
+import { PlanLock } from "./PlanLock";
 import { SkuCompare } from "./SkuCompare";
 import styles from "./profit.module.css";
 
@@ -41,7 +42,7 @@ export function ProfitView() {
         <Kpi label="Đơn đang lỗ" value={count(s.loss)} tone={s.loss ? "neg" : undefined} note={`Mất ${compact(-s.lossAmount)}`} />
         <Kpi label="Đơn lãi dưới 5%" value={count(s.thin)} note="Bán thêm gần như không có lãi" />
       </div>
-      <LeakOverview summary={s} />
+      {data.plan === "paid" ? <LeakOverview summary={s} /> : <PlanLock title="Tiền đang rò rỉ" text="Gói Miễn phí chưa gom các khoản mất tiền theo nguyên nhân và sản phẩm. Gói Trả phí thấy ngay đơn lỗ đang tốn bao nhiêu và vì sao." />}
       <div className={styles.grid2}>
         <Card title="Từ doanh thu đến lãi thật" aside={s.dateMin && s.dateMax ? `${s.dateMin} → ${s.dateMax}` : undefined}>
           <Waterfall

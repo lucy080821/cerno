@@ -91,6 +91,12 @@ export function startOfDayVn(now: Date): string {
 }
 
 /** Lỗi khi lưu kịch bản định giá vượt số lượng của gói (đếm cả workspace). */
+/** Tính năng chỉ có ở gói Trả phí (cờ boolean trong PLAN_LIMITS). */
+export function featureViolation(plan: Plan, feature: "leakDetection" | "smartPricing"): PlanViolation | null {
+  if (limitsOf(plan)[feature]) return null;
+  return violation(`Tính năng này nằm trong gói ${PLAN_LIMITS.paid.label}. Nâng cấp để dùng.`);
+}
+
 export function scenarioViolation(plan: Plan, existing: number): PlanViolation | null {
   const l = limitsOf(plan);
   if (existing < l.savedScenarios) return null;

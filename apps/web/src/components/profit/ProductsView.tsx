@@ -13,6 +13,7 @@ import {
 } from "@/lib/fees/constants";
 import { CategoryDialog, ratePctText } from "./CategoryDialog";
 import { autoCategoryCount, Card, ErrorBox, FeeEstimateNote, Loading, NoOrders } from "./Shared";
+import { PlanLock } from "./PlanLock";
 import { useProfitSummary } from "./useProfit";
 import { PlatformLogo } from "./PlatformLogo";
 import { WhatIfHost, type WhatIfPreset } from "./WhatIfDialog";
@@ -463,6 +464,9 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
       {saveError && <ErrorBox message={saveError} />}
       {saveError && aiQuota && <p className={styles.small}><Link href="/upgrade" target="_blank">Liên hệ để nâng hạn mức hoặc nâng cấp gói</Link></p>}
 
+      {data.plan !== "paid" ? (
+        <PlanLock title="Giá bán để đạt biên lãi mong muốn" text="Gói Miễn phí chưa tính giá bán theo biên lãi mục tiêu. Gói Trả phí cho biết mỗi sản phẩm cần bán bao nhiêu để đạt biên lãi bạn muốn." />
+      ) : (
       <Card title="Giá bán để đạt biên lãi mong muốn" aside="mô phỏng · không thay đổi dữ liệu">
         <div className={styles.toolbar}>
           <label className={styles.small} htmlFor="target-margin">Biên lãi mong muốn (% trên doanh thu)</label>
@@ -485,6 +489,7 @@ export function ProductsView({ initialFilter }: { initialFilter: Filter }) {
         {targetError && <ErrorBox message={targetError} />}
         {target && target.skipped > 0 && <p className={styles.small}>{`Chưa tính ${count(target.skipped)} sản phẩm do quá thời gian, hãy thử lại.`}</p>}
       </Card>
+      )}
 
       <Card title="Sản phẩm" aside={isFiltering(flt) ? `${count(shown.length)} / ${count(rows.length)} sản phẩm · giá vốn là giá mỗi cái` : `${count(shown.length)} sản phẩm · giá vốn là giá mỗi cái`}>
         <div className={styles.filterBar}>

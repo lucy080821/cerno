@@ -2,6 +2,9 @@ import type { Dict } from "../translate";
 
 /** Các trang lãi từng đơn: Đơn hàng, Sản phẩm và giá vốn, Lãi lỗ, Hoàn và hủy, Việc cần làm, khung điều hướng. */
 export const EN_PROFIT: Dict = {
+  "gói Trả phí": "paid plan",
+  "Gói Miễn phí chưa tính giá bán theo biên lãi mục tiêu. Gói Trả phí cho biết mỗi sản phẩm cần bán bao nhiêu để đạt biên lãi bạn muốn.": "The Free plan doesn't calculate selling prices for a target margin yet. The paid plan shows how much each product must sell for to reach the margin you want.",
+  "Gói Miễn phí chưa gom các khoản mất tiền theo nguyên nhân và sản phẩm. Gói Trả phí thấy ngay đơn lỗ đang tốn bao nhiêu và vì sao.": "The Free plan doesn't group money losses by cause and product yet. The paid plan shows right away how much loss-making orders cost and why.",
   // Khung điều hướng
   "Lãi từng đơn": "Profit per order",
   "Sản phẩm và giá vốn": "Products and costs",

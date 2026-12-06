@@ -6,6 +6,8 @@ import { requireUser } from "@/lib/server/session-user";
 import { createRateLimiter } from "@/lib/server/rate-limit";
 import { computeProfitRange, findOrdersSource, membershipOf } from "@/lib/server/profit";
 import { loadFeeConfig, makeFeeEstimator } from "@/lib/server/fees";
+import { planForWorkspace } from "@/lib/server/plan";
+import { featureViolation } from "@/lib/plan";
 import { parseRangeParams } from "@/lib/profit/period";
 import { productKey, type OrderProfit } from "@/lib/profit/order-profit";
 import { MAX_TARGET_MARGIN, MIN_TARGET_MARGIN, priceForMargin, runScenario, type TargetPriceResult } from "@/lib/profit/simulate";
@@ -55,6 +57,11 @@ export async function POST(req: Request) {
   }
   if (!parsed.success) return NextResponse.json({ error: "Thông số mô phỏng không hợp lệ" }, { status: 400 });
   const body = parsed.data;
+  // "Giá bán để đạt biên lãi" là tính năng Trả phí; chặn ở server, không chỉ ẩn trên giao diện.
+  if (body.mode === "target") {
+    const violation = featureViolation(await planForWorkspace(member.workspaceId), "smartPricing");
+    if (violation) return NextResponse.json({ error: violation.message, code: violation.code }, { status: 403 });
+  }
 
   const [source, fees] = await Promise.all([findOrdersSource(supabase, member.workspaceId), loadFeeConfig(supabase, member.workspaceId)]);
   if (!source) return NextResponse.json({ error: "Chưa có dữ liệu đơn hàng" }, { status: 404 });

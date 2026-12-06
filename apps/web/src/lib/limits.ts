@@ -48,8 +48,12 @@ export interface PlanLimits {
   maxSources: number;
   /** Số kịch bản định giá được LƯU cho cả workspace (hộp thoại "Thử thay đổi"). */
   savedScenarios: number;
-  /** So sánh lãi từng sản phẩm giữa kỳ này và kỳ trước (trang Lãi lỗ). */
+  /** So sánh lãi từng sản phẩm giữa kỳ này và kỳ trước (trang Sản phẩm / SKU). */
   profitCompare: boolean;
+  /** "Tiền đang rò rỉ": gom các khoản mất tiền theo nguyên nhân và sản phẩm (trang Lãi lỗ). */
+  leakDetection: boolean;
+  /** "Giá bán để đạt biên lãi mong muốn": tính giá bán theo biên lãi mục tiêu (trang Sản phẩm). */
+  smartPricing: boolean;
 }
 
 export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
@@ -71,6 +75,8 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     maxSources: MAX_SOURCES_PER_WORKSPACE,
     savedScenarios: 3,
     profitCompare: false,
+    leakDetection: false,
+    smartPricing: false,
   },
   paid: {
     label: "Trả phí",
@@ -90,6 +96,8 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     maxSources: 30,
     savedScenarios: 100,
     profitCompare: true,
+    leakDetection: true,
+    smartPricing: true,
   },
 };
 
