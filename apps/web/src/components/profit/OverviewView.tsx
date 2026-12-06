@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { DayBars, HBars, LineArea } from "./charts";
 import { REASON_LABEL } from "./reasons";
 import { compact, count, pct, signed, vnd } from "./format";
 import { Card, ErrorBox, FeeEstimateNote, Kpi, Loading, MissingCostNote, ShipEstimateNote, autoCategoryCount } from "./Shared";
@@ -10,7 +9,7 @@ import { useProfitSummary } from "./useProfit";
 import { EmptyPeriod, PeriodBar } from "./PeriodBar";
 import { isFiltering } from "@/lib/profit/period";
 import { usePeriod } from "@/lib/profit/period-store";
-import { cumulativeProfit, moneyShares, topProducts, verdictOf, type Verdict } from "@/lib/profit/overview";
+import { topProducts, verdictOf, type Verdict } from "@/lib/profit/overview";
 import type { ProductProfit, ProfitSummary } from "@/lib/profit/order-profit";
 import styles from "./profit.module.css";
 
@@ -47,35 +46,55 @@ function Verdict({ s, level }: { s: ProfitSummary; level: Verdict }) {
   );
 }
 
-/** Thanh chia "cứ 100đ doanh thu": giá vốn, phí sàn, quảng cáo, lãi. */
-function MoneyBar({ s }: { s: ProfitSummary }) {
-  const m = moneyShares(s);
-  if (!m) return <p className={styles.small}>{"Chưa có doanh thu để chia."}</p>;
-  const parts = [
-    { key: "cost", label: "Giá vốn", value: m.cost, cls: styles.segCost },
-    { key: "fee", label: "Phí sàn", value: m.fee, cls: styles.segFee },
-    { key: "ads", label: "Quảng cáo", value: m.ads, cls: styles.segAds },
-    { key: "profit", label: "Lãi", value: m.profit, cls: styles.segProfit },
+/** Bảng chỉ số chính của kỳ: số liệu thuần, không vẽ biểu đồ. */
+function Indicators({ s }: { s: ProfitSummary }) {
+  const onRevenue = (v: number) => (s.revenue > 0 ? pct(v / s.revenue) : "—");
+  const rated = s.products.filter((p) => p.profit !== null && p.orders > 0);
+  const profitableCount = rated.filter((p) => (p.profit ?? 0) > 0).length;
+  const rows = [
+    { label: "Lãi trung bình mỗi đơn", value: s.avgProfit === null ? "—" : vnd(s.avgProfit), note: "Lãi thật chia cho số đơn tính được" },
+    { label: "Biên lãi", value: pct(s.margin), note: "Lãi chia cho doanh thu của các đơn đã tính lãi" },
+    { label: "Giá trị đơn trung bình", value: s.orders > 0 ? vnd(s.allRevenue / s.orders) : "—", note: "Doanh thu thực chia cho tổng số đơn" },
+    { label: "Giá vốn trên doanh thu", value: onRevenue(s.cost), note: "Trên mỗi 100 đồng doanh thu thực" },
+    { label: "Phí sàn trên doanh thu", value: onRevenue(s.fee), note: "Trên mỗi 100 đồng doanh thu thực" },
+    { label: "Quảng cáo trên doanh thu", value: onRevenue(s.adCost), note: "Trên mỗi 100 đồng doanh thu thực" },
+    { label: "Tỷ lệ đơn hoàn và hủy", value: s.orders > 0 ? pct((s.returned + s.cancelled) / s.orders) : "—", note: "Đơn hoàn trả và đơn hủy trên tổng số đơn" },
+    { label: "Tỷ lệ đơn lỗ", value: s.orders > 0 ? pct(s.loss / s.orders) : "—", note: "Đơn có lãi âm trên tổng số đơn" },
+    { label: "Sản phẩm có lãi", value: `${count(profitableCount)} / ${count(rated.length)}`, note: "Sản phẩm đã đủ giá vốn để tính lãi" },
+    { label: "Mất vì đơn hoàn và hủy", value: compact(s.returnLoss + s.cancelLoss), note: "Phí, quảng cáo và ship của đơn hoàn và hủy" },
   ];
-  const clamp = (v: number) => Math.max(0, v);
   return (
-    <>
-      <div className={styles.stackBar} aria-label="Cứ 100 đồng doanh thu">
-        {parts.map((p) => (
-          <div key={p.key} className={`${styles.seg} ${p.cls}`} style={{ width: `${clamp(p.value) * 100}%` }} title={`${p.label} ${pct(p.value)}`} />
+    <table className={styles.table}>
+      <thead><tr><th>Chỉ số</th><th className={styles.r}>Giá trị</th><th>Ghi chú</th></tr></thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.label}>
+            <td>{r.label}</td>
+            <td className={styles.r}><b>{r.value}</b></td>
+            <td className={styles.small}>{r.note}</td>
+          </tr>
         ))}
-      </div>
-      <div className={styles.legend}>
-        {parts.map((p) => (
-          <span key={p.key}>
-            <i className={`${styles.dot} ${p.cls}`} /> {p.label} <b>{`${Math.round(clamp(p.value) * 100)}%`}</b>
-          </span>
+      </tbody>
+    </table>
+  );
+}
+
+/** Bảng nguyên nhân đơn lỗ (thay cho biểu đồ thanh). */
+function ReasonTable({ s }: { s: ProfitSummary }) {
+  if (s.reasons.length === 0) return <p className={styles.small}>Không có đơn lỗ nào trong kỳ.</p>;
+  return (
+    <table className={styles.table}>
+      <thead><tr><th>Nguyên nhân</th><th className={styles.r}>Đơn</th><th className={styles.r}>Mất</th></tr></thead>
+      <tbody>
+        {s.reasons.map((r) => (
+          <tr key={r.reason}>
+            <td>{REASON_LABEL[r.reason]}</td>
+            <td className={styles.r}>{count(r.orders)}</td>
+            <td className={`${styles.r} ${styles.neg}`}>{compact(-r.amount)}</td>
+          </tr>
         ))}
-      </div>
-      <p className={styles.small} style={{ marginTop: 10 }}>
-        {`Trên mỗi 100 đồng doanh thu thực: giá vốn ${Math.round(clamp(m.cost) * 100)}%, phí sàn ${Math.round(clamp(m.fee) * 100)}%, quảng cáo ${Math.round(clamp(m.ads) * 100)}%, còn lại lãi ${Math.round(clamp(m.profit) * 100)}%.`}
-      </p>
-    </>
+      </tbody>
+    </table>
   );
 }
 
@@ -94,7 +113,7 @@ function ProductList({ items, tone }: { items: ProductProfit[]; tone: "up" | "do
   );
 }
 
-/** Trang Tổng quan: kết luận tình hình, các con số chính, lãi theo ngày, cứ 100đ đi đâu, việc nên làm và sản phẩm nổi bật. */
+/** Trang Tổng quan: kết luận tình hình, các con số chính, bảng chỉ số, việc nên làm và sản phẩm nổi bật (không có biểu đồ). */
 export function OverviewView() {
   const { data, error, loading, reload } = useProfitSummary();
   const [period] = usePeriod();
@@ -130,21 +149,8 @@ export function OverviewView() {
           </div>
 
           <div className={styles.grid2}>
-            <Card title="Lãi mỗi ngày" aside={<Link href="/profit">Xem lãi lỗ</Link>}><DayBars data={s.daily} /></Card>
-            <Card title="Cứ 100 đồng doanh thu đi đâu" aside={<Link href="/costs">Xem chi phí</Link>}>
-              <MoneyBar s={s} />
-            </Card>
-          </div>
-
-          <div className={styles.grid2}>
-            <Card title="Lãi tích luỹ" aside="cộng dồn cả kỳ"><LineArea data={cumulativeProfit(s.daily)} /></Card>
-            <Card title="Vì sao đơn lỗ" aside={s.loss > 0 ? `${count(s.loss)} đơn lỗ` : undefined}>
-              {s.reasons.length === 0 ? (
-                <p className={styles.small}>Không có đơn lỗ nào trong kỳ.</p>
-              ) : (
-                <HBars rows={s.reasons.map((r) => ({ label: REASON_LABEL[r.reason], value: r.amount, text: `${count(r.orders)} đơn · ${compact(-r.amount)}`, tone: "neg" as const }))} userLabels={false} />
-              )}
-            </Card>
+            <Card title="Chỉ số chính" aside={<Link href="/profit">Xem lãi lỗ</Link>}><Indicators s={s} /></Card>
+            <Card title="Vì sao đơn lỗ" aside={s.loss > 0 ? `${count(s.loss)} đơn lỗ` : undefined}><ReasonTable s={s} /></Card>
           </div>
 
           <div className={styles.grid2}>
@@ -185,14 +191,7 @@ export function OverviewView() {
             </Card>
           </div>
 
-          <div className={styles.grid2}>
-          <Card title="Lãi theo kênh" aside={<Link href="/profit">Chi tiết theo kênh</Link>}>
-            {s.channels.length === 0 ? (
-              <p className={styles.small}>Chưa có kênh nào.</p>
-            ) : (
-              <HBars rows={s.channels.map((c) => ({ label: c.channel, value: c.profit, text: `${compact(c.profit)} · ${count(c.orders)} đơn`, tone: c.profit < 0 ? ("neg" as const) : ("pos" as const) }))} />
-            )}
-          </Card>
+          <div>
           <Card title="Kênh bán" aside={<Link href="/profit">Tỷ lệ đơn lỗ</Link>}>
             {s.channels.length === 0 ? (
               <p className={styles.small}>Chưa có kênh nào.</p>
