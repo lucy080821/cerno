@@ -290,3 +290,19 @@
   font-weight: 400;
   color: var(--muted);
 }
+
+/* Gói Trả phí đang cập nhật giá: chữ thay cho giá, nút khoá. */
+.pending {
+  color: var(--muted);
+  font-size: 1.5rem;
+}
+
+.btnOff,
+.btnOff:hover,
+.btnOff:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  filter: grayscale(0.6);
+  transform: none;
+  box-shadow: none;
+}

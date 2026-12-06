@@ -9,19 +9,17 @@ import {
   MAX_ROWS_PER_WORKSPACE,
   MAX_SOURCES_PER_WORKSPACE,
   PLAN_LIMITS,
-  PLAN_PRICE,
   PLANNED_PAID,
   REVISIONS_FREE,
 } from "@/lib/limits";
 import { site } from "@/lib/site";
-import { CheckoutButton } from "@/components/upgrade/CheckoutButton";
 
 // Không build tĩnh: nếu không, CDN của Hostinger giữ HTML cũ (nút liên hệ) rất lâu sau khi deploy.
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: `Gói Miễn phí và Trả phí | ${site.name}`,
-  description: `So sánh gói Miễn phí và Trả phí của ${site.name}: ${PLAN_PRICE.paidMonthlyVnd.toLocaleString("vi-VN")}đ mỗi tháng cho mỗi cửa hàng, không tính theo số người dùng.`,
+  description: `So sánh gói Miễn phí và Trả phí của ${site.name}. Giá gói Trả phí đang được cập nhật.`,
 };
 
 const FREQ: Record<string, string> = { daily: "Hằng ngày", weekly: "Hằng tuần", monthly: "Hằng tháng" };
@@ -41,13 +39,18 @@ function CellValue({ v }: { v: Cell }) {
   return <>{v}</>;
 }
 
+/** Gói Trả phí đang cập nhật giá: nút nâng cấp bị khoá. */
+function UpdatingButton() {
+  return (
+    <button type="button" className={`${u.btn} ${u.big} ${u.btnOff}`} disabled aria-disabled="true">
+      Đang cập nhật
+    </button>
+  );
+}
+
 export default function UpgradePage() {
   const f = PLAN_LIMITS.free;
   const p = PLAN_LIMITS.paid;
-  const mail = site.legal.contactEmail;
-  const mailOk = !mail.startsWith("[");
-  const mailto = `mailto:${mail}?subject=${encodeURIComponent("Nâng cấp gói Trả phí")}`;
-  const price = num(PLAN_PRICE.paidMonthlyVnd);
 
   const groups: Group[] = [
     {
@@ -142,14 +145,10 @@ export default function UpgradePage() {
           <section className={`${u.plan} ${u.planPaid}`} aria-label="Gói Trả phí">
             <span className={u.ribbon}>Dành cho người bán đã bán đều</span>
             <h2>Trả phí</h2>
-            <p className={u.price}>{`${price} đồng`}<span> / tháng</span></p>
-            <p className={u.per}>Một giá cố định cho mỗi cửa hàng (workspace)</p>
+            <p className={`${u.price} ${u.pending}`}>Đang cập nhật</p>
+            <p className={u.per}>Giá gói Trả phí sẽ được công bố sau</p>
             <ul>{paidHas.map((t) => <li key={t}>{t}</li>)}</ul>
-            {mailOk ? (
-              <CheckoutButton fallbackHref={mailto} priceText={`${price}đ`} />
-            ) : (
-              <span className={`${u.btn} ${u.big}`}>Chưa cấu hình email liên hệ</span>
-            )}
+            <UpdatingButton />
           </section>
         </div>
 
@@ -192,20 +191,14 @@ export default function UpgradePage() {
 
         <h2 className={u.cmpTitle}>Thanh toán</h2>
         <p className={u.fine}>
-          Thanh toán bằng chuyển khoản ngân hàng qua mã QR (PayOS), trả trước từng tháng. Gói được nâng ngay sau khi chuyển khoản
-          thành công. Cerno không tự trừ tiền: gần hết hạn bạn nhận email nhắc gia hạn, không gia hạn thì cửa hàng tự về gói Miễn
-          phí và dữ liệu vẫn được giữ nguyên. Giá đã gồm mọi tính năng nêu trên, không phí ẩn.
+          Giá và cách thanh toán của gói Trả phí đang được cập nhật, hiện chưa nâng cấp được. Trong thời gian này, các tính năng
+          chuyên sâu của gói Trả phí đang được mở cho mọi cửa hàng dùng thử.
         </p>
 
         <div className={u.cta}>
-          {mailOk ? (
-            <CheckoutButton fallbackHref={mailto} priceText={`${price}đ`} />
-          ) : (
-            <span className={`${u.btn} ${u.big}`}>Chưa cấu hình email liên hệ</span>
-          )}
+          <UpdatingButton />
           <Link className={u.ghost} href="/dashboards">Tiếp tục dùng thử miễn phí</Link>
         </div>
-        {mailOk && <p className={u.fine}>Email liên hệ: {mail}</p>}
       </main>
     </div>
   );
