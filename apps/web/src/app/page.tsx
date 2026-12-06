@@ -1,327 +1,133 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BRAND, MAX_PAGES } from "@dashboard/schema";
-import { HeroScene } from "@/components/HeroScene";
-import { RevealController } from "@/components/landing/RevealController";
-import { DemoSlot } from "@/components/landing/DemoSlot";
-import { CountUp } from "@/components/landing/CountUp";
-import { FlowDiagram } from "@/components/landing/FlowDiagram";
-import { CircuitBackground } from "@/components/landing/CircuitBackground";
+import "@fontsource/be-vietnam-pro/400.css";
+import "@fontsource/be-vietnam-pro/500.css";
+import "@fontsource/be-vietnam-pro/600.css";
+import "@fontsource/be-vietnam-pro/700.css";
+import "@fontsource/be-vietnam-pro/800.css";
+import { ProfitPlayground } from "@/components/landing/ProfitPlayground";
 import { LangSwitch } from "@/components/i18n/LangSwitch";
 import { Brand } from "@/components/Brand";
 import { site } from "@/lib/site";
 import { jsonLd, siteUrl } from "@/lib/seo";
-import { AUTO_SYNC_MINUTES } from "@/lib/google/constants";
-import { MAX_COLUMNS, MAX_ROWS } from "@/lib/google/sheet-data";
-import { MAX_DASHBOARDS_PER_WORKSPACE, MAX_ROWS_PER_WORKSPACE, MAX_SOURCES_PER_WORKSPACE, PLAN_LIMITS, PLAN_PRICE } from "@/lib/limits";
+import { MAX_DASHBOARDS_PER_WORKSPACE, MAX_SOURCES_PER_WORKSPACE, PLAN_LIMITS, PLAN_PRICE } from "@/lib/limits";
 import s from "./landing.module.css";
 
 export const metadata: Metadata = {
-  title: `${site.name} | Tạo dashboard từ Google Sheets, đặt chart tự do`,
+  title: `${site.name} | Lãi thật từng đơn Shopee, TikTok Shop`,
   description:
-    "Dashboard cho người bán online và doanh nghiệp nhỏ: kết nối Google Sheets hoặc file đơn hàng Shopee, TikTok Shop, xem lãi từng đơn, nhận báo cáo và cảnh báo qua email, hỏi AI trên dữ liệu của bạn. Dùng thử miễn phí.",
+    "Cerno tính lãi thật của từng đơn hàng Shopee, TikTok Shop và các kênh khác: trừ phí sàn, giá vốn, quảng cáo, đơn hoàn hủy. Thử đổi giá bán trước khi đổi thật, nhận báo cáo và cảnh báo qua email, Telegram. Dùng thử miễn phí.",
   alternates: { canonical: "/" },
 };
 
 const nf = new Intl.NumberFormat("vi-VN");
-const hours = AUTO_SYNC_MINUTES / 60;
 const paidPrice = nf.format(PLAN_PRICE.paidMonthlyVnd);
+/** Trang tải file đơn hàng; chưa đăng nhập thì middleware đưa qua trang đăng nhập rồi quay lại. */
+const START = "/sources";
 
 // ---------------------------------------------------------------------------------------------
-// Nội dung. Mọi con số lấy từ hằng số thật của app để trang này không hứa quá những gì app làm được.
+// Nội dung. Chỉ nói điều app đang làm được; con số hạn mức lấy từ hằng số thật.
 
-const FOR_EVERYONE = [
-  {
-    title: "Chọn, không phải viết",
-    body: "Chọn cột dữ liệu và kiểu tính (tổng, trung bình, đếm...) bằng ô chọn. Không có dòng code, không có câu truy vấn.",
-  },
-  {
-    title: "Nói tiếng Việt với trợ lý AI",
-    body: 'Gõ "thêm biểu đồ doanh thu theo tháng" là có ngay. Không vừa ý thì hoàn tác một cú bấm.',
-  },
-  {
-    title: "Bắt đầu từ dashboard mẫu",
-    body: "Mở dashboard mẫu có sẵn để xem một báo cáo hoàn chỉnh trông thế nào, rồi sửa theo dữ liệu của bạn.",
-  },
-  {
-    title: "Dữ liệu vẫn ở Google Sheets",
-    body: "Bạn tiếp tục nhập liệu ở bảng tính quen thuộc. Không phải học công cụ mới, không phải chuyển dữ liệu đi đâu.",
-  },
-];
-
-const AUDIENCE = [
-  "Chủ shop bán hàng online",
-  "Marketer, người chạy quảng cáo",
-  "Kế toán, vận hành",
-  "Giáo viên, trung tâm đào tạo",
-  "Người làm nội dung, kênh YouTube",
-  "Chủ doanh nghiệp nhỏ",
+/** Công thức lãi một đơn, đúng như lib/profit/order-profit.ts. */
+const FORMULA: Array<{ op: string; term: string; from: string }> = [
+  { op: "", term: "Doanh thu thực", from: "Lấy từ file đơn xuất ở sàn. Đơn hủy và đơn hoàn trả tính bằng 0." },
+  { op: "+", term: "Ship khách trả", from: "Có sẵn trong file đơn." },
+  { op: "−", term: "Phí sàn", from: "Lấy trong file. Thiếu thì Cerno ước tính theo biểu phí ngành hàng của Shopee, TikTok Shop." },
+  { op: "−", term: "Giá vốn", from: "Bạn nhập theo SKU một lần, hoặc dán cả bảng từ Excel." },
+  { op: "−", term: "Quảng cáo", from: "Lấy trong file, hoặc tải báo cáo quảng cáo theo ngày để Cerno chia cho từng đơn." },
+  { op: "=", term: "Lãi của đơn", from: "Đơn còn thiếu giá vốn không được tính, để không báo lãi ảo." },
 ];
 
 const STEPS = [
   {
-    title: "Kết nối nhiều nguồn dữ liệu",
-    body: "Đăng nhập bằng Google rồi nối Google Sheets, tải file Excel/CSV (đơn hàng, báo cáo quảng cáo, GA4, Search Console) hoặc kết nối kênh YouTube. Cerno tự nhận diện cột số, ngày, chữ, kể cả số kiểu Việt Nam (1.234,5) và ngày dd/mm/yyyy.",
+    title: "Tải file đơn hàng",
+    body: "Xuất file Excel hoặc CSV từ Shopee, TikTok Shop, hoặc dùng sổ bán hàng tự ghi. Cerno nhận ra các cột, gộp mọi kênh vào một chỗ. Đơn bán qua Google Sheets thì nối một lần, Cerno tự cập nhật.",
   },
   {
-    title: "Thiết kế dashboard, xem insight và phân tích",
-    body: "Đặt biểu đồ, KPI, bảng lên canvas tự do mà không cần viết SQL. Cerno còn tự rút ra nhận định (chi tiêu, lãi lỗ, xu hướng, từ khóa) và AI trả lời câu hỏi về số liệu của bạn.",
+    title: "Nhập giá vốn",
+    body: "Gõ giá vốn của từng SKU hoặc dán cả bảng từ Excel. Mã biến thể (AO-001-DEN, AO-001-TRANG) dùng chung giá của mã gốc.",
   },
   {
-    title: "Chia sẻ và nhận báo cáo tự động",
-    body: "Gửi link xem, mời đồng nghiệp theo email, nhúng vào website, hoặc để báo cáo và cảnh báo tự gửi tới email và Telegram của bạn.",
+    title: "Xem lãi và làm theo gợi ý",
+    body: "Lãi từng đơn, từng sản phẩm, từng kênh hiện ngay. Cerno chỉ ra sản phẩm đang lỗ, quảng cáo đang ăn lãi, và để bạn thử đổi giá trước.",
   },
 ];
 
-interface Group {
-  color: string;
-  icon: string;
-  title: string;
-  intro: string;
-  points: string[];
-  id?: string;
-}
-
-const GROUPS: Group[] = [
-  {
-    id: "du-lieu",
-    color: "#22c3a6",
-    icon: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6",
-    title: "Dữ liệu từ Google Sheets, file Excel/CSV và YouTube",
-    intro: "Bạn tiếp tục quản lý số liệu ở nơi quen thuộc. Cerno chỉ đọc và vẽ lại thành dashboard.",
-    points: [
-      `<b>Tự cập nhật mỗi ${hours} giờ</b>, kèm nút "Cập nhật dữ liệu" khi cần số mới ngay.`,
-      `Mỗi tab tới <b>${nf.format(MAX_ROWS)} dòng và ${MAX_COLUMNS} cột</b>; kết nối tối đa ${MAX_SOURCES_PER_WORKSPACE} nguồn.`,
-      "<b>Trường tính toán</b>: tự viết công thức như SUM, AVG, IF để tạo cột mới mà không sửa file gốc.",
-      "<b>Dự báo</b>: kéo dài biểu đồ đường hoặc vùng sang các kỳ tới, kèm dải tin cậy và sai số khi thử dự báo lại quá khứ.",
-      "Chỉ truy cập các file bạn chọn (quyền drive.file, chỉ đọc), không thấy phần còn lại của Google Drive.",
-      "<b>Tải file CSV hoặc Excel bất kỳ</b> (báo cáo quảng cáo, GA4, Search Console...), hoặc dán link kênh YouTube để lấy số liệu công khai.",
-      "Xem trước dữ liệu ngay trong trang quản lý, xóa nguồn bất cứ lúc nào.",
-    ],
-  },
-  {
-    id: "lai-tung-don",
-    color: "#22c3a6",
-    icon: "M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6",
-    title: "Biết mình lãi hay lỗ ở từng đơn hàng",
-    intro: "Dành cho người bán Shopee, TikTok Shop, Facebook: tải file đơn xuất từ sàn, Cerno gộp các kênh và tính lãi thật.",
-    points: [
-      "<b>Lãi từng đơn</b> = doanh thu thực + ship khách trả − phí sàn − giá vốn − quảng cáo, kèm sơ đồ “tiền đi đâu” và lý do lỗ.",
-      "<b>Giá vốn theo SKU</b>: nhập tay hoặc dán từ Excel, áp cho cả các mã biến thể.",
-      "<b>Ước tính phí sàn Shopee, TikTok Shop</b> theo biểu phí ngành hàng khi file không có phí; phí quảng cáo theo ngày từ file riêng.",
-      "<b>Việc cần làm</b> tự gợi ý: sản phẩm đang lỗ, thiếu giá vốn, quảng cáo ăn lãi, đơn hoàn hủy nhiều; đánh dấu xong rồi xem kết quả trước và sau.",
-      "<b>Thử “nếu... thì...”</b>: đổi giá bán, giá vốn hoặc quảng cáo để xem lãi thay đổi ra sao, và tìm giá bán đạt biên lãi mong muốn.",
-      "File gốc không được lưu và không lấy tên, SĐT, địa chỉ người mua.",
-    ],
-  },
-  {
-    id: "bao-cao-canh-bao",
-    color: "#6d5efc",
-    icon: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0",
-    title: "Báo cáo và cảnh báo gửi thẳng vào email",
-    intro: "Không cần mở app mỗi sáng: số liệu quan trọng tự tìm đến bạn.",
-    points: [
-      "<b>Báo cáo định kỳ</b> hằng tuần (gói Trả phí thêm hằng ngày, hằng tháng) với số chính, nhóm tăng giảm, biểu đồ và lời nhận định.",
-      "<b>Cảnh báo</b> khi vượt ngưỡng hoặc đổi nhiều so với kỳ trước; gói Trả phí thêm cảnh báo bất thường, theo từng nhóm và khi dữ liệu không được cập nhật.",
-      "Mô tả điều bạn muốn bằng tiếng Việt, AI dựng luật; bạn xem trước “bây giờ có báo không” rồi mới lưu.",
-      "Email song ngữ Việt và Anh, có nút tạm hoãn hoặc hủy nhận trong từng thư.",
-      "Nhận thêm tin báo cáo và cảnh báo ngay trong Telegram, kết nối một lần bằng một nút bấm (gói Miễn phí dùng được cho 1 báo cáo và 1 cảnh báo).",
-    ],
-  },
-  {
-    id: "apps",
-    color: "#19c3b1",
-    icon: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
-    title: "Một tài khoản, nhiều ứng dụng theo nghiệp vụ",
-    intro: "Mỗi ứng dụng có thanh bên, mẫu dashboard, hướng dẫn và việc cần làm riêng cho đúng công việc của bạn.",
-    points: [
-      "<b>Bán hàng đa kênh</b>: lãi lỗ, sản phẩm, chi phí, hoàn hủy.",
-      "<b>Quảng cáo</b>: Meta, Google, TikTok, Shopee Ads; chỉ ra chiến dịch đang đốt tiền và chuyển ngân sách sang đâu.",
-      "<b>Mạng xã hội</b>: phân tích kênh YouTube, nên đăng khi nào, kiểu tiêu đề nào hiệu quả.",
-      "<b>Website và SEO</b>: GA4 và Search Console; từ khóa sắp lên trang đầu, trang làm khách thoát nhiều.",
-    ],
-  },
-  {
-    id: "canvas",
-    color: BRAND.violet,
-    icon: "M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z",
-    title: "Canvas tự do, không bị nhốt trong lưới",
-    intro: "Đặt từng thành phần đúng chỗ bạn muốn, như thiết kế trên một tấm giấy trắng.",
-    points: [
-      "<b>Kéo, đổi kích thước, xoay</b> tới từng pixel, có đường gióng tự căn thẳng hàng với các thành phần khác.",
-      "Chọn nhiều thành phần cùng lúc, nhân đôi, khóa vị trí, ẩn/hiện lớp, đổi thứ tự lớp.",
-      "<b>Hoàn tác và làm lại</b> tới 100 bước, zoom và kéo canvas mượt, nhiều phím tắt.",
-      `<b>Nhiều trang trong một dashboard</b> (tối đa ${MAX_PAGES}), thanh trang bên trái tùy chỉnh màu sắc, chuyển trang có hiệu ứng khi trình chiếu toàn màn hình.`,
-      "Tự lưu liên tục lên tài khoản, mở lại ở máy nào cũng thấy.",
-    ],
-  },
-  {
-    id: "tuong-tac",
-    color: "#a06cf5",
-    icon: "M4 6h16M7 12h10M10 18h4",
-    title: "Bộ lọc và lọc chéo cho người xem",
-    intro: "Người xem tự khám phá số liệu mà không cần sửa dashboard.",
-    points: [
-      "<b>Bộ lọc dashboard</b>: danh sách chọn, chọn nhiều, thanh trượt và khoảng ngày (có lối tắt 7, 30, 90 ngày gần nhất).",
-      "<b>Lọc chéo</b>: bấm vào một cột, lát hay điểm trên biểu đồ, mọi biểu đồ, KPI và bảng khác lọc theo ngay.",
-      "Chọn bộ lọc áp cho toàn bộ dashboard hoặc chỉ một vài thành phần.",
-      "Bảng cuộn được và sắp xếp được theo từng cột bằng một cú bấm.",
-    ],
-  },
-  {
-    id: "ai",
-    color: "#f5a524",
-    icon: "M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z",
-    title: "Trợ lý AI dựng dashboard và trả lời về số liệu",
-    intro: "Mô tả bằng tiếng Việt điều bạn muốn, trợ lý thao tác trực tiếp trên dashboard hoặc tự tra số liệu để trả lời.",
-    points: [
-      'Ví dụ: "Thêm biểu đồ doanh thu theo tháng", "Đổi biểu đồ này thành cột ngang", "Thêm bộ lọc theo khu vực".',
-      "<b>Mọi thao tác đều hoàn tác được</b>, có nút hoàn tác cả lượt và công tắc tắt quyền sửa.",
-      "Trợ lý không động vào thành phần bạn đã khóa.",
-      "<b>Trang Hỏi AI</b>: hỏi như chat, AI tự tra số trên nguồn bạn chọn (kể cả lãi từng đơn) và trả lời dạng báo cáo kèm biểu đồ; có lịch sử trò chuyện.",
-      "Chỉ gửi bản tóm tắt đã gộp số liệu và vài dòng mẫu, không gửi toàn bộ dữ liệu của bạn.",
-    ],
-  },
-  {
-    id: "chia-se",
-    color: "#f0568a",
-    icon: "M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4",
-    title: "Chia sẻ theo cách bạn muốn",
-    intro: "Từ gửi nhanh một link tới đưa dashboard vào chính website của công ty.",
-    points: [
-      "<b>Link xem công khai</b>: ai có link cũng xem và lọc được, không cần tài khoản. Tắt hoặc đổi link bất kỳ lúc nào.",
-      "<b>Mời theo email Google</b> với hai mức quyền: chỉ xem hoặc được sửa (không thấy dashboard khác của bạn).",
-      "<b>Nhúng vào website</b> bằng một đoạn iframe, chỉ các tên miền bạn khai báo mới nhúng được.",
-      "Có hướng dẫn dán mã ngay trong ứng dụng cho website HTML, WordPress, Wix và Google Sites.",
-      "<b>Bình luận</b> ngay trên dashboard được chia sẻ, và <b>lịch sử phiên bản</b> để khôi phục khi lỡ sửa nhầm.",
-    ],
-  },
-  {
-    id: "mobile",
-    color: "#34b6e6",
-    icon: "M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM12 18h.01",
-    title: "Tự sinh bố cục điện thoại, đọc gọn và rõ",
-    intro: "Không phải thiết kế hai lần: bố cục điện thoại được dựng tự động từ thiết kế trên máy tính.",
-    points: [
-      "Xem trước ngay trong editor, ở cả hai hướng <b>dọc và ngang</b>.",
-      "Các thành phần xếp một cột, chữ và con số tự co giãn để luôn vừa màn hình.",
-      "Ẩn bớt thành phần nào đó trên điện thoại bằng một công tắc.",
-    ],
-  },
+const PAGES: Array<{ name: string; body: string }> = [
+  { name: "Lãi lỗ", body: "Tiền đi đâu: từ doanh thu tới lãi qua từng khoản phí. Lãi theo ngày, theo kênh, theo sản phẩm và lý do của các đơn lỗ." },
+  { name: "Đơn hàng", body: "Lọc riêng đơn lỗ, đơn lãi mỏng, đơn thiếu giá vốn. Mở một đơn để thấy từng khoản đã trừ." },
+  { name: "Sản phẩm và giá vốn", body: "Giá hòa vốn của mỗi sản phẩm và giá bán cần có để đạt biên lãi bạn muốn." },
+  { name: "Hoàn và hủy", body: "Số tiền mất ở đơn hoàn, đơn hủy: quảng cáo đã chi và phí sàn vẫn bị thu khi hoàn tiền." },
+  { name: "Chi phí", body: "Phí sàn, quảng cáo, ship shop chịu so với doanh thu. Nhập phí tự tính cho Lazada, Tiki." },
+  { name: "Việc cần làm", body: "Gợi ý việc nên làm trước. Đánh dấu đã làm, Cerno so lãi trước và sau để bạn biết việc đó có ích không." },
+  { name: "Báo cáo và cảnh báo", body: "Báo cáo lãi hằng tuần gửi qua email và Telegram. Cảnh báo khi lãi tụt hay tỷ lệ hoàn tăng bất thường." },
+  { name: "Hỏi AI", body: "Hỏi \"tháng này sản phẩm nào lỗ nhiều nhất?\", AI tự tra trên đơn của bạn và trả lời kèm số liệu." },
 ];
-
-const CHARTS: Array<{ name: string; desc: string; path: string }> = [
-  { name: "Cột", desc: "So sánh giá trị giữa các nhóm.", path: "M5 20V10M12 20V4M19 20v-7" },
-  { name: "Cột ngang", desc: "Hợp với nhãn dài, xếp hạng.", path: "M4 5h10M4 12h16M4 19h7" },
-  { name: "Cột chồng", desc: "Thấy cả tổng lẫn thành phần.", path: "M5 20v-6M5 14v-4M12 20v-9M12 11V5M19 20v-4M19 16v-3" },
-  { name: "Đường", desc: "Xu hướng theo thời gian.", path: "M3 17l6-6 4 4 8-9" },
-  { name: "Vùng", desc: "Xu hướng kèm độ lớn tích lũy.", path: "M3 17l6-6 4 4 8-9v11H3z" },
-  { name: "Tròn", desc: "Tỉ trọng của từng phần.", path: "M12 3v9h9A9 9 0 1 1 12 3z" },
-  { name: "Phễu", desc: "Tỉ lệ chuyển đổi qua các bước.", path: "M3 5h18l-6 7v7l-4-2v-5z" },
-  { name: "Treemap", desc: "Diện tích ô theo giá trị, có hai tầng.", path: "M3 4h18v16H3zM12 4v16M12 11h9" },
-  {
-    name: "Phân tán",
-    desc: "Mối quan hệ giữa hai số đo, cỡ chấm là số đo thứ ba.",
-    path: "M6 17a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0M11 9a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0M16 14a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0M16 5a1 1 0 1 0 2 0 1 1 0 1 0-2 0",
-  },
-  { name: "Radar", desc: "So sánh nhiều tiêu chí cùng lúc.", path: "M12 3l8.5 6.2-3.2 10H6.7l-3.2-10zM12 9l4 3-1.5 4h-5L8 12z" },
-  { name: "Đồng hồ", desc: "Một chỉ số so với mốc tối đa.", path: "M4 17a8 8 0 1 1 16 0M12 17l4-5" },
-  {
-    name: "Bản đồ nhiệt",
-    desc: "Ô càng đậm, giá trị càng lớn.",
-    path: "M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z",
-  },
-];
-
-const EXTRA_WIDGETS = "Ngoài biểu đồ còn có bảng dữ liệu (cuộn, sắp xếp theo cột), thẻ KPI, ô văn bản và ảnh (tải ảnh từ máy). Mọi thành phần chỉnh được chữ, màu, viền, bo góc, căn lề.";
 
 const TRUST = [
-  { title: "Chỉ đọc dữ liệu của bạn", body: "Cerno không sửa hay xóa gì trong Google Sheets. Quyền truy cập giới hạn ở những file bạn chọn." },
-  { title: "Mã truy cập được mã hóa", body: "Mã làm mới của Google được mã hóa AES-256 trước khi lưu và chỉ máy chủ mới đọc được." },
-  { title: "Dữ liệu tách theo tài khoản", body: "Mỗi tài khoản chỉ thấy dữ liệu của mình nhờ cơ chế bảo mật ở tầng cơ sở dữ liệu." },
-  { title: "Tự xóa mọi thứ", body: "Xóa nguồn dữ liệu hoặc xóa cả tài khoản ngay trong ứng dụng, kèm ảnh đã tải lên và quyền Google." },
-  { title: "Không dùng dữ liệu để huấn luyện AI", body: "Trợ lý AI chỉ nhận bản tóm tắt cần thiết cho yêu cầu hiện tại." },
-  { title: "Trang xem và nhúng có kiểm soát", body: "Tắt link hoặc tạo link mới là link cũ ngừng ngay. Nhúng chỉ chạy trên tên miền bạn cho phép." },
+  { title: "Không lưu thông tin người mua", body: "Cerno chỉ đọc các cột cần để tính lãi. Tên, số điện thoại, địa chỉ người mua không được đọc. File gốc không được lưu." },
+  { title: "Dữ liệu của shop nào ở shop đó", body: "Mỗi tài khoản chỉ thấy dữ liệu của mình, được tách ngay ở tầng cơ sở dữ liệu." },
+  { title: "Xóa khi bạn muốn", body: "Xóa nguồn dữ liệu hoặc cả tài khoản ngay trong ứng dụng. Dữ liệu không dùng để huấn luyện AI." },
 ];
 
-const SOON = [
-  { title: "Ứng dụng iOS và Android", body: "Xem dashboard, đổi bộ lọc, bình luận ngay trên điện thoại." },
-  { title: "Thanh toán trực tuyến tự động", body: "Nâng cấp gói Trả phí bằng chuyển khoản, ví điện tử hoặc thẻ, không cần liên hệ." },
-  { title: "Báo cáo và cảnh báo qua Zalo", body: "Nhận cảnh báo và báo cáo ngay trong Zalo, ngoài email và Telegram." },
-  { title: "Kết nối trực tiếp với sàn", body: "Lấy đơn hàng thẳng từ Shopee, TikTok Shop thay vì tải file." },
+const MORE = [
+  "Dashboard tự thiết kế từ Google Sheets, đặt biểu đồ tự do, hơn 12 loại biểu đồ",
+  "Ứng dụng riêng cho quảng cáo, mạng xã hội, website và SEO",
+  "Chia sẻ bằng link, mời theo email, nhúng vào website",
+  "Dự báo xu hướng, trường tính toán, lọc chéo giữa các biểu đồ",
 ];
 
 const FAQ: Array<{ q: string; a: string }> = [
   {
-    q: `${site.name} là gì và dùng để làm gì?`,
-    a: `${site.name} là ứng dụng web giúp bạn tự thiết kế dashboard từ dữ liệu trong Google Sheets. Bạn chọn file, đặt biểu đồ, KPI, bảng lên canvas tự do rồi chia sẻ link hoặc nhúng vào website. Phù hợp để làm báo cáo bán hàng, marketing, vận hành, theo dõi kênh YouTube hay bất cứ bảng số liệu nào bạn đang quản lý trên Google Sheets.`,
+    q: "Cerno tính lãi từng đơn Shopee, TikTok Shop như thế nào?",
+    a: "Bạn tải file đơn hàng xuất từ sàn. Cerno gộp các kênh và tính lãi mỗi đơn bằng doanh thu thực cộng phí ship khách trả, trừ phí sàn, giá vốn và chi phí quảng cáo. Giá vốn bạn nhập theo mã sản phẩm. Đơn hoàn và đơn hủy vẫn tính phần tiền đã mất, như quảng cáo đã chi.",
+  },
+  {
+    q: "File đơn không có phí sàn thì sao?",
+    a: "Cerno ước tính phí theo biểu phí ngành hàng của Shopee và TikTok Shop (hoa hồng, phí giao dịch, phí cố định mỗi đơn) và ghi rõ đó là số ước tính. Với Lazada, Tiki, bạn tự nhập mức phí của mình.",
+  },
+  {
+    q: "Công cụ thử đổi giá trên trang này có giống trong ứng dụng không?",
+    a: "Cùng cách tính. Trên trang này công cụ chạy với shop mẫu hoặc số bạn nhập. Trong ứng dụng, nó chạy trên toàn bộ đơn hàng thật của bạn, và khi bạn đổi giá thật trên sàn, Cerno có thể đo lãi trước và sau.",
+  },
+  {
+    q: "Cerno có lấy thông tin người mua không?",
+    a: "Không. Cerno chỉ đọc các cột cần để tính lãi như mã đơn, ngày, sản phẩm, số lượng, tiền và phí. Tên, số điện thoại, địa chỉ người mua không được đọc, và file gốc không được lưu lại.",
   },
   {
     q: `${site.name} có miễn phí không và gói Trả phí giá bao nhiêu?`,
-    a: `Có gói Miễn phí dùng thử, không cần thẻ: tối đa ${MAX_DASHBOARDS_PER_WORKSPACE} dashboard, ${MAX_SOURCES_PER_WORKSPACE} nguồn dữ liệu, báo cáo email hằng tuần và 2 cảnh báo cơ bản. Gói Trả phí ${paidPrice}đ mỗi tháng cho cả cửa hàng (một giá cố định, không tính theo số người dùng) thêm báo cáo hằng ngày, phân tích do AI viết, đủ loại cảnh báo và hạn mức cao hơn. Hiện chưa có thanh toán trực tuyến, bạn liên hệ để được nâng cấp.`,
+    a: `Có gói Miễn phí, không cần thẻ: lãi từng đơn, giá vốn, việc cần làm, tối đa ${MAX_SOURCES_PER_WORKSPACE} nguồn dữ liệu, báo cáo email hằng tuần và ${PLAN_LIMITS.free.alertRules} cảnh báo cơ bản. Gói Trả phí ${paidPrice}đ mỗi tháng cho cả cửa hàng (một giá cố định, không tính theo số người dùng) thêm báo cáo hằng ngày, phân tích do AI viết và đủ loại cảnh báo. Hiện chưa có thanh toán trực tuyến, bạn liên hệ để được nâng cấp.`,
   },
   {
-    q: "Cerno tính lãi từng đơn Shopee, TikTok Shop như thế nào?",
-    a: "Bạn tải file đơn hàng xuất từ sàn, Cerno gộp các kênh và tính lãi mỗi đơn bằng doanh thu thực cộng phí ship khách trả, trừ phí sàn, giá vốn và chi phí quảng cáo. Giá vốn bạn nhập theo mã sản phẩm. Nếu file không có phí sàn, Cerno ước tính theo biểu phí ngành hàng của sàn và ghi rõ đó là số ước tính.",
+    q: "Cerno có tự gửi báo cáo lãi cho tôi không?",
+    a: "Có, qua email và Telegram: báo cáo định kỳ với doanh thu, lãi, biên lãi, số đơn lỗ, nhóm tăng giảm và biểu đồ, cùng cảnh báo khi chỉ số vượt ngưỡng hoặc thay đổi bất thường. Gói Miễn phí có báo cáo hằng tuần; gói Trả phí có thêm hằng ngày và hằng tháng.",
   },
   {
-    q: "Cerno có tự gửi báo cáo và cảnh báo cho tôi không?",
-    a: "Có, qua email và Telegram (gói Miễn phí dùng Telegram cho 1 báo cáo và 1 cảnh báo): báo cáo định kỳ với số chính, nhóm tăng giảm, biểu đồ và nhận định, cùng cảnh báo khi chỉ số vượt ngưỡng hoặc thay đổi bất thường. Gói Miễn phí có báo cáo hằng tuần và 2 cảnh báo; gói Trả phí có thêm báo cáo hằng ngày, hằng tháng và đủ loại cảnh báo.",
+    q: "Tôi có cần biết Excel nâng cao hay lập trình không?",
+    a: "Không. Bạn chỉ cần tải file sàn xuất ra và nhập giá vốn. Mọi phép tính, gộp kênh và biểu đồ Cerno làm sẵn.",
   },
   {
-    q: "Tôi có cần biết lập trình hoặc SQL không?",
-    a: "Không. Bạn chọn cột dữ liệu và phép tính (tổng, trung bình, đếm, lớn nhất, nhỏ nhất, đếm giá trị khác nhau) bằng ô chọn. Muốn tạo cột mới có thể dùng trường tính toán với công thức quen thuộc như trong bảng tính, hoặc nhờ trợ lý AI làm giúp.",
-  },
-  {
-    q: "Cerno có thay đổi hay xóa dữ liệu trong Google Sheets của tôi không?",
-    a: "Không. Cerno chỉ đọc. Ứng dụng chỉ xin quyền truy cập các file bạn chọn (quyền drive.file), không xem được phần còn lại của Google Drive. Bạn có thể thu hồi quyền bất cứ lúc nào trong tài khoản Google.",
-  },
-  {
-    q: "Dữ liệu cập nhật bao lâu một lần?",
-    a: `Tự động mỗi ${hours} giờ, và bạn có thể bấm nút "Cập nhật dữ liệu" để lấy số mới nhất ngay. Google Sheets không có cơ chế báo thay đổi đủ tin cậy nên hệ thống kiểm tra định kỳ và chỉ cập nhật khi nội dung sheet thật sự đổi.`,
-  },
-  {
-    q: "Người không có tài khoản có xem được dashboard không?",
-    a: "Có, nếu bạn bật link xem công khai hoặc nhúng dashboard vào website. Bạn cũng có thể chỉ mời đích danh một số email Google với quyền chỉ xem hoặc được sửa. Link có thể tắt hoặc đổi bất cứ lúc nào.",
-  },
-  {
-    q: "Có thể nhúng dashboard vào website của công ty không?",
-    a: "Được. Bật tính năng nhúng, khai báo tên miền được phép (ví dụ congty.com), rồi dán đoạn mã iframe vào trang web. Website phải chạy bằng https. Website khác không khai báo sẽ không nhúng được.",
-  },
-  {
-    q: "Dashboard xem được trên điện thoại không?",
-    a: `${site.name} tự sinh bố cục gọn cho điện thoại và cho xem trước ngay trong trình chỉnh sửa, ở cả hai hướng dọc và ngang. Ứng dụng iOS và Android riêng (xem, lọc, bình luận, thông báo) đang được phát triển, chưa phát hành.`,
-  },
-  {
-    q: "Dữ liệu của tôi có an toàn và có bị dùng để huấn luyện AI không?",
-    a: "Dữ liệu của mỗi tài khoản được tách riêng ở tầng cơ sở dữ liệu, mã truy cập Google được mã hóa trước khi lưu. Trợ lý AI chỉ nhận bản tóm tắt đã gộp cùng vài dòng mẫu cho yêu cầu hiện tại, và dữ liệu không được dùng để huấn luyện mô hình AI. Chi tiết xem trong Chính sách quyền riêng tư.",
+    q: "Dữ liệu cập nhật thế nào?",
+    a: "Với file, bạn tải file mới khi muốn cập nhật; đơn trùng mã được thay bằng bản mới. Với Google Sheets, Cerno tự đọc lại vài giờ một lần. Kết nối thẳng với sàn đang được làm.",
   },
   {
     q: "Tôi có xóa được tài khoản và dữ liệu không?",
-    a: "Được, ngay trong ứng dụng. Xóa nguồn dữ liệu sẽ xóa bản sao dữ liệu đã lưu. Xóa tài khoản sẽ xóa toàn bộ dashboard, nguồn, ảnh đã tải lên và thu hồi quyền Google. File Google Sheets gốc của bạn không bị ảnh hưởng.",
+    a: "Được, ngay trong ứng dụng. Xóa tài khoản sẽ xóa toàn bộ dữ liệu, dashboard, ảnh đã tải lên và thu hồi quyền Google.",
   },
   {
-    q: "Ngoài Google Sheets còn kết nối được nguồn nào khác không?",
-    a: "Có file đơn hàng Excel hoặc CSV: tải file xuất từ Shopee, TikTok Shop (hoặc file tự ghi) lên, Cerno gộp các kênh bán vào một dashboard. Kết nối trực tiếp với sàn hoặc cơ sở dữ liệu thì chưa có.",
+    q: "Ngoài lãi từng đơn, Cerno còn làm được gì?",
+    a: `${site.name} còn là công cụ tự thiết kế dashboard từ Google Sheets hoặc file CSV, Excel bất kỳ, có ứng dụng riêng cho quảng cáo, mạng xã hội, website và SEO, chia sẻ bằng link hoặc nhúng vào website. Gói Miễn phí có tối đa ${MAX_DASHBOARDS_PER_WORKSPACE} dashboard.`,
   },
 ];
 
 const FEATURE_LIST = [
-  "Kết nối Google Sheets và tự cập nhật dữ liệu",
-  "Canvas kéo-thả tự do, xoay, đường gióng, hoàn tác",
-  "12+ loại biểu đồ: cột, cột ngang, cột chồng, đường, vùng, tròn, phễu, treemap, phân tán, radar, đồng hồ, bản đồ nhiệt, bảng",
-  "Thẻ KPI, văn bản, ảnh",
-  "Nhiều trang trong một dashboard",
-  "Bộ lọc, lọc chéo, khoảng ngày",
-  "Trường tính toán bằng công thức",
-  "Dự báo xu hướng kèm dải tin cậy",
-  "Trợ lý AI dựng và sửa dashboard, trang Hỏi AI tra số liệu",
   "Tải file đơn hàng Shopee, TikTok Shop và tính lãi từng đơn",
-  "Giá vốn, ước tính phí sàn, việc cần làm và mô phỏng \"nếu... thì...\"",
-  "Báo cáo định kỳ và cảnh báo qua email",
-  "Nhận định cho quảng cáo, mạng xã hội, website và SEO",
-  "Chia sẻ bằng link, mời theo email, nhúng iframe",
-  "Bố cục điện thoại tự sinh",
+  "Giá vốn theo SKU, ước tính phí sàn theo ngành hàng",
+  "Mô phỏng đổi giá bán, giá vốn, quảng cáo",
+  "Việc cần làm và đo lãi trước, sau",
+  "Báo cáo định kỳ và cảnh báo qua email, Telegram",
+  "Hỏi AI trên dữ liệu đơn hàng",
+  "Dashboard từ Google Sheets, chia sẻ và nhúng",
 ];
 
 export default function HomePage() {
@@ -342,135 +148,84 @@ export default function HomePage() {
       ],
       featureList: FEATURE_LIST,
     },
-    {
-      "@context": "https://schema.org",
-      "@type": "WebSite",
-      name: site.name,
-      url: base,
-      inLanguage: "vi",
-    },
+    { "@context": "https://schema.org", "@type": "WebSite", name: site.name, url: base, inLanguage: "vi" },
     {
       "@context": "https://schema.org",
       "@type": "FAQPage",
-      mainEntity: FAQ.map((f) => ({
-        "@type": "Question",
-        name: f.q,
-        acceptedAnswer: { "@type": "Answer", text: f.a },
-      })),
+      mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
     },
   ];
 
   return (
-    <>
-      <CircuitBackground />
-      <RevealController />
+    <div className={s.page}>
       {graph.map((g, i) => (
         <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(g) }} />
       ))}
 
-      <header className="hero">
-        <nav className="nav" aria-label="Điều hướng chính">
-          <Link href="/" className="logo" aria-label={site.name}>
+      <header className={s.top}>
+        <nav className={s.nav} aria-label="Điều hướng chính">
+          <Link href="/" className={s.logo} aria-label={site.name}>
             <Brand size={28} tone="strong" />
           </Link>
-          <div className="navLinks">
+          <div className={s.navLinks}>
+            <a href="#cach-tinh">Cách tính lãi</a>
             <a href="#tinh-nang">Tính năng</a>
-            <a href="#bieu-do">Biểu đồ</a>
             <a href="#bang-gia">Bảng giá</a>
-            <a href="#bao-mat">Bảo mật</a>
             <a href="#hoi-dap">Hỏi đáp</a>
-            <LangSwitch />
-            <Link href="/login" className="btn btnGhost btnSm">Đăng nhập</Link>
-            <Link href="/dashboards" className="btn btnPrimary btnSm">Dùng thử miễn phí</Link>
+          </div>
+          <div className={s.navActions}>
+            <span className={s.navLang}><LangSwitch /></span>
+            <Link href="/login" className={s.linkBtn}>Đăng nhập</Link>
+            <Link href={START} className={s.primary}>Dùng thử miễn phí</Link>
           </div>
         </nav>
 
-        <div className="heroInner">
-          <span className="badge"><i /> Dùng thử miễn phí, không cần thẻ</span>
-          <h1 className="heroTitle">
-            Tạo <span className="gradientText">dashboard từ Google Sheets</span>, đặt biểu đồ tự do như bạn muốn
-          </h1>
-          <p className="heroSub">{site.description}</p>
-          <p className="heroPromise">Không cần biết lập trình. Không cần là dân data.</p>
-          <div className="heroCta">
-            <Link href="/dashboards" className="btn btnPrimary">Bắt đầu miễn phí</Link>
-            <a href="#cach-hoat-dong" className="btn btnGhost">Xem cách hoạt động</a>
+        <div className={s.hero}>
+          <h1 className={s.h1}>Mỗi đơn bạn bán, lãi thật bao nhiêu?</h1>
+          <div className={s.heroSide}>
+            <p className={s.lede}>
+              {`${site.name} gộp đơn Shopee, TikTok Shop và các kênh khác, trừ phí sàn, giá vốn, quảng cáo cho từng đơn, rồi cho bạn thử đổi giá trước khi đổi thật trên sàn.`}
+            </p>
+            <div className={s.ctas}>
+              <Link href={START} className={s.primary}>Tải file đơn và xem lãi</Link>
+              <a href="#cach-tinh" className={s.secondary}>Xem cách tính</a>
+            </div>
           </div>
         </div>
 
-        <div className="scene">
-          <HeroScene />
-        </div>
+        <section className={s.tool} aria-labelledby="h-tool">
+          <h2 className={s.toolTitle} id="h-tool">Thử ngay: đổi giá bán, giá vốn hoặc quảng cáo</h2>
+          <p className={s.toolSub}>Chạy trên một shop mẫu hoặc số của bạn. Không cần đăng nhập, không gửi gì lên máy chủ.</p>
+          <ProfitPlayground />
+        </section>
       </header>
 
       <main>
-        <div className={s.stats} role="list" aria-label="Điểm nổi bật">
-          <div className={s.stat} role="listitem"><CountUp to={12} suffix="+" /><span>loại biểu đồ</span></div>
-          <div className={s.stat} role="listitem"><CountUp to={hours} suffix=" giờ" /><span>tự cập nhật dữ liệu</span></div>
-          <div className={s.stat} role="listitem"><CountUp to={0} suffix=" đồng" /><span>để bắt đầu, không cần thẻ</span></div>
-          <div className={s.stat} role="listitem"><CountUp to={3} suffix=" cách" /><span>chia sẻ: link, mời, nhúng</span></div>
-        </div>
-
-        <section className={s.wrap} id="vi-du" aria-labelledby="h-demo">
-          <span className={s.eyebrow}>Dashboard thật</span>
-          <h2 data-rv className={s.h2} id="h-demo">Một báo cáo hoàn chỉnh, dựng từ Google Sheets bằng {site.name}</h2>
-          <p data-rv className={s.lead}>
-            Đây là dashboard phân tích kênh YouTube, thiết kế bằng chính {site.name} và lấy số liệu từ một file Google Sheets.
-            Bạn đang xem bản chạy thật: bấm vào một cột hay một lát để lọc các biểu đồ còn lại, chuyển giữa hai trang ở
-            thanh bên trái.
-          </p>
-          <div className={s.shotFloat}>
-          <figure data-rv className={s.shot}>
-            <div className={s.shotBar} aria-hidden>
-              <i /><i /><i />
-              <span>Dùng thử ngay: bấm vào biểu đồ, đổi trang ở thanh bên trái</span>
-            </div>
-            <DemoSlot />
-            <figcaption>Ví dụ thực tế: dashboard phân tích kênh YouTube &quot;Tiếng Anh Không Khó&quot;, thiết kế hoàn toàn trong {site.name}. Bản dùng thử, số liệu chỉ để minh hoạ.</figcaption>
-          </figure>
+        <section className={s.section} id="cach-tinh" aria-labelledby="h-formula">
+          <div className={s.head}>
+            <h2 className={s.h2} id="h-formula">Lãi một đơn được tính thế nào</h2>
+            <p className={s.lead}>Cùng một công thức cho mọi kênh. Mỗi khoản đều nói rõ lấy từ đâu, khoản nào là ước tính.</p>
           </div>
-        </section>
-
-        <section className={s.wrap} id="danh-cho-ai" aria-labelledby="h-everyone">
-          <span className={s.eyebrow}>Dành cho mọi người</span>
-          <h2 data-rv className={s.h2} id="h-everyone">Không cần biết lập trình. Không cần là dân data.</h2>
-          <p data-rv className={s.lead}>
-            Nếu bạn dùng được Google Sheets thì bạn làm được dashboard. {site.name} lo phần tính toán và vẽ biểu đồ,
-            bạn chỉ cần quyết định muốn xem điều gì.
-          </p>
-          <div className={s.cards} style={{ gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))" }}>
-            {FOR_EVERYONE.map((t, i) => (
-              <article data-rv style={{ ["--i" as string]: i }} className={s.mini} key={t.title}>
-                <h3>{t.title}</h3>
-                <p>{t.body}</p>
-              </article>
+          <ol className={s.formula}>
+            {FORMULA.map((f) => (
+              <li key={f.term} className={f.op === "=" ? s.termResult : s.term}>
+                <span className={s.op} aria-hidden={f.op === ""}>{f.op}</span>
+                <b>{f.term}</b>
+                <p>{f.from}</p>
+              </li>
             ))}
-          </div>
-          <p className={s.audienceLabel}>Phù hợp với</p>
-          <div className={s.marquee}>
-            <div className={s.track}>
-              <ul>
-                {AUDIENCE.map((a) => (
-                  <li key={a}>{a}</li>
-                ))}
-              </ul>
-              <ul className={s.dup} aria-hidden>
-                {AUDIENCE.map((a) => (
-                  <li key={a}>{a}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
+          </ol>
         </section>
 
-        <section className={s.wrap} id="cach-hoat-dong" aria-labelledby="h-steps">
-          <span className={s.eyebrow}>Cách hoạt động</span>
-          <h2 data-rv className={s.h2} id="h-steps">Từ nhiều nguồn dữ liệu tới dashboard, insight và phân tích trong ba bước</h2>
-          <p data-rv className={s.lead}>Không cài đặt, không viết truy vấn. Mở trình duyệt, đăng nhập Google và bắt đầu.</p>
-          <div data-rv><FlowDiagram /></div>
+        <section className={s.section} id="bat-dau" aria-labelledby="h-steps">
+          <div className={s.head}>
+            <h2 className={s.h2} id="h-steps">Bắt đầu trong ba bước</h2>
+            <p className={s.lead}>Không cài đặt. Mở trình duyệt, đăng nhập bằng Google và tải file.</p>
+          </div>
           <ol className={s.steps}>
             {STEPS.map((st, i) => (
-              <li data-rv style={{ ["--i" as string]: i }} className={s.step} key={st.title}>
+              <li key={st.title} className={s.step}>
+                <span className={s.stepNo} aria-hidden>{i + 1}</span>
                 <h3>{st.title}</h3>
                 <p>{st.body}</p>
               </li>
@@ -478,126 +233,91 @@ export default function HomePage() {
           </ol>
         </section>
 
-        <section className={`${s.alt}`} id="tinh-nang" aria-labelledby="h-features">
-          <div className={s.wrap}>
-            <span className={s.eyebrow}>Tính năng</span>
-            <h2 data-rv className={s.h2} id="h-features">Mọi thứ để biến số liệu thành câu chuyện</h2>
-            <p data-rv className={s.lead}>Công cụ thiết kế dashboard cho cá nhân và doanh nghiệp nhỏ, dùng ngay trên trình duyệt.</p>
-            <div className={s.groups}>
-              {GROUPS.map((g) => (
-                <article data-rv className={s.group} key={g.title} id={g.id} style={{ ["--k" as string]: g.color }}>
-                  <div className={s.groupText}>
-                    <div className={s.groupIcon} aria-hidden>
-                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
-                        strokeLinecap="round" strokeLinejoin="round"><path d={g.icon} /></svg>
-                    </div>
-                    <h3>{g.title}</h3>
-                    <p>{g.intro}</p>
-                  </div>
-                  <ul className={s.ticks}>
-                    {g.points.map((p) => (
-                      <li key={p} dangerouslySetInnerHTML={{ __html: p }} />
-                    ))}
-                  </ul>
-                </article>
-              ))}
-            </div>
+        <section className={s.section} id="tinh-nang" aria-labelledby="h-pages">
+          <div className={s.head}>
+            <h2 className={s.h2} id="h-pages">Có lãi từng đơn rồi, bạn xem được gì</h2>
+            <p className={s.lead}>Mỗi việc một trang, tất cả cùng đọc từ một bảng đơn hàng nên số luôn khớp nhau.</p>
           </div>
-        </section>
-
-        <section className={s.wrap} id="bieu-do" aria-labelledby="h-charts">
-          <span className={s.eyebrow}>Thư viện biểu đồ</span>
-          <h2 data-rv className={s.h2} id="h-charts">12+ loại biểu đồ cho mọi kiểu số liệu</h2>
-          <p data-rv className={s.lead}>Đổi loại biểu đồ bất cứ lúc nào, dữ liệu và định dạng tự điều chỉnh theo.</p>
-          <div className={s.charts}>
-            {CHARTS.map((c, i) => (
-              <article data-rv style={{ ["--i" as string]: i % 4 }} className={s.chartTile} key={c.name}>
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
-                  strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={c.path} pathLength={1} /></svg>
-                <h3>{c.name}</h3>
-                <p>{c.desc}</p>
-              </article>
+          <dl className={s.pages}>
+            {PAGES.map((pg) => (
+              <div key={pg.name}>
+                <dt>{pg.name}</dt>
+                <dd>{pg.body}</dd>
+              </div>
             ))}
-          </div>
-          <p className={s.note}>{EXTRA_WIDGETS}</p>
+          </dl>
         </section>
 
-        <section className={s.alt} id="bao-mat" aria-labelledby="h-trust">
-          <div className={s.wrap}>
-            <span className={s.eyebrow}>Bảo mật và quyền riêng tư</span>
-            <h2 data-rv className={s.h2} id="h-trust">Dữ liệu của bạn vẫn là của bạn</h2>
-            <p data-rv className={s.lead}>
-              Đọc kỹ <Link href="/privacy" style={{ textDecoration: "underline" }}>Chính sách quyền riêng tư</Link> để biết chính xác
-              chúng tôi lưu gì và trong bao lâu.
+        <section className={s.section} id="bao-mat" aria-labelledby="h-trust">
+          <div className={s.head}>
+            <h2 className={s.h2} id="h-trust">Số liệu của shop vẫn là của bạn</h2>
+            <p className={s.lead}>
+              Chi tiết trong <Link href="/privacy" className={s.inline}>Chính sách quyền riêng tư</Link>.
             </p>
-            <div className={s.cards}>
-              {TRUST.map((t, i) => (
-                <article data-rv style={{ ["--i" as string]: i % 3 }} className={s.mini} key={t.title}>
-                  <h3>{t.title}</h3>
-                  <p>{t.body}</p>
-                </article>
-              ))}
+          </div>
+          <ul className={s.trust}>
+            {TRUST.map((t) => (
+              <li key={t.title}>
+                <h3>{t.title}</h3>
+                <p>{t.body}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className={s.section} id="them" aria-labelledby="h-more">
+          <div className={s.more}>
+            <div>
+              <h2 className={s.h3} id="h-more">{`${site.name} còn làm được`}</h2>
+              <p className={s.lead}>Cùng một tài khoản, dùng khi bạn cần nhiều hơn số lãi.</p>
             </div>
+            <ul>
+              {MORE.map((m) => <li key={m}>{m}</li>)}
+            </ul>
           </div>
         </section>
 
-        <section className={s.wrap} id="bang-gia" aria-labelledby="h-price">
-          <span className={s.eyebrow}>Bảng giá</span>
-          <h2 data-rv className={s.h2} id="h-price">Bắt đầu miễn phí, nâng cấp khi cần</h2>
-          <p data-rv className={s.lead}>
-            Một giá cố định cho cả cửa hàng, không tính theo số người xem hay số dashboard bạn tạo.
-          </p>
-          <div data-rv className={s.plans}>
-            <div className={s.price}>
+        <section className={s.section} id="bang-gia" aria-labelledby="h-price">
+          <div className={s.head}>
+            <h2 className={s.h2} id="h-price">Bắt đầu miễn phí, nâng cấp khi cần</h2>
+            <p className={s.lead}>Một giá cố định cho cả cửa hàng, không tính theo số người dùng hay số đơn.</p>
+          </div>
+          <div className={s.plans}>
+            <div className={s.plan}>
               <h3>Miễn phí</h3>
-              <b>0 đồng</b>
-              <span style={{ color: "var(--muted)" }}>dùng thử, không cần thẻ</span>
-              <ul className={s.ticks}>
-                <li>Tối đa <b>{MAX_DASHBOARDS_PER_WORKSPACE} dashboard</b>, {MAX_SOURCES_PER_WORKSPACE} nguồn dữ liệu, {nf.format(MAX_ROWS_PER_WORKSPACE)} dòng</li>
-                <li>Đầy đủ 12+ loại biểu đồ, bộ lọc, chia sẻ và nhúng</li>
-                <li>Lãi từng đơn, giá vốn, việc cần làm</li>
-                <li>Báo cáo email <b>hằng tuần</b> cho {PLAN_LIMITS.free.reportSubscriptions} người, {PLAN_LIMITS.free.alertRules} cảnh báo cơ bản</li>
+              <p className={s.price}>0 đồng</p>
+              <p className={s.planNote}>dùng thử, không cần thẻ</p>
+              <ul>
+                <li>Lãi từng đơn, giá vốn, ước tính phí sàn</li>
+                <li>Thử đổi giá, việc cần làm, đo lãi trước và sau</li>
+                <li>{`Tối đa ${MAX_SOURCES_PER_WORKSPACE} nguồn dữ liệu, ${MAX_DASHBOARDS_PER_WORKSPACE} dashboard`}</li>
+                <li>{`Báo cáo email hằng tuần, ${PLAN_LIMITS.free.alertRules} cảnh báo cơ bản`}</li>
                 <li>Hỏi AI: vài lượt nâng cao mỗi ngày</li>
               </ul>
-              <Link href="/dashboards" className="btn btnGhost">Bắt đầu miễn phí</Link>
+              <Link href={START} className={s.secondary}>Bắt đầu miễn phí</Link>
             </div>
-            <div className={`${s.price} ${s.pricePaid}`}>
+            <div className={`${s.plan} ${s.planPaid}`}>
               <h3>Trả phí</h3>
-              <b>{`${paidPrice} đồng`}<small> / tháng</small></b>
-              <span style={{ color: "var(--muted)" }}>một giá cho mỗi cửa hàng</span>
-              <ul className={s.ticks}>
+              <p className={s.price}>{`${paidPrice} đồng`}<small> / tháng</small></p>
+              <p className={s.planNote}>một giá cho mỗi cửa hàng</p>
+              <ul>
                 <li>Mọi thứ của gói Miễn phí</li>
-                <li>Báo cáo <b>hằng ngày, tuần, tháng</b> cho {PLAN_LIMITS.paid.reportSubscriptions} người nhận</li>
-                <li><b>AI viết phân tích</b> riêng cho từng người nhận</li>
-                <li>Đủ 5 loại cảnh báo, {PLAN_LIMITS.paid.alertRules} cảnh báo mỗi dashboard</li>
-                <li>Hạn mức Hỏi AI, nguồn dữ liệu, dashboard cao hơn và hỗ trợ ưu tiên (sắp áp dụng)</li>
+                <li>{`Báo cáo hằng ngày, tuần, tháng cho ${PLAN_LIMITS.paid.reportSubscriptions} người nhận`}</li>
+                <li>AI viết phân tích lãi riêng cho từng người nhận</li>
+                <li>{`Đủ 5 loại cảnh báo, tối đa ${PLAN_LIMITS.paid.alertRules} cảnh báo`}</li>
+                <li>{`Tới ${PLAN_LIMITS.paid.maxSources} nguồn dữ liệu`}</li>
               </ul>
-              <Link href="/upgrade" className="btn btnPrimary">Xem chi tiết và nâng cấp</Link>
+              <Link href="/upgrade" className={s.primary}>Xem chi tiết và nâng cấp</Link>
             </div>
           </div>
-          <p className={s.note}>Hiện chưa có thanh toán trực tuyến: bạn liên hệ để được nâng cấp thủ công. Thanh toán tự động đang được làm.</p>
+          <p className={s.note}>Hiện chưa có thanh toán trực tuyến: bạn liên hệ để được nâng cấp thủ công.</p>
         </section>
 
-        <section className={s.alt} aria-labelledby="h-soon">
-          <div className={s.wrap}>
-            <span className={s.eyebrow}>Đang phát triển</span>
-            <h2 data-rv className={s.h2} id="h-soon">Sắp có trong các bản tới</h2>
-            <p data-rv className={s.lead}>Những tính năng dưới đây chưa phát hành. Chúng tôi sẽ cập nhật khi sẵn sàng.</p>
-            <div className={s.cards}>
-              {SOON.map((t, i) => (
-                <article data-rv style={{ ["--i" as string]: i }} className={s.mini} key={t.title}>
-                  <h3>{t.title}<span className={s.soon}>Sắp có</span></h3>
-                  <p>{t.body}</p>
-                </article>
-              ))}
-            </div>
+        <section className={s.section} id="hoi-dap" aria-labelledby="h-faq">
+          <div className={s.head}>
+            <h2 className={s.h2} id="h-faq">Câu hỏi thường gặp</h2>
           </div>
-        </section>
-
-        <section className={s.wrap} id="hoi-dap" aria-labelledby="h-faq">
-          <span className={s.eyebrow}>Hỏi đáp</span>
-          <h2 data-rv className={s.h2} id="h-faq">Câu hỏi thường gặp</h2>
-          <div data-rv className={s.faq}>
+          <div className={s.faq}>
             {FAQ.map((f) => (
               <details key={f.q}>
                 <summary>{f.q}</summary>
@@ -607,12 +327,12 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section data-rv className="ctaBand" aria-labelledby="h-cta">
-          <h2 className="sectionTitle" id="h-cta">Dựng dashboard đầu tiên trong vài phút</h2>
-          <p className="sectionSub">Không cần thẻ tín dụng. Kết nối Google Sheets và bắt đầu.</p>
-          <div className="heroCta">
-            <Link href="/dashboards" className="btn btnPrimary">Tạo dashboard miễn phí</Link>
-            <Link href="/login" className="btn btnGhost">Đăng nhập</Link>
+        <section className={s.cta} aria-labelledby="h-cta">
+          <h2 className={s.h2} id="h-cta">Xem lãi thật của shop bạn trong vài phút</h2>
+          <p className={s.lead}>Tải một file đơn hàng, nhập giá vốn, thế là xong. Không cần thẻ.</p>
+          <div className={s.ctas}>
+            <Link href={START} className={s.primary}>Tải file đơn và xem lãi</Link>
+            <Link href="/login" className={s.secondary}>Đăng nhập</Link>
           </div>
         </section>
       </main>
@@ -620,18 +340,18 @@ export default function HomePage() {
       <footer className={s.foot}>
         <div className={s.footGrid}>
           <div>
-            <Link href="/" className="logo" aria-label={site.name}>
+            <Link href="/" className={s.logo} aria-label={site.name}>
               <Brand size={26} tone="strong" />
             </Link>
-            <p className={s.footAbout}>{site.tagline}. Dùng Google Sheets, file đơn hàng hoặc file CSV/Excel làm nguồn dữ liệu.</p>
+            <p className={s.footAbout}>Lãi thật từng đơn cho người bán online. Dùng file đơn hàng, Google Sheets hoặc file CSV, Excel làm nguồn dữ liệu.</p>
           </div>
           <nav aria-label="Sản phẩm">
             <h3>Sản phẩm</h3>
             <ul>
-              <li><a href="#cach-hoat-dong">Cách hoạt động</a></li>
+              <li><a href="#cach-tinh">Cách tính lãi</a></li>
               <li><a href="#tinh-nang">Tính năng</a></li>
-              <li><a href="#bieu-do">Biểu đồ</a></li>
               <li><Link href="/upgrade">Bảng giá</Link></li>
+              <li><Link href="/guide">Hướng dẫn sử dụng</Link></li>
               <li><a href="#hoi-dap">Hỏi đáp</a></li>
             </ul>
           </nav>
@@ -644,9 +364,11 @@ export default function HomePage() {
             </ul>
           </nav>
         </div>
-        <p className={s.copy}>© {new Date().getFullYear()} {site.name}. {site.legal.operator}.</p>
-        <div className={s.footLang}><LangSwitch /></div>
+        <div className={s.footBottom}>
+          <p>© {new Date().getFullYear()} {site.name}. {site.legal.operator}.</p>
+          <LangSwitch />
+        </div>
       </footer>
-    </>
+    </div>
   );
 }
