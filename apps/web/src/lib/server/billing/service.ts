@@ -7,7 +7,8 @@ import { reminderMail } from "./reminder-mail";
 
 /** Một tháng Trả phí. Đổi giá ở lib/limits.ts (PLAN_PRICE), không hard-code ở đây. */
 export const BILLING_MONTHS = 1;
-export const DESCRIPTION = "Cerno tra phi 1 thang";
+/** Nội dung chuyển khoản: "Cerno" + mã đơn để đối chiếu với sao kê (PayOS giới hạn 25 ký tự). */
+export const descriptionFor = (orderCode: number) => `Cerno ${orderCode}`;
 /** Trước khi hết hạn bao nhiêu ngày thì gửi email nhắc gia hạn. */
 export const REMIND_DAYS = 3;
 
@@ -47,7 +48,7 @@ export async function startCheckout(args: { admin: SupabaseClient; workspaceId: 
     const { checkoutUrl } = await createPaymentLink(cfg, {
       orderCode,
       amount,
-      description: DESCRIPTION,
+      description: descriptionFor(orderCode),
       returnUrl: `${args.origin}/upgrade/return?order=${orderCode}`,
       cancelUrl: `${args.origin}/upgrade?cancelled=1`,
     });
