@@ -104,10 +104,24 @@ export function scenarioViolation(plan: Plan, existing: number): PlanViolation |
 }
 
 /**
- * Gói thực tế tại thời điểm `now`: gói Trả phí đã quá hạn (`plan_until` trước now) thì coi là Miễn phí, kể cả khi cron chưa kịp hạ.
+ * Đợt dùng thử: `TRIAL_ALL_PAID_UNTIL=yyyy-mm-dd` (biến môi trường hoặc bảng `app_config`) cho MỌI workspace dùng gói Trả phí tới hết ngày đó
+ * (giờ VN). Bỏ trống, sai định dạng hoặc ngày đã qua = tắt. Chỉ đọc được ở máy chủ (trình duyệt không có biến này).
+ */
+export function trialUntil(env: Record<string, string | undefined> = typeof process !== "undefined" ? process.env : {}): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((env.TRIAL_ALL_PAID_UNTIL ?? "").trim());
+  if (!m) return null;
+  // 23:59:59 giờ VN (UTC+7) của ngày đó.
+  const t = Date.UTC(+m[1], +m[2] - 1, +m[3], 16, 59, 59);
+  return Number.isFinite(t) ? new Date(t) : null;
+}
+
+/**
+ * Gói thực tế tại thời điểm `now` (đang có đợt dùng thử `TRIAL_ALL_PAID_UNTIL` thì luôn là Trả phí): gói Trả phí đã quá hạn (`plan_until` trước now) thì coi là Miễn phí, kể cả khi cron chưa kịp hạ.
  * `planUntil` NULL = nâng cấp thủ công cũ, không hết hạn.
  */
 export function effectivePlan(plan: unknown, planUntil: string | null | undefined, now: Date): Plan {
+  const trial = trialUntil();
+  if (trial && now.getTime() <= trial.getTime()) return "paid";
   const p = normalizePlan(plan);
   if (p === "paid" && planUntil && Date.parse(planUntil) < now.getTime()) return "free";
   return p;

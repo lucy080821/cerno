@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PLAN_LIMITS } from "@/lib/limits";
-import { normalizePlan } from "@/lib/plan";
+import { effectivePlan } from "@/lib/plan";
 
 /**
  * Số nguồn dữ liệu tối đa của workspace theo gói (miễn phí 5, trả phí 30). Đọc cột `workspaces.plan` bằng client được truyền vào;
@@ -8,10 +8,10 @@ import { normalizePlan } from "@/lib/plan";
  */
 export async function maxSourcesFor(db: SupabaseClient, workspaceId: string): Promise<number> {
   try {
-    const { data } = await db.from("workspaces").select("plan").eq("id", workspaceId).maybeSingle();
-    return PLAN_LIMITS[normalizePlan(data?.plan)].maxSources;
+    const { data } = await db.from("workspaces").select("plan, plan_until").eq("id", workspaceId).maybeSingle();
+    return PLAN_LIMITS[effectivePlan(data?.plan, data?.plan_until as string | null | undefined, new Date())].maxSources;
   } catch {
-    return PLAN_LIMITS.free.maxSources;
+    return PLAN_LIMITS[effectivePlan(null, null, new Date())].maxSources;
   }
 }
 
