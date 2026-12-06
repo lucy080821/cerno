@@ -7,7 +7,7 @@ import type { ProviderName, ProviderOutcome, ProviderRequest } from "./types";
  * Nhà cung cấp trả phí chỉ chạy khi người dùng còn hạn mức và hệ thống còn ngân sách; nếu đã dùng thì ghi chi phí thực tế.
  * Tách khỏi route và nhận phụ thuộc từ ngoài để kiểm thử được mà không cần mạng/DB.
  */
-export type ReserveResult = "ok" | "daily" | "monthly" | "budget" | "error";
+export type ReserveResult = "ok" | "plan" | "daily" | "monthly" | "budget" | "error";
 
 export interface RouterDeps {
   /** Không có = chưa cấu hình nhà cung cấp này. */

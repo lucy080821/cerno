@@ -5,8 +5,6 @@ import { LangSwitch } from "@/components/i18n/LangSwitch";
 import legal from "@/components/legal/legal.module.css";
 import u from "@/components/upgrade/upgrade.module.css";
 import {
-  AI_FREE_DAILY,
-  AI_FREE_MONTHLY,
   MAX_DASHBOARDS_PER_WORKSPACE,
   MAX_ROWS_PER_WORKSPACE,
   MAX_SOURCES_PER_WORKSPACE,
@@ -55,8 +53,9 @@ export default function UpgradePage() {
     {
       title: "Hỏi AI (Claude)",
       rows: [
-        { label: "Lượt Hỏi AI nâng cao mỗi ngày", free: `${AI_FREE_DAILY} lượt`, paid: `${PLANNED_PAID.aiDaily} lượt`, soon: true },
-        { label: "Lượt Hỏi AI nâng cao mỗi tháng", free: `${AI_FREE_MONTHLY} lượt`, paid: `${PLANNED_PAID.aiMonthly} lượt`, soon: true },
+        { label: "Claude (AI nâng cao)", free: "Không có", paid: "Có" },
+        { label: "Lượt Claude mỗi ngày", free: "Không có", paid: `${p.claudeDaily} lượt` },
+        { label: "Lượt Claude mỗi tháng", free: "Không có", paid: `${p.claudeMonthly} lượt` },
       ],
     },
     {

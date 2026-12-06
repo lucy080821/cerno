@@ -5,7 +5,15 @@ vi.mock("server-only", () => ({}));
 
 // Giả lập DB cho quota: ghi lại các lần gọi RPC.
 const rpc = vi.fn();
-vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ rpc }) }));
+// Gói của workspace người dùng: đổi giữa các test để kiểm gói Miễn phí / Trả phí.
+const state = vi.hoisted(() => ({ member: { workspace_id: "w1" } as { workspace_id: string } | null, plan: "paid" as "free" | "paid" }));
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({
+    rpc,
+    from: () => ({ select: () => ({ eq: () => ({ limit: () => ({ maybeSingle: async () => ({ data: state.member, error: null }) }) }) }) }),
+  }),
+}));
+vi.mock("@/lib/server/plan", () => ({ planForWorkspace: async () => state.plan }));
 
 import { costMicro, mapAnthropicError, toAnthropicMessages, toAnthropicTools } from "./anthropic";
 import { quotaLimits, QUOTA_MESSAGES, recordPaid, releasePaid, reservePaid } from "./quota";
@@ -261,19 +269,37 @@ describe("quota (gọi RPC của DB)", () => {
     delete process.env.AI_MONTHLY_BUDGET_USD;
   });
 
-  it("giá trị mặc định: 5 lượt/ngày, 30 lượt/tháng, ngân sách 4 USD", () => {
-    expect(quotaLimits()).toEqual({ daily: 5, monthly: 30, budgetMicro: 4_000_000 });
+  it("giá trị mặc định (gói Trả phí): 30 lượt/ngày, 300 lượt/tháng, ngân sách 4 USD", () => {
+    expect(quotaLimits()).toEqual({ daily: 30, monthly: 300, budgetMicro: 4_000_000 });
   });
   it("đổi bằng biến môi trường; giá trị sai thì dùng mặc định", () => {
     process.env.AI_USER_DAILY_PAID = "8";
     process.env.AI_MONTHLY_BUDGET_USD = "2.5";
     process.env.AI_USER_MONTHLY_PAID = "abc";
-    expect(quotaLimits()).toEqual({ daily: 8, monthly: 30, budgetMicro: 2_500_000 });
+    expect(quotaLimits()).toEqual({ daily: 8, monthly: 300, budgetMicro: 2_500_000 });
+  });
+  it("gói Miễn phí không có Claude: trả plan ngay, không đụng bộ đếm", async () => {
+    state.plan = "free";
+    try {
+      expect(await reservePaid("u1")).toBe("plan");
+      expect(rpc).not.toHaveBeenCalled();
+    } finally {
+      state.plan = "paid";
+    }
+  });
+  it("người không thuộc workspace nào: trả plan (không có gói để dùng Claude)", async () => {
+    const saved = state.member;
+    state.member = null;
+    try {
+      expect(await reservePaid("u1")).toBe("plan");
+    } finally {
+      state.member = saved;
+    }
   });
   it("reserve truyền đúng tham số và trả kết quả của DB", async () => {
     rpc.mockResolvedValue({ data: "ok", error: null });
     expect(await reservePaid("u1")).toBe("ok");
-    expect(rpc).toHaveBeenCalledWith("ai_usage_reserve", { p_user: "u1", p_daily: 5, p_monthly: 30, p_budget_micro: 4_000_000 });
+    expect(rpc).toHaveBeenCalledWith("ai_usage_reserve", { p_user: "u1", p_daily: 30, p_monthly: 300, p_budget_micro: 4_000_000 });
     for (const reason of ["daily", "monthly", "budget"] as const) {
       rpc.mockResolvedValue({ data: reason, error: null });
       expect(await reservePaid("u1")).toBe(reason);

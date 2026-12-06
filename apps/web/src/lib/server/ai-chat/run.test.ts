@@ -59,7 +59,7 @@ function setup(script: Step[], opts: { reserve?: "ok" | "daily"; provider?: "gro
     reserve: async (u) => { reserved.push(u); return opts.reserve ?? "ok"; },
     release: async () => {},
     record: async () => {},
-    quotaMessages: { daily: "hết lượt ngày", monthly: "hết lượt tháng", budget: "hết ngân sách", error: "lỗi hạn mức" },
+    quotaMessages: { plan: "gói không có Claude", daily: "hết lượt ngày", monthly: "hết lượt tháng", budget: "hết ngân sách", error: "lỗi hạn mức" },
   };
   return { caller: new ChatCaller("u1", deps), seen, reserved };
 }

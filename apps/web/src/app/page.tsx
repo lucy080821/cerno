@@ -292,7 +292,7 @@ export default function HomePage() {
                 <li>Thử đổi giá, việc cần làm, đo lãi trước và sau</li>
                 <li>{`Tối đa ${MAX_SOURCES_PER_WORKSPACE} nguồn dữ liệu, ${MAX_DASHBOARDS_PER_WORKSPACE} dashboard`}</li>
                 <li>{`Báo cáo email hằng tuần, ${PLAN_LIMITS.free.alertRules} cảnh báo cơ bản`}</li>
-                <li>Hỏi AI: vài lượt nâng cao mỗi ngày</li>
+                <li>Hỏi AI bằng mô hình miễn phí (không có Claude)</li>
               </ul>
               <Link href={START} className={s.secondary}>Bắt đầu miễn phí</Link>
             </div>
@@ -302,6 +302,7 @@ export default function HomePage() {
               <p className={s.planNote}>một giá cho mỗi cửa hàng</p>
               <ul>
                 <li>Mọi thứ của gói Miễn phí</li>
+                <li>Claude (AI nâng cao) để hỏi sâu và viết báo cáo</li>
                 <li>{`Báo cáo hằng ngày, tuần, tháng cho ${PLAN_LIMITS.paid.reportSubscriptions} người nhận`}</li>
                 <li>AI viết phân tích lãi riêng cho từng người nhận</li>
                 <li>{`Đủ 5 loại cảnh báo, tối đa ${PLAN_LIMITS.paid.alertRules} cảnh báo`}</li>

@@ -1,11 +1,13 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { AI_FREE_DAILY, AI_FREE_MONTHLY } from "@/lib/limits";
+import { PLAN_LIMITS } from "@/lib/limits";
+import { planForWorkspace } from "@/lib/server/plan";
 
 /**
- * Hạn mức AI trả phí (Anthropic). Mỗi người có trần lượt/ngày và lượt/tháng, và cả hệ thống có trần chi phí tháng:
- * chạm trần thì AI trả phí tự dừng (Groq miễn phí vẫn chạy). Bộ đếm nằm ở DB (migration 0010) và kiểm tra nguyên tử.
- * Đổi giá trị bằng biến môi trường, không cần sửa code.
+ * Hạn mức Claude (Anthropic, AI nâng cao). Chỉ gói Trả phí được dùng (xem `PLAN_LIMITS[plan].claude`); gói Miễn phí chỉ có Groq.
+ * Mỗi người có trần lượt/ngày và lượt/tháng theo gói, và cả hệ thống có trần chi phí tháng: chạm trần thì Claude tự dừng
+ * (Groq miễn phí vẫn chạy). Bộ đếm nằm ở DB (migration 0010) và kiểm tra nguyên tử.
+ * Biến môi trường AI_USER_DAILY_PAID / AI_USER_MONTHLY_PAID / AI_MONTHLY_BUDGET_USD (nếu đặt) ghi đè mặc định của gói Trả phí.
  */
 export interface QuotaLimits {
   daily: number;
@@ -20,26 +22,40 @@ const num = (v: string | undefined, d: number) => {
 };
 
 export function quotaLimits(): QuotaLimits {
+  const paid = PLAN_LIMITS.paid;
   return {
-    daily: Math.floor(num(process.env.AI_USER_DAILY_PAID, AI_FREE_DAILY)),
-    monthly: Math.floor(num(process.env.AI_USER_MONTHLY_PAID, AI_FREE_MONTHLY)),
+    daily: Math.floor(num(process.env.AI_USER_DAILY_PAID, paid.claudeDaily)),
+    monthly: Math.floor(num(process.env.AI_USER_MONTHLY_PAID, paid.claudeMonthly)),
     // Mặc định 4 USD: chừa 1 USD trong ngân sách 5 USD/tháng cho sai số ước tính chi phí.
     budgetMicro: Math.round(num(process.env.AI_MONTHLY_BUDGET_USD, 4) * 1_000_000),
   };
 }
 
-export type ReserveResult = "ok" | "daily" | "monthly" | "budget" | "error";
+export type ReserveResult = "ok" | "plan" | "daily" | "monthly" | "budget" | "error";
 
 export const QUOTA_MESSAGES: Record<Exclude<ReserveResult, "ok">, string> = {
+  plan: "Gói Miễn phí không có Claude (AI nâng cao). Nâng cấp gói để dùng.",
   daily: "Bạn đã dùng hết lượt AI nâng cao của hôm nay, mai thử lại nhé.",
   monthly: "Bạn đã dùng hết lượt AI nâng cao của tháng này.",
   budget: "AI nâng cao đã hết ngân sách tháng này. Nó sẽ hoạt động lại vào đầu tháng sau.",
   error: "Không kiểm tra được hạn mức AI nâng cao, thử lại sau.",
 };
 
-/** Giữ chỗ một lượt trả phí (kiểm tra + tăng bộ đếm). Lỗi DB thì từ chối (đóng): thà không có AI trả phí còn hơn mất kiểm soát chi phí. */
+/**
+ * Giữ chỗ một lượt Claude (kiểm tra gói + hạn mức + tăng bộ đếm). Lỗi DB thì từ chối (đóng): thà không có Claude còn hơn mất kiểm soát chi phí.
+ * Gói không có Claude trả "plan" ngay, không chạm bộ đếm.
+ */
 export async function reservePaid(userId: string, limits: QuotaLimits = quotaLimits()): Promise<ReserveResult> {
-  const { data, error } = await createAdminClient().rpc("ai_usage_reserve", {
+  const admin = createAdminClient();
+  const { data: member, error: memberError } = await admin.from("workspace_members").select("workspace_id").eq("user_id", userId).limit(1).maybeSingle();
+  if (memberError) {
+    console.error("[ai-quota] membership lỗi:", memberError.message);
+    return "error";
+  }
+  if (!member) return "plan";
+  const plan = await planForWorkspace(member.workspace_id as string);
+  if (!PLAN_LIMITS[plan].claude) return "plan";
+  const { data, error } = await admin.rpc("ai_usage_reserve", {
     p_user: userId,
     p_daily: limits.daily,
     p_monthly: limits.monthly,

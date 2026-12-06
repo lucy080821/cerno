@@ -2,6 +2,11 @@ import type { Dict } from "../translate";
 
 /** Nâng cấp gói Trả phí qua PayOS: nút nâng cấp, trang trở về sau thanh toán, thông báo lỗi. */
 export const EN_BILLING: Dict = {
+  "Claude (AI nâng cao)": "Claude (advanced AI)",
+  "Có": "Yes",
+  "Không có": "None",
+  "Lượt Claude mỗi ngày": "Claude uses per day",
+  "Lượt Claude mỗi tháng": "Claude uses per month",
   "Chỉ chủ workspace mới nâng cấp được gói.": "Only the workspace owner can upgrade the plan.",
   "Không tạo được đơn, thử lại sau.": "Could not create the order. Try again later.",
   "Mã đơn không hợp lệ": "Invalid order code",

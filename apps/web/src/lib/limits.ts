@@ -25,6 +25,12 @@ export interface PlanLimits {
   reportFrequencies: readonly ("daily" | "weekly" | "monthly")[];
   /** AI viết phân tích trong báo cáo (kèm yêu cầu riêng của người nhận). Không có thì báo cáo chỉ gồm bảng số và ảnh. */
   aiReports: boolean;
+  /** Dùng Claude (AI nâng cao) cho Hỏi AI, khung chat, tạo luật bằng AI, mẫu... Gói không có Claude chỉ dùng Groq miễn phí. */
+  claude: boolean;
+  /** Số lượt Claude mỗi NGÀY cho một người; 0 = không có Claude. */
+  claudeDaily: number;
+  /** Số lượt Claude mỗi THÁNG cho một người; 0 = không có Claude. */
+  claudeMonthly: number;
   /** Số luật cảnh báo tối đa cho MỘT dashboard. */
   alertRules: number;
   /** Loại điều kiện cảnh báo được phép (per_group = theo từng nhóm). */
@@ -52,6 +58,9 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     reportSubscriptions: 1,
     reportFrequencies: ["weekly"],
     aiReports: false,
+    claude: false,
+    claudeDaily: 0,
+    claudeMonthly: 0,
     alertRules: 2,
     alertTypes: ["threshold", "change"],
     channels: ["email", "telegram"],
@@ -68,6 +77,9 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     reportSubscriptions: 20,
     reportFrequencies: ["daily", "weekly", "monthly"],
     aiReports: true,
+    claude: true,
+    claudeDaily: 30,
+    claudeMonthly: 300,
     alertRules: 30,
     alertTypes: ["threshold", "change", "anomaly", "per_group", "stale"],
     channels: ["email", "telegram"],
@@ -87,18 +99,12 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
  */
 export const PLAN_PRICE = { paidMonthlyVnd: 199_000, currency: "VND" } as const;
 
-/** Hạn mức lượt AI nâng cao (Claude) mặc định của MỌI người dùng, đổi được bằng biến môi trường (xem lib/server/ai/quota.ts). */
-export const AI_FREE_DAILY = 5;
-export const AI_FREE_MONTHLY = 30;
-
 /**
  * Quyền lợi dự kiến của gói Trả phí mà code CHƯA áp dụng: hiện mọi workspace vẫn dùng chung hạn mức của gói Miễn phí cho các mục này
  * (số dashboard, số dòng, lượt AI, lịch sử phiên bản). Trang /upgrade ghi rõ là "sắp áp dụng". Khi code kiểm hạn mức theo gói
  * cho từng mục thì chuyển giá trị vào `PlanLimits`/`PLAN_LIMITS` và bỏ khỏi bảng này.
  */
 export const PLANNED_PAID = {
-  aiDaily: 30,
-  aiMonthly: 300,
   dashboards: 100,
   rows: 1_000_000,
   autoRevisions: 100,

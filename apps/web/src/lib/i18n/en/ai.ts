@@ -65,6 +65,7 @@ export const EN_AI: Dict = {
   "Dịch vụ AI đang quá tải hoặc hết hạn mức, thử lại sau.": "The AI service is overloaded or out of quota, try again later.",
   "Bạn đã dùng hết lượt AI nâng cao của hôm nay, mai thử lại nhé.": "You have used up today's advanced AI requests, try again tomorrow.",
   "Bạn đã dùng hết lượt AI nâng cao của tháng này.": "You have used up this month's advanced AI requests.",
+  "Gói Miễn phí không có Claude (AI nâng cao). Nâng cấp gói để dùng.": "The Free plan doesn't include Claude (advanced AI). Upgrade your plan to use it.",
   "AI nâng cao đã hết ngân sách tháng này. Nó sẽ hoạt động lại vào đầu tháng sau.": "Advanced AI has used up this month's budget. It will work again at the start of next month.",
   "Không kiểm tra được hạn mức AI nâng cao, thử lại sau.": "Could not check the advanced AI quota, try again later.",
 

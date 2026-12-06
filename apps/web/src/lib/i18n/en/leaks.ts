@@ -31,7 +31,8 @@ export const EN_LEAKS: Dict = {
   "Báo cáo định kỳ và cảnh báo qua email": "Scheduled reports and alerts by email",
   'Ví dụ thực tế: dashboard phân tích kênh YouTube "Tiếng Anh Không Khó", thiết kế hoàn toàn trong': 'A real example: a YouTube channel analysis dashboard for "Tiếng Anh Không Khó", designed entirely in',
   "Báo cáo email": "Email reports",
-  "Hỏi AI: vài lượt nâng cao mỗi ngày": "Ask AI: a few advanced turns a day",
+  "Hỏi AI bằng mô hình miễn phí (không có Claude)": "Ask AI with the free model (no Claude)",
+  "Claude (AI nâng cao) để hỏi sâu và viết báo cáo": "Claude (advanced AI) for deeper questions and written reports",
   "riêng cho từng người nhận": "for each recipient",
   "cảnh báo mỗi dashboard": "alerts per dashboard",
   "của kênh đó (tiêu đề, ngày đăng, lượt xem, lượt thích, số bình luận, thời lượng của các video) và lưu bản sao, cập nhật mỗi ngày. Cerno không truy cập tài khoản YouTube của bạn. Bằng việc dùng tính năng này, bạn đồng ý bị ràng buộc bởi":
