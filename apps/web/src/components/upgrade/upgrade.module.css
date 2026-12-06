@@ -24,18 +24,40 @@
 
 .btn {
   flex: none;
+  display: inline-block;
+  /* Reset viền và font mặc định của <button> để nút không có khung xám nổi. */
+  border: 0;
   padding: 7px 14px;
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--brand-gradient, linear-gradient(135deg, #6d5efc, #19c3b1));
+  box-shadow: 0 4px 14px rgba(109, 94, 252, 0.28);
   color: #fff;
+  font: inherit;
   font-size: 13px;
   font-weight: 600;
+  line-height: 1.2;
   text-decoration: none;
   white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
 }
 
 .btn:hover {
-  filter: brightness(1.08);
+  filter: brightness(1.05);
+  box-shadow: 0 6px 18px rgba(109, 94, 252, 0.36);
+  transform: translateY(-1px);
+}
+
+.btn:focus-visible {
+  outline: 2px solid #4b3fd6;
+  outline-offset: 2px;
+}
+
+.btn:disabled {
+  cursor: progress;
+  opacity: 0.7;
+  transform: none;
+  box-shadow: none;
 }
 
 @media (max-width: 520px) {
@@ -117,8 +139,9 @@
 }
 
 .big {
-  padding: 11px 20px;
+  padding: 12px 22px;
   font-size: 0.95rem;
+  font-weight: 700;
 }
 
 /* Trang /upgrade: thẻ giá và nhóm so sánh */
