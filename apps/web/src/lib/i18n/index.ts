@@ -17,9 +17,10 @@ import { EN_APPS } from "./en/apps";
 import { EN_INSIGHTS } from "./en/insights";
 import { EN_INSIGHTS_MONEY } from "./en/insights-money";
 import { EN_LEAKS } from "./en/leaks";
+import { EN_FEEDBACK } from "./en/feedback";
 
 /** Toàn bộ từ điển Việt → Anh. Thêm chữ mới ở giao diện thì thêm vào một trong các file `en/*`. */
-export const EN_DICT: Dict = { ...EN_COMMON, ...EN_EDITOR, ...EN_LANDING, ...EN_LEGAL, ...EN_ENGINE, ...EN_TEMPLATES, ...EN_NOTIFY, ...EN_ORDERS, ...EN_PROFIT, ...EN_SHELL, ...EN_FEES, ...EN_AI, ...EN_SEARCH, ...EN_APPS, ...EN_INSIGHTS, ...EN_INSIGHTS_MONEY, ...EN_LEAKS, ...EN_BILLING };
+export const EN_DICT: Dict = { ...EN_COMMON, ...EN_EDITOR, ...EN_LANDING, ...EN_LEGAL, ...EN_ENGINE, ...EN_TEMPLATES, ...EN_NOTIFY, ...EN_ORDERS, ...EN_PROFIT, ...EN_SHELL, ...EN_FEES, ...EN_AI, ...EN_SEARCH, ...EN_APPS, ...EN_INSIGHTS, ...EN_INSIGHTS_MONEY, ...EN_LEAKS, ...EN_BILLING, ...EN_FEEDBACK };
 
 export const translateToEnglish = makeTranslator(EN_DICT);
 
