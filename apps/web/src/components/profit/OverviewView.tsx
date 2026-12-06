@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { DayBars } from "./charts";
-import { compact, count, pct, vnd } from "./format";
-import { Card, ErrorBox, FeeEstimateNote, ShipEstimateNote, autoCategoryCount, Kpi, Loading, MissingCostNote } from "./Shared";
+import { compact, count, pct, signed, vnd } from "./format";
+import { Card, ErrorBox, FeeEstimateNote, Kpi, Loading, MissingCostNote, ShipEstimateNote, autoCategoryCount } from "./Shared";
 import { todoText } from "./TodosView";
 import { useProfitSummary } from "./useProfit";
 import { EmptyPeriod, PeriodBar } from "./PeriodBar";
 import { isFiltering } from "@/lib/profit/period";
 import { usePeriod } from "@/lib/profit/period-store";
+import { moneyShares, topProducts, verdictOf, type Verdict } from "@/lib/profit/overview";
+import type { ProductProfit, ProfitSummary } from "@/lib/profit/order-profit";
 import styles from "./profit.module.css";
 
 const LINKS = [
@@ -18,7 +20,80 @@ const LINKS = [
   { href: "/sources", title: "Nguồn dữ liệu", desc: "Tải file đơn hàng hoặc nối Google Sheets." },
 ];
 
-/** Trang Tổng quan: vài con số chính, lãi theo ngày, 3 việc nên làm trước và lối tắt. */
+/** Kết luận một dòng về tình hình kinh doanh trong kỳ, đổi màu theo mức độ. */
+function Verdict({ s, level }: { s: ProfitSummary; level: Verdict }) {
+  if (level === "loss") {
+    return (
+      <div className={`${styles.verdict} ${styles.verdictBad}`} role="status">
+        <b>Đang lỗ trong kỳ này.</b>{" "}
+        {`Lãi thật ${compact(s.profit)}. ${count(s.loss)} đơn lỗ đang mất ${compact(-s.lossAmount)}.`}
+      </div>
+    );
+  }
+  if (level === "thin") {
+    return (
+      <div className={`${styles.verdict} ${styles.verdictWarn}`} role="status">
+        <b>Lãi mỏng.</b>{" "}
+        {`Biên lãi chỉ ${pct(s.margin)}. Chi phí tăng nhẹ là có thể lỗ, nên xem lại giá vốn và quảng cáo.`}
+      </div>
+    );
+  }
+  return (
+    <div className={`${styles.verdict} ${styles.verdictGood}`} role="status">
+      <b>Đang có lãi.</b>{" "}
+      {`Lãi thật ${compact(s.profit)}, biên lãi ${pct(s.margin)}.${s.loss > 0 ? ` Còn ${count(s.loss)} đơn lỗ cần xem.` : ""}`}
+    </div>
+  );
+}
+
+/** Thanh chia "cứ 100đ doanh thu": giá vốn, phí sàn, quảng cáo, lãi. */
+function MoneyBar({ s }: { s: ProfitSummary }) {
+  const m = moneyShares(s);
+  if (!m) return <p className={styles.small}>{"Chưa có doanh thu để chia."}</p>;
+  const parts = [
+    { key: "cost", label: "Giá vốn", value: m.cost, cls: styles.segCost },
+    { key: "fee", label: "Phí sàn", value: m.fee, cls: styles.segFee },
+    { key: "ads", label: "Quảng cáo", value: m.ads, cls: styles.segAds },
+    { key: "profit", label: "Lãi", value: m.profit, cls: styles.segProfit },
+  ];
+  const clamp = (v: number) => Math.max(0, v);
+  return (
+    <>
+      <div className={styles.stackBar} aria-label="Cứ 100 đồng doanh thu">
+        {parts.map((p) => (
+          <div key={p.key} className={`${styles.seg} ${p.cls}`} style={{ width: `${clamp(p.value) * 100}%` }} title={`${p.label} ${pct(p.value)}`} />
+        ))}
+      </div>
+      <div className={styles.legend}>
+        {parts.map((p) => (
+          <span key={p.key}>
+            <i className={`${styles.dot} ${p.cls}`} /> {p.label} <b>{`${Math.round(clamp(p.value) * 100)}%`}</b>
+          </span>
+        ))}
+      </div>
+      <p className={styles.small} style={{ marginTop: 10 }}>
+        {`Trên mỗi 100 đồng doanh thu thực: giá vốn ${Math.round(clamp(m.cost) * 100)}%, phí sàn ${Math.round(clamp(m.fee) * 100)}%, quảng cáo ${Math.round(clamp(m.ads) * 100)}%, còn lại lãi ${Math.round(clamp(m.profit) * 100)}%.`}
+      </p>
+    </>
+  );
+}
+
+function ProductList({ items, tone }: { items: ProductProfit[]; tone: "up" | "down" }) {
+  if (items.length === 0) return <p className={styles.small}>{tone === "up" ? "Chưa có sản phẩm nào có lãi rõ." : "Không có sản phẩm nào đang lỗ."}</p>;
+  return (
+    <ul className={styles.plainList}>
+      {items.map((p) => (
+        <li key={p.key}>
+          <span className={styles.plainName}>{p.name}</span>
+          <b className={tone === "up" ? styles.pos : styles.neg}>{signed(p.profit ?? 0)}</b>
+          <span className={styles.small}>{count(p.orders)} đơn</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Trang Tổng quan: kết luận tình hình, các con số chính, lãi theo ngày, cứ 100đ đi đâu, việc nên làm và sản phẩm nổi bật. */
 export function OverviewView() {
   const { data, error, loading, reload } = useProfitSummary();
   const [period] = usePeriod();
@@ -42,15 +117,25 @@ export function OverviewView() {
         <>
           <MissingCostNote missing={s.missingCost} total={s.orders} />
           <FeeEstimateNote count={s.feeEstimated} auto={autoCategoryCount(data.fees)} />
-      <ShipEstimateNote count={s.shipEstimated} />
+          <ShipEstimateNote count={s.shipEstimated} />
+
+          <Verdict s={s} level={verdictOf(s)} />
+
           <div className={styles.kpis}>
             <Kpi label="Lãi thật" value={compact(s.profit)} tone={s.profit < 0 ? "neg" : "pos"} note={`Biên lãi ${pct(s.margin)}`} />
             <Kpi label="Doanh thu thực" value={compact(s.revenue)} note={s.dateMin && s.dateMax ? `${s.dateMin} → ${s.dateMax}` : undefined} />
             <Kpi label="Tổng số đơn" value={count(s.orders)} note={`${count(s.cancelled + s.returned)} đơn hoàn và hủy`} />
             <Kpi label="Đơn đang lỗ" value={count(s.loss)} tone={s.loss ? "neg" : undefined} note={`Mất ${compact(-s.lossAmount)}`} />
           </div>
+
           <div className={styles.grid2}>
             <Card title="Lãi mỗi ngày" aside={<Link href="/profit">Xem lãi lỗ</Link>}><DayBars data={s.daily} /></Card>
+            <Card title="Cứ 100 đồng doanh thu đi đâu" aside={<Link href="/costs">Xem chi phí</Link>}>
+              <MoneyBar s={s} />
+            </Card>
+          </div>
+
+          <div className={styles.grid2}>
             <Card title="Việc nên làm trước" aside={<Link href="/todos">Xem tất cả</Link>}>
               {(data.todos ?? []).length === 0 ? (
                 <p className={styles.small}>Chưa có việc gì cần làm.</p>
@@ -69,13 +154,45 @@ export function OverviewView() {
                 })
               )}
             </Card>
+            <Card title="Sản phẩm nổi bật" aside={<Link href="/products">Xem sản phẩm</Link>}>
+              {(() => {
+                const { up, down } = topProducts(s.products, 3);
+                return (
+                  <div className={styles.twoLists}>
+                    <div>
+                      <h4 className={styles.subhead}>Kéo lãi</h4>
+                      <ProductList items={up} tone="up" />
+                    </div>
+                    <div>
+                      <h4 className={styles.subhead}>Kéo lỗ</h4>
+                      <ProductList items={down} tone="down" />
+                    </div>
+                  </div>
+                );
+              })()}
+            </Card>
           </div>
-          <div className={styles.kpis}>
-            <Kpi label="Lãi trung bình mỗi đơn" value={vnd(s.avgProfit)} />
-            <Kpi label="Phí sàn" value={compact(s.fee)} note={`${pct(s.revenue ? s.fee / s.revenue : null)} doanh thu`} />
-            <Kpi label="Giá vốn" value={compact(s.cost)} note={`${pct(s.revenue ? s.cost / s.revenue : null)} doanh thu`} />
-            <Kpi label="Quảng cáo" value={compact(s.adCost)} note={`${pct(s.revenue ? s.adCost / s.revenue : null)} doanh thu`} />
-          </div>
+
+          <Card title="Kênh bán" aside={<Link href="/profit">Chi tiết theo kênh</Link>}>
+            {s.channels.length === 0 ? (
+              <p className={styles.small}>Chưa có kênh nào.</p>
+            ) : (
+              <table className={styles.table}>
+                <thead><tr><th>Kênh</th><th className={styles.r}>Đơn</th><th className={styles.r}>Lãi</th><th className={styles.r}>Lãi mỗi đơn</th><th className={styles.r}>Tỷ lệ đơn lỗ</th></tr></thead>
+                <tbody>
+                  {s.channels.map((c) => (
+                    <tr key={c.channel}>
+                      <td>{c.channel}</td>
+                      <td className={styles.r}>{count(c.orders)}</td>
+                      <td className={`${styles.r} ${c.profit < 0 ? styles.neg : styles.pos}`}>{compact(c.profit)}</td>
+                      <td className={styles.r}>{vnd(c.avgProfit)}</td>
+                      <td className={styles.r}>{pct(c.lossShare)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </Card>
         </>
       )}
       <div className={styles.links}>

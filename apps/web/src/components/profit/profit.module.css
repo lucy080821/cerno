@@ -648,3 +648,76 @@
   font-weight: 700;
   color: var(--text);
 }
+
+/* Trang Tổng quan: kết luận tình hình, thanh "cứ 100đ đi đâu", danh sách sản phẩm nổi bật. */
+.verdict {
+  padding: 14px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--line, rgba(20, 22, 43, 0.09));
+  background: #fff;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.verdictGood { border-left: 5px solid #059669; }
+.verdictWarn { border-left: 5px solid #d97706; }
+.verdictBad { border-left: 5px solid #dc2626; }
+
+.stackBar {
+  display: flex;
+  height: 26px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(20, 22, 43, 0.06);
+}
+.seg { height: 100%; min-width: 0; }
+.segCost { background: #f59e0b; }
+.segFee { background: #6d5efc; }
+.segAds { background: #ec4899; }
+.segProfit { background: #059669; }
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.legend b { color: var(--text); }
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+.twoLists {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.plainList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.plainList li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  align-items: baseline;
+  font-size: 14px;
+}
+.plainName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .twoLists { grid-template-columns: 1fr; }
+}
