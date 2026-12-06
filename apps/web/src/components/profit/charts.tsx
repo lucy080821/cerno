@@ -110,3 +110,28 @@ export function HBars({ rows, userLabels = true }: { rows: { label: string; valu
     </div>
   );
 }
+
+/** Đường vùng đơn giản (lãi tích luỹ): trục 0 kẻ mờ, vùng dưới 0 đỏ, trên 0 xanh. */
+export function LineArea({ data, height = 200 }: { data: { date: string; value: number }[]; height?: number }) {
+  if (data.length < 2) return <p style={{ color: "var(--muted)", fontSize: 13 }}>Cần ít nhất 2 ngày để vẽ đường.</p>;
+  // pt lớn hơn biểu đồ cột để nhãn giá trị cuối (nằm trên điểm cao nhất) không bị cắt.
+  const w = 640, pt = 34, pb = 26, ih = height - pt - pb;
+  const hi = Math.max(0, ...data.map((d) => d.value)), lo = Math.min(0, ...data.map((d) => d.value));
+  const span = hi - lo || 1;
+  const y = (v: number) => pt + ih - ((v - lo) / span) * ih;
+  const x = (i: number) => (i / (data.length - 1)) * w;
+  const line = data.map((d, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(d.value).toFixed(1)}`).join(" ");
+  const area = `${line} L${w},${y(0).toFixed(1)} L0,${y(0).toFixed(1)} Z`;
+  const last = data[data.length - 1];
+  return (
+    <svg viewBox={`0 0 ${w} ${height}`} width="100%" role="img" aria-label="Lãi tích luỹ theo ngày" style={{ display: "block" }}>
+      <line x1={0} x2={w} y1={y(0)} y2={y(0)} stroke="rgba(20,22,43,0.18)" strokeDasharray="4 4" />
+      <path d={area} fill={POS} opacity={0.14} />
+      <path d={line} fill="none" stroke={POS} strokeWidth={2.5} strokeLinejoin="round" />
+      <circle cx={x(data.length - 1)} cy={y(last.value)} r={4} fill={POS} />
+      <text x={w - 4} y={y(last.value) - 8} textAnchor="end" fontSize={13} fontWeight={700} fill="currentColor">{compact(last.value)}</text>
+      <text x={0} y={height - 6} fontSize={11} fill="var(--muted)">{data[0].date.slice(5).split("-").reverse().join("/")}</text>
+      <text x={w} y={height - 6} fontSize={11} textAnchor="end" fill="var(--muted)">{last.date.slice(5).split("-").reverse().join("/")}</text>
+    </svg>
+  );
+}

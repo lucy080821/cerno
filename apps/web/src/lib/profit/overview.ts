@@ -41,3 +41,14 @@ export function topProducts(products: ProductProfit[], n: number): { up: Product
     down: rated.filter((p) => (p.profit ?? 0) < 0).sort((a, b) => (a.profit ?? 0) - (b.profit ?? 0)).slice(0, n),
   };
 }
+
+/** Lãi cộng dồn theo ngày (sắp theo ngày tăng dần): điểm cuối là lãi cả kỳ. */
+export function cumulativeProfit(daily: { date: string; profit: number }[]): { date: string; value: number }[] {
+  let running = 0;
+  return [...daily]
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+    .map((d) => {
+      running += d.profit;
+      return { date: d.date, value: running };
+    });
+}

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { DayBars } from "./charts";
+import { DayBars, HBars, LineArea } from "./charts";
+import { REASON_LABEL } from "./reasons";
 import { compact, count, pct, signed, vnd } from "./format";
 import { Card, ErrorBox, FeeEstimateNote, Kpi, Loading, MissingCostNote, ShipEstimateNote, autoCategoryCount } from "./Shared";
 import { todoText } from "./TodosView";
@@ -9,7 +10,7 @@ import { useProfitSummary } from "./useProfit";
 import { EmptyPeriod, PeriodBar } from "./PeriodBar";
 import { isFiltering } from "@/lib/profit/period";
 import { usePeriod } from "@/lib/profit/period-store";
-import { moneyShares, topProducts, verdictOf, type Verdict } from "@/lib/profit/overview";
+import { cumulativeProfit, moneyShares, topProducts, verdictOf, type Verdict } from "@/lib/profit/overview";
 import type { ProductProfit, ProfitSummary } from "@/lib/profit/order-profit";
 import styles from "./profit.module.css";
 
@@ -136,6 +137,17 @@ export function OverviewView() {
           </div>
 
           <div className={styles.grid2}>
+            <Card title="Lãi tích luỹ" aside="cộng dồn cả kỳ"><LineArea data={cumulativeProfit(s.daily)} /></Card>
+            <Card title="Vì sao đơn lỗ" aside={s.loss > 0 ? `${count(s.loss)} đơn lỗ` : undefined}>
+              {s.reasons.length === 0 ? (
+                <p className={styles.small}>Không có đơn lỗ nào trong kỳ.</p>
+              ) : (
+                <HBars rows={s.reasons.map((r) => ({ label: REASON_LABEL[r.reason], value: r.amount, text: `${count(r.orders)} đơn · ${compact(-r.amount)}`, tone: "neg" as const }))} userLabels={false} />
+              )}
+            </Card>
+          </div>
+
+          <div className={styles.grid2}>
             <Card title="Việc nên làm trước" aside={<Link href="/todos">Xem tất cả</Link>}>
               {(data.todos ?? []).length === 0 ? (
                 <p className={styles.small}>Chưa có việc gì cần làm.</p>
@@ -173,7 +185,15 @@ export function OverviewView() {
             </Card>
           </div>
 
-          <Card title="Kênh bán" aside={<Link href="/profit">Chi tiết theo kênh</Link>}>
+          <div className={styles.grid2}>
+          <Card title="Lãi theo kênh" aside={<Link href="/profit">Chi tiết theo kênh</Link>}>
+            {s.channels.length === 0 ? (
+              <p className={styles.small}>Chưa có kênh nào.</p>
+            ) : (
+              <HBars rows={s.channels.map((c) => ({ label: c.channel, value: c.profit, text: `${compact(c.profit)} · ${count(c.orders)} đơn`, tone: c.profit < 0 ? ("neg" as const) : ("pos" as const) }))} />
+            )}
+          </Card>
+          <Card title="Kênh bán" aside={<Link href="/profit">Tỷ lệ đơn lỗ</Link>}>
             {s.channels.length === 0 ? (
               <p className={styles.small}>Chưa có kênh nào.</p>
             ) : (
@@ -193,6 +213,7 @@ export function OverviewView() {
               </table>
             )}
           </Card>
+          </div>
         </>
       )}
       <div className={styles.links}>

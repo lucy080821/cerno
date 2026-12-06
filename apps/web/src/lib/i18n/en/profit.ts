@@ -2,6 +2,14 @@ import type { Dict } from "../translate";
 
 /** Các trang lãi từng đơn: Đơn hàng, Sản phẩm và giá vốn, Lãi lỗ, Hoàn và hủy, Việc cần làm, khung điều hướng. */
 export const EN_PROFIT: Dict = {
+  "Lãi tích luỹ": "Cumulative profit",
+  "cộng dồn cả kỳ": "running total for the period",
+  "Lãi tích luỹ theo ngày": "Cumulative profit by day",
+  "Cần ít nhất 2 ngày để vẽ đường.": "At least 2 days are needed to draw the line.",
+  "Vì sao đơn lỗ": "Why orders lose money",
+  "{0} đơn lỗ": "{0} loss-making orders",
+  "Không có đơn lỗ nào trong kỳ.": "No loss-making orders in this period.",
+  "{0} · {1} đơn": "{0} · {1} orders",
   "Đang lỗ trong kỳ này.": "Losing money in this period.",
   "Lãi thật {0}. {1} đơn lỗ đang mất {2}.": "Real profit {0}. {1} loss-making orders are losing {2}.",
   "Lãi mỏng.": "Thin margin.",

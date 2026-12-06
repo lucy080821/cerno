@@ -35,3 +35,17 @@ describe("topProducts", () => {
     expect(r.down.map((x) => x.name)).toEqual(["D", "C"]);
   });
 });
+
+import { cumulativeProfit } from "./overview";
+
+describe("cumulativeProfit", () => {
+  it("cộng dồn theo đúng thứ tự ngày, bất kể thứ tự đầu vào", () => {
+    const r = cumulativeProfit([
+      { date: "2026-11-02", profit: -50 },
+      { date: "2026-11-01", profit: 100 },
+      { date: "2026-11-03", profit: 30 },
+    ]);
+    expect(r.map((x) => x.value)).toEqual([100, 50, 80]);
+    expect(r.map((x) => x.date)).toEqual(["2026-11-01", "2026-11-02", "2026-11-03"]);
+  });
+});
