@@ -49,6 +49,8 @@ export const api = {
     ),
   aiKeys: () => call<{ keys: { provider: string; base_url: string | null; model: string; key_hint: string | null; updated_at: string }[]; defaults: Record<string, string> }>("/api/publish/ai-key"),
   saveAiKey: (v: { provider: string; model: string; baseUrl?: string; apiKey?: string; testOnly?: boolean }) => call<{ ok: true }>("/api/publish/ai-key", body(v, "PUT")),
+  coverUpload: (videoId: string, size: number) => call<{ path: string; upload: string }>("/api/publish/covers", body({ videoId, size })),
+  coverUrl: (path: string) => call<{ url: string | null }>(`/api/publish/covers?path=${encodeURIComponent(path)}`),
   deleteAiKey: (provider: string) => call(`/api/publish/ai-key?provider=${encodeURIComponent(provider)}`, { method: "DELETE" }),
 };
 
@@ -126,4 +128,42 @@ export async function uploadVideo(file: File, onProgress: (pct: number) => void)
   }
   await call(`/api/publish/videos/${r.videoId}/complete`, body({ duration: meta.duration, width: meta.width, height: meta.height, thumbnail: thumb }));
   return r.videoId;
+}
+
+/**
+ * Vẽ ảnh/khung hình ra JPEG: cạnh dài ≤ 1920px, giảm chất lượng dần cho tới ≤ 2 MB (giới hạn ảnh bìa của YouTube).
+ * Ném lỗi nếu canvas bị "bẩn" (ảnh khác nguồn không cho đọc) hoặc vẫn quá lớn.
+ */
+export async function toJpeg(src: CanvasImageSource, w: number, h: number, maxBytes: number): Promise<Blob> {
+  const scale = Math.min(1, 1920 / Math.max(w, h, 1));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w * scale));
+  c.height = Math.max(1, Math.round(h * scale));
+  const ctx = c.getContext("2d");
+  if (!ctx) throw new ApiError("Trình duyệt không xử lý được ảnh.", 0);
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.drawImage(src, 0, 0, c.width, c.height);
+  for (const q of [0.9, 0.8, 0.7, 0.6, 0.5]) {
+    const b = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", q));
+    if (!b) throw new ApiError("Trình duyệt không xử lý được ảnh.", 0);
+    if (b.size <= maxBytes) return b;
+  }
+  throw new ApiError("Ảnh quá lớn, hãy chọn ảnh khác.", 0);
+}
+
+/** Đọc file ảnh người dùng chọn thành JPEG. */
+export async function imageFileToJpeg(file: File, maxBytes: number): Promise<Blob> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    await new Promise<void>((res, rej) => {
+      img.onload = () => res();
+      img.onerror = () => rej(new ApiError("Không đọc được ảnh. Hãy chọn ảnh JPG, PNG hoặc WebP.", 0));
+      img.src = url;
+    });
+    return await toJpeg(img, img.naturalWidth, img.naturalHeight, maxBytes);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }

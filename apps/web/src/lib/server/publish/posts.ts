@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { PLATFORM_PROVIDER, isEditable, readinessErrors, type PostDraft, type PostItem, type PostStatus } from "@/lib/publish/types";
+import { PLATFORM_PROVIDER, coverOf, isEditable, readinessErrors, type PostDraft, type PostItem, type PostStatus } from "@/lib/publish/types";
 import { checkProcessing, publishOne } from "@/lib/publish/run-due";
 import type { PostRow } from "@/lib/publish/publishers/types";
 import { liveRunDeps } from "./live";
@@ -73,6 +73,8 @@ export async function upsertPosts(
       if (!c || c.provider !== PLATFORM_PROVIDER[d.platform]) throw new PostError("Tài khoản không hợp lệ cho nền tảng này.");
       if (c.status !== "active") throw new PostError("Tài khoản đã bị thu hồi quyền, hãy kết nối lại.");
     }
+    const cover = coverOf(d.options);
+    if (cover?.path && !cover.path.startsWith(`${workspaceId}/covers/${videoId}-`)) throw new PostError("Ảnh bìa không hợp lệ.");
     if (args.now || d.scheduledAt) {
       const errs = readinessErrors(d);
       if (errs.length) throw new PostError(errs.join(". "));

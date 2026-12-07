@@ -1,4 +1,4 @@
-import type { Platform, PostStats } from "./types";
+import { coverOf, type Platform, type PostStats } from "./types";
 import type { PostRow, Publisher, PublishResult, VideoRow, VideoSource } from "./publishers/types";
 
 /**
@@ -40,6 +40,8 @@ export interface RunDeps {
   claim(limit: number): Promise<PostRow[]>;
   video(id: string): Promise<VideoRow | null>;
   source(video: VideoRow): VideoSource | null;
+  /** Đọc ảnh bìa JPEG theo đường dẫn trong bucket (null = không đọc được). */
+  cover?(path: string): Promise<Uint8Array | null>;
   connection(id: string): Promise<Connection | null>;
   /** Access token còn hạn; `force` = bỏ token đang giữ, làm mới. Ném lỗi có `code === "revoked"` khi người dùng đã thu hồi quyền. */
   token(connectionId: string, force?: boolean): Promise<string>;
@@ -71,7 +73,8 @@ export function patchFor(r: PublishResult, attempts: number, now: number): PostP
       remote_url: r.url ?? null,
       published_at: iso(now),
       ...(r.publishRef ? { publish_ref: r.publishRef } : {}),
-      notice: r.notice ?? null,
+      // Không có ghi chú mới (vd Facebook xong sau khi hỏi trạng thái) thì giữ ghi chú cũ (vd lỗi ảnh bìa).
+      ...(r.notice !== undefined ? { notice: r.notice } : {}),
       last_error: null,
       lease_until: null,
       next_attempt_at: null,
@@ -140,11 +143,13 @@ export async function publishOne(post: PostRow, deps: RunDeps): Promise<PublishR
   const source = video ? deps.source(video) : null;
   if (!video || !source) return fail("Không tìm thấy file video (có thể đã bị xoá).", false);
 
-  let r = await publisher.publish({ post, video, accessToken: token, accountId: conn.accountId, file: source, env: deps.env });
+  const coverPath = coverOf(post.options)?.path;
+  const cover = coverPath && deps.cover ? () => deps.cover!(coverPath) : null;
+  let r = await publisher.publish({ post, video, accessToken: token, accountId: conn.accountId, file: source, cover, env: deps.env });
   if (r.state === "failed" && r.auth && !r.publishRef) {
     try {
       token = await deps.token(conn.id, true);
-      r = await publisher.publish({ post, video, accessToken: token, accountId: conn.accountId, file: source, env: deps.env });
+      r = await publisher.publish({ post, video, accessToken: token, accountId: conn.accountId, file: source, cover, env: deps.env });
     } catch (e) {
       r = { state: "failed", retryable: !isRevoked(e), message: errMessage(e, post.platform) };
     }

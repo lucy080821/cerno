@@ -7,7 +7,8 @@ import { youtubePublisher } from "@/lib/publish/publishers/youtube";
 import type { PostRow, VideoRow, VideoSource } from "@/lib/publish/publishers/types";
 import type { RunDeps } from "@/lib/publish/run-due";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { VIDEO_BUCKET } from "./storage";
+import { COVER_MAX_BYTES } from "@/lib/publish/types";
+import { VIDEO_BUCKET, readCover } from "./storage";
 
 export const PUBLISHERS = { facebook: facebookPublisher, youtube: youtubePublisher, tiktok: tiktokPublisher };
 
@@ -56,6 +57,7 @@ export function liveRunDeps(admin: SupabaseClient = createAdminClient(), opts: {
       return (data as VideoRow | null) ?? null;
     },
     source: (video) => storageSource(admin, video),
+    cover: (path) => readCover(admin, path, COVER_MAX_BYTES + 64 * 1024).catch(() => null),
     async connection(id) {
       const { data } = await admin.from("oauth_connections").select("id, account_id, status").eq("id", id).maybeSingle();
       return data ? { id: data.id as string, accountId: data.account_id as string } : null;

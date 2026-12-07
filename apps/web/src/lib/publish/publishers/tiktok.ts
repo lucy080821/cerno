@@ -1,4 +1,4 @@
-import { TiktokOptions, composeCaption, type TiktokPrivacy } from "../types";
+import { TiktokOptions, composeCaption, coverOf, type TiktokPrivacy } from "../types";
 import { count, networkFail, readJsonSafe, type Fetch, type PublishResult, type Publisher } from "./types";
 
 /**
@@ -45,6 +45,14 @@ export function ttFailure(status: number, code: string | undefined, message: str
   if (c === "rate_limit_exceeded" || status === 429 || status >= 500)
     return { state: "failed", retryable: true, message: "TikTok đang bận hoặc lỗi tạm thời, sẽ thử lại.", publishRef: ref };
   return { state: "failed", retryable: false, message: `TikTok từ chối video${message ? `: ${message.slice(0, 200)}` : "."}`, publishRef: ref };
+}
+
+/** Khung hình làm ảnh bìa TikTok: khung người dùng chọn (kẹp trong độ dài video), mặc định giây thứ 1. */
+export function coverTimestamp(options: Record<string, unknown> | null | undefined, durationSec: number | null): number {
+  const t = coverOf(options)?.timeMs;
+  if (t === undefined) return 1000;
+  const max = durationSec && durationSec > 0 ? Math.max(0, Math.floor(durationSec * 1000) - 100) : t;
+  return Math.max(0, Math.min(t, max));
 }
 
 /** Chia đoạn theo quy tắc của TikTok: đoạn 5–64 MB, đoạn cuối gộp phần dư (tới 128 MB); file < 5 MB gửi một lần. */
@@ -127,7 +135,8 @@ export const tiktokPublisher: Publisher = {
             disable_comment: info.commentDisabled || o.data.disable_comment,
             disable_duet: info.duetDisabled || o.data.disable_duet,
             disable_stitch: info.stitchDisabled || o.data.disable_stitch,
-            video_cover_timestamp_ms: 1000,
+            // TikTok chỉ cho chọn khung hình trong video (không nhận ảnh tải lên).
+            video_cover_timestamp_ms: coverTimestamp(post.options, video.duration_sec),
             brand_content_toggle: o.data.brand_content_toggle,
             brand_organic_toggle: o.data.brand_organic_toggle,
           },

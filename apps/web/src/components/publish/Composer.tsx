@@ -8,12 +8,14 @@ import {
   STATUS_LABEL,
   TIKTOK_PRIVACY_LABEL,
   YT_CATEGORIES,
+  coverOf,
   isEditable,
   isoToVnLocal,
   readinessErrors,
   vnLocalToIso,
   type AccountItem,
   type Platform,
+  type PostCover,
   type PostDraft,
   type PostItem,
   type TiktokPrivacy,
@@ -24,6 +26,7 @@ import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
 import { useLang } from "@/lib/i18n/store";
 import { ApiError, api } from "./api";
+import { CoverPicker } from "./CoverPicker";
 import s from "./publish.module.css";
 
 interface Draft {
@@ -86,6 +89,8 @@ export function Composer({
   const [creator, setCreator] = useState<CreatorInfo | { error: string } | null>(null);
   const [aiNote, setAiNote] = useState(video.note);
   const [tone, setTone] = useState("");
+  /** Ảnh bìa dùng chung mọi nền tảng (lưu vào options.cover của từng bài). undefined = chưa đọc xong bài cũ. */
+  const [cover, setCover] = useState<PostCover | null | undefined>(undefined);
 
   useEffect(() => {
     api.videoUrl(video.id).then((r) => setUrl(r.url)).catch(() => setUrl(null));
@@ -110,10 +115,14 @@ export function Composer({
           }
           return next;
         });
+        setCover(r.posts.map((p) => coverOf(p.options)).find(Boolean) ?? null);
         const sched = r.posts.find((p) => p.status === "scheduled" && p.scheduledAt);
         if (sched?.scheduledAt) setTime(isoToVnLocal(sched.scheduledAt));
       })
-      .catch(() => setPosts([]));
+      .catch(() => {
+        setPosts([]);
+        setCover(null);
+      });
   }, [video.id, video.note]);
 
   const tiktokConn = drafts.tiktok.connectionId;
@@ -141,13 +150,15 @@ export function Composer({
 
   function build(p: Platform, schedule: string | null): PostDraft {
     const d = drafts[p];
+    const { cover: _old, ...rest } = d.options;
+    void _old;
     return {
       platform: p,
       connectionId: d.connectionId,
       title: p === "youtube" ? d.title.slice(0, LIMITS.youtubeTitle) : "",
       caption: d.caption,
       hashtags: parseTags(d.hashtags),
-      options: d.options,
+      options: cover ? { ...rest, cover } : rest,
       scheduledAt: schedule,
       consent: d.consent,
     };
@@ -164,7 +175,7 @@ export function Composer({
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [drafts, live.join(","), creator, video.durationSec]);
+  }, [drafts, live.join(","), creator, video.durationSec, cover]);
 
   async function save(mode: "draft" | "schedule" | "now") {
     setMsg(null);
@@ -269,6 +280,9 @@ export function Composer({
               <input id="ai-tone" className={s.input} value={tone} maxLength={100} onChange={(e) => setTone(e.target.value)} placeholder="thân thiện, hài hước, chuyên gia…" />
             </div>
             <button className={s.btn} onClick={ai} disabled={!!busy}>{busy === "ai" ? <><Spinner size={12} inline />Đang viết…</> : "✨ AI viết caption"}</button>
+            {cover !== undefined && (
+              <CoverPicker videoId={video.id} videoUrl={url} durationSec={video.durationSec} value={cover} onChange={setCover} disabled={!!busy || live.length === 0} />
+            )}
           </div>
           <div>
             <div className={s.ptabs} role="tablist">

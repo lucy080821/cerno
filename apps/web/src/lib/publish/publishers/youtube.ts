@@ -1,5 +1,5 @@
 import { YoutubeOptions, composeCaption } from "../types";
-import { count, networkFail, readJsonSafe, type Fetch, type PostRow, type PublishResult, type Publisher } from "./types";
+import { count, joinNotice, networkFail, readJsonSafe, type Fetch, type PostRow, type PublishResult, type Publisher } from "./types";
 
 /**
  * YouTube Data API v3, tải lên kiểu resumable (`videos.insert`, 1.600 đơn vị hạn mức/lần): mở phiên kèm thông tin video → PUT từng đoạn
@@ -47,9 +47,30 @@ export function ytMetadata(post: PostRow) {
   };
 }
 
+/**
+ * Đặt ảnh bìa (`thumbnails.set`, 50 đơn vị hạn mức). Không làm hỏng bài: lỗi chỉ trả câu ghi chú.
+ * YouTube chỉ cho ảnh bìa tuỳ chỉnh khi kênh đã xác minh số điện thoại (lỗi 403).
+ */
+export async function setYoutubeThumbnail(videoId: string, bytes: Uint8Array, accessToken: string, f: Fetch): Promise<string | null> {
+  try {
+    const res = await f(`https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${encodeURIComponent(videoId)}&uploadType=media`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${accessToken}`, "content-type": "image/jpeg", "content-length": String(bytes.byteLength) },
+      body: bytes as unknown as BodyInit,
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (res.ok) return null;
+    if (res.status === 403)
+      return "Chưa đặt được ảnh bìa trên YouTube: kênh cần xác minh số điện thoại (youtube.com/verify) để dùng ảnh bìa tuỳ chỉnh. Bạn có thể đặt lại trong YouTube Studio.";
+    return "Chưa đặt được ảnh bìa trên YouTube. Bạn có thể đặt lại trong YouTube Studio.";
+  } catch {
+    return "Chưa đặt được ảnh bìa trên YouTube. Bạn có thể đặt lại trong YouTube Studio.";
+  }
+}
+
 export const youtubePublisher: Publisher = {
   platform: "youtube",
-  async publish({ post, file, accessToken, f = fetch }) {
+  async publish({ post, file, accessToken, cover, f = fetch }) {
     const meta = ytMetadata(post);
     if (!meta.snippet.title.trim()) return { state: "failed", retryable: false, message: "YouTube cần tiêu đề." };
     let init: Response;
@@ -97,11 +118,19 @@ export const youtubePublisher: Publisher = {
         const video = await readJsonSafe<{ id?: string; status?: { privacyStatus?: string } }>(res);
         if (!video?.id) return { state: "failed", retryable: false, message: "YouTube không trả mã video." };
         const forcedPrivate = meta.status.privacyStatus !== "private" && video.status?.privacyStatus === "private";
+        let coverNote: string | null = null;
+        if (cover) {
+          const bytes = await cover().catch(() => null);
+          coverNote = bytes ? await setYoutubeThumbnail(video.id, bytes, accessToken, f) : "Không đọc được ảnh bìa đã chọn, YouTube dùng ảnh tự động.";
+        }
         return {
           state: "published",
           remoteId: video.id,
           url: `https://www.youtube.com/shorts/${video.id}`,
-          notice: forcedPrivate ? "YouTube để video ở chế độ riêng tư vì app chưa được Google xác minh. Bạn có thể đổi sang công khai trong YouTube Studio." : null,
+          notice: joinNotice(
+            forcedPrivate ? "YouTube để video ở chế độ riêng tư vì app chưa được Google xác minh. Bạn có thể đổi sang công khai trong YouTube Studio." : null,
+            coverNote,
+          ),
         };
       }
       return ytFailure(res.status, await readJsonSafe<YtError>(res));

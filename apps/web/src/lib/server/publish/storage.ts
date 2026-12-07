@@ -12,6 +12,24 @@ export const ALLOWED_VIDEO_MIME: Record<string, string> = {
 
 export const videoPath = (workspaceId: string, videoId: string, ext: string) => `${workspaceId}/${videoId}.${ext}`;
 export const thumbPath = (workspaceId: string, videoId: string) => `${workspaceId}/${videoId}.jpg`;
+/** Ảnh bìa người dùng chọn cho bài đăng (khớp COVER_PATH_RE ở lib/publish/types.ts). */
+export const coverPath = (workspaceId: string, videoId: string, rand: string) => `${workspaceId}/covers/${videoId}-${rand}.jpg`;
+export const coverBelongs = (path: string, workspaceId: string) => path.startsWith(`${workspaceId}/covers/`);
+
+/** Xoá mọi ảnh bìa của một video (tên bắt đầu bằng id video). */
+export async function removeVideoCovers(admin: SupabaseClient, workspaceId: string, videoId: string): Promise<void> {
+  const dir = `${workspaceId}/covers`;
+  const { data } = await admin.storage.from(VIDEO_BUCKET).list(dir, { search: videoId, limit: 100 });
+  const names = (data ?? []).map((o) => o.name).filter((n) => n.startsWith(`${videoId}-`));
+  if (names.length) await admin.storage.from(VIDEO_BUCKET).remove(names.map((n) => `${dir}/${n}`));
+}
+
+/** Đọc ảnh bìa (tối đa COVER_MAX_BYTES + chút dư). */
+export async function readCover(admin: SupabaseClient, path: string, maxBytes: number): Promise<Uint8Array | null> {
+  const { data, error } = await admin.storage.from(VIDEO_BUCKET).download(path);
+  if (error || !data || data.size > maxBytes) return null;
+  return new Uint8Array(await data.arrayBuffer());
+}
 
 /** Link tải tạm (mặc định 1 giờ). Lỗi trả null. */
 export async function signedUrl(admin: SupabaseClient, path: string | null | undefined, seconds = 3600): Promise<string | null> {
@@ -49,10 +67,15 @@ export async function removeObjects(admin: SupabaseClient, paths: (string | null
 
 /** Xoá toàn bộ video của một workspace (dùng khi xoá tài khoản; Storage không tự xoá theo DB). */
 export async function removeWorkspaceVideos(admin: SupabaseClient, workspaceId: string): Promise<void> {
-  for (let round = 0; round < 20; round++) {
-    const { data, error } = await admin.storage.from(VIDEO_BUCKET).list(workspaceId, { limit: 1000 });
-    if (error || !data?.length) return;
-    await admin.storage.from(VIDEO_BUCKET).remove(data.map((o) => `${workspaceId}/${o.name}`));
-    if (data.length < 1000) return;
+  // Thư mục con `covers/` (ảnh bìa) trước, rồi tới file ở thư mục gốc của workspace.
+  for (const dir of [`${workspaceId}/covers`, workspaceId]) {
+    for (let round = 0; round < 20; round++) {
+      const { data, error } = await admin.storage.from(VIDEO_BUCKET).list(dir, { limit: 1000 });
+      // Mục không có `id` là thư mục con (vd covers), không xoá được bằng remove.
+      const files = (data ?? []).filter((o) => o.id);
+      if (error || !files.length) break;
+      await admin.storage.from(VIDEO_BUCKET).remove(files.map((o) => `${dir}/${o.name}`));
+      if ((data ?? []).length < 1000) break;
+    }
   }
 }

@@ -69,9 +69,14 @@ export interface PublishArgs {
   /** Tên tài khoản (vd username TikTok) để dựng link bài. */
   accountId?: string | null;
   file: VideoSource;
+  /** Ảnh bìa JPEG người dùng chọn (YouTube, Facebook). Không có = để nền tảng tự chọn. */
+  cover?: (() => Promise<Uint8Array | null>) | null;
   env: Record<string, string | undefined>;
   f?: Fetch;
 }
+
+/** Ghép ghi chú (bỏ rỗng). */
+export const joinNotice = (...parts: (string | null | undefined)[]): string | null => parts.filter(Boolean).join(" ") || null;
 
 export interface Publisher {
   platform: Platform;

@@ -1,6 +1,6 @@
 import { graphBase, graphVersion } from "@/lib/oauth/facebook";
 import { composeCaption } from "../types";
-import { count, networkFail, readJsonSafe, type PublishResult, type Publisher } from "./types";
+import { count, networkFail, readJsonSafe, type Fetch, type PublishResult, type Publisher } from "./types";
 
 /**
  * Facebook Reels Publishing API (đăng lên Fanpage): `upload_phase=start` → Facebook tự tải file từ link có chữ ký (`file_url`, máy chủ
@@ -50,7 +50,7 @@ export function reelState(videoId: string, json: ReelStatus | null): PublishResu
 
 export const facebookPublisher: Publisher = {
   platform: "facebook",
-  async publish({ post, file, accessToken, accountId, env, f = fetch }) {
+  async publish({ post, file, accessToken, accountId, env, cover, f = fetch }) {
     if (!accountId) return { state: "failed", retryable: false, message: "Chưa chọn Fanpage." };
     const reels = `${graphBase(env)}/${encodeURIComponent(accountId)}/video_reels`;
     let videoId: string;
@@ -80,7 +80,14 @@ export const facebookPublisher: Publisher = {
     } catch {
       return { ...(networkFail("Facebook") as Extract<PublishResult, { state: "failed" }>), publishRef: videoId };
     }
-    return finish(post.caption, post.hashtags, reels, videoId, accessToken, f);
+    // Ảnh bìa đặt TRƯỚC khi xuất bản (sau đó Facebook có thể khoá ảnh của Reel). Lỗi không làm hỏng bài.
+    let coverNote: string | null = null;
+    if (cover) {
+      const bytes = await cover().catch(() => null);
+      coverNote = bytes ? await setFacebookThumbnail(graphBase(env), videoId, bytes, accessToken, f) : "Không đọc được ảnh bìa đã chọn, Facebook dùng ảnh tự động.";
+    }
+    const r = await finish(post.caption, post.hashtags, reels, videoId, accessToken, f);
+    return coverNote && r.state === "processing" ? { ...r, notice: coverNote } : r;
   },
   async checkStatus({ post, accessToken, accountId, env, f = fetch }) {
     const videoId = post.publish_ref;
@@ -125,6 +132,22 @@ export const facebookPublisher: Publisher = {
     return out;
   },
 };
+
+/** Ảnh bìa của video (`/{video-id}/thumbnails`, `is_preferred`). CHƯA kiểm với Reel thật. Lỗi trả câu ghi chú. */
+export async function setFacebookThumbnail(base: string, videoId: string, bytes: Uint8Array, accessToken: string, f: Fetch): Promise<string | null> {
+  try {
+    const form = new FormData();
+    form.set("source", new Blob([bytes as unknown as BlobPart], { type: "image/jpeg" }), "cover.jpg");
+    form.set("is_preferred", "true");
+    form.set("access_token", accessToken);
+    const res = await f(`${base}/${encodeURIComponent(videoId)}/thumbnails`, { method: "POST", body: form, signal: AbortSignal.timeout(60_000) });
+    const json = await readJsonSafe<{ success?: boolean } & GraphError>(res);
+    if (res.ok && json?.success !== false && !json?.error) return null;
+  } catch {
+    /* ghi chú bên dưới */
+  }
+  return "Chưa đặt được ảnh bìa trên Facebook. Bạn có thể đổi ảnh bìa của Reel trong Meta Business Suite.";
+}
 
 async function finish(caption: string, hashtags: string[], reels: string, videoId: string, accessToken: string, f: typeof fetch): Promise<PublishResult> {
   try {

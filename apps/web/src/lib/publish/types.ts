@@ -79,6 +79,28 @@ export type TiktokOptions = z.infer<typeof TiktokOptions>;
 
 export const FacebookOptions = z.object({}).strict();
 
+/**
+ * Ảnh bìa (thumbnail) của bài, lưu ở `options.cover` (dùng chung mọi nền tảng):
+ * - `path`: ảnh JPEG trong bucket social-videos (`<workspace>/covers/<video>-<8 hex>.jpg`), áp cho YouTube (`thumbnails.set`) và Facebook.
+ * - `timeMs`: khung hình trong video, áp cho TikTok (`video_cover_timestamp_ms`: TikTok KHÔNG nhận ảnh tải lên).
+ * Không có `options.cover` = để nền tảng tự chọn.
+ */
+export const COVER_PATH_RE = /^[0-9a-f-]{36}\/covers\/[0-9a-f-]{36}-[0-9a-f]{8}\.jpg$/;
+export const COVER_MAX_BYTES = 2 * 1024 * 1024;
+export const PostCover = z
+  .object({
+    path: z.string().regex(COVER_PATH_RE).optional(),
+    timeMs: z.number().int().min(0).max(4 * 3600_000).optional(),
+  })
+  .strict();
+export type PostCover = z.infer<typeof PostCover>;
+
+/** Ảnh bìa hợp lệ trong options, hoặc null. */
+export function coverOf(options: Record<string, unknown> | null | undefined): PostCover | null {
+  const r = PostCover.safeParse(options?.cover);
+  return r.success && (r.data.path || r.data.timeMs !== undefined) ? r.data : null;
+}
+
 /** Danh mục YouTube hay dùng (id theo vùng VN/US). */
 export const YT_CATEGORIES: [string, string][] = [
   ["22", "Mọi người và blog"],
@@ -113,6 +135,8 @@ export const PostDraft = z
   })
   .superRefine((d, ctx) => {
     const opt = d.platform === "youtube" ? YoutubeOptions : d.platform === "tiktok" ? TiktokOptions : null;
+    if (d.options.cover !== undefined && !PostCover.safeParse(d.options.cover).success)
+      ctx.addIssue({ code: "custom", message: "Ảnh bìa không hợp lệ", path: ["options", "cover"] });
     if (opt && !opt.safeParse(d.options).success) ctx.addIssue({ code: "custom", message: "Tuỳ chọn không hợp lệ", path: ["options"] });
     if (d.platform === "tiktok" && d.caption.length > LIMITS.tiktokCaption) ctx.addIssue({ code: "custom", message: "Caption quá dài", path: ["caption"] });
     if (d.platform === "facebook" && d.caption.length > LIMITS.facebookCaption) ctx.addIssue({ code: "custom", message: "Caption quá dài", path: ["caption"] });

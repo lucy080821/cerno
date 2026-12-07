@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { guard, jsonError, readJson } from "@/lib/server/publish/http";
-import { removeObjects, signedUrl, thumbPath } from "@/lib/server/publish/storage";
+import { removeObjects, removeVideoCovers, signedUrl, thumbPath } from "@/lib/server/publish/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -55,6 +55,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   const { count } = await admin.from("social_posts").select("id", { count: "exact", head: true }).eq("video_id", id).in("status", ["publishing", "processing"]);
   if ((count ?? 0) > 0) return jsonError("Video đang được đăng, đợi xong rồi hãy xoá.", 409);
   await removeObjects(admin, [row.storage_path as string | null, (row.thumbnail_path as string | null) ?? thumbPath(auth.workspaceId, id)]).catch(() => undefined);
+  await removeVideoCovers(admin, auth.workspaceId, id).catch(() => undefined);
   const { error } = await admin.from("social_videos").delete().eq("id", id);
   if (error) return jsonError("Không xoá được video", 500);
   return NextResponse.json({ ok: true });
