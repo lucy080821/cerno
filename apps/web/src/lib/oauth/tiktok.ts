@@ -6,7 +6,8 @@ import { OAuthError, type AccountInfo, type Fetch, type OAuthProvider, type Toke
  * App chưa qua audit: mọi bài bị ép `SELF_ONLY` và tài khoản phải để riêng tư.
  * Cấu hình: TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET.
  */
-export const TT_SCOPES = ["user.info.basic", "video.publish", "video.list"];
+// `video.list` (số liệu bài) thuộc Display API, app hiện chưa có sản phẩm này nên không xin; fetchStats tự bỏ qua khi bị từ chối.
+export const TT_SCOPES = ["user.info.basic", "video.publish"];
 const AUTH = "https://www.tiktok.com/v2/auth/authorize/";
 const TOKEN = "https://open.tiktokapis.com/v2/oauth/token/";
 const REVOKE = "https://open.tiktokapis.com/v2/oauth/revoke/";

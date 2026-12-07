@@ -136,7 +136,7 @@ Thêm vào `registry.ts`. Thêm `/publish` vào `RETURN_ALLOWED` của `state.ts
 
 ### 5.3 `tiktok` (file mới `tiktok.ts`, KHÁC `tiktok_shop`)
 - Login Kit v2: authorize `https://www.tiktok.com/v2/auth/authorize/` (tham số `client_key`, `scope`, `response_type=code`, `redirect_uri`, `state`; có thể cần PKCE, kiểm tài liệu), token `https://open.tiktokapis.com/v2/oauth/token/`.
-- Scopes: `user.info.basic`, `video.publish` (Direct Post), `video.list` (số liệu).
+- Scopes: `user.info.basic`, `video.publish` (Direct Post). `video.list` (số liệu) thuộc Display API, chưa xin vì app chưa có sản phẩm này.
 - Access token hết hạn sau khoảng 24 giờ, refresh token dài hạn và có thể xoay vòng (lưu token mới, `store.ts` đã xử lý).
 - `identify`: `GET /v2/user/info/?fields=open_id,display_name,avatar_url`.
 - Cấu hình: `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`.

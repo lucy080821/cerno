@@ -28,7 +28,7 @@ describe("tiktok", () => {
     const u = new URL(tiktok.authorizeUrl({ redirectUri: "https://x/cb", state: "s", env: { TIKTOK_CLIENT_KEY: "ck" } }));
     expect(u.origin + u.pathname).toBe("https://www.tiktok.com/v2/auth/authorize/");
     expect(u.searchParams.get("client_key")).toBe("ck");
-    expect(u.searchParams.get("scope")).toBe("user.info.basic,video.publish,video.list");
+    expect(u.searchParams.get("scope")).toBe("user.info.basic,video.publish");
   });
   it("đọc token, scope cách nhau dấu phẩy; refresh hỏng → revoked; đổi mã hỏng → failed", () => {
     const t = parseTiktokToken({ access_token: "a", refresh_token: "r", expires_in: 86400, scope: "user.info.basic,video.publish" }, true, 0, false);
