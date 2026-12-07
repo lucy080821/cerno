@@ -1,13 +1,16 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { MAX_VIDEO_BYTES } from "@/lib/limits";
-import { PLATFORMS, PLATFORM_LABEL, STATUS_LABEL, type PostStatus } from "@/lib/publish/types";
+import type { VideoItem } from "@/lib/publish/types";
+import { fold, groupLibrary, matchesFilter, printSize, publishedCount, videoState, type LibraryFilter, type LibraryState } from "@/lib/publish/library";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
 import { ApiError, api, uploadVideo } from "./api";
 import type { PublishData } from "./PublishView";
-import s from "./publish.module.css";
+import { VideoDetail } from "./VideoDetail";
+import s from "./library.module.css";
 
 interface Upload {
   key: string;
@@ -17,18 +20,79 @@ interface Upload {
 }
 
 const ACCEPT = ["video/mp4", "video/quicktime", "video/webm"];
-const fmtDuration = (sec: number | null) => (sec === null ? "" : `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`);
-const fmtMb = (b: number | null) => (b === null ? "" : `${(b / 1024 / 1024).toFixed(1)} MB`);
+const PRINT_LONG = 150;
 
-/** Lưới video + kéo thả để tải lên (gửi thẳng lên Storage, có thanh tiến độ), lọc theo trạng thái/thẻ. */
+export const fmtDuration = (sec: number | null) => (sec === null ? "" : `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`);
+export const fmtSize = (b: number | null) =>
+  b === null ? "" : b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1)} GB` : `${(b / 1024 / 1024).toFixed(1)} MB`;
+
+/** Chuyển cảnh kiểu "ảnh bay ra" bằng View Transitions; trình duyệt không hỗ trợ hoặc người dùng giảm chuyển động thì đổi ngay. */
+export function withTransition(fn: () => void) {
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (!doc.startViewTransition || reduce) fn();
+  else doc.startViewTransition(() => flushSync(fn));
+}
+
+/** Một ảnh in viền trắng giữ đúng tỉ lệ khung hình của video. */
+export function Print({ video, long, name, badge = true, style }: { video: VideoItem; long: number; name?: boolean; badge?: boolean; style?: CSSProperties }) {
+  const { w, h } = printSize(video.width, video.height, long);
+  return (
+    <div className={s.print} style={{ ...style, viewTransitionName: name ? `p-${video.id}` : undefined } as CSSProperties}>
+      <div className={s.img} style={{ width: w, height: h }}>
+        {video.thumbnailUrl ? <img src={video.thumbnailUrl} alt="" loading="lazy" draggable={false} /> : <span className={s.noThumb}>▶</span>}
+        {badge && video.durationSec !== null && <span className={s.dur}>{fmtDuration(video.durationSec)}</span>}
+      </div>
+    </div>
+  );
+}
+
+export function StateDot({ state }: { state: LibraryState }) {
+  return <span className={s.sdot} data-s={state} aria-hidden />;
+}
+
+function stateNote(v: VideoItem): string {
+  const st = videoState(v);
+  if (st === "uploading") return "Đang tải lên";
+  if (st === "failed") return "Có lỗi khi đăng";
+  if (st === "working") return "Đang đăng";
+  if (st === "scheduled") return "Có lịch đăng";
+  if (st === "published") {
+    const n = publishedCount(v);
+    return `Đã đăng ${n} nền tảng`;
+  }
+  if (st === "draft") return "Bản nháp";
+  return "Chưa đăng";
+}
+
+/** Trạng thái chung của một chồng: chồng có video lỗi thì báo lỗi trước. */
+function stackState(videos: VideoItem[]): LibraryState {
+  const all = videos.map(videoState);
+  for (const k of ["failed", "working", "scheduled", "published", "draft"] as const) if (all.includes(k)) return k;
+  return "none";
+}
+
+const FILTERS: [LibraryFilter, string][] = [
+  ["all", "Tất cả"],
+  ["unposted", "Chưa đăng"],
+  ["scheduled", "Đã lên lịch"],
+  ["published", "Đã đăng"],
+  ["failed", "Cần xử lý"],
+];
+
+/**
+ * Thư viện video kiểu "bộ sưu tập ảnh in": mỗi video là một ảnh in viền trắng đúng tỉ lệ, video cùng thẻ đầu gom thành chồng,
+ * bấm một ảnh mở màn chi tiết (video lớn + thẻ giấy ghi thông số). Kéo thả video vào bất kỳ đâu để tải lên.
+ */
 export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onOpen: (id: string) => void; onGoAccounts: () => void }) {
   const dialog = useDialog();
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const [uploads, setUploads] = useState<Upload[]>([]);
-  const [filter, setFilter] = useState<"all" | "unposted" | "scheduled" | "published" | "failed">("all");
+  const [filter, setFilter] = useState<LibraryFilter>("all");
   const [tag, setTag] = useState("");
   const [q, setQ] = useState("");
+  const [detail, setDetail] = useState<string | null>(null);
 
   async function addFiles(files: FileList | File[]) {
     for (const file of Array.from(files)) {
@@ -52,147 +116,177 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
     }
   }
 
-  const tags = useMemo(() => [...new Set((data.videos ?? []).flatMap((v) => v.tags))].sort(), [data.videos]);
-  const shown = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    return (data.videos ?? []).filter((v) => {
-      if (tag && !v.tags.includes(tag)) return false;
-      if (needle && !v.title.toLowerCase().includes(needle)) return false;
-      const st = v.posts.map((p) => p.status);
-      if (filter === "unposted") return st.length === 0 || st.every((x) => x === "draft" || x === "canceled");
-      if (filter === "scheduled") return st.includes("scheduled");
-      if (filter === "published") return st.includes("published");
-      if (filter === "failed") return st.includes("failed");
-      return true;
-    });
-  }, [data.videos, filter, tag, q]);
+  const all = useMemo(() => data.videos ?? [], [data.videos]);
+  const searched = useMemo(() => {
+    const needle = fold(q);
+    return all.filter((v) => (!tag || v.tags.includes(tag)) && (!needle || fold(v.title).includes(needle) || v.tags.some((t) => fold(t).includes(needle))));
+  }, [all, tag, q]);
+  const counts = useMemo(() => Object.fromEntries(FILTERS.map(([k]) => [k, searched.filter((v) => matchesFilter(v, k)).length])) as Record<LibraryFilter, number>, [searched]);
+  const shown = useMemo(() => searched.filter((v) => matchesFilter(v, filter)), [searched, filter]);
+  // Chỉ gom chồng ở chế độ xem chung (không lọc thẻ, không tìm kiếm) để kết quả tìm không bị giấu trong chồng.
+  const items = useMemo(() => (tag || q.trim() ? shown.map((video) => ({ kind: "video" as const, video })) : groupLibrary(shown)), [shown, tag, q]);
+  const totalBytes = all.reduce((a, v) => a + (v.sizeBytes ?? 0), 0);
 
-  async function remove(id: string, title: string) {
+  const current = detail ? all.find((v) => v.id === detail) ?? null : null;
+
+  async function remove(v: VideoItem) {
     const ok = await dialog.confirm({
       title: "Xoá video này?",
-      message: `Xoá "${title}" khỏi thư viện Cerno, kèm các bài nháp và lịch hẹn của nó. Bài đã đăng trên Facebook, YouTube, TikTok KHÔNG bị gỡ.`,
+      message: `Xoá "${v.title}" khỏi thư viện Cerno, kèm các bài nháp và lịch hẹn của nó. Bài đã đăng trên Facebook, YouTube, TikTok KHÔNG bị gỡ.`,
       confirmText: "Xoá video",
       tone: "danger",
     });
     if (!ok) return;
     try {
-      await api.deleteVideo(id);
+      await api.deleteVideo(v.id);
+      setDetail(null);
       await data.reload();
     } catch (e) {
       await dialog.alert({ title: "Không xoá được", message: e instanceof ApiError ? e.message : "Thử lại sau." });
     }
   }
 
-  const noAccounts = data.accounts.length === 0;
+  const dropProps = {
+    onDragOver: (e: React.DragEvent) => {
+      if (!e.dataTransfer.types.includes("Files")) return;
+      e.preventDefault();
+      setOver(true);
+    },
+    onDragLeave: (e: React.DragEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
+    },
+    onDrop: (e: React.DragEvent) => {
+      e.preventDefault();
+      setOver(false);
+      if (e.dataTransfer.files.length) void addFiles(e.dataTransfer.files);
+    },
+  };
 
-  return (
-    <div className={s.form}>
-      {noAccounts && (
-        <div className={`${s.notice} ${s.info}`}>
-          Chưa kết nối tài khoản nào để đăng.{" "}
-          <button className={s.link} onClick={onGoAccounts}>Kết nối Facebook, YouTube, TikTok</button>
+  let body: ReactNode;
+  if (current) {
+    const idx = shown.findIndex((v) => v.id === current.id);
+    const pool = idx >= 0 ? shown : all;
+    const at = pool.findIndex((v) => v.id === current.id);
+    const next = [...pool.slice(at + 1), ...pool.slice(0, at)].slice(0, 4);
+    body = (
+      <VideoDetail
+        key={current.id}
+        video={current}
+        next={next}
+        backLabel={`${all.length} video`}
+        onBack={() => withTransition(() => setDetail(null))}
+        onSelect={(id) => withTransition(() => setDetail(id))}
+        onCompose={() => onOpen(current.id)}
+        onDelete={() => void remove(current)}
+      />
+    );
+  } else {
+    body = (
+      <>
+        <div className={s.head}>
+          <h2 className={s.h}>Thư viện video</h2>
+          <span className={s.meta}>
+            {all.length} video{totalBytes > 0 ? ` · ${fmtSize(totalBytes)}` : ""}
+          </span>
+          <span className={s.spacer} />
+          <input className={s.search} placeholder="Tìm video hoặc thẻ" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Tìm video hoặc thẻ" />
+          <button className={s.add} onClick={() => input.current?.click()}>+ Thêm video</button>
         </div>
-      )}
-      <div
-        className={s.drop}
-        data-over={over}
-        role="button"
-        tabIndex={0}
-        onClick={() => input.current?.click()}
-        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && input.current?.click()}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setOver(true);
-        }}
-        onDragLeave={() => setOver(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setOver(false);
-          void addFiles(e.dataTransfer.files);
-        }}
-      >
-        <strong>Kéo thả video vào đây</strong> hoặc bấm để chọn file
-        <div className={s.small}>MP4, MOV, WebM · tối đa {MAX_VIDEO_BYTES / 1024 / 1024} MB mỗi video · video dọc 9:16 hợp nhất cho Reels, Shorts, TikTok</div>
-        <input ref={input} type="file" accept={ACCEPT.join(",")} multiple hidden onChange={(e) => e.target.files && void addFiles(e.target.files)} />
-      </div>
-      {uploads.length > 0 && (
-        <div className={s.uploads}>
-          {uploads.map((u) => (
-            <div key={u.key}>
-              <div className={s.row}>
-                <span data-i18n-skip>{u.name}</span>
-                <span className={s.spacer} />
+        {data.accounts.length === 0 && (
+          <p className={s.hint}>
+            Chưa kết nối tài khoản nào để đăng.{" "}
+            <button className={s.textBtn} onClick={onGoAccounts}>Kết nối Facebook, YouTube, TikTok</button>
+          </p>
+        )}
+        <div className={s.filters} role="tablist" aria-label="Lọc theo trạng thái">
+          {tag && (
+            <button className={s.backTag} onClick={() => withTransition(() => setTag(""))}>
+              ← Tất cả video <span className={s.tagName} data-i18n-skip>#{tag}</span>
+            </button>
+          )}
+          {FILTERS.map(([k, label]) => (
+            <button key={k} role="tab" aria-selected={filter === k} className={s.filter} onClick={() => setFilter(k)}>
+              {label} <span className={s.count}>{counts[k]}</span>
+            </button>
+          ))}
+        </div>
+        {uploads.length > 0 && (
+          <div className={s.uploads}>
+            {uploads.map((u) => (
+              <div key={u.key} className={s.upload}>
+                <span className={s.upName} data-i18n-skip>{u.name}</span>
                 {u.error ? (
                   <>
-                    <span className={s.danger}>{u.error}</span>
-                    <button className={s.link} onClick={() => setUploads((x) => x.filter((y) => y.key !== u.key))}>Đóng</button>
+                    <span className={s.err}>{u.error}</span>
+                    <button className={s.textBtn} onClick={() => setUploads((x) => x.filter((y) => y.key !== u.key))}>Đóng</button>
                   </>
                 ) : (
-                  <span className={s.muted}>{u.pct}%</span>
+                  <>
+                    <span className={s.track}>
+                      <i style={{ width: `${u.pct}%` }} />
+                    </span>
+                    <span className={s.pct}>{u.pct}%</span>
+                  </>
                 )}
               </div>
-              {!u.error && (
-                <div className={s.bar}>
-                  <div className={s.barFill} style={{ width: `${u.pct}%` }} />
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-      <div className={s.filters}>
-        <input className={s.input} placeholder="Tìm theo tên video" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className={s.select} value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} aria-label="Lọc theo trạng thái">
-          <option value="all">Mọi trạng thái</option>
-          <option value="unposted">Chưa đăng</option>
-          <option value="scheduled">Đã hẹn giờ</option>
-          <option value="published">Đã đăng</option>
-          <option value="failed">Có lỗi</option>
-        </select>
-        {tags.length > 0 && (
-          <select className={s.select} value={tag} onChange={(e) => setTag(e.target.value)} aria-label="Lọc theo thẻ">
-            <option value="">Mọi thẻ</option>
-            {tags.map((t) => (
-              <option key={t} value={t} data-i18n-skip>{t}</option>
             ))}
-          </select>
+          </div>
         )}
-      </div>
-      {data.videos === null ? (
-        <Spinner />
-      ) : shown.length === 0 ? (
-        <p className={s.muted}>{data.videos.length === 0 ? "Chưa có video nào. Tải video đầu tiên lên để bắt đầu." : "Không có video nào khớp bộ lọc."}</p>
-      ) : (
-        <div className={s.grid}>
-          {shown.map((v) => (
-            <div key={v.id} className={s.card} role="button" tabIndex={0} onClick={() => onOpen(v.id)} onKeyDown={(e) => e.key === "Enter" && onOpen(v.id)}>
-              {v.thumbnailUrl ? <img className={s.thumb} src={v.thumbnailUrl} alt={v.title} loading="lazy" /> : <div className={s.thumbEmpty}>▶</div>}
-              <div className={s.cardBody}>
-                <div className={s.cardTitle} data-i18n-skip>{v.title || "(chưa đặt tên)"}</div>
-                <div className={`${s.small} ${s.muted}`}>
-                  {[fmtDuration(v.durationSec), fmtMb(v.sizeBytes), v.status === "uploading" ? "Đang tải lên" : ""].filter(Boolean).join(" · ")}
+        {data.videos === null ? (
+          <Spinner />
+        ) : (
+          <>
+            {shown.length === 0 && all.length > 0 && <p className={s.empty}>Không có video nào khớp bộ lọc.</p>}
+            <div className={s.grid}>
+              {items.map((it) =>
+                it.kind === "stack" ? (
+                  <button key={`t-${it.tag}`} className={s.item} onClick={() => withTransition(() => setTag(it.tag))} title={`Mở chồng #${it.tag}`}>
+                    <div className={s.box}>
+                      <div className={s.stack}>
+                        {it.videos[2] && <Print video={it.videos[2]} long={PRINT_LONG} badge={false} style={{ position: "absolute", bottom: 0, left: "50%", transform: "translateX(-50%) rotate(-7deg) translate(-12px,-2px)" }} />}
+                        {it.videos[1] && <Print video={it.videos[1]} long={PRINT_LONG} badge={false} style={{ position: "absolute", bottom: 0, left: "50%", transform: "translateX(-50%) rotate(5deg) translate(10px,-4px)" }} />}
+                        <Print video={it.videos[0]!} long={PRINT_LONG} badge={false} style={{ position: "relative" }} />
+                        <span className={s.stackCount}>{it.videos.length}</span>
+                      </div>
+                    </div>
+                    <div className={s.cap} data-i18n-skip>#{it.tag}</div>
+                    <div className={s.sub}>
+                      <StateDot state={stackState(it.videos)} />
+                      {`${it.videos.length} video`}
+                    </div>
+                  </button>
+                ) : (
+                  <button key={it.video.id} className={s.item} onClick={() => withTransition(() => setDetail(it.video.id))}>
+                    <div className={s.box}>
+                      <Print video={it.video} long={PRINT_LONG} name />
+                    </div>
+                    <div className={s.cap} data-i18n-skip>{it.video.title || "(chưa đặt tên)"}</div>
+                    <div className={s.sub}>
+                      <StateDot state={videoState(it.video)} />
+                      {stateNote(it.video)}
+                    </div>
+                  </button>
+                ),
+              )}
+              <button className={`${s.item} ${s.drop}`} onClick={() => input.current?.click()}>
+                <div className={s.box}>
+                  <div className={s.dropPrint}>+</div>
                 </div>
-                <div className={s.dots}>
-                  {PLATFORMS.map((p) => {
-                    const post = v.posts.find((x) => x.platform === p);
-                    if (!post) return null;
-                    return (
-                      <span key={p} className={s.dot} data-s={post.status} title={`${PLATFORM_LABEL[p]}: ${STATUS_LABEL[post.status as PostStatus]}`}>
-                        {p === "facebook" ? "FB" : p === "youtube" ? "YT" : "TT"} · {STATUS_LABEL[post.status as PostStatus]}
-                      </span>
-                    );
-                  })}
-                </div>
-                <div className={s.row}>
-                  <button className={s.link} onClick={(e) => { e.stopPropagation(); onOpen(v.id); }}>Soạn bài</button>
-                  <span className={s.spacer} />
-                  <button className={`${s.link} ${s.danger}`} onClick={(e) => { e.stopPropagation(); void remove(v.id, v.title); }}>Xoá</button>
-                </div>
-              </div>
+                <div className={s.cap}>{all.length === 0 ? "Thả video đầu tiên vào đây" : "Thả video vào đây"}</div>
+                <div className={s.sub}>{`MP4, MOV, WebM · tối đa ${MAX_VIDEO_BYTES / 1024 / 1024} MB`}</div>
+              </button>
             </div>
-          ))}
-        </div>
-      )}
+          </>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <div className={s.lib} data-over={over} {...dropProps}>
+      <input ref={input} type="file" accept={ACCEPT.join(",")} multiple hidden onChange={(e) => e.target.files && void addFiles(e.target.files)} />
+      {body}
+      {over && <div className={s.overlay}>Thả để tải video lên</div>}
     </div>
   );
 }

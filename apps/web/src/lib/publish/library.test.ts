@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vitest";
+import { aspectLabel, fold, groupLibrary, matchesFilter, paletteOf, printSize, publishedCount, videoState } from "./library";
+import type { VideoItem } from "./types";
+
+const vid = (id: string, tags: string[] = [], posts: VideoItem["posts"] = [], extra: Partial<VideoItem> = {}): VideoItem => ({
+  id,
+  title: id,
+  note: "",
+  tags,
+  status: "ready",
+  sizeBytes: null,
+  durationSec: null,
+  width: null,
+  height: null,
+  thumbnailUrl: null,
+  createdAt: "2026-12-01T00:00:00Z",
+  posts,
+  ...extra,
+});
+
+describe("videoState", () => {
+  it("ưu tiên lỗi > đang đăng > có lịch > đã đăng > nháp", () => {
+    expect(videoState(vid("a", [], [{ platform: "facebook", status: "published" }, { platform: "tiktok", status: "failed" }]))).toBe("failed");
+    expect(videoState(vid("a", [], [{ platform: "facebook", status: "scheduled" }, { platform: "tiktok", status: "processing" }]))).toBe("working");
+    expect(videoState(vid("a", [], [{ platform: "facebook", status: "published" }, { platform: "tiktok", status: "scheduled" }]))).toBe("scheduled");
+    expect(videoState(vid("a", [], [{ platform: "youtube", status: "published" }]))).toBe("published");
+    expect(videoState(vid("a", [], [{ platform: "youtube", status: "draft" }]))).toBe("draft");
+    expect(videoState(vid("a"))).toBe("none");
+    expect(videoState(vid("a", [], [], { status: "uploading" }))).toBe("uploading");
+  });
+  it("đếm số nền tảng đã đăng", () => {
+    expect(publishedCount(vid("a", [], [{ platform: "youtube", status: "published" }, { platform: "facebook", status: "published" }]))).toBe(2);
+  });
+});
+
+describe("matchesFilter", () => {
+  it("chưa đăng gồm video không có bài hoặc chỉ nháp/huỷ", () => {
+    expect(matchesFilter(vid("a"), "unposted")).toBe(true);
+    expect(matchesFilter(vid("a", [], [{ platform: "youtube", status: "canceled" }]), "unposted")).toBe(true);
+    expect(matchesFilter(vid("a", [], [{ platform: "youtube", status: "scheduled" }]), "unposted")).toBe(false);
+    expect(matchesFilter(vid("a", [], [{ platform: "youtube", status: "scheduled" }]), "scheduled")).toBe(true);
+    expect(matchesFilter(vid("a", [], [{ platform: "youtube", status: "failed" }]), "failed")).toBe(true);
+    expect(matchesFilter(vid("a"), "all")).toBe(true);
+  });
+});
+
+describe("fold", () => {
+  it("bỏ dấu và chữ thường", () => {
+    expect(fold("  Mở Hộp Đèn Bàn ")).toBe("mo hop den ban");
+  });
+});
+
+describe("groupLibrary", () => {
+  it("gom video cùng thẻ đầu thành chồng ở vị trí video mới nhất", () => {
+    const list = [vid("1", ["sale"]), vid("2"), vid("3", ["sale", "x"]), vid("4", ["solo"])];
+    const g = groupLibrary(list);
+    expect(g.map((x) => (x.kind === "stack" ? `stack:${x.tag}:${x.videos.length}` : x.video.id))).toEqual(["stack:sale:2", "2", "4"]);
+  });
+  it("thẻ chỉ có một video thì đứng riêng", () => {
+    expect(groupLibrary([vid("1", ["a"]), vid("2", ["b"])]).every((x) => x.kind === "video")).toBe(true);
+  });
+});
+
+describe("printSize / aspectLabel", () => {
+  it("giữ tỉ lệ thật, mặc định 9:16", () => {
+    expect(printSize(1080, 1920, 160)).toEqual({ w: 90, h: 160 });
+    expect(printSize(1920, 1080, 160)).toEqual({ w: 160, h: 90 });
+    expect(printSize(null, null, 160)).toEqual({ w: 90, h: 160 });
+    expect(printSize(100, 1000, 100).w).toBe(40);
+  });
+  it("nhận tỉ lệ thường gặp", () => {
+    expect(aspectLabel(1080, 1920)).toBe("9:16");
+    expect(aspectLabel(1080, 1080)).toBe("1:1");
+    expect(aspectLabel(1080, 1350)).toBe("4:5");
+    expect(aspectLabel(1000, 1700)).toBeNull();
+    expect(aspectLabel(null, 10)).toBeNull();
+  });
+});
+
+describe("paletteOf", () => {
+  it("lấy màu nhiều nhất, bỏ màu trùng và điểm trong suốt, xếp tối → sáng", () => {
+    const px: number[] = [];
+    const push = (r: number, g: number, b: number, a: number, n: number) => {
+      for (let i = 0; i < n; i++) px.push(r, g, b, a);
+    };
+    push(250, 250, 250, 255, 10);
+    push(10, 10, 10, 255, 6);
+    push(12, 12, 12, 255, 5);
+    push(200, 0, 0, 0, 50);
+    const p = paletteOf(px);
+    expect(p).toEqual(["#0b0b0b", "#fafafa"]);
+  });
+});
