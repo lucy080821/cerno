@@ -23,6 +23,8 @@ export interface AccountInfo {
 export type OAuthErrorCode = "revoked" | "denied" | "failed" | "missing_scope" | "no_account" | "not_configured";
 
 export class OAuthError extends Error {
+  /** Chi tiết cho nhật ký chẩn đoán (không hiện cho người dùng, không chứa token). */
+  detail?: string;
   constructor(message: string, readonly code: OAuthErrorCode, readonly status = 400) {
     super(message);
   }

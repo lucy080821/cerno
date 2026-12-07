@@ -34,7 +34,10 @@ export function graphOAuthError(json: GraphError, status: number): OAuthError {
   const code = json.error?.code;
   if (code === 190 || code === 102) return new OAuthError("Quyền truy cập Facebook đã bị thu hồi hoặc hết hạn. Hãy kết nối lại.", "revoked", 401);
   if (code === 10 || code === 200) return new OAuthError("Facebook chưa cấp đủ quyền cho Page.", "missing_scope", 403);
-  return new OAuthError("Facebook từ chối yêu cầu kết nối.", "failed", status >= 500 ? 502 : 400);
+  const err = new OAuthError("Facebook từ chối yêu cầu kết nối.", "failed", status >= 500 ? 502 : 400);
+  // Chỉ để ghi nhật ký chẩn đoán (mã + câu lỗi của Graph, không chứa token).
+  err.detail = `${code ?? ""}/${json.error?.error_subcode ?? ""} ${String(json.error?.message ?? "").slice(0, 160)}`;
+  return err;
 }
 
 async function graphGet<T>(url: string, f: Fetch): Promise<T> {
@@ -123,10 +126,15 @@ export const facebookPages: OAuthProvider = {
       diag.scopes = dbg.data?.scopes;
       pages = [];
       for (const id of [...ids].slice(0, 50)) {
-        const p = await graphGet<FbPage>(`${base}/${id}?fields=id,name,access_token,tasks&access_token=${user}`, f).catch((e: unknown) => {
-          diag.page_error = e instanceof OAuthError ? e.code : "x";
-          return null;
-        });
+        // Trường `tasks` đòi quyền Cerno không xin (Facebook từ chối cả yêu cầu) → thử lại chỉ với id, name, access_token.
+        let p: FbPage | null = null;
+        for (const fields of ["id,name,access_token,tasks", "id,name,access_token"]) {
+          p = await graphGet<FbPage>(`${base}/${id}?fields=${fields}&access_token=${user}`, f).catch((e: unknown) => {
+            diag.page_error = e instanceof OAuthError ? `${e.code}:${e.detail ?? ""}` : "x";
+            return null;
+          });
+          if (p) break;
+        }
         if (p) pages.push(p);
       }
     }
