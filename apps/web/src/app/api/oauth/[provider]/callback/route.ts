@@ -2,7 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { publicOrigin } from "@/lib/auth/public-origin";
 import { requireEditor } from "@/lib/orders/request";
 import { getProvider } from "@/lib/oauth/registry";
+import { ensureRuntimeConfig } from "@/lib/server/runtime-config";
 import { stateSecret, verifyState } from "@/lib/oauth/state";
+import { savePending } from "@/lib/oauth/pending";
 import { saveConnection } from "@/lib/oauth/store";
 import { canSync, syncConnection } from "@/lib/oauth/sync";
 import { OAuthError } from "@/lib/oauth/types";
@@ -16,6 +18,8 @@ export const maxDuration = 60;
 /** Nhà cung cấp quay về đây với ?code=&state=. Kiểm state, đổi mã lấy token, lưu mã hoá, rồi quay lại trang người dùng đang dùng. */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ provider: string }> }) {
   const { provider: id } = await params;
+  // Khoá META_*/TIKTOK_* có thể nằm trong bảng app_config (Hostinger giữ biến môi trường cũ).
+  await ensureRuntimeConfig();
   const origin = publicOrigin(request);
   const provider = getProvider(id);
   if (!provider) return NextResponse.json({ error: "Nhà cung cấp không được hỗ trợ" }, { status: 404 });
@@ -42,10 +46,17 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const tokens = await provider.exchange({ code, redirectUri, env: process.env });
     // Người dùng có thể bỏ tích một số quyền trên màn hình đồng ý: thiếu quyền bắt buộc thì không lưu kết nối hỏng.
     if (!provider.requiredScopes.every((s) => tokens.scopes.includes(s))) throw new OAuthError("Thiếu quyền bắt buộc.", "missing_scope");
+    const admin = createAdminClient();
+    // Một lần đăng nhập cho nhiều tài khoản (Facebook: nhiều Fanpage): lưu tạm để người dùng tick chọn, chưa tạo kết nối.
+    if (provider.listAccounts) {
+      const accounts = await provider.listAccounts({ tokens, env: process.env });
+      if (accounts.length === 0) throw new OAuthError("Không có tài khoản nào để kết nối.", "no_account");
+      const pendingId = await savePending(admin, { workspaceId: auth.workspaceId, userId: auth.user.id, provider: provider.id, accounts });
+      return NextResponse.redirect(`${origin}${state.r}?oauth_pick=${pendingId}`);
+    }
     // Nhà cung cấp trả sẵn tài khoản cùng token (TikTok Shop) thì dùng luôn, không thì hỏi thêm (Google/YouTube).
     const account = tokens.account ?? (provider.identify ? await provider.identify({ accessToken: tokens.accessToken }) : null);
     if (!account) throw new OAuthError("Không nhận diện được tài khoản.", "no_account");
-    const admin = createAdminClient();
     const connectionId = await saveConnection(admin, { workspaceId: auth.workspaceId, userId: auth.user.id, provider: provider.id, account, tokens });
     // Đồng bộ lần đầu ngay để người dùng thấy dữ liệu; lỗi ở đây không làm mất kết nối (cron sẽ thử lại, lỗi hiện ở trang Nguồn dữ liệu).
     let synced = true;

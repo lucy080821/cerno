@@ -125,6 +125,29 @@ export default function PrivacyPage() {
         <p>
           Nếu bạn chọn kết nối YouTube Analytics, Cerno xin thêm hai quyền chỉ-đọc của Google: xem tài khoản YouTube của bạn và xem báo cáo YouTube Analytics. Cerno đọc số liệu riêng của kênh (thời gian xem, người đăng ký mới và mất, nguồn truy cập, số liệu từng video) rồi lưu bản sao thành nguồn dữ liệu, cập nhật mỗi ngày. Cerno không đăng, sửa hay xóa gì trên kênh của bạn. Quyền truy cập lâu dài (refresh token) được mã hóa trước khi lưu. Vì đây là dữ liệu đọc từ Google, các cam kết ở mục 4 áp dụng cho nó. Bạn ngắt kết nối bất kỳ lúc nào ở trang Nguồn dữ liệu (Cerno thu hồi quyền ở Google) hoặc ở trang Bảo mật tài khoản Google của bạn; dữ liệu đã lấy được giữ cho đến khi bạn xóa nguồn hoặc xóa tài khoản.
         </p>
+
+        <h3>2.8. Đăng video lên Facebook, YouTube và TikTok</h3>
+        <p>
+          Nếu bạn dùng tính năng Đăng bài, video bạn tải lên (và ảnh bìa tự tạo) được lưu trong kho lưu trữ riêng tư của Supabase, chỉ
+          thành viên workspace của bạn mở được qua link tạm có hạn. Video, tiêu đề, caption, hashtag và lịch đăng được dùng để đăng lên
+          đúng tài khoản bạn chọn, vào đúng giờ bạn hẹn hoặc khi bạn bấm Đăng ngay. Cerno không tự đăng gì khi bạn chưa yêu cầu.
+        </p>
+        <p>
+          Khi bạn kết nối Fanpage, kênh YouTube hoặc tài khoản TikTok, Cerno nhận quyền đăng video thay bạn: với Facebook là quyền quản lý
+          và đăng nội dung của các Page bạn chọn; với YouTube là quyền tải video lên và xem kênh; với TikTok là quyền đăng video, xem thông tin
+          cơ bản và danh sách video. Mã truy cập được mã hóa AES-256-GCM trước khi lưu. Sau khi đăng, Cerno đọc lượt xem, lượt thích và
+          bình luận của bài trong 30 ngày đầu để hiện ở trang Trạng thái. Với TikTok, Cerno chỉ đăng khi bạn đã đồng ý trên màn hình soạn
+          bài, và bạn tự chọn ai được xem video.
+        </p>
+        <p>
+          Nếu bạn bấm “AI viết caption”, Cerno gửi tên video và phần mô tả bạn nhập (không gửi file video) tới nhà cung cấp AI bạn tự chọn
+          bằng API key của chính bạn (Anthropic, OpenAI hoặc máy chủ AI bạn tự vận hành). API key được mã hóa trước khi lưu và không bao
+          giờ hiện lại đầy đủ; bạn xóa key bất kỳ lúc nào ở thẻ Cài đặt AI. Việc xử lý ở nhà cung cấp đó theo chính sách riêng của họ.
+        </p>
+        <p>
+          Bạn ngắt kết nối tài khoản ở thẻ Tài khoản của trang Đăng bài, hoặc thu hồi quyền ở Facebook, Google, TikTok. Xóa video trong thư
+          viện là xóa file khỏi kho lưu trữ của Cerno; bài đã đăng trên các nền tảng không bị gỡ, bạn tự gỡ trên nền tảng đó nếu muốn.
+        </p>
       </Section>
 
       <Section id="muc-dich" title="3. Chúng tôi dùng dữ liệu để làm gì">
@@ -199,6 +222,10 @@ export default function PrivacyPage() {
               <tr><td>Telegram</td><td>Gửi báo cáo và cảnh báo vào Telegram, chỉ khi bạn tự kết nối Telegram và bật kênh này</td><td>Mã cuộc trò chuyện Telegram và tên hiển thị bạn dùng trên Telegram; nội dung báo cáo hoặc cảnh báo (số liệu, tên chỉ số, link). Telegram xử lý theo chính sách riêng của họ: <a href="https://telegram.org/privacy" target="_blank" rel="noreferrer">telegram.org/privacy</a></td></tr>
               <tr><td>Google (Gmail)</td><td>Gửi email mời chia sẻ dashboard, mã đăng nhập một lần cho người được mời, và báo cáo định kỳ cho người nhận</td><td>Email người nhận; tên và email của người mời, tên dashboard, vai trò, link mở dashboard; nội dung báo cáo (số liệu, phân tích, ảnh biểu đồ)</td></tr>
               <tr><td>Google (YouTube API Services)</td><td>Đọc số liệu của kênh YouTube khi bạn kết nối YouTube Analytics, và số liệu công khai của các kênh đã kết nối bằng link trước đây</td><td>Mã kênh và quyền chỉ-đọc bạn cấp; chỉ nhận về số liệu của kênh và video</td></tr>
+              <tr><td>Meta (Facebook)</td><td>Đăng video Reels lên Fanpage bạn kết nối, đọc số liệu của bài đã đăng</td><td>Video, caption, hashtag, mã Page và quyền bạn cấp. Meta xử lý theo chính sách riêng của họ: <a href="https://www.facebook.com/privacy/policy" target="_blank" rel="noreferrer">facebook.com/privacy/policy</a></td></tr>
+              <tr><td>TikTok</td><td>Đăng video lên tài khoản TikTok bạn kết nối, đọc số liệu của bài đã đăng</td><td>Video, caption, lựa chọn quyền xem và tương tác, mã tài khoản. TikTok xử lý theo chính sách riêng của họ: <a href="https://www.tiktok.com/legal/privacy-policy" target="_blank" rel="noreferrer">tiktok.com/legal/privacy-policy</a></td></tr>
+              <tr><td>Google (YouTube API Services, đăng video)</td><td>Tải video lên kênh YouTube bạn kết nối, đọc số liệu của video đã đăng</td><td>Video, tiêu đề, mô tả, thẻ, mã kênh. Theo <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">Điều khoản Dịch vụ của YouTube</a> và <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Chính sách quyền riêng tư của Google</a></td></tr>
+              <tr><td>Nhà cung cấp AI do bạn chọn</td><td>Viết caption khi bạn bấm “AI viết caption”, bằng API key của chính bạn</td><td>Tên video và phần mô tả bạn nhập</td></tr>
               <tr><td>PayOS</td><td>Thanh toán gói Trả phí khi bạn bấm “Nâng cấp”</td><td>Số tiền, mã đơn và mã giao dịch. Số thẻ hoặc tài khoản ngân hàng bạn nhập ở trang của PayOS không đi qua Cerno và Cerno không lưu</td></tr>
               <tr><td>Nhà cung cấp hosting</td><td>Chạy ứng dụng web</td><td>Dữ liệu đi qua máy chủ khi bạn dùng dịch vụ; nhật ký truy cập</td></tr>
             </tbody>
@@ -218,9 +245,10 @@ export default function PrivacyPage() {
           <li>Mã làm mới Google: lưu cho tới khi bạn xóa tài khoản hoặc thu hồi quyền ở Google (khi đó chúng tôi không đọc thêm được dữ liệu mới).</li>
           <li>Ảnh bạn tải lên: lưu cho tới khi bạn xóa tài khoản hoặc yêu cầu xóa.</li>
           <li>Lịch sử trang Hỏi AI (câu hỏi, câu trả lời): lưu cho tới khi bạn xóa cuộc trò chuyện hoặc xóa tài khoản.</li>
+          <li>Video và bài đăng của tính năng Đăng bài, mã truy cập Facebook/YouTube/TikTok và API key AI: lưu cho tới khi bạn xóa video, ngắt kết nối, xóa key hoặc xóa tài khoản.</li>
           <li>
             <strong>Tự xóa tài khoản:</strong> vào trang “Tài khoản” trong ứng dụng, gõ lại email để xác nhận. Chúng tôi xóa ngay khỏi hệ
-            thống đang chạy: toàn bộ dashboard, nguồn dữ liệu và bản sao, ảnh đã tải lên, mã làm mới Google (đồng thời thu hồi quyền ở phía
+            thống đang chạy: toàn bộ dashboard, nguồn dữ liệu và bản sao, ảnh và video đã tải lên, mã làm mới Google (đồng thời thu hồi quyền ở phía
             Google) và tài khoản đăng nhập. Thao tác không thể khôi phục. File Google Sheets gốc của bạn không bị ảnh hưởng.
           </li>
           <li>

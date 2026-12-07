@@ -101,6 +101,12 @@ export default function TermsPage() {
           Dịch vụ dùng Google (đăng nhập, Picker, Sheets), Supabase và nhà cung cấp AI. Việc bạn dùng các dịch vụ đó còn chịu điều khoản
           riêng của họ. Chúng tôi không chịu trách nhiệm nếu bên thứ ba thay đổi, giới hạn hoặc ngừng dịch vụ.
         </p>
+        <p>
+          Khi dùng tính năng Đăng bài, bạn tự chịu trách nhiệm về video và nội dung đăng lên Facebook, YouTube, TikTok, và phải tuân theo
+          điều khoản, chính sách cộng đồng và quy định về nội dung có thương hiệu của từng nền tảng. Các nền tảng có thể từ chối, giới hạn
+          số bài hoặc đổi chế độ hiển thị của bài (ví dụ để riêng tư khi ứng dụng chưa được duyệt); giờ đăng thực tế có thể lệch vài phút
+          so với giờ hẹn. Chúng tôi không bảo đảm bài sẽ được đăng hay được nền tảng hiển thị.
+        </p>
       </Section>
 
       <Section id="so-huu-tri-tue" title="9. Quyền sở hữu trí tuệ của Dịch vụ">

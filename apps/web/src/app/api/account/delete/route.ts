@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { revokeGoogleAccess } from "@/lib/google/api";
 import { revokeAllForUser } from "@/lib/oauth/store";
 import { confirmMatches, sameOrigin } from "@/lib/account-utils";
+import { removeWorkspaceVideos } from "@/lib/server/publish/storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,6 +23,13 @@ async function deleteUserImages(userId: string): Promise<void> {
     if (rmErr) throw new Error(`Không xóa được ảnh: ${rmErr.message}`);
     if (data.length < 100) return;
   }
+}
+
+/** Xoá video (tính năng Đăng bài) của các workspace người dùng làm chủ: workspace bị xoá dây chuyền cùng tài khoản nhưng Storage thì không. */
+async function deleteOwnedVideos(userId: string): Promise<void> {
+  const admin = createAdminClient();
+  const { data } = await admin.from("workspaces").select("id").eq("owner_id", userId);
+  for (const w of data ?? []) await removeWorkspaceVideos(admin, w.id as string);
 }
 
 /**
@@ -53,6 +61,7 @@ export async function POST(request: NextRequest) {
     await revokeGoogleAccess(user.id); // làm hết sức, không chặn việc xóa nếu thất bại
     await revokeAllForUser(createAdminClient(), user.id).catch(() => undefined); // thu hồi quyền YouTube Analytics... (làm hết sức)
     await deleteUserImages(user.id);
+    await deleteOwnedVideos(user.id).catch((e) => console.error("[api/account/delete] video:", e instanceof Error ? e.message : e)); // bucket social-videos (migration 0036), làm hết sức
     const { error } = await createAdminClient().auth.admin.deleteUser(user.id);
     if (error) throw new Error(error.message);
   } catch (e) {

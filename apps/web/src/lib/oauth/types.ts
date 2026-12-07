@@ -42,6 +42,18 @@ export interface OAuthProvider {
   refresh(args: { refreshToken: string; env: Record<string, string | undefined>; f?: Fetch }): Promise<TokenSet>;
   /** Bắt buộc nếu `exchange` không trả `account`. */
   identify?(args: { accessToken: string; f?: Fetch }): Promise<AccountInfo>;
+  /**
+   * Nhà cung cấp mà một lần đăng nhập cho NHIỀU tài khoản (Facebook: nhiều Fanpage). Có hàm này thì callback không lưu ngay
+   * mà lưu tạm danh sách (mã hoá, 15 phút) để người dùng tick chọn tài khoản muốn kết nối.
+   */
+  listAccounts?(args: { tokens: TokenSet; env: Record<string, string | undefined>; f?: Fetch }): Promise<SubAccount[]>;
   /** Thu hồi quyền ở phía nhà cung cấp (làm hết sức). */
   revoke?(args: { token: string; f?: Fetch }): Promise<void>;
+}
+
+/** Một tài khoản con (vd một Fanpage) kèm token riêng của nó. */
+export interface SubAccount {
+  accountId: string;
+  accountName: string;
+  tokens: TokenSet;
 }

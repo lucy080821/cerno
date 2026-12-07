@@ -1,4 +1,7 @@
+import { facebookPages } from "./facebook";
 import { googleYoutube } from "./google";
+import { googleYoutubePublish } from "./google-publish";
+import { tiktok } from "./tiktok";
 import { tiktokShop } from "./tiktok-shop";
 import type { OAuthProvider } from "./types";
 
@@ -6,6 +9,9 @@ import type { OAuthProvider } from "./types";
 const PROVIDERS: Record<string, OAuthProvider> = {
   [googleYoutube.id]: googleYoutube,
   [tiktokShop.id]: tiktokShop,
+  [googleYoutubePublish.id]: googleYoutubePublish,
+  [facebookPages.id]: facebookPages,
+  [tiktok.id]: tiktok,
 };
 
 export function getProvider(id: string): OAuthProvider | null {

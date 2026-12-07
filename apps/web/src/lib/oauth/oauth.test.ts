@@ -45,7 +45,7 @@ describe("state", () => {
 describe("provider google_youtube", () => {
   it("có trong registry, tên lạ thì không (kể cả tên của Object.prototype)", () => {
     expect(getProvider("google_youtube")).toBe(googleYoutube);
-    expect(getProvider("tiktok")).toBeNull();
+    expect(getProvider("tiktok_ads")).toBeNull();
     expect(getProvider("constructor")).toBeNull();
     expect(getProvider("__proto__")).toBeNull();
   });

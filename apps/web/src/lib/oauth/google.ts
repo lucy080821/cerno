@@ -19,7 +19,7 @@ interface TokenResponse {
   error?: string;
 }
 
-async function tokenCall(body: Record<string, string>, env: Record<string, string | undefined>, f: Fetch, now: number): Promise<TokenSet> {
+export async function tokenCall(body: Record<string, string>, env: Record<string, string | undefined>, f: Fetch, now: number): Promise<TokenSet> {
   let res: Response;
   try {
     res = await f(TOKEN, {
@@ -68,29 +68,34 @@ export const googleYoutube: OAuthProvider = {
   },
   exchange: ({ code, redirectUri, env, f = fetch }) => tokenCall({ code, redirect_uri: redirectUri, grant_type: "authorization_code" }, env, f, Date.now()),
   refresh: ({ refreshToken, env, f = fetch }) => tokenCall({ refresh_token: refreshToken, grant_type: "refresh_token" }, env, f, Date.now()),
-  async identify({ accessToken, f = fetch }): Promise<AccountInfo> {
-    let res: Response;
-    try {
-      res = await f("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", {
-        headers: { authorization: `Bearer ${accessToken}`, accept: "application/json" },
-        signal: AbortSignal.timeout(15_000),
-        cache: "no-store",
-      });
-    } catch {
-      throw new OAuthError("Không kết nối được tới YouTube, thử lại sau.", "failed", 502);
-    }
-    if (!res.ok) throw new OAuthError("Không đọc được thông tin kênh YouTube.", "failed", 502);
-    const json = (await res.json().catch(() => null)) as { items?: { id?: string; snippet?: { title?: string } }[] } | null;
-    const item = json?.items?.[0];
-    if (!item?.id) throw new OAuthError("Tài khoản Google này chưa có kênh YouTube.", "no_account", 404);
-    return { accountId: item.id, accountName: String(item.snippet?.title ?? "Kênh YouTube").slice(0, 120) };
-  },
-  async revoke({ token, f = fetch }) {
-    await f("https://oauth2.googleapis.com/revoke", {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ token }),
-      signal: AbortSignal.timeout(10_000),
-    }).catch(() => undefined);
-  },
+  identify: ({ accessToken, f = fetch }) => identifyChannel(accessToken, f),
+  revoke: ({ token, f = fetch }) => revokeGoogle(token, f),
 };
+
+/** Kênh YouTube của tài khoản Google vừa cấp quyền. */
+export async function identifyChannel(accessToken: string, f: Fetch = fetch): Promise<AccountInfo> {
+  let res: Response;
+  try {
+    res = await f("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", {
+      headers: { authorization: `Bearer ${accessToken}`, accept: "application/json" },
+      signal: AbortSignal.timeout(15_000),
+      cache: "no-store",
+    });
+  } catch {
+    throw new OAuthError("Không kết nối được tới YouTube, thử lại sau.", "failed", 502);
+  }
+  if (!res.ok) throw new OAuthError("Không đọc được thông tin kênh YouTube.", "failed", 502);
+  const json = (await res.json().catch(() => null)) as { items?: { id?: string; snippet?: { title?: string } }[] } | null;
+  const item = json?.items?.[0];
+  if (!item?.id) throw new OAuthError("Tài khoản Google này chưa có kênh YouTube.", "no_account", 404);
+  return { accountId: item.id, accountName: String(item.snippet?.title ?? "Kênh YouTube").slice(0, 120) };
+}
+
+export async function revokeGoogle(token: string, f: Fetch = fetch): Promise<void> {
+  await f("https://oauth2.googleapis.com/revoke", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ token }),
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => undefined);
+}

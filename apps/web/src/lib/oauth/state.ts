@@ -56,5 +56,5 @@ export function verifyState(token: string | null | undefined, secret: Buffer, no
 }
 
 /** Trang được phép quay về sau khi kết nối (tránh open redirect). */
-const RETURN_ALLOWED = ["/sources", "/dashboards", "/apps"];
+const RETURN_ALLOWED = ["/sources", "/dashboards", "/apps", "/publish"];
 export const safeReturn = (v: string | null | undefined): string => (v && RETURN_ALLOWED.includes(v) ? v : "/sources");

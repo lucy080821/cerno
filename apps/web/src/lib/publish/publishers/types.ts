@@ -1,0 +1,99 @@
+import type { Platform, PostStats } from "../types";
+
+/**
+ * Giao diện chung của bộ đăng bài từng nền tảng: `run-due.ts` gọi giống nhau cho cả ba.
+ * Mọi hàm nhận `fetch` để test bằng phản hồi giả. Không ghi token hay nội dung bài ra log.
+ */
+export type Fetch = typeof fetch;
+
+export interface PostRow {
+  id: string;
+  workspace_id: string;
+  video_id: string;
+  platform: Platform;
+  connection_id: string | null;
+  title: string;
+  caption: string;
+  hashtags: string[];
+  options: Record<string, unknown>;
+  consent_at: string | null;
+  scheduled_at: string | null;
+  status: string;
+  publish_ref: string | null;
+  remote_id: string | null;
+  remote_url: string | null;
+  attempts: number;
+  created_at?: string;
+  published_at?: string | null;
+  stats_at?: string | null;
+}
+
+export interface VideoRow {
+  id: string;
+  title: string;
+  storage_path: string | null;
+  size_bytes: number | null;
+  mime: string | null;
+  duration_sec: number | null;
+}
+
+/** Nguồn file video: link tạm có chữ ký + đọc theo khoảng byte (để upload từng đoạn). */
+export interface VideoSource {
+  size: number;
+  mime: string;
+  signedUrl(): Promise<string>;
+  /** Byte [start, endExclusive). */
+  read(start: number, endExclusive: number): Promise<Uint8Array>;
+}
+
+export type PublishResult =
+  | { state: "published"; remoteId: string; url?: string | null; notice?: string | null; publishRef?: string | null }
+  /** Đã gửi, nền tảng đang xử lý: lượt sau gọi `checkStatus`. */
+  | { state: "processing"; publishRef: string; notice?: string | null }
+  | {
+      state: "failed";
+      retryable: boolean;
+      message: string;
+      /** Token bị từ chối: thử làm mới token một lần rồi đăng lại. */
+      auth?: boolean;
+      /** Thời điểm nên thử lại (vd hạn mức YouTube đặt lại sang ngày mới). */
+      retryAt?: number;
+      /** Đã tạo được phiên trên nền tảng: ghi lại để không upload lại. */
+      publishRef?: string | null;
+    };
+
+export interface PublishArgs {
+  post: PostRow;
+  video: VideoRow;
+  accessToken: string;
+  /** Tên tài khoản (vd username TikTok) để dựng link bài. */
+  accountId?: string | null;
+  file: VideoSource;
+  env: Record<string, string | undefined>;
+  f?: Fetch;
+}
+
+export interface Publisher {
+  platform: Platform;
+  publish(args: PublishArgs): Promise<PublishResult>;
+  checkStatus?(args: { post: PostRow; accessToken: string; accountId?: string | null; env: Record<string, string | undefined>; f?: Fetch }): Promise<PublishResult>;
+  /** Số liệu nhiều bài một lượt; khoá = remote_id. */
+  fetchStats?(args: { posts: PostRow[]; accessToken: string; env: Record<string, string | undefined>; f?: Fetch }): Promise<Map<string, PostStats>>;
+}
+
+/** Lỗi mạng (không gọi được) luôn là lỗi tạm. */
+export const networkFail = (platform: string): PublishResult => ({ state: "failed", retryable: true, message: `Không kết nối được tới ${platform}, sẽ thử lại.` });
+
+export async function readJsonSafe<T>(res: Response): Promise<T | null> {
+  try {
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+/** Số nguyên không âm hoặc undefined. */
+export const count = (v: unknown): number | undefined => {
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n) : undefined;
+};

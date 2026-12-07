@@ -1,0 +1,129 @@
+"use client";
+
+import type { AccountItem, Platform, PostDraft, PostItem, VideoItem } from "@/lib/publish/types";
+import type { CreatorInfo } from "@/lib/publish/publishers/tiktok";
+
+/** Gọi API /api/publish/* từ trình duyệt. Lỗi ném `ApiError` mang câu báo lỗi của máy chủ. */
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number, readonly body: Record<string, unknown> = {}) {
+    super(message);
+  }
+}
+
+async function call<T>(url: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(url, { cache: "no-store", ...init, headers: init?.body ? { "content-type": "application/json", ...init.headers } : init?.headers });
+  } catch {
+    throw new ApiError("Lỗi mạng, thử lại sau.", 0);
+  }
+  const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) throw new ApiError(typeof json.error === "string" ? json.error : "Có lỗi xảy ra, thử lại sau.", res.status, json);
+  return json as T;
+}
+
+const body = (v: unknown, method = "POST"): RequestInit => ({ method, body: JSON.stringify(v) });
+
+export const api = {
+  videos: () => call<{ videos: VideoItem[] }>("/api/publish/videos"),
+  videoUrl: (id: string) => call<{ url: string | null }>(`/api/publish/videos/${id}`),
+  updateVideo: (id: string, v: { title?: string; note?: string; tags?: string[] }) => call(`/api/publish/videos/${id}`, body(v, "PATCH")),
+  deleteVideo: (id: string) => call(`/api/publish/videos/${id}`, { method: "DELETE" }),
+  posts: (q: { from?: string; to?: string; video?: string } = {}) => {
+    const s = new URLSearchParams(Object.entries(q).filter(([, v]) => !!v) as [string, string][]);
+    return call<{ posts: PostItem[] }>(`/api/publish/posts${s.size ? `?${s}` : ""}`);
+  },
+  savePosts: (v: { videoId: string; posts: PostDraft[]; now: boolean }) => call<{ ids: string[]; posts: PostItem[] }>("/api/publish/posts", body(v)),
+  reschedule: (id: string, scheduledAt: string) => call(`/api/publish/posts/${id}`, body({ scheduledAt }, "PATCH")),
+  cancel: (id: string) => call(`/api/publish/posts/${id}/cancel`, { method: "POST" }),
+  retry: (id: string) => call(`/api/publish/posts/${id}/retry`, { method: "POST" }),
+  accounts: () => call<{ accounts: AccountItem[]; configured: Record<Platform, boolean> }>("/api/publish/accounts"),
+  creator: (connectionId: string) => call<{ creator: CreatorInfo }>(`/api/publish/accounts?creator=${encodeURIComponent(connectionId)}`),
+  disconnect: (id: string) => call(`/api/publish/accounts?id=${encodeURIComponent(id)}`, { method: "DELETE" }),
+  pending: (id: string) => call<{ provider: string; accounts: { id: string; name: string }[] }>(`/api/publish/accounts/pending?id=${encodeURIComponent(id)}`),
+  pickPending: (id: string, accountIds: string[]) => call<{ saved: number }>("/api/publish/accounts/pending", body({ id, accountIds })),
+  caption: (v: { videoId: string; platforms: Platform[]; note?: string; tone?: string; lang: "vi" | "en" }) =>
+    call<{ captions: { youtube?: { title: string; description: string; tags: string[] }; tiktok?: { caption: string }; facebook?: { caption: string } } }>(
+      "/api/publish/caption",
+      body(v),
+    ),
+  aiKeys: () => call<{ keys: { provider: string; base_url: string | null; model: string; key_hint: string | null; updated_at: string }[]; defaults: Record<string, string> }>("/api/publish/ai-key"),
+  saveAiKey: (v: { provider: string; model: string; baseUrl?: string; apiKey?: string; testOnly?: boolean }) => call<{ ok: true }>("/api/publish/ai-key", body(v, "PUT")),
+  deleteAiKey: (provider: string) => call(`/api/publish/ai-key?provider=${encodeURIComponent(provider)}`, { method: "DELETE" }),
+};
+
+/** Đọc thời lượng, khung hình và chụp ảnh thu nhỏ (JPEG) của video ngay trong trình duyệt. Lỗi thì trả giá trị rỗng. */
+export function probeVideo(file: File): Promise<{ duration: number | null; width: number | null; height: number | null; thumb: Blob | null }> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const v = document.createElement("video");
+    v.preload = "metadata";
+    v.muted = true;
+    v.playsInline = true;
+    let done = false;
+    const finish = (thumb: Blob | null) => {
+      if (done) return;
+      done = true;
+      const r = { duration: Number.isFinite(v.duration) ? v.duration : null, width: v.videoWidth || null, height: v.videoHeight || null, thumb };
+      URL.revokeObjectURL(url);
+      resolve(r);
+    };
+    const timer = setTimeout(() => finish(null), 8000);
+    v.onloadedmetadata = () => {
+      v.currentTime = Math.min(1, (v.duration || 2) / 2);
+    };
+    v.onseeked = () => {
+      clearTimeout(timer);
+      try {
+        const scale = Math.min(1, 480 / Math.max(v.videoWidth, v.videoHeight, 1));
+        const c = document.createElement("canvas");
+        c.width = Math.round(v.videoWidth * scale);
+        c.height = Math.round(v.videoHeight * scale);
+        c.getContext("2d")!.drawImage(v, 0, 0, c.width, c.height);
+        c.toBlob((b) => finish(b), "image/jpeg", 0.8);
+      } catch {
+        finish(null);
+      }
+    };
+    v.onerror = () => {
+      clearTimeout(timer);
+      finish(null);
+    };
+    v.src = url;
+  });
+}
+
+/** Tải file lên link có chữ ký của Supabase Storage bằng XHR để có tiến độ. */
+export function putSigned(url: string, file: Blob, onProgress?: (pct: number) => void): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", url);
+    xhr.setRequestHeader("content-type", file.type || "application/octet-stream");
+    xhr.setRequestHeader("x-upsert", "true");
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(Math.round((e.loaded / e.total) * 100));
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new ApiError("Tải lên thất bại.", xhr.status)));
+    xhr.onerror = () => reject(new ApiError("Lỗi mạng khi tải video lên.", 0));
+    xhr.send(file);
+  });
+}
+
+/** Tải một video: xin link → gửi file (+ ảnh thu nhỏ) → báo máy chủ hoàn tất. */
+export async function uploadVideo(file: File, onProgress: (pct: number) => void): Promise<string> {
+  const meta = await probeVideo(file);
+  const r = await call<{ videoId: string; upload: string; thumbUpload: string | null }>(
+    "/api/publish/videos/upload-url",
+    body({ filename: file.name, size: file.size, mime: file.type || "video/mp4" }),
+  );
+  await putSigned(r.upload, file, onProgress);
+  let thumb = false;
+  if (meta.thumb && r.thumbUpload) {
+    try {
+      await putSigned(r.thumbUpload, new File([meta.thumb], "thumb.jpg", { type: "image/jpeg" }));
+      thumb = true;
+    } catch {
+      /* thiếu ảnh thu nhỏ không sao */
+    }
+  }
+  await call(`/api/publish/videos/${r.videoId}/complete`, body({ duration: meta.duration, width: meta.width, height: meta.height, thumbnail: thumb }));
+  return r.videoId;
+}

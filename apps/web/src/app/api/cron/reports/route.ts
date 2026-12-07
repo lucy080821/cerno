@@ -15,6 +15,7 @@ import { syncDueYoutubeAnalytics } from "@/lib/youtube/analytics-sync";
 import { measureDueActions } from "@/lib/server/profit-actions";
 import { runBillingJobs } from "@/lib/server/billing/service";
 import { sendMail } from "@/lib/server/mail";
+import { runPublishCron } from "@/lib/server/publish/cron";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -98,7 +99,14 @@ async function handle(request: NextRequest) {
     } catch {
       billing = { error: "billing_failed" };
     }
-    return NextResponse.json({ ...summary, sync, youtube, stale, purgedImages: purged, actions, billing });
+    // Đăng bài hẹn giờ (lưới an toàn nếu cron 5 phút /api/cron/publish bị tắt; chạy chồng không đăng trùng).
+    let publish: unknown = null;
+    try {
+      publish = await runPublishCron(60_000);
+    } catch {
+      publish = { error: "publish_failed" };
+    }
+    return NextResponse.json({ ...summary, sync, youtube, stale, purgedImages: purged, actions, billing, publish });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Lỗi" }, { status: 500 });
   }

@@ -1,0 +1,246 @@
+import type { Platform, PostStats } from "./types";
+import type { PostRow, Publisher, PublishResult, VideoRow, VideoSource } from "./publishers/types";
+
+/**
+ * Lõi chạy theo lịch của tính năng Đăng bài (thuần, mọi thứ bên ngoài đi qua `deps` nên test được).
+ * - `runDuePosts`: nhận bài đến hạn (`claim_due_posts`, có thuê 20 phút nên hai lượt chạy chồng không đăng trùng) → lấy token → đăng.
+ * - `checkProcessing`: bài nền tảng còn đang xử lý → hỏi lại trạng thái.
+ * - `syncPostStats`: kéo số liệu của bài đã đăng trong 30 ngày, mỗi bài tối đa 1 lần/6 giờ.
+ * Mỗi bài xử lý độc lập (try/catch riêng): một nền tảng lỗi không ảnh hưởng hai nền tảng còn lại. Xử lý tuần tự cho nhẹ máy chủ.
+ */
+export const RETRY_DELAYS_MS = [5 * 60_000, 30 * 60_000, 2 * 3600_000];
+export const MAX_ATTEMPTS = 3;
+/** Nền tảng xử lý quá lâu thì coi là lỗi. */
+export const PROCESSING_TIMEOUT_MS = 3 * 3600_000;
+export const STATS_EVERY_MS = 6 * 3600_000;
+export const STATS_WINDOW_MS = 30 * 86400_000;
+
+export interface PostPatch {
+  status?: string;
+  publish_ref?: string | null;
+  remote_id?: string | null;
+  remote_url?: string | null;
+  published_at?: string | null;
+  next_attempt_at?: string | null;
+  lease_until?: string | null;
+  last_error?: string | null;
+  notice?: string | null;
+  stats?: PostStats | null;
+  stats_at?: string | null;
+  attempts?: number;
+}
+
+export interface Connection {
+  id: string;
+  accountId: string;
+}
+
+export interface RunDeps {
+  now(): number;
+  claim(limit: number): Promise<PostRow[]>;
+  video(id: string): Promise<VideoRow | null>;
+  source(video: VideoRow): VideoSource | null;
+  connection(id: string): Promise<Connection | null>;
+  /** Access token còn hạn; `force` = bỏ token đang giữ, làm mới. Ném lỗi có `code === "revoked"` khi người dùng đã thu hồi quyền. */
+  token(connectionId: string, force?: boolean): Promise<string>;
+  save(postId: string, patch: PostPatch): Promise<void>;
+  listProcessing(limit: number): Promise<PostRow[]>;
+  listForStats(limit: number, since: number, staleBefore: number): Promise<PostRow[]>;
+  publishers: Record<Platform, Publisher>;
+  env: Record<string, string | undefined>;
+  /** Ngừng nhận bài mới sau mốc này (ms) để route kịp trả lời trước `maxDuration`. */
+  deadline?: number;
+}
+
+export interface RunSummary {
+  claimed: number;
+  published: number;
+  processing: number;
+  failed: number;
+  retrying: number;
+}
+
+const iso = (ms: number) => new Date(ms).toISOString();
+
+/** Kết quả đăng → bản vá cột (hàm thuần). `attempts` = số lần đã thử, tính cả lần này. */
+export function patchFor(r: PublishResult, attempts: number, now: number): PostPatch {
+  if (r.state === "published")
+    return {
+      status: "published",
+      remote_id: r.remoteId,
+      remote_url: r.url ?? null,
+      published_at: iso(now),
+      ...(r.publishRef ? { publish_ref: r.publishRef } : {}),
+      notice: r.notice ?? null,
+      last_error: null,
+      lease_until: null,
+      next_attempt_at: null,
+    };
+  if (r.state === "processing")
+    return {
+      status: "processing",
+      publish_ref: r.publishRef,
+      ...(r.notice !== undefined ? { notice: r.notice } : {}),
+      last_error: null,
+      lease_until: null,
+      next_attempt_at: iso(now + 60_000),
+    };
+  const canRetry = r.retryable && attempts < MAX_ATTEMPTS;
+  const delay = RETRY_DELAYS_MS[Math.min(Math.max(attempts, 1), RETRY_DELAYS_MS.length) - 1]!;
+  return {
+    status: "failed",
+    last_error: r.message.slice(0, 500),
+    lease_until: null,
+    next_attempt_at: canRetry ? iso(Math.max(r.retryAt ?? 0, now + delay)) : null,
+    ...(r.publishRef ? { publish_ref: r.publishRef } : {}),
+  };
+}
+
+const isRevoked = (e: unknown) => !!e && typeof e === "object" && (e as { code?: string }).code === "revoked";
+const errMessage = (e: unknown, platform: Platform) =>
+  isRevoked(e) ? `Kết nối ${PLATFORM_NAME[platform]} đã bị thu hồi, hãy kết nối lại.` : `Không lấy được quyền truy cập ${PLATFORM_NAME[platform]}, sẽ thử lại.`;
+const PLATFORM_NAME: Record<Platform, string> = { facebook: "Facebook", youtube: "YouTube", tiktok: "TikTok" };
+
+/** Tên tài khoản dùng dựng link (TikTok lưu username vào options lúc soạn bài). */
+const linkAccount = (post: PostRow, conn: Connection): string =>
+  post.platform === "tiktok" && typeof post.options?.username === "string" ? (post.options.username as string) : conn.accountId;
+
+/** Đăng MỘT bài đã nhận (đã ở trạng thái publishing). Trả kết quả cuối cùng đã ghi. */
+export async function publishOne(post: PostRow, deps: RunDeps): Promise<PublishResult> {
+  const now = deps.now();
+  const fail = async (message: string, retryable: boolean): Promise<PublishResult> => {
+    const r: PublishResult = { state: "failed", retryable, message };
+    await deps.save(post.id, patchFor(r, post.attempts, now));
+    return r;
+  };
+  const publisher = deps.publishers[post.platform];
+  if (!publisher) return fail("Nền tảng không được hỗ trợ.", false);
+  if (!post.connection_id) return fail("Chưa chọn tài khoản để đăng.", false);
+  const conn = await deps.connection(post.connection_id);
+  if (!conn) return fail("Tài khoản đăng bài đã bị ngắt kết nối. Hãy chọn tài khoản khác.", false);
+
+  let token: string;
+  try {
+    token = await deps.token(conn.id);
+  } catch (e) {
+    return fail(errMessage(e, post.platform), !isRevoked(e));
+  }
+
+  // Đã có phiên trên nền tảng (lần trước lỗi sau khi gửi): chỉ hỏi trạng thái, KHÔNG upload lại để tránh đăng hai lần.
+  if (post.publish_ref && publisher.checkStatus) {
+    const r = await publisher.checkStatus({ post, accessToken: token, accountId: linkAccount(post, conn), env: deps.env });
+    const patch = patchFor(r, post.attempts, now);
+    // Nền tảng xác nhận lần đăng đó đã hỏng hẳn: bỏ mã phiên để lần "Thử lại" sau tải lên từ đầu (không còn nguy cơ đăng trùng).
+    if (r.state === "failed" && !r.retryable) patch.publish_ref = null;
+    await deps.save(post.id, patch);
+    return r;
+  }
+
+  const video = await deps.video(post.video_id);
+  const source = video ? deps.source(video) : null;
+  if (!video || !source) return fail("Không tìm thấy file video (có thể đã bị xoá).", false);
+
+  let r = await publisher.publish({ post, video, accessToken: token, accountId: conn.accountId, file: source, env: deps.env });
+  if (r.state === "failed" && r.auth && !r.publishRef) {
+    try {
+      token = await deps.token(conn.id, true);
+      r = await publisher.publish({ post, video, accessToken: token, accountId: conn.accountId, file: source, env: deps.env });
+    } catch (e) {
+      r = { state: "failed", retryable: !isRevoked(e), message: errMessage(e, post.platform) };
+    }
+  }
+  // Facebook/TikTok trả "processing": hỏi trạng thái ngay một lần (video ngắn thường xong rất nhanh).
+  await deps.save(post.id, patchFor(r, post.attempts, deps.now()));
+  return r;
+}
+
+export async function runDuePosts(deps: RunDeps, limit = 10): Promise<RunSummary> {
+  const sum: RunSummary = { claimed: 0, published: 0, processing: 0, failed: 0, retrying: 0 };
+  const posts = await deps.claim(limit);
+  sum.claimed = posts.length;
+  for (const post of posts) {
+    if (deps.deadline && deps.now() > deps.deadline) {
+      // Hết giờ: trả bài về hàng đợi ngay (không chờ hết thuê 20 phút).
+      await deps.save(post.id, { status: "failed", lease_until: null, next_attempt_at: iso(deps.now()), last_error: "Lượt chạy hết giờ, sẽ đăng ở lượt sau.", attempts: Math.max(0, post.attempts - 1) }).catch(() => undefined);
+      continue;
+    }
+    try {
+      const r = await publishOne(post, deps);
+      if (r.state === "published") sum.published++;
+      else if (r.state === "processing") sum.processing++;
+      else if (r.retryable && post.attempts < MAX_ATTEMPTS) sum.retrying++;
+      else sum.failed++;
+    } catch {
+      sum.retrying++;
+      await deps
+        .save(post.id, patchFor({ state: "failed", retryable: true, message: "Lỗi không mong muốn khi đăng, sẽ thử lại." }, post.attempts, deps.now()))
+        .catch(() => undefined);
+    }
+  }
+  return sum;
+}
+
+export async function checkProcessing(deps: RunDeps, limit = 20): Promise<{ checked: number; published: number; failed: number }> {
+  const out = { checked: 0, published: 0, failed: 0 };
+  for (const post of await deps.listProcessing(limit)) {
+    if (deps.deadline && deps.now() > deps.deadline) break;
+    out.checked++;
+    try {
+      const publisher = deps.publishers[post.platform];
+      const conn = post.connection_id ? await deps.connection(post.connection_id) : null;
+      if (!publisher?.checkStatus || !conn) {
+        await deps.save(post.id, patchFor({ state: "failed", retryable: false, message: "Không kiểm được trạng thái bài đăng." }, MAX_ATTEMPTS, deps.now()));
+        out.failed++;
+        continue;
+      }
+      const token = await deps.token(conn.id);
+      let r = await publisher.checkStatus({ post, accessToken: token, accountId: linkAccount(post, conn), env: deps.env });
+      const started = Date.parse(post.scheduled_at ?? post.created_at ?? "") || deps.now();
+      if (r.state === "processing" && deps.now() - started > PROCESSING_TIMEOUT_MS)
+        r = { state: "failed", retryable: false, message: "Nền tảng xử lý video quá lâu. Hãy kiểm tra trên ứng dụng của nền tảng.", publishRef: post.publish_ref };
+      // Lỗi khi kiểm trạng thái không làm mất lượt thử đăng.
+      if (r.state === "failed" && r.retryable) {
+        await deps.save(post.id, { next_attempt_at: iso(deps.now() + 5 * 60_000) });
+        continue;
+      }
+      await deps.save(post.id, patchFor(r, MAX_ATTEMPTS, deps.now()));
+      if (r.state === "published") out.published++;
+      else if (r.state === "failed") out.failed++;
+    } catch {
+      await deps.save(post.id, { next_attempt_at: iso(deps.now() + 5 * 60_000) }).catch(() => undefined);
+    }
+  }
+  return out;
+}
+
+export async function syncPostStats(deps: RunDeps, limit = 100): Promise<{ updated: number }> {
+  const now = deps.now();
+  const posts = await deps.listForStats(limit, now - STATS_WINDOW_MS, now - STATS_EVERY_MS);
+  // Gộp theo (nền tảng, tài khoản) để gọi API theo lô.
+  const groups = new Map<string, PostRow[]>();
+  for (const p of posts) {
+    if (!p.remote_id || !p.connection_id) continue;
+    const k = `${p.platform}|${p.connection_id}`;
+    groups.set(k, [...(groups.get(k) ?? []), p]);
+  }
+  let updated = 0;
+  for (const group of groups.values()) {
+    if (deps.deadline && deps.now() > deps.deadline) break;
+    const first = group[0]!;
+    const publisher = deps.publishers[first.platform];
+    if (!publisher?.fetchStats) continue;
+    try {
+      const token = await deps.token(first.connection_id!);
+      const stats = await publisher.fetchStats({ posts: group, accessToken: token, env: deps.env });
+      for (const p of group) {
+        const s = stats.get(p.remote_id!);
+        // Không lấy được vẫn ghi mốc để không gọi lại liên tục.
+        await deps.save(p.id, s ? { stats: s, stats_at: iso(now) } : { stats_at: iso(now) });
+        if (s) updated++;
+      }
+    } catch {
+      /* token lỗi: bỏ qua lượt này */
+    }
+  }
+  return { updated };
+}

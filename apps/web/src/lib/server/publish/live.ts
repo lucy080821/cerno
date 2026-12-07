@@ -1,0 +1,93 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { getAccessToken } from "@/lib/oauth/store";
+import { facebookPublisher } from "@/lib/publish/publishers/facebook";
+import { tiktokPublisher } from "@/lib/publish/publishers/tiktok";
+import { youtubePublisher } from "@/lib/publish/publishers/youtube";
+import type { PostRow, VideoRow, VideoSource } from "@/lib/publish/publishers/types";
+import type { RunDeps } from "@/lib/publish/run-due";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { VIDEO_BUCKET } from "./storage";
+
+export const PUBLISHERS = { facebook: facebookPublisher, youtube: youtubePublisher, tiktok: tiktokPublisher };
+
+const POST_COLS =
+  "id, workspace_id, video_id, platform, connection_id, title, caption, hashtags, options, consent_at, scheduled_at, status, publish_ref, remote_id, remote_url, attempts, created_at, published_at, stats_at";
+
+/** Nguồn file: link có chữ ký 1 giờ (Facebook tự tải) + đọc theo khoảng byte (YouTube/TikTok gửi từng đoạn). */
+export function storageSource(admin: SupabaseClient, video: VideoRow): VideoSource | null {
+  if (!video.storage_path || !video.size_bytes) return null;
+  let cached: { url: string; at: number } | null = null;
+  const url = async () => {
+    if (cached && Date.now() - cached.at < 30 * 60_000) return cached.url;
+    const { data, error } = await admin.storage.from(VIDEO_BUCKET).createSignedUrl(video.storage_path!, 3600);
+    if (error || !data) throw new Error("Không tạo được link video");
+    cached = { url: data.signedUrl, at: Date.now() };
+    return cached.url;
+  };
+  return {
+    size: Number(video.size_bytes),
+    mime: video.mime ?? "video/mp4",
+    signedUrl: url,
+    async read(start, end) {
+      const res = await fetch(await url(), { headers: { range: `bytes=${start}-${end - 1}` }, signal: AbortSignal.timeout(120_000) });
+      if (!res.ok) throw new Error("Không đọc được video");
+      const buf = new Uint8Array(await res.arrayBuffer());
+      // Máy chủ không hỗ trợ Range (trả cả file): tự cắt.
+      return res.status === 206 ? buf : buf.slice(start, end);
+    },
+  };
+}
+
+/** Phụ thuộc thật cho `run-due.ts`: DB bằng service role, token qua lớp OAuth chung, file từ Storage. */
+export function liveRunDeps(admin: SupabaseClient = createAdminClient(), opts: { deadline?: number } = {}): RunDeps {
+  return {
+    now: () => Date.now(),
+    deadline: opts.deadline,
+    env: process.env,
+    publishers: PUBLISHERS,
+    async claim(limit) {
+      const { data, error } = await admin.rpc("claim_due_posts", { p_limit: limit });
+      if (error) throw new Error(`claim_due_posts: ${error.message}`);
+      return (data ?? []) as PostRow[];
+    },
+    async video(id) {
+      const { data } = await admin.from("social_videos").select("id, title, storage_path, size_bytes, mime, duration_sec").eq("id", id).maybeSingle();
+      return (data as VideoRow | null) ?? null;
+    },
+    source: (video) => storageSource(admin, video),
+    async connection(id) {
+      const { data } = await admin.from("oauth_connections").select("id, account_id, status").eq("id", id).maybeSingle();
+      return data ? { id: data.id as string, accountId: data.account_id as string } : null;
+    },
+    async token(connectionId, force) {
+      if (force) await admin.from("oauth_connections").update({ access_expires_at: new Date(0).toISOString() }).eq("id", connectionId);
+      return getAccessToken(admin, connectionId);
+    },
+    async save(postId, patch) {
+      await admin.from("social_posts").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", postId);
+    },
+    async listProcessing(limit) {
+      const { data } = await admin
+        .from("social_posts")
+        .select(POST_COLS)
+        .eq("status", "processing")
+        .or(`next_attempt_at.is.null,next_attempt_at.lte.${new Date().toISOString()}`)
+        .order("next_attempt_at", { ascending: true, nullsFirst: true })
+        .limit(limit);
+      return (data ?? []) as PostRow[];
+    },
+    async listForStats(limit, since, staleBefore) {
+      const { data } = await admin
+        .from("social_posts")
+        .select(POST_COLS)
+        .eq("status", "published")
+        .not("remote_id", "is", null)
+        .gte("published_at", new Date(since).toISOString())
+        .or(`stats_at.is.null,stats_at.lt.${new Date(staleBefore).toISOString()}`)
+        .order("stats_at", { ascending: true, nullsFirst: true })
+        .limit(limit);
+      return (data ?? []) as PostRow[];
+    },
+  };
+}

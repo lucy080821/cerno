@@ -1,0 +1,72 @@
+import { NextResponse } from "next/server";
+import { getProvider } from "@/lib/oauth/registry";
+import { deleteConnection, getAccessToken } from "@/lib/oauth/store";
+import { stateSecret } from "@/lib/oauth/state";
+import { PLATFORMS, PLATFORM_PROVIDER, providerPlatform, type AccountItem, type Platform } from "@/lib/publish/types";
+import { creatorInfo } from "@/lib/publish/publishers/tiktok";
+import { guard, jsonError } from "@/lib/server/publish/http";
+import { ensureRuntimeConfig } from "@/lib/server/runtime-config";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const PROVIDERS = PLATFORMS.map((p) => PLATFORM_PROVIDER[p]);
+
+/**
+ * Tài khoản đăng bài đã kết nối (Fanpage, kênh YouTube, TikTok) + nền tảng nào đã được cấu hình trên máy chủ.
+ * `?creator=<id kết nối TikTok>`: hỏi TikTok `creator_info` (tên, avatar, quyền xem được phép...) cho màn soạn bài.
+ */
+export async function GET(req: Request) {
+  await ensureRuntimeConfig();
+  const auth = await guard(req);
+  if (auth instanceof NextResponse) return auth;
+  const creator = new URL(req.url).searchParams.get("creator");
+  if (creator) {
+    const admin = createAdminClient();
+    const { data: c } = await admin.from("oauth_connections").select("id, provider").eq("id", creator).eq("workspace_id", auth.workspaceId).maybeSingle();
+    if (!c || c.provider !== "tiktok") return jsonError("Không tìm thấy tài khoản TikTok", 404);
+    try {
+      const token = await getAccessToken(admin, c.id as string);
+      const info = await creatorInfo(token);
+      return "error" in info ? jsonError(info.error, 502) : NextResponse.json({ creator: info });
+    } catch {
+      return jsonError("Kết nối TikTok đã hết hạn, hãy kết nối lại.", 401);
+    }
+  }
+  const { data, error } = await auth.supabase
+    .from("oauth_connections")
+    .select("id, provider, account_id, account_name, status, last_error")
+    .eq("workspace_id", auth.workspaceId)
+    .in("provider", PROVIDERS)
+    .order("created_at", { ascending: true });
+  if (error) return jsonError("Không tải được tài khoản", 500);
+  const accounts: AccountItem[] = (data ?? []).map((r) => ({
+    id: r.id as string,
+    platform: providerPlatform(r.provider as string)!,
+    accountId: r.account_id as string,
+    accountName: (r.account_name as string | null) ?? null,
+    status: r.status as AccountItem["status"],
+    lastError: (r.last_error as string | null) ?? null,
+  }));
+  let keyOk = true;
+  try {
+    stateSecret(process.env);
+  } catch {
+    keyOk = false;
+  }
+  const configured = Object.fromEntries(PLATFORMS.map((p) => [p, keyOk && !!getProvider(PLATFORM_PROVIDER[p])?.configured(process.env)])) as Record<Platform, boolean>;
+  return NextResponse.json({ accounts, configured });
+}
+
+/** Ngắt một tài khoản đăng bài. Bài đã hẹn giờ trên tài khoản đó sẽ báo lỗi "chưa chọn tài khoản". */
+export async function DELETE(req: Request) {
+  const auth = await guard(req, { write: true });
+  if (auth instanceof NextResponse) return auth;
+  const id = new URL(req.url).searchParams.get("id") ?? "";
+  const admin = createAdminClient();
+  const { data: c } = await admin.from("oauth_connections").select("provider").eq("id", id).eq("workspace_id", auth.workspaceId).maybeSingle();
+  if (!c || !PROVIDERS.includes(c.provider as string)) return jsonError("Không tìm thấy tài khoản", 404);
+  await deleteConnection(admin, auth.workspaceId, id);
+  return NextResponse.json({ ok: true });
+}

@@ -6,8 +6,8 @@ import { OAuthError, type AccountInfo, type TokenSet } from "./types";
 
 /** Làm mới access token khi còn dưới ngưỡng này trước lúc hết hạn. */
 const SKEW_MS = 60_000;
-/** Khớp bộ chặn ở migration 0030. */
-const MAX_CONNECTIONS = 10;
+/** Khớp bộ chặn ở migration 0036 (trước đó 0030: 10). */
+const MAX_CONNECTIONS = 20;
 
 export interface ConnectionInfo {
   id: string;

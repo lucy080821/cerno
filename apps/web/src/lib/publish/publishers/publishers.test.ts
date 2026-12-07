@@ -1,0 +1,150 @@
+import { describe, expect, it } from "vitest";
+import { facebookPublisher, fbFailure, reelState } from "./facebook";
+import { planChunks, tiktokPublisher, ttFailure, ttStatus } from "./tiktok";
+import type { PostRow, VideoRow, VideoSource } from "./types";
+import { nextQuotaReset, youtubePublisher, ytFailure, ytMetadata } from "./youtube";
+
+const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
+
+function post(p: Partial<PostRow> = {}): PostRow {
+  return {
+    id: "p1", workspace_id: "w", video_id: "v", platform: "youtube", connection_id: "c", title: "Video hay", caption: "Mô tả", hashtags: ["review"],
+    options: {}, consent_at: null, scheduled_at: null, status: "publishing", publish_ref: null, remote_id: null, remote_url: null, attempts: 1, ...p,
+  };
+}
+const video: VideoRow = { id: "v", title: "Video", storage_path: "w/v.mp4", size_bytes: 20, mime: "video/mp4", duration_sec: 30 };
+const file = (size = 20): VideoSource => ({ size, mime: "video/mp4", signedUrl: async () => "https://signed.example/v.mp4", read: async (a, b) => new Uint8Array(b - a) });
+
+type Call = { url: string; init?: RequestInit };
+function fake(handler: (url: string, init: RequestInit | undefined, n: number) => Response) {
+  const calls: Call[] = [];
+  const f = (async (url: string, init?: RequestInit) => {
+    calls.push({ url, init });
+    return handler(url, init, calls.length);
+  }) as unknown as typeof fetch;
+  return { f, calls };
+}
+const env = { META_GRAPH_VERSION: "v25.0" };
+
+describe("YouTube", () => {
+  it("hạn mức đặt lại sau 08:10 UTC kế tiếp", () => {
+    expect(new Date(nextQuotaReset(Date.UTC(2026, 11, 7, 3))).toISOString()).toBe("2026-12-07T08:10:00.000Z");
+    expect(new Date(nextQuotaReset(Date.UTC(2026, 11, 7, 9))).toISOString()).toBe("2026-12-08T08:10:00.000Z");
+  });
+  it("phân loại lỗi: hết token / hết hạn mức / thiếu quyền / tạm thời", () => {
+    expect(ytFailure(401, null)).toMatchObject({ auth: true, retryable: true });
+    const q = ytFailure(403, { error: { errors: [{ reason: "quotaExceeded" }] } }, Date.UTC(2026, 11, 7, 3));
+    expect(q).toMatchObject({ retryable: true, retryAt: Date.UTC(2026, 11, 7, 8, 10) });
+    expect(ytFailure(403, { error: { errors: [{ reason: "youtubeSignupRequired" }] } })).toMatchObject({ retryable: false });
+    expect(ytFailure(503, null)).toMatchObject({ retryable: true });
+    expect(ytFailure(400, { error: { message: "bad" } })).toMatchObject({ retryable: false });
+  });
+  it("metadata gộp hashtag vào tags + mô tả, cắt tiêu đề 100 ký tự", () => {
+    const m = ytMetadata(post({ title: "x".repeat(150), options: { tags: ["a"], privacy: "public" } }));
+    expect(m.snippet.title).toHaveLength(100);
+    expect(m.snippet.tags).toEqual(["a", "review"]);
+    expect(m.snippet.description).toBe("Mô tả\n\n#review");
+    expect(m.status.privacyStatus).toBe("public");
+  });
+  it("tải lên resumable thành công, báo khi YouTube ép riêng tư", async () => {
+    const { f, calls } = fake((url, init) => {
+      if (init?.method === "POST") return new Response(null, { status: 200, headers: { location: "https://upload.example/session" } });
+      return json({ id: "abc", status: { privacyStatus: "private" } });
+    });
+    const r = await youtubePublisher.publish({ post: post({ options: { privacy: "public" } }), video, accessToken: "t", file: file(), env, f });
+    expect(r).toMatchObject({ state: "published", remoteId: "abc", url: "https://www.youtube.com/shorts/abc" });
+    expect(r.state === "published" && r.notice).toBeTruthy();
+    expect(calls[1]!.init?.headers).toMatchObject({ "content-range": "bytes 0-19/20" });
+  });
+  it("token hết hạn khi mở phiên → auth", async () => {
+    const { f } = fake(() => json({ error: { code: 401 } }, 401));
+    expect(await youtubePublisher.publish({ post: post(), video, accessToken: "t", file: file(), env, f })).toMatchObject({ state: "failed", auth: true });
+  });
+  it("thiếu tiêu đề thì không gọi API", async () => {
+    const { f, calls } = fake(() => json({}));
+    expect(await youtubePublisher.publish({ post: post({ title: "  " }), video, accessToken: "t", file: file(), env, f })).toMatchObject({ retryable: false });
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe("Facebook Reels", () => {
+  it("phân loại lỗi Graph", () => {
+    expect(fbFailure(400, { error: { code: 190 } })).toMatchObject({ auth: true });
+    expect(fbFailure(400, { error: { code: 4 } })).toMatchObject({ retryable: true });
+    expect(fbFailure(400, { error: { code: 200 } })).toMatchObject({ retryable: false });
+    expect(fbFailure(400, { error: { is_transient: true } }, "vid")).toMatchObject({ retryable: true, publishRef: "vid" });
+  });
+  it("trạng thái Reel", () => {
+    expect(reelState("v1", { status: { publishing_phase: { status: "complete" } }, permalink_url: "/reel/1" })).toMatchObject({ state: "published", url: "https://www.facebook.com/reel/1" });
+    expect(reelState("v1", { status: { video_status: "error" } })).toMatchObject({ state: "failed", retryable: false, publishRef: "v1" });
+    expect(reelState("v1", { status: { uploading_phase: { status: "in_progress" } } })).toMatchObject({ state: "processing" });
+  });
+  it("start → rupload bằng file_url → finish; lỗi sau start luôn giữ video_id", async () => {
+    const { f, calls } = fake((url) => {
+      if (url.includes("rupload")) return json({ success: true });
+      if (calls.length === 1) return json({ video_id: "V1" });
+      return json({ success: true });
+    });
+    const r = await facebookPublisher.publish({ post: post({ platform: "facebook" }), video, accessToken: "PT", accountId: "PAGE", file: file(), env, f });
+    expect(r).toMatchObject({ state: "processing", publishRef: "V1" });
+    expect(calls[0]!.url).toBe("https://graph.facebook.com/v25.0/PAGE/video_reels");
+    expect(calls[1]!.init?.headers).toMatchObject({ file_url: "https://signed.example/v.mp4" });
+
+    const bad = fake((url, _i, n) => (n === 1 ? json({ video_id: "V2" }) : json({ error: { code: 1, message: "x" } }, 400)));
+    expect(await facebookPublisher.publish({ post: post({ platform: "facebook" }), video, accessToken: "PT", accountId: "PAGE", file: file(), env, f: bad.f })).toMatchObject({ state: "failed", publishRef: "V2" });
+  });
+});
+
+describe("TikTok", () => {
+  it("chia đoạn 5–64 MB, đoạn cuối gộp phần dư, file nhỏ gửi một lần", () => {
+    const MB = 1024 * 1024;
+    expect(planChunks(3 * MB)).toEqual({ chunkSize: 3 * MB, total: 1 });
+    expect(planChunks(7 * MB)).toEqual({ chunkSize: 7 * MB, total: 1 });
+    expect(planChunks(25 * MB)).toEqual({ chunkSize: 10 * MB, total: 2 });
+    expect(planChunks(30 * MB)).toEqual({ chunkSize: 10 * MB, total: 3 });
+  });
+  it("phân loại lỗi TikTok", () => {
+    expect(ttFailure(401, "access_token_invalid", undefined)).toMatchObject({ auth: true });
+    expect(ttFailure(400, "unaudited_client_can_only_post_to_private_accounts", undefined)).toMatchObject({ retryable: false });
+    expect(ttFailure(400, "spam_risk_too_many_posts", undefined)).toMatchObject({ retryable: true });
+    expect(ttFailure(429, undefined, undefined, "pid")).toMatchObject({ retryable: true, publishRef: "pid" });
+  });
+  it("trạng thái đăng", () => {
+    expect(ttStatus("pid", { status: "PUBLISH_COMPLETE", publicaly_available_post_id: [123] }, "shop")).toMatchObject({ state: "published", remoteId: "123", url: "https://www.tiktok.com/@shop/video/123" });
+    expect(ttStatus("pid", { status: "FAILED", fail_reason: "file_format_check_failed" })).toMatchObject({ state: "failed", retryable: false });
+    expect(ttStatus("pid", { status: "PROCESSING_UPLOAD" })).toMatchObject({ state: "processing" });
+  });
+
+  const info = (opts: string[], max = 60) => json({ data: { privacy_level_options: opts, max_video_post_duration_sec: max, creator_username: "shop" }, error: { code: "ok" } });
+  const tt = (o: Record<string, unknown>, consent = true) => post({ platform: "tiktok", consent_at: consent ? "2026-12-07T00:00:00Z" : null, options: o });
+
+  it("không có đồng ý hoặc chưa chọn quyền xem thì không gọi API", async () => {
+    const { f, calls } = fake(() => info(["SELF_ONLY"]));
+    expect(await tiktokPublisher.publish({ post: tt({ privacy_level: "SELF_ONLY" }, false), video, accessToken: "t", file: file(), env, f })).toMatchObject({ retryable: false });
+    expect(await tiktokPublisher.publish({ post: tt({}), video, accessToken: "t", file: file(), env, f })).toMatchObject({ retryable: false });
+    expect(calls).toHaveLength(0);
+  });
+  it("quyền xem không có trong creator_info (app chưa duyệt) → lỗi không thử lại", async () => {
+    const { f } = fake(() => info(["SELF_ONLY"]));
+    expect(await tiktokPublisher.publish({ post: tt({ privacy_level: "PUBLIC_TO_EVERYONE" }), video, accessToken: "t", file: file(), env, f })).toMatchObject({ state: "failed", retryable: false });
+  });
+  it("video dài hơn mức TikTok cho phép", async () => {
+    const { f } = fake(() => info(["SELF_ONLY"], 15));
+    const r = await tiktokPublisher.publish({ post: tt({ privacy_level: "SELF_ONLY" }), video, accessToken: "t", file: file(), env, f });
+    expect(r).toMatchObject({ state: "failed", retryable: false });
+  });
+  it("init FILE_UPLOAD → PUT → processing kèm publish_id", async () => {
+    const { f, calls } = fake((url) => {
+      if (url.includes("creator_info")) return info(["SELF_ONLY"]);
+      if (url.includes("video/init")) return json({ data: { publish_id: "PID", upload_url: "https://up.example/x" }, error: { code: "ok" } });
+      return new Response(null, { status: 201 });
+    });
+    const r = await tiktokPublisher.publish({ post: tt({ privacy_level: "SELF_ONLY", disable_comment: true }), video, accessToken: "t", file: file(), env, f });
+    expect(r).toMatchObject({ state: "processing", publishRef: "PID" });
+    const body = JSON.parse(String(calls[1]!.init?.body));
+    expect(body.source_info).toEqual({ source: "FILE_UPLOAD", video_size: 20, chunk_size: 20, total_chunk_count: 1 });
+    expect(body.post_info).toMatchObject({ privacy_level: "SELF_ONLY", disable_comment: true, title: "Mô tả\n\n#review" });
+    expect(calls[2]!.init?.method).toBe("PUT");
+  });
+});

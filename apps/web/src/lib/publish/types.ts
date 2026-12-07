@@ -1,0 +1,226 @@
+import { z } from "zod";
+
+/**
+ * Kiểu dùng chung (trình duyệt + máy chủ) của tính năng Đăng bài (subdomain social): nền tảng, trạng thái, tuỳ chọn riêng
+ * từng nền tảng và schema kiểm dữ liệu gửi lên API. Không import gì của máy chủ.
+ */
+export const PLATFORMS = ["facebook", "youtube", "tiktok"] as const;
+export type Platform = (typeof PLATFORMS)[number];
+
+export const PLATFORM_LABEL: Record<Platform, string> = {
+  facebook: "Facebook Reels",
+  youtube: "YouTube Shorts",
+  tiktok: "TikTok",
+};
+
+/** Nhà cung cấp OAuth tương ứng với mỗi nền tảng (oauth_connections.provider). */
+export const PLATFORM_PROVIDER: Record<Platform, string> = {
+  facebook: "facebook_pages",
+  youtube: "google_youtube_publish",
+  tiktok: "tiktok",
+};
+export const providerPlatform = (provider: string): Platform | null =>
+  (PLATFORMS.find((p) => PLATFORM_PROVIDER[p] === provider) ?? null);
+
+export const POST_STATUSES = ["draft", "scheduled", "publishing", "processing", "published", "failed", "canceled"] as const;
+export type PostStatus = (typeof POST_STATUSES)[number];
+/** Trạng thái người dùng còn sửa được nội dung/giờ. */
+export const EDITABLE: PostStatus[] = ["draft", "scheduled", "failed", "canceled"];
+export const isEditable = (s: PostStatus): boolean => EDITABLE.includes(s);
+
+export const STATUS_LABEL: Record<PostStatus, string> = {
+  draft: "Nháp",
+  scheduled: "Đã hẹn giờ",
+  publishing: "Đang đăng",
+  processing: "Nền tảng đang xử lý",
+  published: "Đã đăng",
+  failed: "Lỗi",
+  canceled: "Đã huỷ",
+};
+
+/** Giới hạn nội dung (kiểm lại với tài liệu mới nhất của từng nền tảng). */
+export const LIMITS = {
+  youtubeTitle: 100,
+  youtubeDescription: 5000,
+  tiktokCaption: 2200,
+  facebookCaption: 2200,
+  hashtags: 30,
+} as const;
+
+export const TIKTOK_PRIVACY = ["PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR", "SELF_ONLY"] as const;
+export type TiktokPrivacy = (typeof TIKTOK_PRIVACY)[number];
+export const TIKTOK_PRIVACY_LABEL: Record<TiktokPrivacy, string> = {
+  PUBLIC_TO_EVERYONE: "Mọi người",
+  MUTUAL_FOLLOW_FRIENDS: "Bạn bè",
+  FOLLOWER_OF_CREATOR: "Người theo dõi",
+  SELF_ONLY: "Chỉ mình tôi",
+};
+
+export const YoutubeOptions = z.object({
+  privacy: z.enum(["public", "unlisted", "private"]).default("public"),
+  categoryId: z.string().regex(/^\d{1,3}$/).default("22"),
+  madeForKids: z.boolean().default(false),
+  tags: z.array(z.string().trim().min(1).max(60)).max(30).default([]),
+});
+export type YoutubeOptions = z.infer<typeof YoutubeOptions>;
+
+export const TiktokOptions = z.object({
+  /** KHÔNG có mặc định: người dùng phải tự chọn (yêu cầu của TikTok). */
+  privacy_level: z.enum(TIKTOK_PRIVACY).optional(),
+  disable_comment: z.boolean().default(false),
+  disable_duet: z.boolean().default(false),
+  disable_stitch: z.boolean().default(false),
+  /** Khai báo nội dung thương mại: quảng cáo cho đối tác (nội dung có thương hiệu). */
+  brand_content_toggle: z.boolean().default(false),
+  /** Khai báo nội dung thương mại: quảng bá hàng/doanh nghiệp của chính mình. */
+  brand_organic_toggle: z.boolean().default(false),
+});
+export type TiktokOptions = z.infer<typeof TiktokOptions>;
+
+export const FacebookOptions = z.object({}).strict();
+
+/** Danh mục YouTube hay dùng (id theo vùng VN/US). */
+export const YT_CATEGORIES: [string, string][] = [
+  ["22", "Mọi người và blog"],
+  ["24", "Giải trí"],
+  ["26", "Hướng dẫn và phong cách"],
+  ["27", "Giáo dục"],
+  ["28", "Khoa học và công nghệ"],
+  ["17", "Thể thao"],
+  ["10", "Âm nhạc"],
+  ["20", "Trò chơi"],
+  ["19", "Du lịch và sự kiện"],
+  ["23", "Hài kịch"],
+  ["25", "Tin tức và chính trị"],
+  ["15", "Thú cưng và động vật"],
+  ["2", "Ô tô và xe cộ"],
+];
+
+const hashtag = z.string().trim().min(1).max(100).transform((s) => s.replace(/^#+/, "").replace(/\s+/g, ""));
+
+export const PostDraft = z
+  .object({
+    platform: z.enum(PLATFORMS),
+    connectionId: z.string().uuid().nullable(),
+    title: z.string().max(LIMITS.youtubeTitle).default(""),
+    caption: z.string().max(LIMITS.youtubeDescription).default(""),
+    hashtags: z.array(hashtag).max(LIMITS.hashtags).default([]),
+    options: z.record(z.unknown()).default({}),
+    /** ISO; null = nháp. */
+    scheduledAt: z.string().datetime({ offset: true }).nullable(),
+    /** Người dùng đã tick ô đồng ý gửi nội dung (TikTok bắt buộc). */
+    consent: z.boolean().default(false),
+  })
+  .superRefine((d, ctx) => {
+    const opt = d.platform === "youtube" ? YoutubeOptions : d.platform === "tiktok" ? TiktokOptions : null;
+    if (opt && !opt.safeParse(d.options).success) ctx.addIssue({ code: "custom", message: "Tuỳ chọn không hợp lệ", path: ["options"] });
+    if (d.platform === "tiktok" && d.caption.length > LIMITS.tiktokCaption) ctx.addIssue({ code: "custom", message: "Caption quá dài", path: ["caption"] });
+    if (d.platform === "facebook" && d.caption.length > LIMITS.facebookCaption) ctx.addIssue({ code: "custom", message: "Caption quá dài", path: ["caption"] });
+  });
+export type PostDraft = z.infer<typeof PostDraft>;
+
+export const CreatePostsInput = z.object({
+  videoId: z.string().uuid(),
+  posts: z.array(PostDraft).min(1).max(3),
+  /** true = đăng ngay (giờ = bây giờ, server chạy luôn). */
+  now: z.boolean().default(false),
+});
+
+/**
+ * Điều kiện để một bài được hẹn giờ/đăng (dùng ở cả giao diện lẫn máy chủ). Trả danh sách lỗi, rỗng = được.
+ */
+export function readinessErrors(d: Pick<PostDraft, "platform" | "connectionId" | "title" | "options" | "consent">): string[] {
+  const errs: string[] = [];
+  if (!d.connectionId) errs.push("Chưa chọn tài khoản");
+  if (d.platform === "youtube" && !d.title.trim()) errs.push("YouTube cần tiêu đề");
+  if (d.platform === "tiktok") {
+    const o = TiktokOptions.safeParse(d.options);
+    if (!o.success || !o.data.privacy_level) errs.push("Chọn ai được xem video trên TikTok");
+    if (o.success && o.data.brand_content_toggle && o.data.privacy_level === "SELF_ONLY")
+      errs.push("Nội dung có thương hiệu không thể để chế độ Chỉ mình tôi");
+    if (!d.consent) errs.push("Cần đồng ý gửi nội dung lên TikTok");
+  }
+  return errs;
+}
+
+/** Ghép caption + hashtag thành chữ gửi đi (bỏ hashtag đã có sẵn trong caption). */
+export function composeCaption(caption: string, hashtags: string[]): string {
+  const have = new Set((caption.match(/#[\p{L}\p{N}_]+/gu) ?? []).map((h) => h.slice(1).toLowerCase()));
+  const extra = hashtags.map((h) => h.replace(/^#+/, "")).filter((h) => h && !have.has(h.toLowerCase())).map((h) => `#${h}`);
+  return [caption.trim(), extra.join(" ")].filter(Boolean).join("\n\n");
+}
+
+// ───────────── Giờ Việt Nam (UTC+7 cố định, không có giờ mùa hè) ─────────────
+const VN_MS = 7 * 3600_000;
+
+/** "2026-12-08T09:30" (giờ VN, ô datetime-local) → ISO UTC. Sai định dạng trả null. */
+export function vnLocalToIso(local: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(local);
+  if (!m) return null;
+  const t = Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!, +m[4]!, +m[5]!) - VN_MS;
+  return Number.isFinite(t) ? new Date(t).toISOString() : null;
+}
+
+/** ISO → "yyyy-mm-ddThh:mm" theo giờ VN (để điền ô datetime-local). */
+export function isoToVnLocal(iso: string | number | Date): string {
+  const d = new Date(new Date(iso).getTime() + VN_MS);
+  return d.toISOString().slice(0, 16);
+}
+
+/** Ngày (yyyy-mm-dd) theo giờ VN. */
+export const vnDay = (iso: string | number | Date): string => isoToVnLocal(iso).slice(0, 10);
+
+/** Dữ liệu trả về cho giao diện. */
+export interface VideoItem {
+  id: string;
+  title: string;
+  note: string;
+  tags: string[];
+  status: "uploading" | "ready" | "failed";
+  sizeBytes: number | null;
+  durationSec: number | null;
+  width: number | null;
+  height: number | null;
+  thumbnailUrl: string | null;
+  createdAt: string;
+  posts: { platform: Platform; status: PostStatus }[];
+}
+
+export interface PostItem {
+  id: string;
+  videoId: string;
+  videoTitle: string;
+  platform: Platform;
+  connectionId: string | null;
+  accountName: string | null;
+  title: string;
+  caption: string;
+  hashtags: string[];
+  options: Record<string, unknown>;
+  consentAt: string | null;
+  scheduledAt: string | null;
+  status: PostStatus;
+  remoteUrl: string | null;
+  publishedAt: string | null;
+  attempts: number;
+  lastError: string | null;
+  notice: string | null;
+  stats: PostStats | null;
+  statsAt: string | null;
+}
+
+export interface PostStats {
+  views?: number;
+  likes?: number;
+  comments?: number;
+  shares?: number;
+}
+
+export interface AccountItem {
+  id: string;
+  platform: Platform;
+  accountId: string;
+  accountName: string | null;
+  status: "active" | "revoked";
+  lastError: string | null;
+}

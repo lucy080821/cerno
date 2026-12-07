@@ -1,0 +1,39 @@
+import { NextResponse } from "next/server";
+import { guard, jsonError, missingTable, MIGRATION_MSG } from "@/lib/server/publish/http";
+import { signedUrls } from "@/lib/server/publish/storage";
+import { createAdminClient } from "@/lib/supabase/admin";
+import type { Platform, PostStatus, VideoItem } from "@/lib/publish/types";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+/** Thư viện video của workspace (mới nhất trước), kèm trạng thái đăng trên từng nền tảng và link ảnh thu nhỏ (1 giờ). */
+export async function GET(req: Request) {
+  const auth = await guard(req);
+  if (auth instanceof NextResponse) return auth;
+  const { data, error } = await auth.supabase
+    .from("social_videos")
+    .select("id, title, note, tags, status, size_bytes, duration_sec, width, height, thumbnail_path, created_at, social_posts(platform, status)")
+    .eq("workspace_id", auth.workspaceId)
+    .neq("status", "failed")
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (error) return missingTable(error) ? jsonError(MIGRATION_MSG, 409, { migrationNeeded: true }) : jsonError("Không tải được thư viện video", 500);
+  const rows = data ?? [];
+  const thumbs = await signedUrls(createAdminClient(), rows.map((r) => r.thumbnail_path as string | null).filter((p): p is string => !!p)).catch(() => new Map<string, string>());
+  const videos: VideoItem[] = rows.map((r) => ({
+    id: r.id as string,
+    title: (r.title as string) ?? "",
+    note: (r.note as string) ?? "",
+    tags: (r.tags as string[]) ?? [],
+    status: r.status as VideoItem["status"],
+    sizeBytes: r.size_bytes === null ? null : Number(r.size_bytes),
+    durationSec: r.duration_sec === null ? null : Number(r.duration_sec),
+    width: (r.width as number | null) ?? null,
+    height: (r.height as number | null) ?? null,
+    thumbnailUrl: r.thumbnail_path ? (thumbs.get(r.thumbnail_path as string) ?? null) : null,
+    createdAt: r.created_at as string,
+    posts: ((r.social_posts as { platform: Platform; status: PostStatus }[] | null) ?? []).map((p) => ({ platform: p.platform, status: p.status })),
+  }));
+  return NextResponse.json({ videos });
+}

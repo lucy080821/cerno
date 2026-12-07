@@ -121,3 +121,10 @@ export const PLANNED_PAID = {
 
 /** Lịch sử phiên bản hiện có (DB giữ bao nhiêu bản tự động và mốc đặt tên, migration 0024). */
 export const REVISIONS_FREE = { auto: 20, named: 20 } as const;
+
+/**
+ * Đăng bài (subdomain social, migration 0036). Dung lượng mỗi video khớp `file_size_limit` của bucket `social-videos`
+ * (50 MB = giới hạn gói Free của Supabase); lên gói Pro thì nâng cả hai. Số video khớp trigger `limit_social_videos`.
+ */
+export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+export const MAX_SOCIAL_VIDEOS = 500;

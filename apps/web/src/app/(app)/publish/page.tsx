@@ -1,0 +1,20 @@
+import { notFound, redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { createClient } from "@/lib/supabase/server";
+import { PublishView } from "@/components/publish/PublishView";
+import { AppShell } from "../AppShell";
+
+export const dynamic = "force-dynamic";
+
+/** Đăng bài lên Facebook Reels, YouTube Shorts, TikTok: chỉ có ở subdomain social (host khác 404, như /insights). */
+export default async function PublishPage() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  if ((await headers()).get("x-vertical") !== "social") notFound();
+  return (
+    <AppShell title="Đăng bài">
+      <PublishView />
+    </AppShell>
+  );
+}

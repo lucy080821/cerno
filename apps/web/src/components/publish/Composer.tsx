@@ -1,0 +1,534 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import {
+  LIMITS,
+  PLATFORMS,
+  PLATFORM_LABEL,
+  STATUS_LABEL,
+  TIKTOK_PRIVACY_LABEL,
+  YT_CATEGORIES,
+  isEditable,
+  isoToVnLocal,
+  readinessErrors,
+  vnLocalToIso,
+  type AccountItem,
+  type Platform,
+  type PostDraft,
+  type PostItem,
+  type TiktokPrivacy,
+  type VideoItem,
+} from "@/lib/publish/types";
+import type { CreatorInfo } from "@/lib/publish/publishers/tiktok";
+import { useDialog } from "@/components/ui/DialogProvider";
+import { Spinner } from "@/components/Spinner";
+import { useLang } from "@/lib/i18n/store";
+import { ApiError, api } from "./api";
+import s from "./publish.module.css";
+
+interface Draft {
+  enabled: boolean;
+  connectionId: string | null;
+  title: string;
+  caption: string;
+  hashtags: string;
+  options: Record<string, unknown>;
+  consent: boolean;
+  time: string;
+}
+
+const emptyDraft = (p: Platform, accounts: AccountItem[]): Draft => ({
+  enabled: true,
+  connectionId: accounts.find((a) => a.platform === p && a.status === "active")?.id ?? null,
+  title: "",
+  caption: "",
+  hashtags: "",
+  options: p === "youtube" ? { privacy: "public", categoryId: "22", madeForKids: false, tags: [] } : p === "tiktok" ? { disable_comment: false, disable_duet: false, disable_stitch: false, brand_content_toggle: false, brand_organic_toggle: false } : {},
+  consent: false,
+  time: "",
+});
+
+const parseTags = (t: string) => t.split(/[\s,]+/).map((x) => x.replace(/^#+/, "").trim()).filter(Boolean).slice(0, LIMITS.hashtags);
+const defaultTime = () => isoToVnLocal(Date.now() + 60 * 60_000).slice(0, 14) + "00";
+
+/**
+ * Màn soạn bài cho MỘT video: xem trước video, 3 tab Facebook / YouTube / TikTok (bật/tắt, tài khoản, caption riêng, tuỳ chọn riêng),
+ * AI viết caption, giờ chung hoặc riêng, "Đăng ngay" hoặc "Lên lịch". Tab TikTok làm đủ yêu cầu của TikTok (tên + avatar tài khoản,
+ * tự chọn quyền xem, tuỳ chọn bình luận/duet/stitch, khai báo nội dung thương mại, câu đồng ý).
+ */
+export function Composer({
+  video,
+  accounts,
+  onClose,
+  onSaved,
+  onGoTab,
+}: {
+  video: VideoItem;
+  accounts: AccountItem[];
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+  onGoTab: (t: "accounts" | "ai") => void;
+}) {
+  const dialog = useDialog();
+  const lang = useLang((st) => st.lang);
+  const [url, setUrl] = useState<string | null>(null);
+  const [posts, setPosts] = useState<PostItem[] | null>(null);
+  const [drafts, setDrafts] = useState<Record<Platform, Draft>>(() => ({
+    facebook: emptyDraft("facebook", accounts),
+    youtube: { ...emptyDraft("youtube", accounts), title: video.title.slice(0, LIMITS.youtubeTitle) },
+    tiktok: emptyDraft("tiktok", accounts),
+  }));
+  const [active, setActive] = useState<Platform>("facebook");
+  const [sameTime, setSameTime] = useState(true);
+  const [time, setTime] = useState(defaultTime());
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ text: string; tone: "ok" | "err" | "warn" } | null>(null);
+  const [creator, setCreator] = useState<CreatorInfo | { error: string } | null>(null);
+  const [aiNote, setAiNote] = useState(video.note);
+  const [tone, setTone] = useState("");
+
+  useEffect(() => {
+    api.videoUrl(video.id).then((r) => setUrl(r.url)).catch(() => setUrl(null));
+    api
+      .posts({ video: video.id })
+      .then((r) => {
+        setPosts(r.posts);
+        setDrafts((d) => {
+          const next = { ...d };
+          for (const p of r.posts) {
+            if (p.status === "canceled") continue;
+            next[p.platform] = {
+              enabled: true,
+              connectionId: p.connectionId,
+              title: p.title,
+              caption: p.caption,
+              hashtags: p.hashtags.map((h) => `#${h}`).join(" "),
+              options: { ...next[p.platform].options, ...p.options },
+              consent: !!p.consentAt,
+              time: p.scheduledAt ? isoToVnLocal(p.scheduledAt) : "",
+            };
+          }
+          return next;
+        });
+        const sched = r.posts.find((p) => p.status === "scheduled" && p.scheduledAt);
+        if (sched?.scheduledAt) setTime(isoToVnLocal(sched.scheduledAt));
+      })
+      .catch(() => setPosts([]));
+  }, [video.id, video.note]);
+
+  const tiktokConn = drafts.tiktok.connectionId;
+  useEffect(() => {
+    setCreator(null);
+    if (!tiktokConn || !drafts.tiktok.enabled) return;
+    api
+      .creator(tiktokConn)
+      .then((r) => {
+        setCreator(r.creator);
+        setDrafts((d) => ({ ...d, tiktok: { ...d.tiktok, options: { ...d.tiktok.options, username: r.creator.username ?? undefined } } }));
+      })
+      .catch((e) => setCreator({ error: e instanceof ApiError ? e.message : "Không đọc được thông tin TikTok." }));
+  }, [tiktokConn, drafts.tiktok.enabled]);
+
+  const postOf = (p: Platform) => posts?.find((x) => x.platform === p) ?? null;
+  const locked = (p: Platform) => {
+    const post = postOf(p);
+    return !!post && !isEditable(post.status);
+  };
+  const upd = (p: Platform, patch: Partial<Draft>) => setDrafts((d) => ({ ...d, [p]: { ...d[p], ...patch } }));
+  const opt = (p: Platform, patch: Record<string, unknown>) => setDrafts((d) => ({ ...d, [p]: { ...d[p], options: { ...d[p].options, ...patch } } }));
+
+  const live = PLATFORMS.filter((p) => drafts[p].enabled && !locked(p));
+
+  function build(p: Platform, schedule: string | null): PostDraft {
+    const d = drafts[p];
+    return {
+      platform: p,
+      connectionId: d.connectionId,
+      title: p === "youtube" ? d.title.slice(0, LIMITS.youtubeTitle) : "",
+      caption: d.caption,
+      hashtags: parseTags(d.hashtags),
+      options: d.options,
+      scheduledAt: schedule,
+      consent: d.consent,
+    };
+  }
+
+  const problems = useMemo(() => {
+    const out: string[] = [];
+    for (const p of live) for (const e of readinessErrors(build(p, null))) out.push(`${PLATFORM_LABEL[p]}: ${e}`);
+    if (live.includes("tiktok") && creator && "privacyOptions" in creator) {
+      const o = drafts.tiktok.options;
+      if (o.privacy_level && !creator.privacyOptions.includes(o.privacy_level as TiktokPrivacy)) out.push("TikTok: quyền xem đã chọn không còn hợp lệ");
+      if (creator.maxDurationSec && video.durationSec && video.durationSec > creator.maxDurationSec) out.push(`TikTok: video dài hơn ${creator.maxDurationSec} giây cho phép`);
+      if (o.__commercial === true && !o.brand_content_toggle && !o.brand_organic_toggle) out.push("TikTok: chọn loại nội dung thương mại");
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drafts, live.join(","), creator, video.durationSec]);
+
+  async function save(mode: "draft" | "schedule" | "now") {
+    setMsg(null);
+    if (live.length === 0) {
+      setMsg({ text: "Hãy bật ít nhất một nền tảng.", tone: "err" });
+      return;
+    }
+    if (mode !== "draft" && problems.length) {
+      setMsg({ text: problems.join(". "), tone: "err" });
+      return;
+    }
+    const at = (p: Platform) => (mode === "draft" ? null : mode === "now" ? null : vnLocalToIso(sameTime ? time : drafts[p].time));
+    if (mode === "schedule" && live.some((p) => !at(p))) {
+      setMsg({ text: "Chọn giờ đăng.", tone: "err" });
+      return;
+    }
+    if (mode === "now") {
+      const ok = await dialog.confirm({
+        title: `Đăng ngay lên ${live.length} nền tảng?`,
+        message: `Video sẽ được gửi lên ${live.map((p) => PLATFORM_LABEL[p]).join(", ")} ngay bây giờ. Việc tải lên và xử lý có thể mất vài phút.`,
+        confirmText: "Đăng ngay",
+      });
+      if (!ok) return;
+    }
+    setBusy(mode);
+    try {
+      const r = await api.savePosts({ videoId: video.id, posts: live.map((p) => build(p, mode === "now" ? null : at(p))), now: mode === "now" });
+      setPosts(r.posts);
+      await onSaved();
+      if (mode === "now") {
+        const mine = r.posts.filter((p) => live.includes(p.platform));
+        const failed = mine.filter((p) => p.status === "failed");
+        setMsg(
+          failed.length
+            ? { text: failed.map((p) => `${PLATFORM_LABEL[p.platform]}: ${p.lastError ?? "lỗi"}`).join(" · "), tone: "err" }
+            : { text: mine.map((p) => `${PLATFORM_LABEL[p.platform]}: ${STATUS_LABEL[p.status]}`).join(" · "), tone: "ok" },
+        );
+      } else setMsg({ text: mode === "draft" ? "Đã lưu nháp." : "Đã lên lịch. Giờ đăng thực tế có thể lệch tối đa khoảng 5 phút.", tone: "ok" });
+    } catch (e) {
+      setMsg({ text: e instanceof ApiError ? e.message : "Không lưu được.", tone: "err" });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function ai() {
+    setMsg(null);
+    setBusy("ai");
+    try {
+      const r = await api.caption({ videoId: video.id, platforms: live.length ? live : [...PLATFORMS], note: aiNote, tone, lang });
+      setDrafts((d) => {
+        const n = { ...d };
+        if (r.captions.youtube && !locked("youtube"))
+          n.youtube = { ...n.youtube, title: r.captions.youtube.title, caption: r.captions.youtube.description, options: { ...n.youtube.options, tags: r.captions.youtube.tags } };
+        if (r.captions.tiktok && !locked("tiktok")) n.tiktok = { ...n.tiktok, caption: r.captions.tiktok.caption };
+        if (r.captions.facebook && !locked("facebook")) n.facebook = { ...n.facebook, caption: r.captions.facebook.caption };
+        return n;
+      });
+      setMsg({ text: "AI đã viết caption. Hãy đọc lại và sửa trước khi đăng.", tone: "ok" });
+    } catch (e) {
+      if (e instanceof ApiError && e.body.needKey) {
+        const go = await dialog.confirm({ title: "Chưa có API key AI", message: e.message, confirmText: "Mở Cài đặt AI" });
+        if (go) onGoTab("ai");
+      } else setMsg({ text: e instanceof ApiError ? e.message : "AI không viết được caption.", tone: "err" });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function copyCaption() {
+    const src = drafts[active];
+    setDrafts((d) => {
+      const n = { ...d };
+      for (const p of PLATFORMS) if (p !== active && !locked(p)) n[p] = { ...n[p], caption: src.caption, hashtags: src.hashtags };
+      return n;
+    });
+    setMsg({ text: "Đã chép caption và hashtag sang các tab khác.", tone: "ok" });
+  }
+
+  const d = drafts[active];
+  const accs = accounts.filter((a) => a.platform === active);
+  const post = postOf(active);
+  const captionMax = active === "youtube" ? LIMITS.youtubeDescription : active === "tiktok" ? LIMITS.tiktokCaption : LIMITS.facebookCaption;
+
+  return (
+    <div className={s.overlay} role="dialog" aria-modal="true" aria-label="Soạn bài" onClick={(e) => e.target === e.currentTarget && !busy && onClose()}>
+      <div className={s.modal}>
+        <div className={s.modalHead}>
+          <strong data-i18n-skip>{video.title || "(chưa đặt tên)"}</strong>
+          <span className={s.spacer} />
+          <button className={s.btn} onClick={onClose} disabled={!!busy}>Đóng</button>
+        </div>
+        <div className={s.modalBody}>
+          <div className={s.form}>
+            {url ? <video className={s.preview} src={url} controls playsInline preload="metadata" /> : <div className={`${s.preview} ${s.thumbEmpty}`}>▶</div>}
+            <div className={s.field}>
+              <label className={s.label} htmlFor="ai-note">Mô tả cho AI (nội dung video, sản phẩm, lời kêu gọi)</label>
+              <textarea id="ai-note" className={s.textarea} value={aiNote} maxLength={2000} onChange={(e) => setAiNote(e.target.value)} placeholder="Ví dụ: hướng dẫn phối đồ áo thun trắng, giảm 20% tới chủ nhật" />
+            </div>
+            <div className={s.field}>
+              <label className={s.label} htmlFor="ai-tone">Giọng văn</label>
+              <input id="ai-tone" className={s.input} value={tone} maxLength={100} onChange={(e) => setTone(e.target.value)} placeholder="thân thiện, hài hước, chuyên gia…" />
+            </div>
+            <button className={s.btn} onClick={ai} disabled={!!busy}>{busy === "ai" ? <><Spinner size={12} inline />Đang viết…</> : "✨ AI viết caption"}</button>
+          </div>
+          <div>
+            <div className={s.ptabs} role="tablist">
+              {PLATFORMS.map((p) => (
+                <button key={p} role="tab" className={s.ptab} aria-selected={active === p} data-off={!drafts[p].enabled || locked(p)} onClick={() => setActive(p)}>
+                  {PLATFORM_LABEL[p]}
+                  {postOf(p) && postOf(p)!.status !== "canceled" && <span className={s.dot} data-s={postOf(p)!.status}>{STATUS_LABEL[postOf(p)!.status]}</span>}
+                </button>
+              ))}
+            </div>
+            {locked(active) && post ? (
+              <div className={s.form}>
+                <div className={`${s.notice} ${post.status === "published" ? s.ok : s.warn}`}>
+                  {STATUS_LABEL[post.status]}
+                  {post.remoteUrl && (
+                    <>
+                      {" · "}
+                      <a href={post.remoteUrl} target="_blank" rel="noreferrer">Mở bài đăng</a>
+                    </>
+                  )}
+                </div>
+                {post.notice && <div className={`${s.notice} ${s.info}`}>{post.notice}</div>}
+                <p className={s.muted}>Bài đã đăng hoặc đang đăng nên không sửa được ở đây.</p>
+              </div>
+            ) : (
+              <div className={s.form}>
+                <label className={s.check}>
+                  <input type="checkbox" checked={d.enabled} onChange={(e) => upd(active, { enabled: e.target.checked })} />
+                  <span>Đăng lên {PLATFORM_LABEL[active]}</span>
+                </label>
+                {post?.status === "failed" && post.lastError && <div className={`${s.notice} ${s.err}`} data-i18n-skip>{post.lastError}</div>}
+                {d.enabled && (
+                  <>
+                    <div className={s.field}>
+                      <label className={s.label} htmlFor="acc">{active === "facebook" ? "Fanpage" : active === "youtube" ? "Kênh YouTube" : "Tài khoản TikTok"}</label>
+                      {accs.length === 0 ? (
+                        <div className={`${s.notice} ${s.warn}`}>
+                          Chưa kết nối tài khoản {PLATFORM_LABEL[active]}. <button className={s.link} onClick={() => onGoTab("accounts")}>Kết nối</button>
+                        </div>
+                      ) : (
+                        <select id="acc" className={s.select} value={d.connectionId ?? ""} onChange={(e) => upd(active, { connectionId: e.target.value || null })}>
+                          <option value="">Chọn tài khoản…</option>
+                          {accs.map((a) => (
+                            <option key={a.id} value={a.id} disabled={a.status !== "active"} data-i18n-skip>
+                              {a.accountName ?? a.accountId}
+                              {a.status !== "active" ? " (cần kết nối lại)" : ""}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+                    {active === "tiktok" && <TiktokCreator creator={creator} />}
+                    {active === "youtube" && (
+                      <div className={s.field}>
+                        <label className={s.label} htmlFor="yt-title">Tiêu đề</label>
+                        <input id="yt-title" className={s.input} value={d.title} maxLength={LIMITS.youtubeTitle} onChange={(e) => upd("youtube", { title: e.target.value })} />
+                        <span className={s.count}>{d.title.length}/{LIMITS.youtubeTitle}</span>
+                      </div>
+                    )}
+                    <div className={s.field}>
+                      <label className={s.label} htmlFor="caption">{active === "youtube" ? "Mô tả" : "Caption"}</label>
+                      <textarea id="caption" className={s.textarea} value={d.caption} maxLength={captionMax} onChange={(e) => upd(active, { caption: e.target.value })} />
+                      <span className={s.count}>{d.caption.length}/{captionMax}</span>
+                    </div>
+                    <div className={s.field}>
+                      <label className={s.label} htmlFor="tags">Hashtag</label>
+                      <input id="tags" className={s.input} value={d.hashtags} onChange={(e) => upd(active, { hashtags: e.target.value })} placeholder="#review #thoitrang" />
+                    </div>
+                    <div className={s.row}>
+                      <button className={s.link} onClick={copyCaption}>Sao chép caption sang tab khác</button>
+                    </div>
+                    {active === "youtube" && <YoutubeOptionsForm options={d.options} onChange={(o) => opt("youtube", o)} />}
+                    {active === "tiktok" && <TiktokOptionsForm options={d.options} creator={creator} consent={d.consent} onConsent={(c) => upd("tiktok", { consent: c })} onChange={(o) => opt("tiktok", o)} />}
+                    {!sameTime && (
+                      <div className={s.field}>
+                        <label className={s.label} htmlFor="ptime">Giờ đăng trên {PLATFORM_LABEL[active]} (giờ Việt Nam)</label>
+                        <input id="ptime" type="datetime-local" className={s.input} value={d.time || time} onChange={(e) => upd(active, { time: e.target.value })} />
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+        {msg && <div className={`${s.notice} ${msg.tone === "ok" ? s.ok : msg.tone === "warn" ? s.warn : s.err}`} style={{ margin: "0 16px 8px" }} role="status">{msg.text}</div>}
+        <div className={s.modalFoot}>
+          <label className={s.check}>
+            <input type="checkbox" checked={sameTime} onChange={(e) => setSameTime(e.target.checked)} />
+            <span>Cùng một giờ cho mọi nền tảng</span>
+          </label>
+          {sameTime && <input type="datetime-local" className={s.input} value={time} onChange={(e) => setTime(e.target.value)} aria-label="Giờ đăng (giờ Việt Nam)" />}
+          <span className={`${s.small} ${s.muted}`}>Giờ Việt Nam</span>
+          <span className={s.spacer} />
+          <button className={s.btn} onClick={() => save("draft")} disabled={!!busy}>{busy === "draft" ? "Đang lưu…" : "Lưu nháp"}</button>
+          <button className={s.btn} onClick={() => save("schedule")} disabled={!!busy || live.length === 0}>{busy === "schedule" ? "Đang lưu…" : "Lên lịch"}</button>
+          <button className={`${s.btn} ${s.primary}`} onClick={() => save("now")} disabled={!!busy || live.length === 0}>
+            {busy === "now" ? <><Spinner size={12} inline />Đang đăng…</> : live.length === 3 ? "Đăng cả 3 ngay" : `Đăng ngay (${live.length})`}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TiktokCreator({ creator }: { creator: CreatorInfo | { error: string } | null }) {
+  if (!creator) return null;
+  if ("error" in creator) return <div className={`${s.notice} ${s.err}`}>{creator.error}</div>;
+  return (
+    <div className={s.creator}>
+      {creator.avatarUrl && <img className={s.avatar} src={creator.avatarUrl} alt="" referrerPolicy="no-referrer" />}
+      <div>
+        <div><strong data-i18n-skip>{creator.nickname ?? creator.username}</strong></div>
+        {creator.username && <div className={`${s.small} ${s.muted}`} data-i18n-skip>@{creator.username}</div>}
+      </div>
+    </div>
+  );
+}
+
+function YoutubeOptionsForm({ options, onChange }: { options: Record<string, unknown>; onChange: (o: Record<string, unknown>) => void }) {
+  return (
+    <div className={s.two}>
+      <div className={s.field}>
+        <label className={s.label} htmlFor="yt-privacy">Quyền xem</label>
+        <select id="yt-privacy" className={s.select} value={String(options.privacy ?? "public")} onChange={(e) => onChange({ privacy: e.target.value })}>
+          <option value="public">Công khai</option>
+          <option value="unlisted">Không công khai (ai có link xem được)</option>
+          <option value="private">Riêng tư</option>
+        </select>
+      </div>
+      <div className={s.field}>
+        <label className={s.label} htmlFor="yt-cat">Danh mục</label>
+        <select id="yt-cat" className={s.select} value={String(options.categoryId ?? "22")} onChange={(e) => onChange({ categoryId: e.target.value })}>
+          {YT_CATEGORIES.map(([id, label]) => (
+            <option key={id} value={id}>{label}</option>
+          ))}
+        </select>
+      </div>
+      <div className={s.field}>
+        <label className={s.label} htmlFor="yt-tags">Thẻ YouTube</label>
+        <input
+          id="yt-tags"
+          className={s.input}
+          value={Array.isArray(options.tags) ? (options.tags as string[]).join(", ") : ""}
+          onChange={(e) => onChange({ tags: e.target.value.split(",").map((t) => t.trim()).filter(Boolean).slice(0, 30) })}
+          placeholder="thời trang, review"
+        />
+      </div>
+      <label className={s.check} style={{ alignSelf: "end" }}>
+        <input type="checkbox" checked={options.madeForKids === true} onChange={(e) => onChange({ madeForKids: e.target.checked })} />
+        <span>Video dành cho trẻ em</span>
+      </label>
+    </div>
+  );
+}
+
+function TiktokOptionsForm({
+  options,
+  creator,
+  consent,
+  onConsent,
+  onChange,
+}: {
+  options: Record<string, unknown>;
+  creator: CreatorInfo | { error: string } | null;
+  consent: boolean;
+  onConsent: (v: boolean) => void;
+  onChange: (o: Record<string, unknown>) => void;
+}) {
+  const info = creator && "privacyOptions" in creator ? creator : null;
+  const commercial = options.__commercial === true;
+  const branded = options.brand_content_toggle === true;
+  const privacy = options.privacy_level as TiktokPrivacy | undefined;
+  return (
+    <div className={s.form}>
+      <div className={s.field}>
+        <span className={s.label}>Ai được xem video này</span>
+        {info ? (
+          <div className={s.chips}>
+            {info.privacyOptions.map((p) => (
+              <button
+                key={p}
+                type="button"
+                className={s.chip}
+                aria-pressed={privacy === p}
+                disabled={p === "SELF_ONLY" && branded}
+                title={p === "SELF_ONLY" && branded ? "Nội dung có thương hiệu không thể để riêng tư" : undefined}
+                onClick={() => onChange({ privacy_level: p })}
+              >
+                {TIKTOK_PRIVACY_LABEL[p]}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <span className={s.muted}>Chọn tài khoản TikTok để xem các lựa chọn.</span>
+        )}
+        {info && info.privacyOptions.length === 1 && info.privacyOptions[0] === "SELF_ONLY" && (
+          <span className={`${s.small} ${s.muted}`}>App Cerno chưa được TikTok duyệt nên hiện chỉ đăng được ở chế độ Chỉ mình tôi. Sau khi đăng, bạn có thể đổi quyền xem trong app TikTok.</span>
+        )}
+      </div>
+      <div className={s.field}>
+        <span className={s.label}>Cho phép người xem</span>
+        <div className={s.row}>
+          {(
+            [
+              ["disable_comment", "Bình luận", info?.commentDisabled],
+              ["disable_duet", "Duet", info?.duetDisabled],
+              ["disable_stitch", "Stitch", info?.stitchDisabled],
+            ] as [string, string, boolean | undefined][]
+          ).map(([k, label, off]) => (
+            <label key={k} className={s.check} title={off ? "Tài khoản TikTok đã tắt tính năng này" : undefined}>
+              <input type="checkbox" disabled={!!off} checked={!off && options[k] !== true} onChange={(e) => onChange({ [k]: !e.target.checked })} />
+              <span>{label}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+      <div className={s.field}>
+        <label className={s.check}>
+          <input
+            type="checkbox"
+            checked={commercial}
+            onChange={(e) => onChange(e.target.checked ? { __commercial: true } : { __commercial: false, brand_content_toggle: false, brand_organic_toggle: false })}
+          />
+          <span>
+            <strong>Khai báo nội dung thương mại</strong>
+            <br />
+            <span className={`${s.small} ${s.muted}`}>Bật nếu video quảng bá bản thân, sản phẩm của bạn, hoặc của bên thứ ba.</span>
+          </span>
+        </label>
+        {commercial && (
+          <div className={s.form} style={{ paddingLeft: 24 }}>
+            <label className={s.check}>
+              <input type="checkbox" checked={options.brand_organic_toggle === true} onChange={(e) => onChange({ brand_organic_toggle: e.target.checked })} />
+              <span>Thương hiệu của bạn: video sẽ có nhãn &quot;Nội dung quảng cáo&quot;.</span>
+            </label>
+            <label className={s.check}>
+              <input
+                type="checkbox"
+                checked={branded}
+                onChange={(e) => onChange(e.target.checked && privacy === "SELF_ONLY" ? { brand_content_toggle: true, privacy_level: undefined } : { brand_content_toggle: e.target.checked })}
+              />
+              <span>Nội dung có thương hiệu (hợp tác với đối tác): video sẽ có nhãn &quot;Hợp tác trả phí&quot;.</span>
+            </label>
+          </div>
+        )}
+      </div>
+      <label className={s.check}>
+        <input type="checkbox" checked={consent} onChange={(e) => onConsent(e.target.checked)} />
+        <span>
+          Tôi đồng ý cho Cerno gửi video và caption này lên TikTok. Bằng việc đăng, tôi đồng ý với{" "}
+          {branded && (
+            <>
+              <a href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank" rel="noreferrer">Chính sách nội dung có thương hiệu</a> và{" "}
+            </>
+          )}
+          <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noreferrer">Xác nhận sử dụng âm nhạc</a> của TikTok.
+        </span>
+      </label>
+      <span className={`${s.small} ${s.muted}`}>Sau khi gửi, TikTok cần vài phút để xử lý trước khi video xuất hiện trên hồ sơ.</span>
+    </div>
+  );
+}
