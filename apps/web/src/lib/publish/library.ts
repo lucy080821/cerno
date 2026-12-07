@@ -1,0 +1,112 @@
+import type { PostStatus, VideoItem } from "./types";
+
+/**
+ * Logic thuần của Thư viện video kiểu "bộ sưu tập ảnh in": trạng thái tổng của một video, gom video cùng thẻ thành chồng,
+ * kích thước ảnh in theo tỉ lệ thật và tách màu chủ đạo của ảnh bìa. Không phụ thuộc trình duyệt (có test).
+ */
+
+export type LibraryState = "uploading" | "failed" | "working" | "scheduled" | "published" | "draft" | "none";
+export type LibraryFilter = "all" | "unposted" | "scheduled" | "published" | "failed";
+
+/** Trạng thái tổng của một video, ưu tiên điều cần chú ý: lỗi > đang đăng > có lịch > đã đăng > nháp > chưa đăng. */
+export function videoState(v: Pick<VideoItem, "status" | "posts">): LibraryState {
+  if (v.status === "uploading") return "uploading";
+  const st = v.posts.map((p) => p.status);
+  if (st.includes("failed")) return "failed";
+  if (st.some((s) => s === "publishing" || s === "processing")) return "working";
+  if (st.includes("scheduled")) return "scheduled";
+  if (st.includes("published")) return "published";
+  if (st.includes("draft")) return "draft";
+  return "none";
+}
+
+export const publishedCount = (v: Pick<VideoItem, "posts">): number => v.posts.filter((p) => p.status === "published").length;
+
+export function matchesFilter(v: Pick<VideoItem, "status" | "posts">, f: LibraryFilter): boolean {
+  const st: PostStatus[] = v.posts.map((p) => p.status);
+  if (f === "unposted") return st.length === 0 || st.every((x) => x === "draft" || x === "canceled");
+  if (f === "scheduled") return st.includes("scheduled");
+  if (f === "published") return st.includes("published");
+  if (f === "failed") return st.includes("failed");
+  return true;
+}
+
+/** Bỏ dấu + chữ thường để tìm kiếm. */
+export const fold = (s: string): string =>
+  s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "d").toLowerCase().trim();
+
+export type LibraryItem = { kind: "video"; video: VideoItem } | { kind: "stack"; tag: string; videos: VideoItem[] };
+
+/**
+ * Gom video theo thẻ ĐẦU TIÊN của nó: thẻ có từ `min` video trở lên thành một chồng, đặt ở vị trí video mới nhất của chồng
+ * (danh sách vào đã xếp mới nhất trước). Video không có thẻ hoặc thẻ chỉ có một video thì đứng riêng.
+ */
+export function groupLibrary(videos: VideoItem[], min = 2): LibraryItem[] {
+  const byTag = new Map<string, VideoItem[]>();
+  for (const v of videos) {
+    const t = v.tags[0];
+    if (!t) continue;
+    const list = byTag.get(t);
+    if (list) list.push(v);
+    else byTag.set(t, [v]);
+  }
+  const out: LibraryItem[] = [];
+  const placed = new Set<string>();
+  for (const v of videos) {
+    const t = v.tags[0];
+    const group = t ? byTag.get(t) : undefined;
+    if (t && group && group.length >= min) {
+      if (placed.has(t)) continue;
+      placed.add(t);
+      out.push({ kind: "stack", tag: t, videos: group });
+    } else out.push({ kind: "video", video: v });
+  }
+  return out;
+}
+
+/** Kích thước ảnh in (px) giữ đúng tỉ lệ khung hình: cạnh dài = `long`. Không rõ kích thước thì coi là video dọc 9:16. */
+export function printSize(width: number | null, height: number | null, long: number): { w: number; h: number } {
+  const ratio = width && height && width > 0 && height > 0 ? width / height : 9 / 16;
+  const r = Math.min(Math.max(ratio, 0.4), 2.4);
+  return r >= 1 ? { w: long, h: Math.round(long / r) } : { w: Math.round(long * r), h: long };
+}
+
+/** Tỉ lệ khung hình dễ đọc: 9:16, 16:9, 1:1, 4:5... (gần đúng trong 2%), không khớp thì trả null. */
+export function aspectLabel(width: number | null, height: number | null): string | null {
+  if (!width || !height) return null;
+  const r = width / height;
+  for (const [a, b] of [[9, 16], [16, 9], [1, 1], [4, 5], [5, 4], [3, 4], [4, 3], [2, 3], [3, 2]] as const)
+    if (Math.abs(r - a / b) / (a / b) < 0.02) return `${a}:${b}`;
+  return null;
+}
+
+/**
+ * Tách tối đa `n` màu chủ đạo từ điểm ảnh RGBA (ảnh thu nhỏ): gom màu theo ô 4 bit mỗi kênh, lấy các ô nhiều điểm nhất,
+ * bỏ màu quá giống màu đã chọn. Điểm ảnh trong suốt bị bỏ qua. Trả mã hex, xếp theo độ sáng (tối → sáng).
+ */
+export function paletteOf(rgba: ArrayLike<number>, n = 6): string[] {
+  const buckets = new Map<number, { c: number; r: number; g: number; b: number }>();
+  for (let i = 0; i + 3 < rgba.length; i += 4) {
+    if ((rgba[i + 3] ?? 0) < 128) continue;
+    const r = rgba[i] ?? 0;
+    const g = rgba[i + 1] ?? 0;
+    const b = rgba[i + 2] ?? 0;
+    const k = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
+    const e = buckets.get(k);
+    if (e) {
+      e.c++;
+      e.r += r;
+      e.g += g;
+      e.b += b;
+    } else buckets.set(k, { c: 1, r, g, b });
+  }
+  const ranked = [...buckets.values()].sort((a, b) => b.c - a.c).map((e) => [e.r / e.c, e.g / e.c, e.b / e.c] as const);
+  const picked: (readonly [number, number, number])[] = [];
+  for (const c of ranked) {
+    if (picked.length >= n) break;
+    if (picked.every((p) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) > 40)) picked.push(c);
+  }
+  const lum = (c: readonly [number, number, number]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const hex = (x: number) => Math.round(x).toString(16).padStart(2, "0");
+  return picked.sort((a, b) => lum(a) - lum(b)).map((c) => `#${hex(c[0])}${hex(c[1])}${hex(c[2])}`);
+}
