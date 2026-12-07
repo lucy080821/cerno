@@ -103,25 +103,53 @@ export const facebookPages: OAuthProvider = {
     const user = encodeURIComponent(tokens.accessToken);
     const json = await graphGet<{ data?: FbPage[] }>(`${base}/me/accounts?fields=id,name,access_token,tasks&limit=100&access_token=${user}`, f);
     let pages = json.data ?? [];
+    const diag: Record<string, unknown> = { me_accounts: pages.length };
     // App kiểu Business (Facebook Login for Business): Page thuộc Business portfolio thường KHÔNG có trong /me/accounts.
-    // Page người dùng đã tick nằm trong granular_scopes của token (debug_token) → đọc từng Page để lấy Page token.
+    // (1) Page người dùng đã tick nằm trong granular_scopes của token (debug_token) → đọc từng Page để lấy Page token.
     if (pages.length === 0) {
       const appToken = encodeURIComponent(`${env.META_APP_ID ?? ""}|${env.META_APP_SECRET ?? ""}`);
-      const dbg = await graphGet<{ data?: { granular_scopes?: { scope?: string; target_ids?: string[] }[] } }>(
+      const dbg = await graphGet<{ data?: { granular_scopes?: { scope?: string; target_ids?: string[] }[]; scopes?: string[] } }>(
         `${base}/debug_token?input_token=${user}&access_token=${appToken}`,
         f,
-      ).catch(() => ({ data: undefined }));
+      ).catch((e: unknown) => {
+        diag.debug_error = e instanceof OAuthError ? e.code : "x";
+        return { data: undefined };
+      });
       const ids = new Set<string>();
       for (const g of dbg.data?.granular_scopes ?? []) {
         if (g.scope === "pages_manage_posts" || g.scope === "pages_show_list") for (const id of g.target_ids ?? []) if (/^\d+$/.test(id)) ids.add(id);
       }
+      diag.granular = (dbg.data?.granular_scopes ?? []).map((g) => `${g.scope}:${g.target_ids?.length ?? "all"}`);
+      diag.scopes = dbg.data?.scopes;
       pages = [];
       for (const id of [...ids].slice(0, 50)) {
-        const p = await graphGet<FbPage>(`${base}/${id}?fields=id,name,access_token,tasks&access_token=${user}`, f).catch(() => null);
+        const p = await graphGet<FbPage>(`${base}/${id}?fields=id,name,access_token,tasks&access_token=${user}`, f).catch((e: unknown) => {
+          diag.page_error = e instanceof OAuthError ? e.code : "x";
+          return null;
+        });
         if (p) pages.push(p);
       }
     }
-    return pages
+    // (2) Page của Business portfolio mà người dùng quản lý (owned_pages, client_pages).
+    if (pages.length === 0) {
+      const biz = await graphGet<{ data?: { id?: string }[] }>(`${base}/me/businesses?fields=id&limit=25&access_token=${user}`, f).catch(() => ({ data: [] }));
+      diag.businesses = biz.data?.length ?? 0;
+      const seen = new Set<string>();
+      for (const b of (biz.data ?? []).slice(0, 10)) {
+        if (!b.id || !/^\d+$/.test(b.id)) continue;
+        for (const edge of ["owned_pages", "client_pages"]) {
+          const r = await graphGet<{ data?: FbPage[] }>(`${base}/${b.id}/${edge}?fields=id,name,access_token,tasks&limit=100&access_token=${user}`, f).catch(() => ({ data: [] }));
+          for (const p of r.data ?? []) if (p.id && !seen.has(p.id)) (seen.add(p.id), pages.push(p));
+        }
+      }
+    }
+    diag.found = pages.length;
+    diag.with_token = pages.filter((p) => p.access_token).length;
+    const usable = pages.filter(
+      (p) => p.id && p.access_token && (!p.tasks || p.tasks.includes("CREATE_CONTENT") || p.tasks.includes("MANAGE")),
+    );
+    if (usable.length === 0) console.warn("[oauth/facebook] no page", JSON.stringify({ ...diag, tasks: pages.map((p) => p.tasks ?? null) }));
+    return usable
       .filter((p) => p.id && p.access_token && (!p.tasks || p.tasks.includes("CREATE_CONTENT") || p.tasks.includes("MANAGE")))
       .map((p) => ({
         accountId: p.id!,
