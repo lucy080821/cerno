@@ -6,9 +6,12 @@ import { OAuthError, type Fetch, type OAuthProvider, type SubAccount, type Token
  * Page token lấy từ user token dài hạn không hết hạn, nên mỗi Page là MỘT kết nối với `access_token_enc` = Page token và
  * `refresh_token_enc` = JSON {u: user token, p: page id} để làm mới khi cần. Không có `revoke`: thu hồi quyền ở Facebook là thu hồi
  * cho MỌI Page, nên ngắt một Page không được động tới các Page khác.
- * Cấu hình: META_APP_ID, META_APP_SECRET, META_GRAPH_VERSION (mặc định v25.0).
+ * Cấu hình: META_APP_ID, META_APP_SECRET, META_GRAPH_VERSION (mặc định v25.0), META_LOGIN_CONFIG_ID (tuỳ chọn: app kiểu
+ * "Facebook Login for Business" xin quyền bằng Configuration ID thay cho `scope`).
+ * Đăng Reels lên Page chỉ cần pages_manage_posts + pages_read_engagement + pages_show_list (KHÔNG xin publish_video: app use case
+ * mới của Meta không có quyền này, xin quyền không tồn tại làm hộp đăng nhập báo "Invalid Scopes").
  */
-export const FB_SCOPES = ["pages_show_list", "pages_read_engagement", "pages_manage_posts", "publish_video"];
+export const FB_SCOPES = ["pages_show_list", "pages_read_engagement", "pages_manage_posts"];
 /** Page token không hết hạn: đặt hạn xa để không làm mới vô ích. */
 const PAGE_TOKEN_TTL_MS = 3650 * 24 * 3600 * 1000;
 
@@ -54,7 +57,7 @@ export const facebookPages: OAuthProvider = {
   id: "facebook_pages",
   label: "Facebook Page",
   scopes: FB_SCOPES,
-  requiredScopes: ["pages_show_list", "pages_manage_posts", "publish_video"],
+  requiredScopes: ["pages_show_list", "pages_manage_posts"],
   configured: (env) => !!env.META_APP_ID?.trim() && !!env.META_APP_SECRET?.trim(),
   authorizeUrl({ redirectUri, state, env }) {
     const q = new URLSearchParams({
@@ -62,8 +65,12 @@ export const facebookPages: OAuthProvider = {
       redirect_uri: redirectUri,
       state,
       response_type: "code",
-      scope: FB_SCOPES.join(","),
     });
+    const configId = env.META_LOGIN_CONFIG_ID?.trim();
+    if (configId && /^\d+$/.test(configId)) {
+      q.set("config_id", configId);
+      q.set("override_default_response_type", "true");
+    } else q.set("scope", FB_SCOPES.join(","));
     return `https://www.facebook.com/${graphVersion(env)}/dialog/oauth?${q}`;
   },
   async exchange({ code, redirectUri, env, f = fetch }): Promise<TokenSet> {

@@ -74,6 +74,13 @@ describe("facebook_pages", () => {
     await expect(facebookPages.refresh({ refreshToken: encodeFbRefresh("U", "p1"), env, f: bad })).rejects.toBeInstanceOf(OAuthError);
     await expect(facebookPages.refresh({ refreshToken: encodeFbRefresh("U", "p1"), env, f: bad })).rejects.toMatchObject({ code: "revoked" });
   });
+  it("xin quyền bằng scope, hoặc config_id khi có META_LOGIN_CONFIG_ID; không xin publish_video", () => {
+    const a = new URL(facebookPages.authorizeUrl({ redirectUri: "https://x/cb", state: "s", env }));
+    expect(a.searchParams.get("scope")).toBe("pages_show_list,pages_read_engagement,pages_manage_posts");
+    const b = new URL(facebookPages.authorizeUrl({ redirectUri: "https://x/cb", state: "s", env: { ...env, META_LOGIN_CONFIG_ID: "123456" } }));
+    expect(b.searchParams.get("config_id")).toBe("123456");
+    expect(b.searchParams.get("scope")).toBeNull();
+  });
   it("không có revoke (thu hồi ở Facebook ảnh hưởng mọi Page)", () => {
     expect(facebookPages.revoke).toBeUndefined();
   });
