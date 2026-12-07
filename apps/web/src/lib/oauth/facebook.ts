@@ -18,6 +18,13 @@ const PAGE_TOKEN_TTL_MS = 3650 * 24 * 3600 * 1000;
 export const graphVersion = (env: Record<string, string | undefined>) => (/^v\d+\.\d+$/.test(env.META_GRAPH_VERSION ?? "") ? env.META_GRAPH_VERSION! : "v25.0");
 export const graphBase = (env: Record<string, string | undefined>) => `https://graph.facebook.com/${graphVersion(env)}`;
 
+interface FbPage {
+  id?: string;
+  name?: string;
+  access_token?: string;
+  tasks?: string[];
+}
+
 interface GraphError {
   error?: { message?: string; code?: number; error_subcode?: number; type?: string };
 }
@@ -92,12 +99,30 @@ export const facebookPages: OAuthProvider = {
     };
   },
   async listAccounts({ tokens, env, f = fetch }): Promise<SubAccount[]> {
-    const json = await graphGet<{ data?: { id?: string; name?: string; access_token?: string; tasks?: string[] }[] }>(
-      `${graphBase(env)}/me/accounts?fields=id,name,access_token,tasks&limit=100&access_token=${encodeURIComponent(tokens.accessToken)}`,
-      f,
-    );
-    return (json.data ?? [])
-      .filter((p) => p.id && p.access_token && (!p.tasks || p.tasks.includes("CREATE_CONTENT")))
+    const base = graphBase(env);
+    const user = encodeURIComponent(tokens.accessToken);
+    const json = await graphGet<{ data?: FbPage[] }>(`${base}/me/accounts?fields=id,name,access_token,tasks&limit=100&access_token=${user}`, f);
+    let pages = json.data ?? [];
+    // App kiểu Business (Facebook Login for Business): Page thuộc Business portfolio thường KHÔNG có trong /me/accounts.
+    // Page người dùng đã tick nằm trong granular_scopes của token (debug_token) → đọc từng Page để lấy Page token.
+    if (pages.length === 0) {
+      const appToken = encodeURIComponent(`${env.META_APP_ID ?? ""}|${env.META_APP_SECRET ?? ""}`);
+      const dbg = await graphGet<{ data?: { granular_scopes?: { scope?: string; target_ids?: string[] }[] } }>(
+        `${base}/debug_token?input_token=${user}&access_token=${appToken}`,
+        f,
+      ).catch(() => ({ data: undefined }));
+      const ids = new Set<string>();
+      for (const g of dbg.data?.granular_scopes ?? []) {
+        if (g.scope === "pages_manage_posts" || g.scope === "pages_show_list") for (const id of g.target_ids ?? []) if (/^\d+$/.test(id)) ids.add(id);
+      }
+      pages = [];
+      for (const id of [...ids].slice(0, 50)) {
+        const p = await graphGet<FbPage>(`${base}/${id}?fields=id,name,access_token,tasks&access_token=${user}`, f).catch(() => null);
+        if (p) pages.push(p);
+      }
+    }
+    return pages
+      .filter((p) => p.id && p.access_token && (!p.tasks || p.tasks.includes("CREATE_CONTENT") || p.tasks.includes("MANAGE")))
       .map((p) => ({
         accountId: p.id!,
         accountName: String(p.name ?? "Facebook Page").slice(0, 120),

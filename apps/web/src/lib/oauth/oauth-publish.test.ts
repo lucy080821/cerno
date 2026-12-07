@@ -67,6 +67,19 @@ describe("facebook_pages", () => {
     expect(pages[0]!.tokens.accessToken).toBe("PT1");
     expect(decodeFbRefresh(pages[0]!.tokens.refreshToken!)).toEqual({ u: "U", p: "p1" });
   });
+  it("listAccounts: /me/accounts rỗng (Business Login) thì lấy Page từ granular_scopes", async () => {
+    const calls: string[] = [];
+    const f = (async (u: string) => {
+      calls.push(u);
+      if (u.includes("/me/accounts")) return json({ data: [] });
+      if (u.includes("/debug_token")) return json({ data: { granular_scopes: [{ scope: "pages_show_list", target_ids: ["555"] }, { scope: "pages_manage_posts", target_ids: ["555"] }] } });
+      if (u.includes("/555?")) return json({ id: "555", name: "Tiếng Anh", access_token: "PT5" });
+      return json({ error: { code: 100 } }, 400);
+    }) as unknown as typeof fetch;
+    const pages = await facebookPages.listAccounts!({ tokens: { accessToken: "U", expiresAt: 0, scopes: [] }, env, f });
+    expect(pages.map((p) => [p.accountId, p.accountName, p.tokens.accessToken])).toEqual([["555", "Tiếng Anh", "PT5"]]);
+    expect(calls.filter((c) => c.includes("/555?"))).toHaveLength(1);
+  });
   it("refresh lấy lại Page token; lỗi 190 → revoked", async () => {
     const ok = (async () => json({ access_token: "NEW" })) as unknown as typeof fetch;
     expect((await facebookPages.refresh({ refreshToken: encodeFbRefresh("U", "p1"), env, f: ok })).accessToken).toBe("NEW");
@@ -83,5 +96,13 @@ describe("facebook_pages", () => {
   });
   it("không có revoke (thu hồi ở Facebook ảnh hưởng mọi Page)", () => {
     expect(facebookPages.revoke).toBeUndefined();
+  });
+});
+
+describe("returnUrl", () => {
+  it("/publish quay về subdomain social, trang khác giữ host gốc", async () => {
+    const { returnUrl } = await import("./state");
+    expect(returnUrl("https://cerno.cloud", "/publish?oauth_pick=x", "cerno.cloud")).toBe("https://social.cerno.cloud/publish?oauth_pick=x");
+    expect(returnUrl("https://cerno.cloud", "/sources?connected=y", "cerno.cloud")).toBe("https://cerno.cloud/sources?connected=y");
   });
 });

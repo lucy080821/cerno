@@ -3,7 +3,7 @@ import { publicOrigin } from "@/lib/auth/public-origin";
 import { requireEditor } from "@/lib/orders/request";
 import { getProvider } from "@/lib/oauth/registry";
 import { ensureRuntimeConfig } from "@/lib/server/runtime-config";
-import { stateSecret, verifyState } from "@/lib/oauth/state";
+import { returnUrl, stateSecret, verifyState } from "@/lib/oauth/state";
 import { savePending } from "@/lib/oauth/pending";
 import { saveConnection } from "@/lib/oauth/store";
 import { canSync, syncConnection } from "@/lib/oauth/sync";
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const origin = publicOrigin(request);
   const provider = getProvider(id);
   if (!provider) return NextResponse.json({ error: "Nhà cung cấp không được hỗ trợ" }, { status: 404 });
-  const fail = (code: string, to = "/sources") => NextResponse.redirect(`${origin}${to}?oauth_error=${code}`);
+  const fail = (code: string, to = "/sources") => NextResponse.redirect(returnUrl(origin, `${to}?oauth_error=${code}`));
 
   const q = request.nextUrl.searchParams;
   let state;
@@ -52,7 +52,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       const accounts = await provider.listAccounts({ tokens, env: process.env });
       if (accounts.length === 0) throw new OAuthError("Không có tài khoản nào để kết nối.", "no_account");
       const pendingId = await savePending(admin, { workspaceId: auth.workspaceId, userId: auth.user.id, provider: provider.id, accounts });
-      return NextResponse.redirect(`${origin}${state.r}?oauth_pick=${pendingId}`);
+      return NextResponse.redirect(returnUrl(origin, `${state.r}?oauth_pick=${pendingId}`));
     }
     // Nhà cung cấp trả sẵn tài khoản cùng token (TikTok Shop) thì dùng luôn, không thì hỏi thêm (Google/YouTube).
     const account = tokens.account ?? (provider.identify ? await provider.identify({ accessToken: tokens.accessToken }) : null);
@@ -66,7 +66,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       synced = false;
       console.error("[oauth/callback] sync", e instanceof Error ? e.message : e);
     }
-    return NextResponse.redirect(`${origin}${state.r}?connected=${provider.id}${synced ? "" : "&sync=failed"}`);
+    return NextResponse.redirect(returnUrl(origin, `${state.r}?connected=${provider.id}${synced ? "" : "&sync=failed"}`));
   } catch (e) {
     if (e instanceof OAuthError) return fail(e.code, state.r);
     console.error("[oauth/callback]", e instanceof Error ? e.message : e);

@@ -1,3 +1,4 @@
+import { appHref, configuredRootDomain, type VerticalId } from "../verticals/registry";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 /**
@@ -58,3 +59,21 @@ export function verifyState(token: string | null | undefined, secret: Buffer, no
 /** Trang được phép quay về sau khi kết nối (tránh open redirect). */
 const RETURN_ALLOWED = ["/sources", "/dashboards", "/apps", "/publish"];
 export const safeReturn = (v: string | null | undefined): string => (v && RETURN_ALLOWED.includes(v) ? v : "/sources");
+
+/** Trang chỉ có ở một subdomain (vd `/publish` chỉ ở social.): quay về đúng subdomain đó, không thì host gốc trả 404. */
+const RETURN_VERTICAL: Record<string, VerticalId> = { "/publish": "social" };
+
+/** Địa chỉ đầy đủ để quay về sau OAuth (callback luôn chạy ở tên miền chính). */
+export function returnUrl(origin: string, path: string, configuredRoot: string | null = configuredRootDomain()): string {
+  const v = RETURN_VERTICAL[path.split("?")[0]!];
+  if (v) {
+    try {
+      const u = new URL(origin);
+      const href = appHref(v, path, { hostname: u.hostname, port: u.port, protocol: u.protocol }, configuredRoot);
+      if (href) return href;
+    } catch {
+      /* origin lạ: rơi về host gốc */
+    }
+  }
+  return `${origin}${path}`;
+}
