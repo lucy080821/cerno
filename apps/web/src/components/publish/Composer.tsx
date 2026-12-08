@@ -266,7 +266,11 @@ export function Composer({
         <div className={s.modalHead}>
           <strong data-i18n-skip>{video.title || "(chưa đặt tên)"}</strong>
           <span className={s.spacer} />
-          <button className={s.btn} onClick={onClose} disabled={!!busy}>Đóng</button>
+          <button className={s.closeBtn} onClick={onClose} disabled={!!busy} aria-label="Đóng">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
+              <path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+          </button>
         </div>
         <div className={s.modalBody}>
           <div className={s.form}>
@@ -287,7 +291,8 @@ export function Composer({
           <div>
             <div className={s.ptabs} role="tablist">
               {PLATFORMS.map((p) => (
-                <button key={p} role="tab" className={s.ptab} aria-selected={active === p} data-off={!drafts[p].enabled || locked(p)} onClick={() => setActive(p)}>
+                <button key={p} role="tab" className={s.ptab} data-p={p} aria-selected={active === p} data-off={!drafts[p].enabled || locked(p)} onClick={() => setActive(p)}>
+                  <i className={s.pdot} aria-hidden />
                   {PLATFORM_LABEL[p]}
                   {postOf(p) && postOf(p)!.status !== "canceled" && <span className={s.dot} data-s={postOf(p)!.status}>{STATUS_LABEL[postOf(p)!.status]}</span>}
                 </button>
@@ -309,8 +314,9 @@ export function Composer({
               </div>
             ) : (
               <div className={s.form}>
-                <label className={s.check}>
+                <label className={s.switch}>
                   <input type="checkbox" checked={d.enabled} onChange={(e) => upd(active, { enabled: e.target.checked })} />
+                  <span className={s.track} aria-hidden />
                   <span>Đăng lên {PLATFORM_LABEL[active]}</span>
                 </label>
                 {post?.status === "failed" && post.lastError && <div className={`${s.notice} ${s.err}`} data-i18n-skip>{post.lastError}</div>}
@@ -370,8 +376,9 @@ export function Composer({
         </div>
         {msg && <div className={`${s.notice} ${msg.tone === "ok" ? s.ok : msg.tone === "warn" ? s.warn : s.err}`} style={{ margin: "0 16px 8px" }} role="status">{msg.text}</div>}
         <div className={s.modalFoot}>
-          <label className={s.check}>
+          <label className={s.switch}>
             <input type="checkbox" checked={sameTime} onChange={(e) => setSameTime(e.target.checked)} />
+            <span className={s.track} aria-hidden />
             <span>Cùng một giờ cho mọi nền tảng</span>
           </label>
           {sameTime && <input type="datetime-local" className={s.input} value={time} onChange={(e) => setTime(e.target.value)} aria-label="Giờ đăng (giờ Việt Nam)" />}
