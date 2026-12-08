@@ -267,7 +267,7 @@ export function Composer({
         const byCerno = mine.filter((p) => p.status === "scheduled" && !isPlatformScheduled(p) && !p.notice);
         const parts = [
           native.length ? `Đã hẹn giờ ngay trên ${native.map((p) => PLATFORM_LABEL[p.platform]).join(", ")}: bài đã hiện trong lịch của nền tảng.` : "",
-          byCerno.length ? `${byCerno.map((p) => PLATFORM_LABEL[p.platform]).join(", ")}: Cerno sẽ tự đăng lúc tới giờ (có thể lệch tối đa khoảng 5 phút).` : "",
+          byCerno.length ? `${byCerno.map((p) => PLATFORM_LABEL[p.platform]).join(", ")}: Cerno sẽ tự đăng đúng giờ (thường lệch dưới 1 phút).` : "",
           ...mine.filter((p) => p.notice && !isPlatformScheduled(p)).map((p) => p.notice!),
         ].filter(Boolean);
         setMsg({ text: parts.join(" ") || "Đã lên lịch.", tone: "ok" });

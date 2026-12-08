@@ -10,7 +10,8 @@ export const maxDuration = 300;
 /**
  * Bộ hẹn giờ của tính năng Đăng bài. Đặt cron Hostinger gọi mỗi 5 phút:
  *   curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://cerno.cloud/api/cron/publish
- * Giờ đăng thực tế lệch tối đa ~5 phút so với giờ hẹn.
+ * Giờ đăng chính xác do bộ canh giờ trong tiến trình (`lib/server/publish/precise.ts`) lo; cron là lưới an toàn (lệch tối đa ~5 phút nếu
+ * tiến trình vừa khởi động lại).
  */
 async function handle(request: NextRequest) {
   await ensureRuntimeConfig();

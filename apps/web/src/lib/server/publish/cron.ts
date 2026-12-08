@@ -1,6 +1,7 @@
 import "server-only";
 import { checkProcessing, runDuePosts, syncPostStats } from "@/lib/publish/run-due";
 import { liveRunDeps } from "./live";
+import { armUpcoming } from "./precise";
 
 /**
  * Một lượt của bộ hẹn giờ Đăng bài: đăng bài đến hạn → hỏi trạng thái bài nền tảng đang xử lý → kéo số liệu.
@@ -9,6 +10,8 @@ import { liveRunDeps } from "./live";
  */
 export async function runPublishCron(budgetMs = 4 * 60_000) {
   const deps = liveRunDeps(undefined, { deadline: Date.now() + budgetMs });
+  // Lưới an toàn: tiến trình vừa khởi động lại thì đặt lại hẹn cho bài sắp tới giờ.
+  await armUpcoming().catch(() => 0);
   const posts = await runDuePosts(deps);
   let processing: unknown = null;
   try {

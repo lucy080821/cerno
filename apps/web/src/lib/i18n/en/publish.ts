@@ -523,7 +523,7 @@ export const EN_PUBLISH: Dict = {
   "Bản video có phụ đề không còn nữa. Hãy in phụ đề lại hoặc bỏ chọn \"Dùng bản có phụ đề\" rồi thử lại.": "The subtitled video no longer exists. Burn the subtitles again or untick \"Use the subtitled version\" and retry.",
   // Hẹn giờ có sẵn của YouTube/Facebook
   "Đã hẹn giờ ngay trên {0}: bài đã hiện trong lịch của nền tảng.": "Scheduled directly on {0}: the post now shows in the platform's own schedule.",
-  "{0}: Cerno sẽ tự đăng lúc tới giờ (có thể lệch tối đa khoảng 5 phút).": "{0}: Cerno will post it at the scheduled time (may be off by up to about 5 minutes).",
+  "{0}: Cerno sẽ tự đăng đúng giờ (thường lệch dưới 1 phút).": "{0}: Cerno will post it on time (usually within a minute).",
   "Đã lên lịch.": "Scheduled.",
   "Video đã hẹn giờ trên {0} sẽ bị xoá và không được đăng nữa.": "The video scheduled on {0} will be deleted and won't be posted.",
   "Đã huỷ trong Cerno": "Canceled in Cerno",

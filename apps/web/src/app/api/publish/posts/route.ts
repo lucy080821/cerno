@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { CreatePostsInput } from "@/lib/publish/types";
 import { guard, jsonError, missingTable, MIGRATION_MSG, readJson } from "@/lib/server/publish/http";
 import { PostError, listPosts, publishNow, scheduleNative, upsertPosts } from "@/lib/server/publish/posts";
+import { armUpcoming } from "@/lib/server/publish/precise";
 import { createRateLimiter } from "@/lib/server/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -38,7 +39,11 @@ export async function POST(req: Request) {
     const ids = await upsertPosts(admin, { workspaceId: auth.workspaceId, userId: auth.user.id, videoId: parsed.data.videoId, drafts: parsed.data.posts, now: parsed.data.now });
     if (parsed.data.now) await publishNow(admin, ids);
     // Lên lịch: YouTube/Facebook tải lên ngay và hẹn giờ trên chính nền tảng (TikTok để Cerno tự đăng lúc tới giờ).
-    else await scheduleNative(admin, ids);
+    else {
+      await scheduleNative(admin, ids);
+      // Bài sắp tới giờ (vài phút nữa): đặt hẹn chính xác ngay.
+      await armUpcoming(admin).catch(() => 0);
+    }
     const r = await listPosts(auth.supabase, auth.workspaceId, { videoId: parsed.data.videoId });
     return NextResponse.json({ ids, posts: "posts" in r ? r.posts : [] });
   } catch (e) {

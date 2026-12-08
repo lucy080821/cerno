@@ -4,6 +4,7 @@ import { PLATFORM_PROVIDER, coverOf, isEditable, nativeScheduleAt, readinessErro
 import { checkProcessing, publishOne, remoteAction } from "@/lib/publish/run-due";
 import type { PostRow } from "@/lib/publish/publishers/types";
 import { liveRunDeps } from "./live";
+import { armUpcoming } from "./precise";
 
 const COLS =
   "id, video_id, platform, connection_id, title, caption, hashtags, options, consent_at, scheduled_at, status, remote_url, published_at, attempts, last_error, notice, stats, stats_at, social_videos(title), oauth_connections(account_name)";
@@ -213,6 +214,7 @@ export async function reschedulePost(admin: SupabaseClient, workspaceId: string,
   const { error } = await admin.from("social_posts").update({ scheduled_at: at, updated_at: new Date().toISOString() }).eq("id", id).eq("status", "scheduled");
   if (error) return { error: "Không lưu được", status: 500 };
   if (!post.publish_ref) await scheduleNative(admin, [id]);
+  await armUpcoming(admin).catch(() => 0);
   return null;
 }
 
