@@ -1464,8 +1464,10 @@
   background: rgba(20, 22, 43, 0.09);
   font-size: 12px;
 }
-.msgUser { align-self: flex-end; background: var(--accent); color: #fff; }
-.msgBot { align-self: flex-start; background: #ffffff; border: 1px solid rgba(20, 22, 43, 0.1); box-shadow: 0 1px 2px rgba(20, 22, 43, 0.04); }
+/* Câu hỏi: viên thuốc nhỏ căn phải; câu trả lời: căn trái, không khung. */
+.msgUser { align-self: flex-end; background: rgba(109, 94, 252, 0.12); color: var(--text); border-radius: 16px; padding: 7px 14px; }
+.msgBot { align-self: stretch; max-width: 100%; background: none; border: 0; box-shadow: none; padding: 2px 0; color: var(--muted); }
+.msgBot strong { color: var(--text); }
 .msgErr { border-color: var(--danger); color: var(--danger); }
 .typing { color: var(--muted); font-style: italic; }
 .chatForm {
@@ -1479,6 +1481,15 @@
   background: #ffffff;
 }
 .chatInput { resize: none; min-height: 40px; }
+.chatFoot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px 12px;
+  border-top: 1px solid var(--line);
+  background: #ffffff;
+}
 .sendBtn { background: var(--accent); border-color: transparent; color: #fff; }
 .sendBtn:disabled { opacity: 0.4; cursor: not-allowed; }
 

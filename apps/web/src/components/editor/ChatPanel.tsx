@@ -14,6 +14,9 @@ import s from "./editor.module.css";
 import { Spinner } from "@/components/Spinner";
 import { addChartToDashboard } from "@/lib/editor/ai-chart";
 import { StaticChart } from "./WidgetContent";
+import { ActionRow } from "@/components/chat-ui/ActionRow";
+import { ChatComposer } from "@/components/chat-ui/ChatComposer";
+import { ChipsRow } from "@/components/chat-ui/ChipsRow";
 
 /** Markdown tối giản và an toàn (không dùng innerHTML): **đậm**, `mã`, gạch đầu dòng, danh sách số, tiêu đề. */
 function inline(text: string): ReactNode[] {
@@ -75,6 +78,18 @@ export function ChatPanel() {
   const widgets = useEditor((st) => st.doc.widgets);
   const [draft, setDraft] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
+  const taRef = useRef<HTMLTextAreaElement>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const copyMessage = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId((c) => (c === id ? null : c)), 1500);
+    } catch {
+      /* trình duyệt chặn sao chép: bỏ qua, người dùng bôi đen thủ công */
+    }
+  };
 
   const selected = widgets.find((w) => w.id === selection[0] && selection.length === 1);
   const ask = (q: string) => {
@@ -137,9 +152,6 @@ export function ChatPanel() {
         {messages.length === 0 && (
           <div className={s.chatEmpty}>
             <p>Hỏi AI về dữ liệu, biểu đồ hoặc cả dashboard.</p>
-            <div className={s.chatSuggest}>
-              {suggestions.map((q) => <button key={q} className={s.suggestBtn} onClick={() => ask(q)}>{q}</button>)}
-            </div>
             <details className={s.chatInfo}>
               <summary><Icon name="info" size={13} /><span>Dữ liệu gửi cho AI</span></summary>
               <p>
@@ -153,6 +165,9 @@ export function ChatPanel() {
             {m.role === "assistant" && !m.content && !m.actions?.length && !m.charts?.length && busy
               ? <span className={s.typing}><Spinner size={12} inline />Đang phân tích…</span>
               : m.content ? <RichText text={m.content} /> : null}
+            {m.role === "assistant" && m.content && !m.error && !(busy && m === messages[messages.length - 1]) && (
+              <ActionRow tone="light" items={[{ icon: "copy", label: copiedId === m.id ? "Đã sao chép" : "Sao chép", onClick: () => void copyMessage(m.id, normalizeVnNumbers(m.content)), done: copiedId === m.id }]} />
+            )}
             {m.quota && (
               <p className={s.hint}>
                 <a href="/upgrade" target="_blank" rel="noreferrer">Liên hệ nâng cấp</a>
@@ -218,22 +233,19 @@ export function ChatPanel() {
 
       {notice && <p className={s.chatNote} style={{ color: "var(--muted)" }} role="status">{notice}</p>}
       {undoNote && <p className={s.chatNote} role="alert">{undoNote}</p>}
-      <form className={s.chatForm} onSubmit={(e) => { e.preventDefault(); ask(draft); }}>
-        <textarea
-          className={`${s.input} ${s.chatInput}`}
+      <div className={s.chatFoot}>
+        <ChipsRow tone="light" items={busy ? [] : suggestions} max={messages.length === 0 ? 4 : 3} onPick={ask} />
+        <ChatComposer
+          tone="light"
           value={draft}
-          rows={2}
-          placeholder="Hỏi về dữ liệu… (Enter để gửi, Shift+Enter xuống dòng)"
-          maxLength={2000}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); ask(draft); }
-          }}
+          onChange={setDraft}
+          onSend={() => ask(draft)}
+          onStop={stop}
+          busy={busy}
+          textareaRef={taRef}
+          placeholder="Hỏi về dữ liệu, biểu đồ hoặc cả dashboard…"
         />
-        {busy
-          ? <button type="button" className={s.smallBtn} onClick={stop}>Dừng</button>
-          : <button type="submit" className={`${s.smallBtn} ${s.sendBtn}`} disabled={!draft.trim()}>Gửi</button>}
-      </form>
+      </div>
     </div>
   );
 }

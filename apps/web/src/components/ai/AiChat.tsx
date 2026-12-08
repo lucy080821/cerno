@@ -3,13 +3,18 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Spinner } from "@/components/Spinner";
+import { AnalysisPanel } from "@/components/chat-ui/AnalysisPanel";
+import { ChipsRow } from "@/components/chat-ui/ChipsRow";
+import { CuIcon } from "@/components/chat-ui/Icons";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { getJson, sendJson } from "@/lib/ai-chat/api";
 import type { ChatSummary, Msg } from "@/lib/ai-chat/client";
 import { stripHighlights } from "@/lib/ai-chat/highlight";
+import { pushStep } from "@/lib/ai-chat/steps";
 import { streamAnswer } from "@/lib/ai-chat/stream";
 import type { Visual } from "@/lib/ai-chat/visual";
 import { useShell } from "@/lib/shell/store";
+import { aiCopy } from "@/lib/verticals/ai";
 import { isPublishOnly, type VerticalId } from "@/lib/verticals/registry";
 import { Composer } from "./Composer";
 import { HistoryPanel } from "./HistoryPanel";
@@ -48,6 +53,8 @@ export function AiChat({ variant = "page", context, listenAsk = true, vertical =
   const [draft, setDraft] = useState("");
   const [visuals, setVisuals] = useState<Visual[]>([]);
   const [status, setStatus] = useState("");
+  // Các bước tra cứu của lượt gần nhất, hiện ở bảng "Phân tích" (giữ lại sau khi xong cho tới câu hỏi tiếp theo).
+  const [steps, setSteps] = useState<string[]>([]);
   const [error, setError] = useState<{ message: string; question: string; quota?: boolean } | null>(null);
   const [loadingChat, setLoadingChat] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -75,6 +82,7 @@ export function AiChat({ variant = "page", context, listenAsk = true, vertical =
     setActiveId(null);
     setMessages([]);
     clearLive();
+    setSteps([]);
     setError(null);
     setBusy(false);
     setHistoryOpen(false);
@@ -87,6 +95,7 @@ export function AiChat({ variant = "page", context, listenAsk = true, vertical =
     abortRef.current?.abort();
     setBusy(false);
     clearLive();
+    setSteps([]);
     setError(null);
     setHistoryOpen(false);
     setLoadingChat(true);
@@ -121,6 +130,7 @@ export function AiChat({ variant = "page", context, listenAsk = true, vertical =
     setInput("");
     setError(null);
     clearLive();
+    setSteps([]);
     setBusy(true);
     setMessages((cur) => [...cur, { id: `tmp-${Date.now()}`, role: "user", content: question, meta: {}, createdAt: new Date().toISOString() }]);
     const ctl = new AbortController();
@@ -132,7 +142,10 @@ export function AiChat({ variant = "page", context, listenAsk = true, vertical =
           setActiveId(id);
           setChats((cur) => (cur && !cur.some((c) => c.id === id) ? [{ id, title, sourceIds: selected, updatedAt: new Date().toISOString() }, ...cur] : cur));
         },
-        onStatus: setStatus,
+        onStatus: (v) => {
+          setStatus(v);
+          setSteps((cur) => pushStep(cur, v));
+        },
         onText: (chunk) => setDraft((d) => d + chunk),
         onReset: () => setDraft(""),
         onVisual: (v) => setVisuals((cur) => [...cur, v]),
@@ -146,13 +159,21 @@ export function AiChat({ variant = "page", context, listenAsk = true, vertical =
     void refreshChats();
   };
 
-  const copy = async (m: Msg) => {
+  const copyMessage = async (m: Msg) => {
     try {
       await navigator.clipboard.writeText(stripHighlights(m.content));
       setCopied(m.id);
       setTimeout(() => setCopied((c) => (c === m.id ? null : c)), 1500);
     } catch {
       void dialog.alert({ title: "Không sao chép được", message: "Trình duyệt chặn việc sao chép, hãy bôi đen và sao chép thủ công." });
+    }
+  };
+
+  /** Hỏi lại đúng câu hỏi đã dẫn tới câu trả lời này. */
+  const regenerate = (m: Msg) => {
+    const i = messages.findIndex((x) => x.id === m.id);
+    for (let j = i - 1; j >= 0; j--) {
+      if (messages[j].role === "user") return void send(messages[j].content);
     }
   };
 
@@ -165,46 +186,58 @@ export function AiChat({ variant = "page", context, listenAsk = true, vertical =
   }, [ask, sources, busy, listenAsk, mediaOnly]);
 
   const empty = messages.length === 0 && !busy && !loadingChat;
+  const copy = aiCopy(vertical);
+  const noSources = !mediaOnly && sources !== null && sources.length === 0;
+  // Gợi ý phía trên ô nhập: màn trống = 4 câu đầu; đang trò chuyện = vài câu chưa hỏi.
+  const asked = new Set(messages.filter((m) => m.role === "user").map((m) => m.content));
+  const chips = noSources || busy || loadingChat ? [] : copy.suggestions.filter((q) => !asked.has(q)).slice(0, empty ? 4 : 3);
+  const title = chats?.find((c) => c.id === activeId)?.title;
 
   return (
-    <div className={`${styles.wrap} ${dock ? styles.dockWrap : ""}`}>
-      <HistoryPanel
-        chats={chats}
-        activeId={activeId}
-        loadFailed={loadFailed}
-        open={historyOpen}
-        onNew={newChat}
-        onOpen={(id) => void openChat(id)}
-        onRename={(c) => void rename(c)}
-        onRemove={(c) => void remove(c)}
-        onRetry={() => void loadAll()}
-      />
-
+    <div className={`${styles.wrap} ${dock ? styles.dockWrap : ""}`} data-tone="dark">
       <section className={styles.chat}>
         <div className={styles.chatBar}>
-          <button type="button" className={styles.histToggle} onClick={() => setHistoryOpen((o) => !o)}>☰ Lịch sử</button>
-          <span className={styles.chatTitle} data-i18n-skip>{chats?.find((c) => c.id === activeId)?.title ?? ""}</span>
-          {dock && (
-            <span className={styles.barBtns}>
-              <button type="button" onClick={newChat} title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới">＋</button>
-              <Link href="/ai" title="Mở toàn màn hình" aria-label="Mở toàn màn hình">⤢</Link>
-              {onClose && <button type="button" onClick={onClose} title="Đóng khung chat" aria-label="Đóng khung chat">✕</button>}
-            </span>
+          {dock ? (
+            <span className={styles.barSpacer} />
+          ) : (
+            <button type="button" className={styles.barBtn} onClick={() => window.history.back()} title="Quay lại" aria-label="Quay lại"><CuIcon name="back" size={17} /></button>
           )}
+          <span className={styles.chatTitle} {...(title ? { "data-i18n-skip": true } : {})}>{title ?? "Hỏi AI"}</span>
+          <span className={styles.barBtns}>
+            {dock && <Link href="/ai" className={styles.barBtn} title="Mở toàn màn hình" aria-label="Mở toàn màn hình"><CuIcon name="expand" size={15} /></Link>}
+            <button type="button" className={styles.barBtn} onClick={newChat} title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới"><CuIcon name="plus" size={17} /></button>
+            <span className={styles.histAnchor}>
+              <button type="button" className={styles.barBtn} onClick={() => setHistoryOpen((o) => !o)} aria-expanded={historyOpen} title="Lịch sử" aria-label="Lịch sử"><CuIcon name="list" size={17} /></button>
+              <HistoryPanel
+                chats={chats}
+                activeId={activeId}
+                loadFailed={loadFailed}
+                open={historyOpen}
+                onNew={newChat}
+                onOpen={(id) => void openChat(id)}
+                onRename={(c) => void rename(c)}
+                onRemove={(c) => void remove(c)}
+                onRetry={() => void loadAll()}
+                onClose={() => setHistoryOpen(false)}
+              />
+            </span>
+            {dock && onClose && <button type="button" className={styles.barBtn} onClick={onClose} title="Đóng khung chat" aria-label="Đóng khung chat"><CuIcon name="close" size={16} /></button>}
+          </span>
         </div>
 
         <div className={styles.scroll}>
           {loadingChat ? (
             <div className={styles.center}><Spinner size={28} label="Đang tải…" /></div>
           ) : empty ? (
-            <Welcome noSources={!mediaOnly && sources !== null && sources.length === 0} onAsk={(q) => void send(q)} vertical={vertical} />
+            <Welcome noSources={noSources} vertical={vertical} />
           ) : (
             <MessageList
               messages={messages}
               live={busy ? { draft, visuals, status } : null}
               error={error}
               copiedId={copied}
-              onCopy={(m) => void copy(m)}
+              onCopy={(m) => void copyMessage(m)}
+              onRegenerate={busy ? undefined : regenerate}
               onRetry={(q) => {
                 setInput(q);
                 setError(null);
@@ -215,20 +248,31 @@ export function AiChat({ variant = "page", context, listenAsk = true, vertical =
           )}
         </div>
 
-        <Composer
-          value={input}
-          onChange={setInput}
-          onSend={() => void send(input)}
-          onStop={() => abortRef.current?.abort()}
-          busy={busy}
-          textareaRef={taRef}
-          sources={sources}
-          selected={selected}
-          onPickSource={pick}
-          vertical={vertical}
-          hideSources={mediaOnly}
-        />
+        <div className={styles.foot}>
+          <ChipsRow items={chips} onPick={(q) => void send(q)} />
+          <Composer
+            value={input}
+            onChange={setInput}
+            onSend={() => void send(input)}
+            onStop={() => abortRef.current?.abort()}
+            busy={busy}
+            textareaRef={taRef}
+            sources={sources}
+            selected={selected}
+            onPickSource={pick}
+            vertical={vertical}
+            hideSources={mediaOnly}
+            quick={noSources ? undefined : copy.suggestions}
+            onQuick={(q) => void send(q)}
+          />
+        </div>
       </section>
+
+      {!dock && (
+        <aside className={styles.analysis} aria-label="Phân tích">
+          <AnalysisPanel steps={steps} busy={busy} />
+        </aside>
+      )}
     </div>
   );
 }
