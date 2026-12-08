@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
+import { modelsFor } from "@/lib/publish/ai-models";
 import { ApiError, api } from "./api";
 import s from "./publish.module.css";
 
@@ -47,6 +48,7 @@ export function AiSettings() {
   useEffect(() => void load(), [load]);
 
   const saved = keys?.find((k) => k.provider === provider);
+  const models = modelsFor(provider);
 
   async function submit(testOnly: boolean) {
     setBusy(testOnly ? "test" : "save");
@@ -109,8 +111,19 @@ export function AiSettings() {
         )}
         <div className={s.field}>
           <label className={s.label} htmlFor="ai-model">Model</label>
-          <input id="ai-model" className={s.input} value={model} onChange={(e) => setModel(e.target.value)} />
-          {provider === "anthropic" && <span className={`${s.small} ${s.muted}`}>Nhập mã model, ví dụ claude-haiku-5-5 hoặc claude-sonnet-5-5 (không phải tên hiển thị như "Sonnet 5.5").</span>}
+          {models ? (
+            <select id="ai-model" className={s.select} value={model} onChange={(e) => setModel(e.target.value)}>
+              {!models.some((m) => m.id === model) && <option value={model}>{model} (đang dùng)</option>}
+              <optgroup label="Mới nhất">
+                {models.filter((m) => m.group === "latest").map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+              </optgroup>
+              <optgroup label="Đời cũ">
+                {models.filter((m) => m.group === "older").map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+              </optgroup>
+            </select>
+          ) : (
+            <input id="ai-model" className={s.input} value={model} onChange={(e) => setModel(e.target.value)} />
+          )}
         </div>
         <div className={s.field}>
           <label className={s.label} htmlFor="ai-key">API key</label>

@@ -1,14 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { callAi, cleanOutput, extractJson, normalizeAnthropicModel, userPrompt } from "./caption-ai";
+import { callAi, cleanOutput, extractJson, userPrompt } from "./caption-ai";
 
 describe("AI viết caption", () => {
-  it("đổi tên hiển thị của Claude thành mã model, mã đúng thì giữ nguyên", () => {
-    expect(normalizeAnthropicModel("Sonnet 5.5")).toBe("claude-sonnet-5-5");
-    expect(normalizeAnthropicModel(" claude haiku 5.5 ")).toBe("claude-haiku-5-5");
-    expect(normalizeAnthropicModel("claude-opus-5-5")).toBe("claude-opus-5-5");
-    expect(normalizeAnthropicModel("gpt-4o-mini")).toBe("gpt-4o-mini");
-  });
   it("đọc JSON kể cả khi có chữ thừa / khối ```", () => {
     expect(extractJson('Đây:\n```json\n{"tiktok":{"caption":"hi"}}\n```')).toEqual({ tiktok: { caption: "hi" } });
     expect(extractJson("không có json")).toBeNull();
@@ -37,5 +31,19 @@ describe("AI viết caption", () => {
       }),
     ).rejects.toThrow();
     expect(f).not.toHaveBeenCalled();
+  });
+  it("model suy luận của OpenAI dùng max_completion_tokens, model thường dùng max_tokens", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    const f = vi.fn(async (_u: unknown, init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify({ choices: [{ message: { content: "{}" } }] }), { status: 200 });
+    });
+    const run = (model: string) => callAi({ provider: "openai", model, baseUrl: null, apiKey: "k" } as never, "s", "u", 1200, { f: f as unknown as typeof fetch });
+    await run("gpt-5-mini");
+    await run("gpt-4o-mini");
+    expect(bodies[0]).toMatchObject({ max_completion_tokens: 4800, reasoning_effort: "low" });
+    expect(bodies[0]).not.toHaveProperty("max_tokens");
+    expect(bodies[0]).not.toHaveProperty("temperature");
+    expect(bodies[1]).toMatchObject({ max_tokens: 1200, temperature: 0.7 });
   });
 });

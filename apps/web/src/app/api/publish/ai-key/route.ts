@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { isKnownModel } from "@/lib/publish/ai-models";
 import { encrypt } from "@/lib/server/crypto";
 import { CaptionError, DEFAULT_MODEL, callAi, loadUserKey } from "@/lib/server/publish/caption-ai";
 import { guard, jsonError, missingTable, MIGRATION_MSG, readJson } from "@/lib/server/publish/http";
@@ -43,6 +44,7 @@ export async function PUT(req: Request) {
   const parsed = Input.safeParse(await readJson(req));
   if (!parsed.success) return jsonError("Yêu cầu không hợp lệ", 400);
   const { provider, model, testOnly } = parsed.data;
+  if (!isKnownModel(provider, model)) return jsonError("Model không có trong danh sách. Hãy chọn một model.", 400);
   let baseUrl: string | null = null;
   if (provider === "openai_compatible") {
     try {

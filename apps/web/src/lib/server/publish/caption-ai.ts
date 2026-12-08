@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { decrypt } from "@/lib/server/crypto";
 import { LIMITS, type Platform } from "@/lib/publish/types";
+import { isOpenAiReasoning } from "@/lib/publish/ai-models";
 import { assertPublicUrl, UnsafeUrlError } from "@/lib/publish/safe-url";
 
 /**
@@ -18,12 +19,6 @@ export interface AiKey {
   baseUrl: string | null;
   model: string;
   apiKey: string;
-}
-
-/** Người dùng hay gõ tên hiển thị ("Sonnet 5.5") thay vì mã model ("claude-sonnet-5-5"): đổi giúp, mã đúng thì giữ nguyên. */
-export function normalizeAnthropicModel(model: string): string {
-  const m = model.trim().toLowerCase().match(/^(?:claude[\s-]+)?(haiku|sonnet|opus|fable)[\s-]+(\d+)[\s.\-](\d+)$/);
-  return m ? `claude-${m[1]}-${m[2]}-${m[3]}` : model.trim();
 }
 
 export const DEFAULT_MODEL: Record<AiProvider, string> = { anthropic: "claude-haiku-5-5", openai: "gpt-4o-mini", openai_compatible: "qwen2.5" };
@@ -110,12 +105,12 @@ export async function callAi(key: AiKey, system: string, user: string, maxTokens
   if (key.provider === "anthropic") {
     try {
       const client = new Anthropic({ apiKey: key.apiKey, timeout: TIMEOUT, maxRetries: 0, fetch: f });
-      const msg = await client.messages.create({ model: normalizeAnthropicModel(key.model), max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] });
+      const msg = await client.messages.create({ model: key.model, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] });
       return msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
     } catch (e) {
       const status = (e as { status?: number }).status;
       if (status === 401 || status === 403) throw new CaptionError("API key Claude không hợp lệ.", 400);
-      if (status === 404) throw new CaptionError("Không tìm thấy model Claude này. Hãy nhập mã model, ví dụ claude-sonnet-5-5 hoặc claude-haiku-5-5.", 400);
+      if (status === 404) throw new CaptionError("Không tìm thấy model Claude này.", 400);
       if (status === 429) throw new CaptionError("Claude báo vượt giới hạn của key, thử lại sau.", 429);
       throw new CaptionError("Không gọi được Claude, thử lại sau.");
     }
@@ -136,8 +131,10 @@ export async function callAi(key: AiKey, system: string, user: string, maxTokens
       headers: { authorization: `Bearer ${key.apiKey}`, "content-type": "application/json" },
       body: JSON.stringify({
         model: key.model,
-        max_tokens: maxTokens,
-        temperature: 0.7,
+        // Model suy luận (o-series, gpt-5) từ chối max_tokens/temperature: dùng max_completion_tokens (gồm cả token suy nghĩ nên nới rộng).
+        ...(key.provider === "openai" && isOpenAiReasoning(key.model)
+          ? { max_completion_tokens: Math.max(maxTokens * 4, 2000), reasoning_effort: "low" }
+          : { max_tokens: maxTokens, temperature: 0.7 }),
         messages: [
           { role: "system", content: system },
           { role: "user", content: user },
