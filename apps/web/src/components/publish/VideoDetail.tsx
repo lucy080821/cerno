@@ -2,12 +2,12 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import { PLATFORMS, PLATFORM_LABEL, STATUS_LABEL, isPlatformScheduled, type PostItem, type VideoItem } from "@/lib/publish/types";
-import { aspectLabel, tagColor, videoState } from "@/lib/publish/library";
+import { aspectLabel, tagColor, videoKind, videoState } from "@/lib/publish/library";
 import { vnDateTime } from "@/lib/format/vn-time";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { AnalysisPanel } from "./AnalysisPanel";
 import { ApiError, api } from "./api";
-import { PlatformRow, StateChip, fmtDuration, fmtSize } from "./Library";
+import { KIND_LABEL, PlatformRow, StateChip, fmtDuration, fmtSize } from "./Library";
 import s from "./library.module.css";
 import { PlatformIcon } from "./PlatformIcon";
 
@@ -87,6 +87,7 @@ export function VideoDetail({
     ["Độ phân giải", video.width && video.height ? `${video.width} × ${video.height}` : "—"],
     ["Thời lượng", fmtDuration(video.durationSec) || "—"],
     ["Tỉ lệ khung hình", ratio ?? "—"],
+    ["Loại video", KIND_LABEL[videoKind(video)]],
   ];
 
   return (

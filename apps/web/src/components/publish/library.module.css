@@ -129,6 +129,14 @@
   background: rgba(20, 22, 43, 0.72); font-variant-numeric: tabular-nums;
 }
 
+/* Nhãn Short / Video dài ở góc dưới phải ảnh bìa. */
+.kind {
+  position: absolute; right: 8px; bottom: 8px; padding: 2px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 700;
+  letter-spacing: 0.02em; color: #fff; background: rgba(109, 94, 252, 0.88);
+}
+.kind[data-k="long"] { background: rgba(20, 22, 43, 0.72); }
+.listThumb .kind { display: none; }
+
 /* Menu "…" */
 .menuWrap { position: absolute; top: 14px; right: 14px; z-index: 2; }
 .more {

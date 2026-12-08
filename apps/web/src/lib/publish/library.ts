@@ -157,3 +157,18 @@ export function tagColor(tag: string): string {
   for (const ch of tag) h = (h * 31 + ch.codePointAt(0)!) >>> 0;
   return TAG_COLORS[h % TAG_COLORS.length]!;
 }
+
+/** Ngưỡng thời lượng của video ngắn: YouTube nhận Shorts tới 3 phút (từ 10/2024), TikTok/Reels cũng thường dưới mức này. */
+export const SHORT_MAX_SEC = 180;
+export type VideoKind = "short" | "long";
+
+/**
+ * Tự nhận diện video ngắn (Short/Reel) hay video dài: dài hơn 3 phút HOẶC khung ngang (rộng > cao) là video dài,
+ * còn lại (dọc hoặc vuông, ≤ 3 phút) là Short. Chưa rõ thời lượng thì xét theo khung; chưa rõ cả hai thì coi là Short
+ * vì thư viện này chủ yếu dành cho Reels/Shorts/TikTok.
+ */
+export function videoKind(v: Pick<VideoItem, "durationSec" | "width" | "height">): VideoKind {
+  if (v.durationSec !== null && v.durationSec > SHORT_MAX_SEC + 0.5) return "long";
+  if (v.width && v.height && v.width > v.height) return "long";
+  return "short";
+}

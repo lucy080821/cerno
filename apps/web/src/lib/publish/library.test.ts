@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aspectLabel, fold, groupLibrary, matchesFilter, onPlatform, paletteOf, printSize, publishedCount, sortVideos, tagColor, tagCounts, timeAgo, videoState } from "./library";
+import { aspectLabel, fold, groupLibrary, matchesFilter, onPlatform, paletteOf, printSize, publishedCount, sortVideos, tagColor, tagCounts, timeAgo, videoKind, videoState } from "./library";
 import type { VideoItem } from "./types";
 
 const vid = (id: string, tags: string[] = [], posts: VideoItem["posts"] = [], extra: Partial<VideoItem> = {}): VideoItem => ({
@@ -116,5 +116,20 @@ describe("timeAgo / tagCounts / sortVideos / onPlatform", () => {
     expect([a, b].filter((v) => onPlatform(v, "tiktok")).map((x) => x.id)).toEqual(["b"]);
     expect(onPlatform(a, "")).toBe(true);
     expect(tagColor("x")).toBe(tagColor("x"));
+  });
+});
+
+describe("videoKind", () => {
+  const k = (durationSec: number | null, width: number | null, height: number | null) => videoKind({ durationSec, width, height });
+  it("dọc/vuông và ≤ 3 phút là short", () => {
+    expect(k(42, 1080, 1920)).toBe("short");
+    expect(k(180, 1080, 1080)).toBe("short");
+    expect(k(null, 1080, 1920)).toBe("short");
+    expect(k(30, null, null)).toBe("short");
+  });
+  it("quá 3 phút hoặc khung ngang là video dài", () => {
+    expect(k(181, 1080, 1920)).toBe("long");
+    expect(k(30, 1920, 1080)).toBe("long");
+    expect(k(null, 1920, 1080)).toBe("long");
   });
 });

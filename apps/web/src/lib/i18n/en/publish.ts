@@ -585,4 +585,11 @@ export const EN_PUBLISH: Dict = {
   "Vừa xong": "Just now",
   "{0} tháng trước": "{0} months ago",
   "{0} năm trước": "{0} years ago",
+  "Video dài": "Long video",
+  "Độ dài video": "Video length",
+  "Tự nhận diện: dọc hoặc vuông và không quá 3 phút là Short": "Detected automatically: vertical or square and up to 3 minutes is a Short",
+  "Short và video dài": "Shorts and long videos",
+  "Chỉ Short": "Shorts only",
+  "Chỉ video dài": "Long videos only",
+  "Loại video": "Video type",
 };

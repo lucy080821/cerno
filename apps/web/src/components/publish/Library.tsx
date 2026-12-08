@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MAX_VIDEO_BYTES } from "@/lib/limits";
 import { PLATFORMS, PLATFORM_LABEL, type Platform, type VideoItem } from "@/lib/publish/types";
-import { fold, matchesFilter, onPlatform, sortVideos, tagColor, timeAgo, videoState, type LibraryFilter, type LibrarySort, type LibraryState } from "@/lib/publish/library";
+import { fold, matchesFilter, onPlatform, sortVideos, tagColor, timeAgo, videoKind, videoState, type LibraryFilter, type VideoKind, type LibrarySort, type LibraryState } from "@/lib/publish/library";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
 import { analyzeVideo } from "@/lib/publish/analyze-client";
@@ -81,8 +81,17 @@ export function Thumb({ video, className }: { video: VideoItem; className?: stri
         <span className={s.noThumb}>▶</span>
       )}
       {video.durationSec !== null && <span className={s.dur}>{fmtDuration(video.durationSec)}</span>}
+      <KindBadge video={video} />
     </div>
   );
+}
+
+export const KIND_LABEL: Record<VideoKind, string> = { short: "Short", long: "Video dài" };
+
+/** Nhãn Short / Video dài (tự nhận diện theo thời lượng + khung hình) ở góc ảnh bìa. */
+export function KindBadge({ video }: { video: VideoItem }) {
+  const k = videoKind(video);
+  return <span className={s.kind} data-k={k}>{KIND_LABEL[k]}</span>;
 }
 
 const FILTERS: [LibraryFilter, string][] = [
@@ -151,6 +160,7 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
   const [filter, setFilter] = useState<LibraryFilter>("all");
   const tag = params.get("tag") ?? "";
   const [platform, setPlatform] = useState<"" | Platform>("");
+  const [kind, setKind] = useState<"" | VideoKind>("");
   const [sort, setSort] = useState<LibrarySort>("new");
   const [view, setView] = useState<"grid" | "list">("grid");
   const [q, setQ] = useState("");
@@ -204,14 +214,14 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
   const tags = useMemo(() => [...new Set(all.flatMap((v) => v.tags))].sort((a, b) => a.localeCompare(b, "vi")), [all]);
   const searched = useMemo(() => {
     const needle = fold(q);
-    return all.filter((v) => (!tag || v.tags.includes(tag)) && onPlatform(v, platform) && (!needle || fold(v.title).includes(needle) || v.tags.some((t) => fold(t).includes(needle))));
-  }, [all, tag, platform, q]);
+    return all.filter((v) => (!tag || v.tags.includes(tag)) && onPlatform(v, platform) && (!kind || videoKind(v) === kind) && (!needle || fold(v.title).includes(needle) || v.tags.some((t) => fold(t).includes(needle))));
+  }, [all, tag, platform, kind, q]);
   const counts = useMemo(() => Object.fromEntries(FILTERS.map(([k]) => [k, searched.filter((v) => matchesFilter(v, k)).length])) as Record<LibraryFilter, number>, [searched]);
   const shown = useMemo(() => sortVideos(searched.filter((v) => matchesFilter(v, filter)), sort), [searched, filter, sort]);
   const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
   const at = Math.min(page, pages - 1);
   const pageItems = shown.slice(at * PAGE_SIZE, at * PAGE_SIZE + PAGE_SIZE);
-  useEffect(() => setPage(0), [filter, tag, platform, sort, q]);
+  useEffect(() => setPage(0), [filter, tag, platform, kind, sort, q]);
 
   const current = detail ? all.find((v) => v.id === detail) ?? null : null;
 
@@ -366,6 +376,13 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
             <select value={platform} onChange={(e) => setPlatform(e.target.value as "" | Platform)} aria-label="Nền tảng">
               <option value="">Tất cả nền tảng</option>
               {PLATFORMS.map((p) => <option key={p} value={p}>{PLATFORM_LABEL[p]}</option>)}
+            </select>
+          </label>
+          <label className={s.select}>
+            <select value={kind} onChange={(e) => setKind(e.target.value as "" | VideoKind)} aria-label="Độ dài video" title="Tự nhận diện: dọc hoặc vuông và không quá 3 phút là Short">
+              <option value="">Short và video dài</option>
+              <option value="short">Chỉ Short</option>
+              <option value="long">Chỉ video dài</option>
             </select>
           </label>
           <label className={s.select}>
