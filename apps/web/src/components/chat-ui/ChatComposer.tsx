@@ -27,7 +27,7 @@ interface Props {
   maxLength?: number;
 }
 
-const VOICE_MESSAGES: Record<VoiceError, { title: string; message: string }> = {
+export const VOICE_MESSAGES: Record<VoiceError, { title: string; message: string }> = {
   denied: { title: "Chưa cho phép micro", message: "Trình duyệt đang chặn micro. Hãy bấm biểu tượng ổ khóa cạnh địa chỉ trang, cho phép micro cho trang này rồi thử lại." },
   "no-mic": { title: "Không tìm thấy micro", message: "Không phát hiện micro nào trên thiết bị này. Hãy cắm micro hoặc kiểm tra cài đặt âm thanh rồi thử lại." },
   network: { title: "Không nhận dạng được giọng nói", message: "Dịch vụ nhận dạng giọng nói của trình duyệt cần kết nối mạng. Hãy kiểm tra mạng rồi thử lại." },

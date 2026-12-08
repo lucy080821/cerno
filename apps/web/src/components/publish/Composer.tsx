@@ -1,5 +1,6 @@
 "use client";
 
+import { CaptionEditor } from "./CaptionEditor";
 import { PlatformIcon } from "./PlatformIcon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -436,8 +437,7 @@ export function Composer({
                     )}
                     <div className={s.field}>
                       <label className={s.label} htmlFor="caption">{active === "youtube" ? "Mô tả" : "Caption"}</label>
-                      <textarea id="caption" className={s.textarea} value={d.caption} maxLength={captionMax} onChange={(e) => upd(active, { caption: e.target.value })} />
-                      <span className={s.count}>{d.caption.length}/{captionMax}</span>
+                      <CaptionEditor id="caption" value={d.caption} maxLength={captionMax} placeholder={active === "youtube" ? "Viết mô tả video. Xuống dòng và cách dòng sẽ được giữ nguyên khi đăng." : "Viết caption. Xuống dòng và cách dòng sẽ được giữ nguyên khi đăng."} onChange={(v) => upd(active, { caption: v })} />
                     </div>
                     <div className={s.field}>
                       <label className={s.label} htmlFor="tags">Hashtag</label>

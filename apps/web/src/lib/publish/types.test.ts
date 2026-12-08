@@ -11,6 +11,10 @@ describe("giờ Việt Nam", () => {
 });
 
 describe("composeCaption", () => {
+  it("giữ nguyên xuống dòng và dòng trống", () => {
+    expect(composeCaption("Dòng 1\nDòng 2\n\nĐoạn mới\n\n\nĐoạn nữa", [])).toBe("Dòng 1\nDòng 2\n\nĐoạn mới\n\n\nĐoạn nữa");
+    expect(composeCaption("A\r\n\r\nB", ["x"])).toBe("A\n\nB\n\n#x");
+  });
   it("thêm hashtag còn thiếu, không lặp hashtag đã có trong caption", () => {
     expect(composeCaption("Áo đẹp #review", ["review", "#thoitrang"])).toBe("Áo đẹp #review\n\n#thoitrang");
     expect(composeCaption("", ["a"])).toBe("#a");

@@ -45,6 +45,7 @@ describe("YouTube", () => {
     expect(m.snippet.title).toHaveLength(100);
     expect(m.snippet.tags).toEqual(["a", "review"]);
     expect(m.snippet.description).toBe("Mô tả\n\n#review");
+    expect(ytMetadata(post({ caption: "Dòng 1\nDòng 2\n\nĐoạn mới" })).snippet.description).toBe("Dòng 1\nDòng 2\n\nĐoạn mới\n\n#review");
     expect(m.status.privacyStatus).toBe("public");
   });
   it("tải lên resumable thành công, báo khi YouTube ép riêng tư", async () => {

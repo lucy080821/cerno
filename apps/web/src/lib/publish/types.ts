@@ -175,7 +175,9 @@ export function readinessErrors(d: Pick<PostDraft, "platform" | "connectionId" |
 export function composeCaption(caption: string, hashtags: string[]): string {
   const have = new Set((caption.match(/#[\p{L}\p{N}_]+/gu) ?? []).map((h) => h.slice(1).toLowerCase()));
   const extra = hashtags.map((h) => h.replace(/^#+/, "")).filter((h) => h && !have.has(h.toLowerCase())).map((h) => `#${h}`);
-  return [caption.trim(), extra.join(" ")].filter(Boolean).join("\n\n");
+  // Giữ nguyên xuống dòng và dòng trống người dùng gõ (chỉ chuẩn hoá \r\n và bỏ khoảng trắng đầu/cuối cả bài).
+  const body = caption.replace(/\r\n?/g, "\n").trim();
+  return [body, extra.join(" ")].filter(Boolean).join("\n\n");
 }
 
 // ───────────── Giờ Việt Nam (UTC+7 cố định, không có giờ mùa hè) ─────────────
