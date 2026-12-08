@@ -76,6 +76,11 @@
 .viewToggle button { border: 0; background: none; width: 32px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--text-3); cursor: pointer; }
 .viewToggle button[aria-pressed="true"] { background: var(--violet-soft); color: var(--violet); }
 
+.seg { display: inline-flex; border: 1px solid var(--edge); border-radius: 10px; background: var(--card-bg); padding: 2px; gap: 2px; }
+.seg button { border: 0; background: none; border-radius: 8px; padding: 5px 11px; font: inherit; font-size: 13px; color: var(--text-2); cursor: pointer; white-space: nowrap; }
+.seg button:hover { color: var(--text-1); }
+.seg button[aria-pressed="true"] { background: var(--violet-soft); color: #3f33c9; font-weight: 600; }
+
 .tagBar { display: flex; align-items: center; gap: 10px; }
 
 /* Tải lên */

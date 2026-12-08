@@ -216,6 +216,13 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
     const needle = fold(q);
     return all.filter((v) => (!tag || v.tags.includes(tag)) && onPlatform(v, platform) && (!kind || videoKind(v) === kind) && (!needle || fold(v.title).includes(needle) || v.tags.some((t) => fold(t).includes(needle))));
   }, [all, tag, platform, kind, q]);
+  // Số video mỗi loại, theo các bộ lọc khác (thẻ, nền tảng, trạng thái, tìm kiếm) để con số khớp với lưới.
+  const kindCounts = useMemo(() => {
+    const needle = fold(q);
+    const base = all.filter((v) => (!tag || v.tags.includes(tag)) && onPlatform(v, platform) && matchesFilter(v, filter) && (!needle || fold(v.title).includes(needle) || v.tags.some((t) => fold(t).includes(needle))));
+    const short = base.filter((v) => videoKind(v) === "short").length;
+    return { "": base.length, short, long: base.length - short };
+  }, [all, tag, platform, filter, q]);
   const counts = useMemo(() => Object.fromEntries(FILTERS.map(([k]) => [k, searched.filter((v) => matchesFilter(v, k)).length])) as Record<LibraryFilter, number>, [searched]);
   const shown = useMemo(() => sortVideos(searched.filter((v) => matchesFilter(v, filter)), sort), [searched, filter, sort]);
   const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
@@ -378,13 +385,13 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
               {PLATFORMS.map((p) => <option key={p} value={p}>{PLATFORM_LABEL[p]}</option>)}
             </select>
           </label>
-          <label className={s.select}>
-            <select value={kind} onChange={(e) => setKind(e.target.value as "" | VideoKind)} aria-label="Độ dài video" title="Tự nhận diện: dọc hoặc vuông và không quá 3 phút là Short">
-              <option value="">Short và video dài</option>
-              <option value="short">Chỉ Short</option>
-              <option value="long">Chỉ video dài</option>
-            </select>
-          </label>
+<div className={s.seg} role="group" aria-label="Độ dài video" title="Tự nhận diện: dọc hoặc vuông và không quá 3 phút là Short">
+            {([["", "Mọi độ dài"], ["short", "Short"], ["long", "Video dài"]] as const).map(([k, label]) => (
+              <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>
+                {label} <span className={s.count}>{`(${kindCounts[k]})`}</span>
+              </button>
+            ))}
+          </div>
           <label className={s.select}>
             <select value={sort} onChange={(e) => setSort(e.target.value as LibrarySort)} aria-label="Sắp xếp">
               {SORTS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
