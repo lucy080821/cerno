@@ -20,6 +20,12 @@ export interface AiKey {
   apiKey: string;
 }
 
+/** Người dùng hay gõ tên hiển thị ("Sonnet 5.5") thay vì mã model ("claude-sonnet-5-5"): đổi giúp, mã đúng thì giữ nguyên. */
+export function normalizeAnthropicModel(model: string): string {
+  const m = model.trim().toLowerCase().match(/^(?:claude[\s-]+)?(haiku|sonnet|opus|fable)[\s-]+(\d+)[\s.\-](\d+)$/);
+  return m ? `claude-${m[1]}-${m[2]}-${m[3]}` : model.trim();
+}
+
 export const DEFAULT_MODEL: Record<AiProvider, string> = { anthropic: "claude-haiku-5-5", openai: "gpt-4o-mini", openai_compatible: "qwen2.5" };
 
 export class CaptionError extends Error {
@@ -104,12 +110,12 @@ export async function callAi(key: AiKey, system: string, user: string, maxTokens
   if (key.provider === "anthropic") {
     try {
       const client = new Anthropic({ apiKey: key.apiKey, timeout: TIMEOUT, maxRetries: 0, fetch: f });
-      const msg = await client.messages.create({ model: key.model, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] });
+      const msg = await client.messages.create({ model: normalizeAnthropicModel(key.model), max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] });
       return msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
     } catch (e) {
       const status = (e as { status?: number }).status;
       if (status === 401 || status === 403) throw new CaptionError("API key Claude không hợp lệ.", 400);
-      if (status === 404) throw new CaptionError("Không tìm thấy model Claude này.", 400);
+      if (status === 404) throw new CaptionError("Không tìm thấy model Claude này. Hãy nhập mã model, ví dụ claude-sonnet-5-5 hoặc claude-haiku-5-5.", 400);
       if (status === 429) throw new CaptionError("Claude báo vượt giới hạn của key, thử lại sau.", 429);
       throw new CaptionError("Không gọi được Claude, thử lại sau.");
     }

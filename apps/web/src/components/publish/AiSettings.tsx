@@ -110,6 +110,7 @@ export function AiSettings() {
         <div className={s.field}>
           <label className={s.label} htmlFor="ai-model">Model</label>
           <input id="ai-model" className={s.input} value={model} onChange={(e) => setModel(e.target.value)} />
+          {provider === "anthropic" && <span className={`${s.small} ${s.muted}`}>Nhập mã model, ví dụ claude-haiku-5-5 hoặc claude-sonnet-5-5 (không phải tên hiển thị như "Sonnet 5.5").</span>}
         </div>
         <div className={s.field}>
           <label className={s.label} htmlFor="ai-key">API key</label>

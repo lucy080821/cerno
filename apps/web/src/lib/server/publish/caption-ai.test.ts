@@ -1,8 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { callAi, cleanOutput, extractJson, userPrompt } from "./caption-ai";
+import { callAi, cleanOutput, extractJson, normalizeAnthropicModel, userPrompt } from "./caption-ai";
 
 describe("AI viết caption", () => {
+  it("đổi tên hiển thị của Claude thành mã model, mã đúng thì giữ nguyên", () => {
+    expect(normalizeAnthropicModel("Sonnet 5.5")).toBe("claude-sonnet-5-5");
+    expect(normalizeAnthropicModel(" claude haiku 5.5 ")).toBe("claude-haiku-5-5");
+    expect(normalizeAnthropicModel("claude-opus-5-5")).toBe("claude-opus-5-5");
+    expect(normalizeAnthropicModel("gpt-4o-mini")).toBe("gpt-4o-mini");
+  });
   it("đọc JSON kể cả khi có chữ thừa / khối ```", () => {
     expect(extractJson('Đây:\n```json\n{"tiktok":{"caption":"hi"}}\n```')).toEqual({ tiktok: { caption: "hi" } });
     expect(extractJson("không có json")).toBeNull();

@@ -367,4 +367,6 @@ export const EN_PUBLISH: Dict = {
   "{0} video": "{0} videos",
   "Chế độ xem": "View mode",
   "Hiện bài đã đăng": "Show published posts",
+  "Không tìm thấy model Claude này. Hãy nhập mã model, ví dụ claude-sonnet-5-5 hoặc claude-haiku-5-5.": "Claude model not found. Enter the model ID, for example claude-sonnet-5-5 or claude-haiku-5-5.",
+  "Nhập mã model, ví dụ claude-haiku-5-5 hoặc claude-sonnet-5-5 (không phải tên hiển thị như \"Sonnet 5.5\").": "Enter the model ID, for example claude-haiku-5-5 or claude-sonnet-5-5 (not a display name like \"Sonnet 5.5\").",
 };
