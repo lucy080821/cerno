@@ -11,6 +11,8 @@ export const ALLOWED_VIDEO_MIME: Record<string, string> = {
 };
 
 export const videoPath = (workspaceId: string, videoId: string, ext: string) => `${workspaceId}/${videoId}.${ext}`;
+/** Bản video đã in phụ đề (luôn mp4, tạo ở trình duyệt). */
+export const subtitledPath = (workspaceId: string, videoId: string) => `${workspaceId}/${videoId}-sub.mp4`;
 export const thumbPath = (workspaceId: string, videoId: string) => `${workspaceId}/${videoId}.jpg`;
 /** Ảnh bìa người dùng chọn cho bài đăng (khớp COVER_PATH_RE ở lib/publish/types.ts). */
 export const coverPath = (workspaceId: string, videoId: string, rand: string) => `${workspaceId}/covers/${videoId}-${rand}.jpg`;

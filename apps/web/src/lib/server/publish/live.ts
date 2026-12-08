@@ -16,19 +16,21 @@ const POST_COLS =
   "id, workspace_id, video_id, platform, connection_id, title, caption, hashtags, options, consent_at, scheduled_at, status, publish_ref, remote_id, remote_url, attempts, created_at, published_at, stats_at";
 
 /** Nguồn file: link có chữ ký 1 giờ (Facebook tự tải) + đọc theo khoảng byte (YouTube/TikTok gửi từng đoạn). */
-export function storageSource(admin: SupabaseClient, video: VideoRow): VideoSource | null {
-  if (!video.storage_path || !video.size_bytes) return null;
+export function storageSource(admin: SupabaseClient, video: VideoRow, opts: { subtitled?: boolean } = {}): VideoSource | null {
+  const path = opts.subtitled ? video.subtitled_path : video.storage_path;
+  const bytes = opts.subtitled ? video.subtitled_size : video.size_bytes;
+  if (!path || !bytes) return null;
   let cached: { url: string; at: number } | null = null;
   const url = async () => {
     if (cached && Date.now() - cached.at < 30 * 60_000) return cached.url;
-    const { data, error } = await admin.storage.from(VIDEO_BUCKET).createSignedUrl(video.storage_path!, 3600);
+    const { data, error } = await admin.storage.from(VIDEO_BUCKET).createSignedUrl(path, 3600);
     if (error || !data) throw new Error("Không tạo được link video");
     cached = { url: data.signedUrl, at: Date.now() };
     return cached.url;
   };
   return {
-    size: Number(video.size_bytes),
-    mime: video.mime ?? "video/mp4",
+    size: Number(bytes),
+    mime: opts.subtitled ? "video/mp4" : video.mime ?? "video/mp4",
     signedUrl: url,
     async read(start, end) {
       const res = await fetch(await url(), { headers: { range: `bytes=${start}-${end - 1}` }, signal: AbortSignal.timeout(120_000) });
@@ -53,10 +55,13 @@ export function liveRunDeps(admin: SupabaseClient = createAdminClient(), opts: {
       return (data ?? []) as PostRow[];
     },
     async video(id) {
-      const { data } = await admin.from("social_videos").select("id, title, storage_path, size_bytes, mime, duration_sec").eq("id", id).maybeSingle();
-      return (data as VideoRow | null) ?? null;
+      const base = "id, title, storage_path, size_bytes, mime, duration_sec";
+      let res = await admin.from("social_videos").select(`${base}, subtitled_path, subtitled_size`).eq("id", id).maybeSingle();
+      // Chưa chạy migration 0038: đọc không có cột phụ đề.
+      if (res.error?.code === "42703") res = await admin.from("social_videos").select(base).eq("id", id).maybeSingle();
+      return (res.data as unknown as VideoRow | null) ?? null;
     },
-    source: (video) => storageSource(admin, video),
+    source: (video, opts) => storageSource(admin, video, opts),
     cover: (path) => readCover(admin, path, COVER_MAX_BYTES + 64 * 1024).catch(() => null),
     async connection(id) {
       const { data } = await admin.from("oauth_connections").select("id, account_id, status").eq("id", id).maybeSingle();

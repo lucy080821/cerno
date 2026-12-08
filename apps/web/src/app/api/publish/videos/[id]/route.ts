@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { parseTranscript, plainText } from "@/lib/publish/transcript";
+import { parseSubtitleDoc } from "@/lib/publish/subtitles";
+import { parseTranscript, plainText, type TSegment } from "@/lib/publish/transcript";
 import { guard, jsonError, readJson } from "@/lib/server/publish/http";
-import { removeObjects, removeVideoCovers, signedUrl, thumbPath } from "@/lib/server/publish/storage";
+import { removeObjects, removeVideoCovers, signedUrl, subtitledPath, thumbPath } from "@/lib/server/publish/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -17,11 +18,16 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (auth instanceof NextResponse) return auth;
   const { id } = await params;
   const run = (cols: string) => auth.supabase.from("social_videos").select(cols).eq("id", id).eq("workspace_id", auth.workspaceId).maybeSingle();
-  let res = await run("storage_path, analysis_status, analysis_error, transcript, ai_draft");
+  const A = "storage_path, analysis_status, analysis_error, transcript, ai_draft";
+  let res = await run(`${A}, subtitles, subtitled_path, subtitled_size, subtitled_at`);
+  if (res.error?.code === "42703") res = await run(A);
   if (res.error?.code === "42703") res = await run("storage_path");
   const row = res.data as unknown as Record<string, unknown> | null;
   if (!row) return jsonError("Không tìm thấy video", 404);
-  const url = await signedUrl(createAdminClient(), row.storage_path as string | null);
+  const admin = createAdminClient();
+  const url = await signedUrl(admin, row.storage_path as string | null);
+  const subPath = (row.subtitled_path as string | null | undefined) ?? null;
+  const subUrl = await signedUrl(admin, subPath);
   const tr = parseTranscript(row.transcript);
   const draft = (row.ai_draft ?? null) as { captions?: unknown; lang?: string } | null;
   return NextResponse.json({
@@ -32,7 +38,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       language: tr?.language ?? null,
       transcript: tr ? plainText(tr) : null,
       draft: draft?.captions ?? null,
+      /** Các câu của lời thoại có mốc thời gian (nền để dựng phụ đề). */
+      segments: (tr?.segments ?? []) as TSegment[],
     },
+    subtitles: parseSubtitleDoc(row.subtitles),
+    subtitled: subPath ? { size: Number(row.subtitled_size ?? 0), at: (row.subtitled_at as string | null) ?? null, url: subUrl } : null,
   });
 }
 
@@ -72,7 +82,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   if (!row) return jsonError("Không tìm thấy video", 404);
   const { count } = await admin.from("social_posts").select("id", { count: "exact", head: true }).eq("video_id", id).in("status", ["publishing", "processing"]);
   if ((count ?? 0) > 0) return jsonError("Video đang được đăng, đợi xong rồi hãy xoá.", 409);
-  await removeObjects(admin, [row.storage_path as string | null, (row.thumbnail_path as string | null) ?? thumbPath(auth.workspaceId, id)]).catch(() => undefined);
+  await removeObjects(admin, [row.storage_path as string | null, (row.thumbnail_path as string | null) ?? thumbPath(auth.workspaceId, id), subtitledPath(auth.workspaceId, id)]).catch(() => undefined);
   await removeVideoCovers(admin, auth.workspaceId, id).catch(() => undefined);
   const { error } = await admin.from("social_videos").delete().eq("id", id);
   if (error) return jsonError("Không xoá được video", 500);

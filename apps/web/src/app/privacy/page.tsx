@@ -145,6 +145,11 @@ export default function PrivacyPage() {
           giờ hiện lại đầy đủ; bạn xóa key bất kỳ lúc nào ở thẻ Cài đặt AI. Việc xử lý ở nhà cung cấp đó theo chính sách riêng của họ.
         </p>
         <p>
+          Nếu bạn dùng “Tạo phụ đề”, việc in chữ vào video chạy ngay trong trình duyệt của bạn (bằng ffmpeg.wasm): trình duyệt tải về đoạn mã xử lý
+          video từ mạng phân phối công cộng jsDelivr (chỉ tải mã, không gửi video hay dữ liệu của bạn đi). Cerno chỉ lưu dòng phụ đề bạn chỉnh và,
+          nếu bạn chọn in, một bản video có phụ đề trong kho lưu trữ của bạn; xóa video sẽ xóa cả bản này.
+        </p>
+        <p>
           Nếu bạn dùng “AI đọc video” (bấm tay hoặc bật tự phân tích khi tải lên), trình duyệt của bạn tách phần âm thanh của video và gửi
           riêng phần âm thanh đó (không gửi file video) qua máy chủ Cerno tới dịch vụ nhận dạng giọng nói bạn tự chọn bằng API key của chính
           bạn (ElevenLabs hoặc OpenAI). Cerno không lưu âm thanh; chỉ lưu lời thoại nhận dạng được cùng bản nháp caption AI soạn sẵn cho video đó,

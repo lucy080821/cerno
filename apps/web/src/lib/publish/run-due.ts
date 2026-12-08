@@ -39,7 +39,8 @@ export interface RunDeps {
   now(): number;
   claim(limit: number): Promise<PostRow[]>;
   video(id: string): Promise<VideoRow | null>;
-  source(video: VideoRow): VideoSource | null;
+  /** `subtitled` = bài chọn đăng bản có phụ đề. */
+  source(video: VideoRow, opts?: { subtitled?: boolean }): VideoSource | null;
   /** Đọc ảnh bìa JPEG theo đường dẫn trong bucket (null = không đọc được). */
   cover?(path: string): Promise<Uint8Array | null>;
   connection(id: string): Promise<Connection | null>;
@@ -140,7 +141,9 @@ export async function publishOne(post: PostRow, deps: RunDeps): Promise<PublishR
   }
 
   const video = await deps.video(post.video_id);
-  const source = video ? deps.source(video) : null;
+  const wantsSubtitled = post.options?.useSubtitled === true;
+  if (video && wantsSubtitled && !video.subtitled_path) return fail("Bản video có phụ đề không còn nữa. Hãy in phụ đề lại hoặc bỏ chọn \"Dùng bản có phụ đề\" rồi thử lại.", false);
+  const source = video ? deps.source(video, { subtitled: wantsSubtitled }) : null;
   if (!video || !source) return fail("Không tìm thấy file video (có thể đã bị xoá).", false);
 
   const coverPath = coverOf(post.options)?.path;

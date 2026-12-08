@@ -2,6 +2,8 @@
 
 import type { AccountItem, AnalysisStatus, Platform, PostDraft, PostItem, VideoItem } from "@/lib/publish/types";
 import type { CreatorInfo } from "@/lib/publish/publishers/tiktok";
+import type { SubtitleDoc } from "@/lib/publish/subtitles";
+import type { TSegment } from "@/lib/publish/transcript";
 
 /** Gọi API /api/publish/* từ trình duyệt. Lỗi ném `ApiError` mang câu báo lỗi của máy chủ. */
 export class ApiError extends Error {
@@ -38,6 +40,14 @@ export interface VideoAnalysis {
   language: string | null;
   transcript: string | null;
   draft: DraftCaptions | null;
+  /** Các câu của lời thoại có mốc thời gian: nền dựng phụ đề. */
+  segments?: TSegment[];
+}
+export interface VideoDetail {
+  url: string | null;
+  analysis?: VideoAnalysis;
+  subtitles?: SubtitleDoc | null;
+  subtitled?: { size: number; at: string | null; url: string | null } | null;
 }
 export interface AnalyzeResult {
   status: "done" | "no_speech";
@@ -50,7 +60,11 @@ const body = (v: unknown, method = "POST"): RequestInit => ({ method, body: JSON
 
 export const api = {
   videos: () => call<{ videos: VideoItem[] }>("/api/publish/videos"),
-  videoUrl: (id: string) => call<{ url: string | null; analysis?: VideoAnalysis }>(`/api/publish/videos/${id}`),
+  videoUrl: (id: string) => call<VideoDetail>(`/api/publish/videos/${id}`),
+  saveSubtitles: (id: string, doc: SubtitleDoc) => call<{ ok: true }>(`/api/publish/videos/${id}/subtitles`, body(doc, "PUT")),
+  subtitledUpload: (id: string) => call<{ upload: string }>(`/api/publish/videos/${id}/subtitled`, body({})),
+  subtitledDone: (id: string) => call<{ ok: true; size: number }>(`/api/publish/videos/${id}/subtitled`, body({}, "PUT")),
+  deleteSubtitled: (id: string) => call<{ ok: true }>(`/api/publish/videos/${id}/subtitled`, { method: "DELETE" }),
   aiPrefs: () => call<{ prefs: AiPrefs; migrationNeeded?: boolean }>("/api/publish/ai-prefs"),
   saveAiPrefs: (v: AiPrefs) => call<{ ok: true }>("/api/publish/ai-prefs", body(v, "PUT")),
   /** Gửi âm thanh đã tách để nhận dạng + soạn caption. Dùng FormData nên không đi qua `call` (không đặt content-type JSON). */
