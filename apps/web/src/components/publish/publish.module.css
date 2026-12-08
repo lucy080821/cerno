@@ -102,10 +102,7 @@
 .ptab:hover { color: var(--text); }
 .ptab[aria-selected="true"] { background: #fff; color: #14162b; font-weight: 600; box-shadow: 0 1px 3px rgba(20, 22, 43, 0.12); }
 .ptab[data-off="true"] { opacity: 0.55; }
-.pdot { width: 8px; height: 8px; border-radius: 50%; background: #6b7390; flex: none; }
-.ptab[data-p="facebook"] .pdot { background: #3b6cf0; }
-.ptab[data-p="youtube"] .pdot { background: #e5484d; }
-.ptab[data-p="tiktok"] .pdot { background: #19c3b1; }
+.picon { flex: none; display: block; }
 .switch { display: inline-flex; align-items: center; gap: 10px; font-weight: 500; cursor: pointer; user-select: none; line-height: 1.45; }
 .switch input { position: absolute; opacity: 0; pointer-events: none; }
 .track { position: relative; flex: none; width: 40px; height: 24px; border-radius: 999px; background: #cfd2e2; transition: background 0.15s ease; }

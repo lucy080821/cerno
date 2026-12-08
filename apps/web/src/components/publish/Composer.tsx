@@ -1,5 +1,6 @@
 "use client";
 
+import { PlatformIcon } from "./PlatformIcon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   LIMITS,
@@ -366,7 +367,7 @@ export function Composer({
             <div className={s.ptabs} role="tablist">
               {PLATFORMS.map((p) => (
                 <button key={p} role="tab" className={s.ptab} data-p={p} aria-selected={active === p} data-off={!drafts[p].enabled || locked(p)} onClick={() => setActive(p)}>
-                  <i className={s.pdot} aria-hidden />
+                  <PlatformIcon platform={p} size={16} className={s.picon} />
                   {PLATFORM_LABEL[p]}
                   {postOf(p) && postOf(p)!.status !== "canceled" && <span className={s.dot} data-s={postOf(p)!.status}>{STATUS_LABEL[postOf(p)!.status]}</span>}
                 </button>
