@@ -68,6 +68,67 @@ export async function setYoutubeThumbnail(videoId: string, bytes: Uint8Array, ac
   }
 }
 
+/** Playlist của kênh (`playlists.list?mine=true`, 1 đơn vị hạn mức/lần, tối đa 4 trang x 50). Cần quyền đọc: lỗi thì trả `error`. */
+export async function listYoutubePlaylists(accessToken: string, f: Fetch = fetch): Promise<{ playlists: { id: string; title: string }[] } | { error: string; needsReconnect?: boolean }> {
+  const out: { id: string; title: string }[] = [];
+  let page = "";
+  for (let i = 0; i < 4; i++) {
+    let res: Response;
+    try {
+      res = await f(`https://www.googleapis.com/youtube/v3/playlists?part=snippet&mine=true&maxResults=50${page ? `&pageToken=${encodeURIComponent(page)}` : ""}`, {
+        headers: { authorization: `Bearer ${accessToken}` },
+        signal: AbortSignal.timeout(15_000),
+      });
+    } catch {
+      return { error: "Không kết nối được YouTube để lấy danh sách playlist." };
+    }
+    const json = await readJsonSafe<{ items?: { id?: string; snippet?: { title?: string } }[]; nextPageToken?: string } & YtError>(res);
+    if (!res.ok) {
+      if (res.status === 401 || res.status === 403) return { error: "YouTube chưa cho đọc playlist. Hãy kết nối lại tài khoản YouTube.", needsReconnect: true };
+      return { error: "Không lấy được danh sách playlist từ YouTube." };
+    }
+    for (const it of json?.items ?? []) if (it.id) out.push({ id: it.id, title: (it.snippet?.title ?? it.id).slice(0, 150) });
+    if (!json?.nextPageToken) break;
+    page = json.nextPageToken;
+  }
+  return { playlists: out };
+}
+
+/** Danh mục video đặt được ở vùng Việt Nam, tên tiếng Việt (`videoCategories.list`, chỉ lấy `assignable`). */
+export async function listYoutubeCategories(accessToken: string, f: Fetch = fetch): Promise<{ id: string; title: string }[] | null> {
+  try {
+    const res = await f("https://www.googleapis.com/youtube/v3/videoCategories?part=snippet&regionCode=VN&hl=vi", {
+      headers: { authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!res.ok) return null;
+    const json = await readJsonSafe<{ items?: { id?: string; snippet?: { title?: string; assignable?: boolean } }[] }>(res);
+    const list = (json?.items ?? []).filter((i) => i.id && /^\d{1,3}$/.test(i.id) && i.snippet?.assignable && i.snippet.title).map((i) => ({ id: i.id!, title: i.snippet!.title! }));
+    return list.length ? list : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Thêm video vào playlist (`playlistItems.insert`, 50 đơn vị, cần quyền `youtube.force-ssl`). Không làm hỏng bài: lỗi chỉ trả câu ghi chú. */
+export async function addToYoutubePlaylist(videoId: string, playlistId: string, accessToken: string, f: Fetch): Promise<string | null> {
+  const note = "Video đã đăng nhưng chưa thêm được vào playlist. Bạn có thể thêm trong YouTube Studio.";
+  try {
+    const res = await f("https://www.googleapis.com/youtube/v3/playlistItems?part=snippet", {
+      method: "POST",
+      headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json; charset=UTF-8" },
+      body: JSON.stringify({ snippet: { playlistId, resourceId: { kind: "youtube#video", videoId } } }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (res.ok) return null;
+    if (res.status === 401 || res.status === 403) return "Video đã đăng nhưng chưa thêm được vào playlist vì thiếu quyền. Hãy kết nối lại tài khoản YouTube (tab Tài khoản) rồi thêm thủ công trong YouTube Studio.";
+    if (res.status === 404) return "Video đã đăng nhưng playlist đã chọn không còn tồn tại.";
+    return note;
+  } catch {
+    return note;
+  }
+}
+
 export const youtubePublisher: Publisher = {
   platform: "youtube",
   async publish({ post, file, accessToken, cover, f = fetch }) {
@@ -123,6 +184,8 @@ export const youtubePublisher: Publisher = {
           const bytes = await cover().catch(() => null);
           coverNote = bytes ? await setYoutubeThumbnail(video.id, bytes, accessToken, f) : "Không đọc được ảnh bìa đã chọn, YouTube dùng ảnh tự động.";
         }
+        const playlistId = YoutubeOptions.parse(post.options ?? {}).playlistId;
+        const playlistNote = playlistId ? await addToYoutubePlaylist(video.id, playlistId, accessToken, f) : null;
         return {
           state: "published",
           remoteId: video.id,
@@ -130,6 +193,7 @@ export const youtubePublisher: Publisher = {
           notice: joinNotice(
             forcedPrivate ? "YouTube để video ở chế độ riêng tư vì app chưa được Google xác minh. Bạn có thể đổi sang công khai trong YouTube Studio." : null,
             coverNote,
+            playlistNote,
           ),
         };
       }

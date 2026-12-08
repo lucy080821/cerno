@@ -27,7 +27,7 @@ import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
 import { useLang } from "@/lib/i18n/store";
 import { analyzeVideo, fetchSavedVideo } from "@/lib/publish/analyze-client";
-import { ApiError, api, type DraftCaptions, type VideoAnalysis } from "./api";
+import { ApiError, api, type DraftCaptions, type VideoAnalysis, type YoutubeInfo } from "./api";
 import { CoverPicker } from "./CoverPicker";
 import { useAnalysisSettings } from "./use-analysis-settings";
 import s from "./publish.module.css";
@@ -452,7 +452,7 @@ export function Composer({
                     <div className={s.row}>
                       <button className={s.link} onClick={copyCaption}>Sao chép caption sang tab khác</button>
                     </div>
-                    {active === "youtube" && <YoutubeOptionsForm options={d.options} onChange={(o) => opt("youtube", o)} />}
+                    {active === "youtube" && <YoutubeOptionsForm options={d.options} connectionId={d.connectionId} onChange={(o) => opt("youtube", o)} onGoTab={onGoTab} />}
                     {active === "tiktok" && <TiktokOptionsForm options={d.options} creator={creator} consent={d.consent} onConsent={(c) => upd("tiktok", { consent: c })} onChange={(o) => opt("tiktok", o)} />}
                     {!sameTime && (
                       <div className={s.field}>
@@ -501,7 +501,34 @@ function TiktokCreator({ creator }: { creator: CreatorInfo | { error: string } |
   );
 }
 
-function YoutubeOptionsForm({ options, onChange }: { options: Record<string, unknown>; onChange: (o: Record<string, unknown>) => void }) {
+function YoutubeOptionsForm({ options, connectionId, onChange, onGoTab }: { options: Record<string, unknown>; connectionId: string | null; onChange: (o: Record<string, unknown>) => void; onGoTab: (t: "accounts" | "ai") => void }) {
+  // Playlist + danh mục lấy từ chính kênh đã chọn (đổi kênh thì tải lại).
+  const [info, setInfo] = useState<YoutubeInfo | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    setInfo(null);
+    setErr(null);
+    if (!connectionId) return;
+    let off = false;
+    setLoading(true);
+    api
+      .youtubeInfo(connectionId)
+      .then((r) => !off && setInfo(r))
+      .catch((e) => !off && setErr(e instanceof ApiError ? e.message : "Không lấy được playlist và danh mục từ YouTube."))
+      .finally(() => !off && setLoading(false));
+    return () => {
+      off = true;
+    };
+  }, [connectionId]);
+
+  const categories = info?.categories ?? YT_CATEGORIES.map(([id, title]) => ({ id, title }));
+  const catId = String(options.categoryId ?? "22");
+  const hasCat = categories.some((c) => c.id === catId);
+  const playlistId = typeof options.playlistId === "string" ? options.playlistId : "";
+  const playlists = info?.playlists ?? [];
+  const known = !playlistId || playlists.some((p) => p.id === playlistId);
+
   return (
     <div className={s.two}>
       <div className={s.field}>
@@ -514,11 +541,36 @@ function YoutubeOptionsForm({ options, onChange }: { options: Record<string, unk
       </div>
       <div className={s.field}>
         <label className={s.label} htmlFor="yt-cat">Danh mục</label>
-        <select id="yt-cat" className={s.select} value={String(options.categoryId ?? "22")} onChange={(e) => onChange({ categoryId: e.target.value })}>
-          {YT_CATEGORIES.map(([id, label]) => (
-            <option key={id} value={id}>{label}</option>
+        <select id="yt-cat" className={s.select} value={catId} onChange={(e) => onChange({ categoryId: e.target.value })}>
+          {!hasCat && <option value={catId}>Danh mục {catId}</option>}
+          {categories.map((c) => (
+            <option key={c.id} value={c.id} data-i18n-skip={info?.categories ? "" : undefined}>{c.title}</option>
           ))}
         </select>
+      </div>
+      <div className={s.field} style={{ gridColumn: "1 / -1" }}>
+        <label className={s.label} htmlFor="yt-playlist">Playlist</label>
+        {!connectionId ? (
+          <select id="yt-playlist" className={s.select} disabled>
+            <option>Chọn kênh YouTube trước</option>
+          </select>
+        ) : (
+          <select id="yt-playlist" className={s.select} value={playlistId} disabled={loading || !!err} onChange={(e) => onChange({ playlistId: e.target.value || undefined })}>
+            <option value="">{loading ? "Đang tải playlist…" : "Không thêm vào playlist"}</option>
+            {!known && <option value={playlistId}>Playlist đã chọn trước đó</option>}
+            {playlists.map((p) => (
+              <option key={p.id} value={p.id} data-i18n-skip>{p.title}</option>
+            ))}
+          </select>
+        )}
+        {err && <span className={`${s.small} ${s.muted}`} data-i18n-skip>{err}</span>}
+        {info?.playlistError && !info.needsReconnect && <span className={`${s.small} ${s.muted}`} data-i18n-skip>{info.playlistError}</span>}
+        {info && !err && info.needsReconnect && (
+          <span className={`${s.small} ${s.muted}`}>
+            Cần cấp thêm quyền quản lý playlist cho YouTube. <button type="button" className={s.link} onClick={() => onGoTab("accounts")}>Kết nối lại kênh</button> rồi tích đủ các quyền.
+          </span>
+        )}
+        {info && !err && !info.needsReconnect && playlists.length === 0 && <span className={`${s.small} ${s.muted}`}>Kênh này chưa có playlist nào. Tạo playlist trong YouTube Studio rồi quay lại.</span>}
       </div>
       <div className={s.field}>
         <label className={s.label} htmlFor="yt-tags">Thẻ YouTube</label>

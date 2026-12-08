@@ -7,11 +7,13 @@ import type { OAuthProvider } from "./types";
  * và chỉ người trong danh sách Test users đăng nhập được.
  */
 export const YT_UPLOAD = "https://www.googleapis.com/auth/youtube.upload";
+/** Quyền thêm video vào playlist (`playlistItems.insert`). Không bắt buộc: thiếu thì vẫn đăng được, chỉ không thêm được vào playlist. */
+export const YT_MANAGE = "https://www.googleapis.com/auth/youtube.force-ssl";
 
 export const googleYoutubePublish: OAuthProvider = {
   id: "google_youtube_publish",
   label: "YouTube (đăng video)",
-  scopes: [YT_UPLOAD, YT_READONLY],
+  scopes: [YT_UPLOAD, YT_READONLY, YT_MANAGE],
   requiredScopes: [YT_UPLOAD, YT_READONLY],
   configured: (env) => !!env.GOOGLE_CLIENT_ID?.trim() && !!env.GOOGLE_CLIENT_SECRET?.trim(),
   authorizeUrl({ redirectUri, state, env }) {
@@ -19,7 +21,7 @@ export const googleYoutubePublish: OAuthProvider = {
       client_id: env.GOOGLE_CLIENT_ID ?? "",
       redirect_uri: redirectUri,
       response_type: "code",
-      scope: [YT_UPLOAD, YT_READONLY].join(" "),
+      scope: [YT_UPLOAD, YT_READONLY, YT_MANAGE].join(" "),
       access_type: "offline",
       prompt: "consent",
       include_granted_scopes: "false",

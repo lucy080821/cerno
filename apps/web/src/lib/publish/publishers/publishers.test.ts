@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { facebookPublisher, fbFailure, reelState } from "./facebook";
 import { planChunks, tiktokPublisher, ttFailure, ttStatus } from "./tiktok";
 import type { PostRow, VideoRow, VideoSource } from "./types";
-import { nextQuotaReset, youtubePublisher, ytFailure, ytMetadata } from "./youtube";
+import { listYoutubeCategories, listYoutubePlaylists, nextQuotaReset, youtubePublisher, ytFailure, ytMetadata } from "./youtube";
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
@@ -56,6 +56,47 @@ describe("YouTube", () => {
     expect(r).toMatchObject({ state: "published", remoteId: "abc", url: "https://www.youtube.com/shorts/abc" });
     expect(r.state === "published" && r.notice).toBeTruthy();
     expect(calls[1]!.init?.headers).toMatchObject({ "content-range": "bytes 0-19/20" });
+  });
+  it("thêm vào playlist đã chọn sau khi đăng; lỗi quyền chỉ thành ghi chú, bài vẫn đã đăng", async () => {
+    const PL = "PLabcdefghijk1234";
+    const ok = fake((url, init) => {
+      if (url.includes("uploadType=resumable")) return new Response(null, { status: 200, headers: { location: "https://upload.example/session" } });
+      if (url.includes("playlistItems")) return json({ id: "item" });
+      return json({ id: "abc", status: { privacyStatus: "public" } });
+    });
+    const r = await youtubePublisher.publish({ post: post({ options: { playlistId: PL } }), video, accessToken: "t", file: file(), env, f: ok.f });
+    expect(r).toMatchObject({ state: "published", remoteId: "abc" });
+    const call = ok.calls.find((c) => c.url.includes("playlistItems"))!;
+    expect(JSON.parse(String(call.init?.body))).toEqual({ snippet: { playlistId: PL, resourceId: { kind: "youtube#video", videoId: "abc" } } });
+    expect(r.state === "published" && r.notice).toBeNull();
+
+    const denied = fake((url) => {
+      if (url.includes("uploadType=resumable")) return new Response(null, { status: 200, headers: { location: "https://upload.example/session" } });
+      if (url.includes("playlistItems")) return json({ error: { code: 403 } }, 403);
+      return json({ id: "abc", status: { privacyStatus: "public" } });
+    });
+    const r2 = await youtubePublisher.publish({ post: post({ options: { playlistId: PL } }), video, accessToken: "t", file: file(), env, f: denied.f });
+    expect(r2).toMatchObject({ state: "published", remoteId: "abc" });
+    expect(r2.state === "published" && r2.notice).toMatch(/playlist/);
+
+    const none = fake((url) => (url.includes("uploadType=resumable") ? new Response(null, { status: 200, headers: { location: "https://upload.example/session" } }) : json({ id: "abc" })));
+    await youtubePublisher.publish({ post: post(), video, accessToken: "t", file: file(), env, f: none.f });
+    expect(none.calls.some((c) => c.url.includes("playlistItems"))).toBe(false);
+  });
+  it("đọc playlist (nhiều trang) và danh mục đặt được; lỗi quyền báo kết nối lại", async () => {
+    let n = 0;
+    const { f } = fake((url) => {
+      if (url.includes("/playlists")) {
+        n++;
+        return n === 1 ? json({ items: [{ id: "PL1", snippet: { title: "Một" } }], nextPageToken: "x" }) : json({ items: [{ id: "PL2", snippet: { title: "Hai" } }] });
+      }
+      return json({ items: [{ id: "22", snippet: { title: "Mọi người và blog", assignable: true } }, { id: "30", snippet: { title: "Phim", assignable: false } }, { id: "abc", snippet: { title: "x", assignable: true } }] });
+    });
+    expect(await listYoutubePlaylists("t", f)).toEqual({ playlists: [{ id: "PL1", title: "Một" }, { id: "PL2", title: "Hai" }] });
+    expect(await listYoutubeCategories("t", f)).toEqual([{ id: "22", title: "Mọi người và blog" }]);
+    const denied = fake(() => json({ error: {} }, 403));
+    expect(await listYoutubePlaylists("t", denied.f)).toMatchObject({ needsReconnect: true });
+    expect(await listYoutubeCategories("t", denied.f)).toBeNull();
   });
   it("token hết hạn khi mở phiên → auth", async () => {
     const { f } = fake(() => json({ error: { code: 401 } }, 401));

@@ -60,6 +60,8 @@ export const YoutubeOptions = z.object({
   privacy: z.enum(["public", "unlisted", "private"]).default("public"),
   categoryId: z.string().regex(/^\d{1,3}$/).default("22"),
   madeForKids: z.boolean().default(false),
+  /** Playlist của kênh để thêm video vào sau khi đăng (bỏ trống = không thêm). */
+  playlistId: z.string().regex(/^[A-Za-z0-9_-]{10,64}$/).optional(),
   tags: z.array(z.string().trim().min(1).max(60)).max(30).default([]),
 });
 export type YoutubeOptions = z.infer<typeof YoutubeOptions>;
@@ -103,6 +105,7 @@ export function coverOf(options: Record<string, unknown> | null | undefined): Po
 
 /** Danh mục YouTube hay dùng (id theo vùng VN/US). */
 export const YT_CATEGORIES: [string, string][] = [
+  ["1", "Phim và hoạt hình"],
   ["22", "Mọi người và blog"],
   ["24", "Giải trí"],
   ["26", "Hướng dẫn và phong cách"],
@@ -116,6 +119,7 @@ export const YT_CATEGORIES: [string, string][] = [
   ["25", "Tin tức và chính trị"],
   ["15", "Thú cưng và động vật"],
   ["2", "Ô tô và xe cộ"],
+  ["29", "Hoạt động xã hội và phi lợi nhuận"],
 ];
 
 const hashtag = z.string().trim().min(1).max(100).transform((s) => s.replace(/^#+/, "").replace(/\s+/g, ""));

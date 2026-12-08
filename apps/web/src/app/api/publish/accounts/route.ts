@@ -4,6 +4,8 @@ import { deleteConnection, getAccessToken } from "@/lib/oauth/store";
 import { stateSecret } from "@/lib/oauth/state";
 import { PLATFORMS, PLATFORM_PROVIDER, providerPlatform, type AccountItem, type Platform } from "@/lib/publish/types";
 import { creatorInfo } from "@/lib/publish/publishers/tiktok";
+import { listYoutubeCategories, listYoutubePlaylists } from "@/lib/publish/publishers/youtube";
+import { YT_MANAGE } from "@/lib/oauth/google-publish";
 import { guard, jsonError } from "@/lib/server/publish/http";
 import { ensureRuntimeConfig } from "@/lib/server/runtime-config";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -33,6 +35,28 @@ export async function GET(req: Request) {
     } catch {
       return jsonError("Kết nối TikTok đã hết hạn, hãy kết nối lại.", 401);
     }
+  }
+  const yt = new URL(req.url).searchParams.get("youtube");
+  if (yt) {
+    // Playlist + danh mục của kênh YouTube đã kết nối, cho màn soạn bài.
+    const admin = createAdminClient();
+    const { data: c } = await admin.from("oauth_connections").select("id, provider, scopes").eq("id", yt).eq("workspace_id", auth.workspaceId).maybeSingle();
+    if (!c || c.provider !== PLATFORM_PROVIDER.youtube) return jsonError("Không tìm thấy kênh YouTube", 404);
+    let token: string;
+    try {
+      token = await getAccessToken(admin, c.id as string);
+    } catch {
+      return jsonError("Kết nối YouTube đã hết hạn, hãy kết nối lại.", 401);
+    }
+    const [pl, categories] = await Promise.all([listYoutubePlaylists(token), listYoutubeCategories(token)]);
+    const canAdd = Array.isArray(c.scopes) && (c.scopes as string[]).includes(YT_MANAGE);
+    return NextResponse.json({
+      playlists: "playlists" in pl ? pl.playlists : [],
+      playlistError: "error" in pl ? pl.error : null,
+      needsReconnect: ("error" in pl && !!pl.needsReconnect) || !canAdd,
+      canAddToPlaylist: canAdd,
+      categories,
+    });
   }
   const { data, error } = await auth.supabase
     .from("oauth_connections")

@@ -58,6 +58,14 @@ export interface AnalyzeResult {
 
 const body = (v: unknown, method = "POST"): RequestInit => ({ method, body: JSON.stringify(v) });
 
+export interface YoutubeInfo {
+  playlists: { id: string; title: string }[];
+  playlistError: string | null;
+  needsReconnect: boolean;
+  canAddToPlaylist: boolean;
+  categories: { id: string; title: string }[] | null;
+}
+
 export const api = {
   videos: () => call<{ videos: VideoItem[] }>("/api/publish/videos"),
   videoUrl: (id: string) => call<VideoDetail>(`/api/publish/videos/${id}`),
@@ -93,6 +101,8 @@ export const api = {
   cancel: (id: string) => call(`/api/publish/posts/${id}/cancel`, { method: "POST" }),
   retry: (id: string) => call(`/api/publish/posts/${id}/retry`, { method: "POST" }),
   accounts: () => call<{ accounts: AccountItem[]; configured: Record<Platform, boolean> }>("/api/publish/accounts"),
+  youtubeInfo: (connectionId: string) =>
+    call<YoutubeInfo>(`/api/publish/accounts?youtube=${encodeURIComponent(connectionId)}`),
   creator: (connectionId: string) => call<{ creator: CreatorInfo }>(`/api/publish/accounts?creator=${encodeURIComponent(connectionId)}`),
   disconnect: (id: string) => call(`/api/publish/accounts?id=${encodeURIComponent(id)}`, { method: "DELETE" }),
   pending: (id: string) => call<{ provider: string; accounts: { id: string; name: string }[] }>(`/api/publish/accounts/pending?id=${encodeURIComponent(id)}`),
