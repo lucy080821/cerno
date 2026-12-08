@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useShell } from "@/lib/shell/store";
 import { useSidebarData } from "@/lib/shell/use-sidebar";
 import { initialsOf } from "@/lib/shell/sidebar";
-import type { VerticalId } from "@/lib/verticals/registry";
+import { isPublishOnly, type VerticalId } from "@/lib/verticals/registry";
 import { SearchBox } from "./SearchBox";
 import { FeedbackButton } from "@/components/feedback/FeedbackButton";
 import styles from "./shellbar.module.css";
@@ -46,6 +46,7 @@ export function GlobalBar({ hideChat = false, home = "/overview", vertical = nul
   }, [menu]);
 
   const name = sb?.userName ?? "";
+  const only = isPublishOnly(vertical);
   return (
     <header className={styles.bar}>
       <button type="button" className={styles.burger} onClick={toggleSide} aria-label="Ẩn hoặc hiện thanh bên" aria-expanded={side !== "closed"} title="Ẩn / hiện thanh bên">
@@ -78,8 +79,12 @@ export function GlobalBar({ hideChat = false, home = "/overview", vertical = nul
             <div className={styles.menu} role="menu">
               {name && <div className={styles.menuName} data-i18n-skip>{name}</div>}
               <Link href="/account" role="menuitem" onClick={() => setMenu(false)}>Tài khoản</Link>
-              <Link href="/upgrade" role="menuitem" onClick={() => setMenu(false)}>Gói và nâng cấp</Link>
-              <a href="/guide" target="_blank" rel="noopener" role="menuitem" onClick={() => setMenu(false)}>Hướng dẫn sử dụng</a>
+              {!only && (
+                <>
+                  <Link href="/upgrade" role="menuitem" onClick={() => setMenu(false)}>Gói và nâng cấp</Link>
+                  <a href="/guide" target="_blank" rel="noopener" role="menuitem" onClick={() => setMenu(false)}>Hướng dẫn sử dụng</a>
+                </>
+              )}
               <button
                 type="button"
                 role="menuitem"

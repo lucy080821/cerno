@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useLang } from "@/lib/i18n/store";
 import { searchEntries, suggestedEntries } from "@/lib/search/match";
 import { entriesFor, searchPlaceholder, type SearchEntry } from "@/lib/search/entries";
-import type { VerticalId } from "@/lib/verticals/registry";
+import { isPublishOnly, type VerticalId } from "@/lib/verticals/registry";
 import type { SearchHits } from "@/app/api/search/route";
 import { useShell } from "@/lib/shell/store";
 import { NavIcon, type NavIconName } from "./NavIcon";
@@ -65,6 +65,7 @@ function pushRecent(r: Recent) {
  */
 export function SearchBox({ vertical = null }: { vertical?: VerticalId | null }) {
   const ecom = !vertical || vertical === "ecom";
+  const only = isPublishOnly(vertical);
   const entries = useMemo(() => entriesFor(vertical), [vertical]);
   const router = useRouter();
   const askAi = useShell((s) => s.askAi);
@@ -110,7 +111,8 @@ export function SearchBox({ vertical = null }: { vertical?: VerticalId | null })
 
   // Dữ liệu của người dùng: chờ ngừng gõ rồi mới hỏi server, bỏ kết quả của câu gõ cũ.
   useEffect(() => {
-    if (query.length < 2) {
+    // Subdomain chỉ còn Đăng bài: không có dashboard/nguồn/sản phẩm/đơn để tìm.
+    if (query.length < 2 || only) {
       setHits(null);
       return;
     }
@@ -125,7 +127,7 @@ export function SearchBox({ vertical = null }: { vertical?: VerticalId | null })
       clearTimeout(t);
       ctl.abort();
     };
-  }, [query]);
+  }, [query, only]);
 
   const items = useMemo<Item[]>(() => {
     if (!query) {
@@ -141,9 +143,9 @@ export function SearchBox({ vertical = null }: { vertical?: VerticalId | null })
       for (const p of ecom ? hits.products : []) out.push({ id: `p:${p.key}`, group: GROUP.product, label: p.name, hint: p.key, icon: "box", data: true, href: `/orders?q=${encodeURIComponent(p.key)}` });
       for (const o of ecom ? hits.orders : []) out.push({ id: `o:${o.channel}:${o.id}`, group: GROUP.order, label: o.id, hint: o.channel, icon: "list", data: true, href: `/orders?q=${encodeURIComponent(o.id)}` });
     }
-    out.push({ id: "ask", group: GROUP.ai, label: "Hỏi AI", hint: query, hintData: true, icon: "sparkle", run: "ask", text: query });
+    if (!only) out.push({ id: "ask", group: GROUP.ai, label: "Hỏi AI", hint: query, hintData: true, icon: "sparkle", run: "ask", text: query });
     return out;
-  }, [query, hits, recent, vertical, entries, ecom]);
+  }, [query, hits, recent, vertical, entries, ecom, only]);
 
   useEffect(() => setActive(0), [query, hits]);
 

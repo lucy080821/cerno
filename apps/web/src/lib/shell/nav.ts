@@ -1,5 +1,5 @@
 import type { NavIconName } from "@/components/shell/NavIcon";
-import type { VerticalId } from "@/lib/verticals/registry";
+import { isPublishOnly, type VerticalId } from "@/lib/verticals/registry";
 
 /** Mục điều hướng của thanh bên (dùng chung giữ chỗ khi đang tải và bản thật). */
 export type BadgeKey = "todos" | "alertsFiring";
@@ -68,14 +68,19 @@ const VERTICAL_NAV: Record<Exclude<VerticalId, "ecom">, NavEntry[]> = {
   ]),
 };
 
+/** Subdomain đang chỉ còn tính năng Đăng bài (xem PUBLISH_ONLY): thanh bên chỉ có một mục. */
+const PUBLISH_NAV: NavEntry[] = [{ key: "publish", href: "/publish", label: "Đăng bài", icon: "send" }];
+
 export function navFor(vertical: VerticalId | null): NavEntry[] {
   if (!vertical || vertical === "ecom") return NAV;
+  if (isPublishOnly(vertical)) return PUBLISH_NAV;
   return VERTICAL_NAV[vertical];
 }
 
 /** Dòng phụ dưới tên trong thẻ đầu thanh bên: bán hàng hiện các kênh có đơn, các subdomain khác nói về dữ liệu của chính nó. */
 export function verticalSubtitle(vertical: VerticalId, sources: number): string {
   if (vertical === "ad") return sources > 0 ? `${sources} nguồn báo cáo quảng cáo` : "Chưa tải báo cáo quảng cáo";
+  if (isPublishOnly(vertical)) return "Facebook · YouTube · TikTok";
   if (vertical === "social") return sources > 0 ? `${sources} nguồn dữ liệu kênh` : "Chưa có dữ liệu kênh";
   if (vertical === "digital") return sources > 0 ? `${sources} nguồn dữ liệu website` : "Chưa có dữ liệu website";
   return "";

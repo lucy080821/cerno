@@ -8,8 +8,8 @@ import css from "@/components/verticals/vertical-home.module.css";
 import { templatesOfVertical } from "@/content/templates";
 import { createClient } from "@/lib/supabase/server";
 import { PLAN_LIMITS, PLAN_PRICE } from "@/lib/limits";
-import { VERTICAL_COPY } from "@/lib/verticals/copy";
-import { isVerticalId, verticalById } from "@/lib/verticals/registry";
+import { PUBLISH_COPY, VERTICAL_COPY } from "@/lib/verticals/copy";
+import { isPublishOnly, isVerticalId, verticalById } from "@/lib/verticals/registry";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +36,53 @@ export default async function VerticalHome({ params }: { params: Promise<{ id: s
     signedIn = !!(await supabase.auth.getUser()).data.user;
   } catch {
     /* chưa cấu hình Supabase: coi như chưa đăng nhập */
+  }
+  const pub = isPublishOnly(id) ? PUBLISH_COPY[id] : undefined;
+  if (pub) {
+    // Subdomain đang chỉ còn Đăng bài: trang giới thiệu gọn, không nhắc dashboard, mẫu, nguồn dữ liệu, bảng giá.
+    return (
+      <main className={css.page} data-vertical={id}>
+        <header className={css.top}>
+          <Link href="/apps" prefetch={false}><Brand size={26} tone="strong" /></Link>
+          <span className={css.spacer} />
+          <LangSwitch compact />
+          {signedIn ? <Link className={css.cta} href="/publish">Đăng bài</Link> : <Link className={css.cta} href="/login">Đăng nhập</Link>}
+        </header>
+        <div className={css.wrap}>
+          <section className={css.hero}>
+            <span className={css.badge}>
+              <span className={css.badgeIcon}><AppIcon id={id} c={v.accent} /></span>
+              {v.name}
+            </span>
+            <h1>{pub.headline}</h1>
+            <p>{pub.lead}</p>
+            <div className={css.heroActions}>
+              <Link className={css.cta} href={signedIn ? "/publish" : "/login"}>{signedIn ? "Mở trang Đăng bài" : "Bắt đầu miễn phí"}</Link>
+            </div>
+          </section>
+          <section className={css.section} aria-labelledby="feat-h">
+            <h2 id="feat-h">Bạn nhận được gì</h2>
+            <div className={css.features}>
+              {pub.features.map((f) => (
+                <div key={f.title} className={css.feature}><h3>{f.title}</h3><p>{f.body}</p></div>
+              ))}
+            </div>
+          </section>
+          <section className={css.section} aria-labelledby="steps-h">
+            <h2 id="steps-h">Bắt đầu trong 3 bước</h2>
+            <div className={css.steps}>
+              {pub.steps.map((s, i) => (
+                <div key={s.title} className={css.step}><div className={css.stepNo}>{i + 1}</div><h3>{s.title}</h3><p>{s.body}</p></div>
+              ))}
+            </div>
+          </section>
+          <footer className={css.foot}>
+            <Link href="/privacy">Quyền riêng tư</Link>
+            <Link href="/terms">Điều khoản</Link>
+          </footer>
+        </div>
+      </main>
+    );
   }
   const templates = templatesOfVertical(id);
   const start = signedIn ? "/sources" : "/login";

@@ -27,9 +27,20 @@ export interface Vertical {
 export const VERTICALS: readonly Vertical[] = [
   { id: "ecom", name: "Bán hàng", blurb: "Lãi từng đơn Shopee, TikTok Shop, Lazada, Facebook", accent: "#6d5efc", status: "live", home: "app", entry: "/overview" },
   { id: "ad", name: "Quảng cáo", blurb: "Chi phí, CTR, CPA, ROAS theo chiến dịch", accent: "#2563eb", status: "live", home: "landing", entry: "/insights" },
-  { id: "social", name: "Mạng xã hội", blurb: "Người theo dõi, tiếp cận, tương tác, bài tốt nhất", accent: "#db2777", status: "live", home: "landing", entry: "/insights" },
+  { id: "social", name: "Mạng xã hội", blurb: "Đăng video lên Facebook, YouTube, TikTok cùng lúc hoặc hẹn giờ", accent: "#db2777", status: "live", home: "landing", entry: "/publish" },
   { id: "digital", name: "Website và SEO", blurb: "Lượt truy cập, từ khóa, tỷ lệ thoát, chuyển đổi", accent: "#0891b2", status: "live", home: "landing", entry: "/insights" },
 ];
+
+/**
+ * Subdomain đang TẠM CHỈ CÒN MỘT tính năng (social: Đăng bài ở /publish). Ở đó thanh bên, ô tìm kiếm, trang giới thiệu và middleware chỉ
+ * để lại tính năng đó; các trang khác (phân tích, nguồn dữ liệu, dashboard, Hỏi AI, cảnh báo, báo cáo...) vẫn còn trong mã nhưng bị ẩn
+ * và mọi đường dẫn tới chúng chuyển về `entry`. Muốn bật lại đầy đủ: bỏ vertical khỏi tập này và đổi `entry` của nó về "/insights".
+ */
+export const PUBLISH_ONLY: ReadonlySet<VerticalId> = new Set<VerticalId>(["social"]);
+export const isPublishOnly = (v: VerticalId | null | undefined): boolean => !!v && PUBLISH_ONLY.has(v);
+
+/** Trang (đường dẫn đầu tiên) subdomain publish-only còn cho vào; còn lại chuyển về `entry`. */
+export const PUBLISH_ONLY_PATHS = ["/publish", "/apps", "/account"] as const;
 
 const IDS = new Set<string>(VERTICALS.map((v) => v.id));
 

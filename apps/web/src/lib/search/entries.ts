@@ -1,5 +1,5 @@
 import { NAV, navFor, type NavItem } from "@/lib/shell/nav";
-import type { VerticalId } from "@/lib/verticals/registry";
+import { isPublishOnly, type VerticalId } from "@/lib/verticals/registry";
 
 /**
  * Danh sách trang và hành động mà ô tìm kiếm gợi ý. `label` là chữ hiện ra (có bản dịch tiếng Anh ở `lib/i18n/en/search.ts`);
@@ -143,9 +143,19 @@ const VERTICAL_ACTIONS: Record<NonEcom, SearchEntry[]> = {
 /** Hành động dùng chung của mọi subdomain (không dính tới đơn hàng). */
 const SHARED_ACTION_IDS = ["act:new-dashboard", "act:alert", "act:report", "act:share", "act:lang", "act:signout"];
 
+/** Subdomain đang chỉ còn Đăng bài (PUBLISH_ONLY): chỉ có trang đó, tài khoản, đổi ngôn ngữ và đăng xuất. */
+const PUBLISH_ONLY_ENTRIES: Partial<Record<NonEcom, SearchEntry[]>> = {
+  social: [
+    { id: "page:publish", kind: "page", label: "Đăng bài", hint: VERTICAL_PAGE.social.publish!.hint, href: "/publish", keywords: VERTICAL_PAGE.social.publish!.keywords },
+    EXTRA_PAGES.find((e) => e.id === "page:account")!,
+    ...["act:lang", "act:signout"].map((id) => ACTIONS.find((a) => a.id === id)!),
+  ],
+};
+
 /** Mục tìm kiếm của một subdomain: bán hàng/host gốc dùng đầy đủ; các subdomain khác chỉ có trang trong menu của chúng, lối tắt riêng và lối tắt chung. */
 export function entriesFor(vertical: VerticalId | null | undefined): SearchEntry[] {
   if (!vertical || vertical === "ecom") return SEARCH_ENTRIES;
+  if (isPublishOnly(vertical)) return PUBLISH_ONLY_ENTRIES[vertical as NonEcom] ?? [];
   const overrides = VERTICAL_PAGE[vertical];
   const pages = navFor(vertical)
     .filter((n): n is NavItem => "href" in n)
@@ -157,12 +167,14 @@ export function entriesFor(vertical: VerticalId | null | undefined): SearchEntry
 /** Gợi ý khi chưa gõ gì: trang chủ, việc cần làm, dashboard, Hỏi AI và lối tắt đầu tiên của subdomain. */
 export function suggestedIdsFor(vertical: VerticalId | null | undefined): string[] {
   if (!vertical || vertical === "ecom") return ["page:overview", "page:profit", "page:orders", "page:products", "page:ai", "act:import-orders"];
+  if (isPublishOnly(vertical)) return ["page:publish"];
   return ["page:home", "page:todos", "page:dashboards", "page:ai", VERTICAL_ACTIONS[vertical][0]!.id];
 }
 
 /** Dòng chữ gợi ý trong ô tìm kiếm theo subdomain. */
 export function searchPlaceholder(vertical: VerticalId | null | undefined): string {
   if (vertical === "ad") return "Tìm trang, tính năng, dashboard, báo cáo quảng cáo…";
+  if (isPublishOnly(vertical)) return "Tìm trang hoặc tính năng…";
   if (vertical === "social") return "Tìm trang, tính năng, dashboard, kênh, video…";
   if (vertical === "digital") return "Tìm trang, tính năng, dashboard, website, từ khóa…";
   return "Tìm trang, tính năng, dashboard, sản phẩm, mã đơn…";

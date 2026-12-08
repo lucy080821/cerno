@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { LogoMark } from "@/components/Logo";
 import { NavIcon } from "@/components/shell/NavIcon";
 import { activeKey, navFor, verticalSubtitle } from "@/lib/shell/nav";
-import type { VerticalId } from "@/lib/verticals/registry";
+import { isPublishOnly, type VerticalId } from "@/lib/verticals/registry";
 import { badgeText, initialsOf, usageRatio } from "@/lib/shell/sidebar";
 import { pendingCount, useDoneTodos } from "@/lib/profit/todos-done";
 import { useShell } from "@/lib/shell/store";
@@ -41,6 +41,7 @@ const TREE_PARENTS = new Set(["dashboards", "sources"]);
 export function Sidebar({ vertical = null }: { vertical?: VerticalId | null }) {
   const pathname = usePathname();
   const nav = navFor(vertical);
+  const only = isPublishOnly(vertical);
   const active = activeKey(pathname, nav);
   const sb = useSidebarData(pathname, vertical);
   const closeSide = useShell((s) => s.closeSide);
@@ -139,14 +140,18 @@ export function Sidebar({ vertical = null }: { vertical?: VerticalId | null }) {
           );
         })}
         {/* Hướng dẫn riêng của subdomain đang dùng (host nào hiện hướng dẫn của host đó); mở tab mới để không rời khỏi công việc đang làm. */}
-        <div className={styles.group}>Trợ giúp</div>
-        <Link href="/guide" target="_blank" rel="noopener" className={styles.item} title={rail ? "Hướng dẫn sử dụng" : undefined}>
-          <span className={styles.icon}><NavIcon name="book" /></span>
-          <span className={styles.label}>Hướng dẫn sử dụng</span>
-        </Link>
+        {!only && (
+          <>
+            <div className={styles.group}>Trợ giúp</div>
+            <Link href="/guide" target="_blank" rel="noopener" className={styles.item} title={rail ? "Hướng dẫn sử dụng" : undefined}>
+              <span className={styles.icon}><NavIcon name="book" /></span>
+              <span className={styles.label}>Hướng dẫn sử dụng</span>
+            </Link>
+          </>
+        )}
       </nav>
       <div className={styles.foot}>
-        {sb && (
+        {sb && !only && (
           <Link href="/upgrade" className={styles.plan}>
             <b>{sb.plan === "free" ? "Gói miễn phí" : "Gói trả phí"}</b>
             <span>{`${sb.sources} trên ${sb.maxSources} nguồn dữ liệu`}</span>

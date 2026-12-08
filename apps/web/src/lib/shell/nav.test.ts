@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { NAV, activeKey, navFor, verticalSubtitle, type NavItem } from "./nav";
-import { VERTICALS, verticalById } from "@/lib/verticals/registry";
+import { VERTICALS, isPublishOnly, verticalById } from "@/lib/verticals/registry";
 
 const items = (n: ReturnType<typeof navFor>) => n.filter((x): x is NavItem => "href" in x);
-const OTHERS = VERTICALS.filter((v) => v.id !== "ecom").map((v) => v.id);
+const OTHERS = VERTICALS.filter((v) => v.id !== "ecom" && !isPublishOnly(v.id)).map((v) => v.id);
 /** Trang có thật trong nhóm (app) để menu không trỏ vào ngõ cụt. */
 const PAGES = new Set(["/", "/sources", "/templates", "/dashboards", "/ai", "/todos", "/alerts", "/reports", "/sharing", "/insights", "/publish"]);
 /** Mục chỉ có ở một subdomain (không có trong menu gốc). */
@@ -65,6 +65,21 @@ describe("navFor", () => {
     expect(activeKey("/", NAV)).toBeNull();
     expect(activeKey("/sources/x", navFor("digital"))).toBe("sources");
     expect(activeKey("/todos", navFor("ad"))).toBe("todos");
+  });
+});
+
+describe("subdomain chỉ còn Đăng bài", () => {
+  it("thanh bên chỉ có một mục Đăng bài, trang đầu là /publish", () => {
+    const n = navFor("social");
+    expect(n).toEqual([{ key: "publish", href: "/publish", label: "Đăng bài", icon: "send" }]);
+    expect(verticalById("social").entry).toBe("/publish");
+    expect(activeKey("/publish", n)).toBe("publish");
+  });
+  it("chỉ social đang bị giới hạn; subdomain khác giữ đủ menu", () => {
+    expect(VERTICALS.filter((v) => isPublishOnly(v.id)).map((v) => v.id)).toEqual(["social"]);
+  });
+  it("dòng phụ không nhắc nguồn dữ liệu", () => {
+    expect(verticalSubtitle("social", 0)).toBe(verticalSubtitle("social", 5));
   });
 });
 

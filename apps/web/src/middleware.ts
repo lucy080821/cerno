@@ -5,7 +5,7 @@ import { TOKEN_RE } from "@/lib/embed/token";
 import { safeNext } from "@/lib/auth/next";
 import { currentOrigin, publicOrigin } from "@/lib/auth/public-origin";
 import { hostOnlyExpiry, sharedCookieOptions } from "@/lib/supabase/cookie-options";
-import { configuredRootDomain, verticalById, verticalFromHost } from "@/lib/verticals/registry";
+import { PUBLISH_ONLY_PATHS, configuredRootDomain, isPublishOnly, verticalById, verticalFromHost } from "@/lib/verticals/registry";
 
 /**
  * Làm mới phiên Supabase ở mỗi request và chặn trang cần đăng nhập.
@@ -59,6 +59,11 @@ export async function middleware(request: NextRequest) {
   const vertical = verticalFromHost(host, configuredRootDomain(), process.env.VERTICAL);
   if (vertical) request.headers.set("x-vertical", vertical);
   else request.headers.delete("x-vertical");
+  // Subdomain đang chỉ còn một tính năng (social: Đăng bài): mọi trang cần đăng nhập khác chuyển về trang đầu của nó, nên các trang đã ẩn
+  // khỏi menu cũng không mở được bằng cách gõ đường dẫn. (Route /api không đi qua middleware; trang công khai /privacy... không đổi.)
+  if (isPublishOnly(vertical) && isProtected(request.nextUrl.pathname) && !PUBLISH_ONLY_PATHS.some((p) => request.nextUrl.pathname === p || request.nextUrl.pathname.startsWith(`${p}/`))) {
+    return NextResponse.redirect(new URL(verticalById(vertical!).entry, currentOrigin(request)));
+  }
   const shared = sharedCookieOptions(host);
   // Vertical có trang giới thiệu riêng (ad./social./digital.): "/" của nó là trang đó cho người CHƯA đăng nhập. Người đã đăng nhập
   // được chuyển thẳng vào trang đầu của vertical (có thanh bên), xem bên dưới.

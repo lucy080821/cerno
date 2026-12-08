@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { ChatDock } from "@/components/ai/ChatDock";
 import { GlobalBar } from "@/components/shell/GlobalBar";
 import { useShell } from "@/lib/shell/store";
-import { verticalById, type VerticalId } from "@/lib/verticals/registry";
+import { isPublishOnly, verticalById, type VerticalId } from "@/lib/verticals/registry";
 import { Sidebar } from "./Sidebar";
 import styles from "./shell.module.css";
 
@@ -19,7 +19,8 @@ export function ShellFrame({ children, vertical = null }: { children: ReactNode;
   const chat = useShell((s) => s.chat);
   const rail = useShell((s) => s.rail);
   const pathname = usePathname();
-  const fullChat = pathname === "/ai";
+  const only = isPublishOnly(vertical);
+  const fullChat = pathname === "/ai" || only;
   return (
     <div className={styles.frame} data-side={side} data-rail={rail ? "1" : "0"} data-chat={chat && !fullChat ? "1" : "0"}>
       <GlobalBar hideChat={fullChat} vertical={vertical} home={vertical ? verticalById(vertical).entry : "/overview"} />
@@ -27,7 +28,7 @@ export function ShellFrame({ children, vertical = null }: { children: ReactNode;
         <Sidebar vertical={vertical} />
         <div className={styles.backdrop} onClick={() => useShell.getState().closeSide()} aria-hidden />
         <div className={styles.main}>{children}</div>
-        <aside className={styles.dock} aria-label="Hỏi AI"><ChatDock vertical={vertical} /></aside>
+        {!only && <aside className={styles.dock} aria-label="Hỏi AI"><ChatDock vertical={vertical} /></aside>}
       </div>
     </div>
   );

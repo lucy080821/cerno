@@ -1,6 +1,28 @@
 import type { VerticalId } from "./registry";
 
 /** Nội dung trang chủ riêng của từng vertical (ad, social, digital). Mọi chữ ở đây cần bản dịch trong lib/i18n/en/apps.ts. */
+/**
+ * Trang giới thiệu của subdomain đang TẠM CHỈ CÒN Đăng bài (PUBLISH_ONLY ở registry): thay cho VERTICAL_COPY, các bước và khối "mẫu dashboard".
+ * Chỉ ghi những gì có thật ở trang /publish.
+ */
+export const PUBLISH_COPY: Partial<Record<VerticalId, { headline: string; lead: string; features: { title: string; body: string }[]; steps: { title: string; body: string }[] }>> = {
+  social: {
+    headline: "Đăng một video lên Facebook, YouTube và TikTok",
+    lead: "Tải video một lần, viết caption, chọn giờ rồi Cerno đăng lên Facebook Reels, YouTube Shorts và TikTok giúp bạn.",
+    features: [
+      { title: "Một video, ba nền tảng", body: "Soạn riêng tiêu đề, caption và quyền xem cho từng nền tảng rồi đăng cùng lúc." },
+      { title: "Hẹn giờ đăng", body: "Đặt lịch theo giờ Việt Nam, xem trên lịch và kéo bài sang ngày khác khi cần đổi." },
+      { title: "AI gợi ý caption từ lời thoại", body: "Cerno nghe lời thoại trong video để gợi ý tiêu đề, mô tả và câu mở đầu. Bạn dùng khóa AI của chính mình." },
+      { title: "Phụ đề và ảnh bìa", body: "Tạo phụ đề tự động và in vào video, chọn một khung hình hoặc tải ảnh bìa riêng." },
+    ],
+    steps: [
+      { title: "Kết nối tài khoản", body: "Cấp quyền đăng cho Trang Facebook, kênh YouTube và tài khoản TikTok của bạn. Chỉ cần làm một lần." },
+      { title: "Tải video lên", body: "Video nằm trong thư viện của bạn. Tải một lần, đăng lên nhiều nền tảng." },
+      { title: "Soạn bài và đăng", body: "Viết caption cho từng nền tảng, đăng ngay hoặc hẹn giờ, rồi theo dõi trạng thái trong lịch đăng." },
+    ],
+  },
+};
+
 export interface VerticalCopy {
   headline: string;
   lead: string;

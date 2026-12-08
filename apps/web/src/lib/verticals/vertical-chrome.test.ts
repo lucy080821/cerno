@@ -7,6 +7,8 @@ import { entriesFor, searchPlaceholder, suggestedIdsFor, SEARCH_ENTRIES } from "
 import { searchEntries, suggestedEntries } from "@/lib/search/match";
 
 const OTHERS = ["ad", "social", "digital"] as const;
+/** Subdomain còn đủ tính năng (social đang chỉ còn Đăng bài, xem PUBLISH_ONLY). */
+const FULL = ["ad", "digital"] as const;
 /** Từ chỉ có nghĩa với bán hàng: không được lọt vào chữ của quảng cáo, mạng xã hội, website. */
 const ECOM_WORDS = /lãi lỗ|giá vốn|đơn hàng|hoàn trả|ngành hàng|phí sàn|biên lãi|sản phẩm bán/i;
 const ECOM_PAGES = ["/orders", "/products", "/costs", "/profit", "/returns", "/overview"];
@@ -107,7 +109,7 @@ describe("tìm kiếm theo subdomain", () => {
     }
   });
   it("mã mục không trùng và gợi ý khi chưa gõ đều tồn tại", () => {
-    for (const v of OTHERS) {
+    for (const v of FULL) {
       const ids = entriesFor(v).map((e) => e.id);
       expect(new Set(ids).size, v).toBe(ids.length);
       expect(suggestedEntries(v).length, v).toBe(suggestedIdsFor(v).length);
@@ -116,10 +118,17 @@ describe("tìm kiếm theo subdomain", () => {
     expect(suggestedEntries(null).length).toBe(6);
   });
   it("gõ không dấu vẫn ra đúng lối tắt của subdomain", () => {
-    expect(searchEntries("youtube", 5, entriesFor("social")).map((e) => e.id)).toContain("act:so-youtube");
     expect(searchEntries("search console", 5, entriesFor("digital")).map((e) => e.id)).toContain("act:web-gsc");
     expect(searchEntries("meta ads", 5, entriesFor("ad")).map((e) => e.id)).toContain("act:ad-upload");
     expect(searchEntries("viec can lam", 5, entriesFor("ad")).map((e) => e.id)).toContain("page:todos");
+  });
+  it("subdomain chỉ còn Đăng bài: tìm kiếm chỉ có Đăng bài, tài khoản, ngôn ngữ, đăng xuất", () => {
+    const ids = entriesFor("social").map((e) => e.id);
+    expect(ids).toEqual(["page:publish", "page:account", "act:lang", "act:signout"]);
+    expect(suggestedIdsFor("social")).toEqual(["page:publish"]);
+    expect(searchEntries("dang bai", 5, entriesFor("social")).map((e) => e.id)[0]).toBe("page:publish");
+    expect(searchEntries("youtube", 5, entriesFor("social")).map((e) => e.id)).not.toContain("act:so-youtube");
+    expect(searchPlaceholder("social")).not.toMatch(/dashboard|kênh|video/);
   });
   it("ô tìm kiếm có chữ riêng, không nhắc mã đơn ở subdomain khác", () => {
     expect(searchPlaceholder("ecom")).toContain("mã đơn");
