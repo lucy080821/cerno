@@ -2,7 +2,7 @@ import { insightsSupported } from "@/lib/verticals/insights";
 import type { ChatMessage, ProviderName, ProviderOutcome, ProviderRequest } from "../ai/types";
 import type { ChatCaller } from "./caller";
 import { stripMarkdown } from "./plain";
-import type { VerticalId } from "@/lib/verticals/registry";
+import { isPublishOnly, type VerticalId } from "@/lib/verticals/registry";
 import { buildSystemPrompt } from "./prompt";
 import type { SourceInfo } from "./sources";
 import { MAX_VISUALS, type Visual } from "@/lib/ai-chat/visual";
@@ -82,8 +82,15 @@ export async function* runChat(
 ): AsyncGenerator<RunEvent> {
   // Hai công cụ vẽ hình và lời nhắc đi kèm chỉ được gửi khi câu hỏi hiện tại đòi hình: lượt phân tích thường không tốn thêm token.
   const visualOn = input.sources.length > 0 && wantsVisual(input.question);
-  const system = buildSystemPrompt({ sources: input.sources, lang: input.lang, now: input.now, pageContext: input.pageContext, visual: visualOn, vertical: input.vertical });
-  const defs = toolDefs(input.sources, { visual: visualOn, insights: input.vertical && insightsSupported(input.vertical) && deps.tools.insights ? input.vertical : false, videos: input.vertical === "social" && !!deps.tools.videos });
+  // Subdomain chỉ còn Đăng bài: AI chỉ hỏi về thư viện video và bài đăng (media_library), không phân tích kênh.
+  const media = isPublishOnly(input.vertical) && !!deps.tools.media;
+  const system = buildSystemPrompt({ sources: input.sources, lang: input.lang, now: input.now, pageContext: input.pageContext, visual: visualOn, vertical: input.vertical, media });
+  const defs = toolDefs(input.sources, {
+    visual: visualOn,
+    insights: !media && input.vertical && insightsSupported(input.vertical) && deps.tools.insights ? input.vertical : false,
+    videos: !media && input.vertical === "social" && !!deps.tools.videos,
+    media,
+  });
   const toolDeps: ToolDeps = { ...deps.tools, lang: input.lang, vertical: input.vertical ?? null };
   const visuals: Visual[] = [];
   const messages: ChatMessage[] = [...input.history, { role: "user", content: input.question }];

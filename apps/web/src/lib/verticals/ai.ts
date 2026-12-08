@@ -1,5 +1,5 @@
 import { SUGGESTIONS } from "@/lib/ai-chat/suggestions";
-import type { VerticalId } from "./registry";
+import { isPublishOnly, type VerticalId } from "./registry";
 
 /**
  * Hỏi AI theo từng subdomain: lời giới thiệu, ô nhập và câu gợi ý ở màn hình trống (dịch ở lib/i18n/en/ai.ts). Bán hàng giữ nguyên bản
@@ -66,4 +66,24 @@ export const AI_COPY: Record<VerticalId, AiVerticalCopy> = {
   },
 };
 
-export const aiCopy = (v: VerticalId | null | undefined): AiVerticalCopy => AI_COPY[v ?? "ecom"];
+/**
+ * Subdomain chỉ còn Đăng bài (PUBLISH_ONLY): AI hỏi về quản lý media (thư viện video, lịch đăng, kết quả bài đăng).
+ * Khi bật lại đầy đủ tính năng thì `aiCopy` tự quay về `AI_COPY.social`.
+ */
+export const MEDIA_COPY: AiVerticalCopy = {
+  title: "Bạn muốn biết điều gì về video và lịch đăng của mình?",
+  lead: "Hỏi bằng tiếng Việt. AI tự xem thư viện video và các bài đăng của bạn (lịch hẹn giờ, trạng thái, lỗi, lượt xem) rồi trả lời dạng báo cáo ngắn kèm đề xuất việc nên làm.",
+  placeholder: "Hỏi về video, lịch đăng, bài lỗi, kết quả từng bài…",
+  suggestions: [
+    "Tuần này tôi có những bài nào đã hẹn giờ?",
+    "Video nào trong thư viện chưa được đăng lên nền tảng nào?",
+    "Có bài nào đăng lỗi không? Lỗi vì sao và nên xử lý thế nào?",
+    "Bài nào đã đăng có nhiều lượt xem nhất?",
+    "So sánh lượt xem và tương tác giữa Facebook, YouTube và TikTok.",
+    "Lịch đăng 7 ngày tới của tôi còn trống ngày nào?",
+    "Tôi đã đăng bao nhiêu bài trong 30 ngày qua, mỗi nền tảng bao nhiêu?",
+    "Gợi ý kế hoạch đăng các video chưa đăng trong tuần tới.",
+  ],
+};
+
+export const aiCopy = (v: VerticalId | null | undefined): AiVerticalCopy => (isPublishOnly(v) ? MEDIA_COPY : AI_COPY[v ?? "ecom"]);

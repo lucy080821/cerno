@@ -69,9 +69,12 @@ describe("navFor", () => {
 });
 
 describe("subdomain chỉ còn Đăng bài", () => {
-  it("thanh bên chỉ có một mục Đăng bài, trang đầu là /publish", () => {
+  it("thanh bên chỉ có Đăng bài và Hỏi AI về media, trang đầu là /publish", () => {
     const n = navFor("social");
-    expect(n).toEqual([{ key: "publish", href: "/publish", label: "Đăng bài", icon: "send" }]);
+    expect(n).toEqual([
+      { key: "publish", href: "/publish", label: "Đăng bài", icon: "send" },
+      { key: "ai", href: "/ai", label: "Hỏi AI về media", icon: "sparkle" },
+    ]);
     expect(verticalById("social").entry).toBe("/publish");
     expect(activeKey("/publish", n)).toBe("publish");
   });

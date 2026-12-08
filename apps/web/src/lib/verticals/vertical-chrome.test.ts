@@ -122,10 +122,10 @@ describe("tìm kiếm theo subdomain", () => {
     expect(searchEntries("meta ads", 5, entriesFor("ad")).map((e) => e.id)).toContain("act:ad-upload");
     expect(searchEntries("viec can lam", 5, entriesFor("ad")).map((e) => e.id)).toContain("page:todos");
   });
-  it("subdomain chỉ còn Đăng bài: tìm kiếm chỉ có Đăng bài, tài khoản, ngôn ngữ, đăng xuất", () => {
+  it("subdomain chỉ còn Đăng bài: tìm kiếm chỉ có Đăng bài, Hỏi AI về media, tài khoản, ngôn ngữ, đăng xuất", () => {
     const ids = entriesFor("social").map((e) => e.id);
-    expect(ids).toEqual(["page:publish", "page:account", "act:lang", "act:signout"]);
-    expect(suggestedIdsFor("social")).toEqual(["page:publish"]);
+    expect(ids).toEqual(["page:publish", "page:ai", "page:account", "act:lang", "act:signout"]);
+    expect(suggestedIdsFor("social")).toEqual(["page:publish", "page:ai"]);
     expect(searchEntries("dang bai", 5, entriesFor("social")).map((e) => e.id)[0]).toBe("page:publish");
     expect(searchEntries("youtube", 5, entriesFor("social")).map((e) => e.id)).not.toContain("act:so-youtube");
     expect(searchPlaceholder("social")).not.toMatch(/dashboard|kênh|video/);

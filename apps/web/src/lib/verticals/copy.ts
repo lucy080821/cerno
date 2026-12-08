@@ -13,6 +13,7 @@ export const PUBLISH_COPY: Partial<Record<VerticalId, { headline: string; lead: 
       { title: "Một video, ba nền tảng", body: "Soạn riêng tiêu đề, caption và quyền xem cho từng nền tảng rồi đăng cùng lúc." },
       { title: "Hẹn giờ đăng", body: "Đặt lịch theo giờ Việt Nam, xem trên lịch và kéo bài sang ngày khác khi cần đổi." },
       { title: "AI gợi ý caption từ lời thoại", body: "Cerno nghe lời thoại trong video để gợi ý tiêu đề, mô tả và câu mở đầu. Bạn dùng khóa AI của chính mình." },
+      { title: "Hỏi AI về video và lịch đăng", body: "Hỏi bằng tiếng Việt: bài nào đã hẹn giờ, video nào chưa đăng, bài nào lỗi và bài nào được xem nhiều nhất." },
       { title: "Phụ đề và ảnh bìa", body: "Tạo phụ đề tự động và in vào video, chọn một khung hình hoặc tải ảnh bìa riêng." },
     ],
     steps: [

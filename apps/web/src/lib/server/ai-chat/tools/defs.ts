@@ -152,6 +152,31 @@ const DIGITAL_INSIGHTS_DEF: ToolDef = {
   },
 };
 
+export const MEDIA_LIBRARY_DEF: ToolDef = {
+  type: "function",
+  function: {
+    name: "media_library",
+    description:
+      "Đọc THƯ VIỆN VIDEO và các BÀI ĐĂNG của người dùng (tính năng Đăng bài lên Facebook Reels, YouTube Shorts, TikTok): có bao nhiêu video, video nào chưa đăng, bài nào đã hẹn giờ và lúc nào, bài nào đã đăng, bài nào lỗi và vì sao, lượt xem/thích/bình luận từng bài. " +
+      "view=summary (mặc định) = tổng quan: số video, số bài theo trạng thái và nền tảng, lịch sắp đăng, bài đăng gần đây, bài lỗi, video chưa đăng. view=videos = danh sách video (lọc theo từ khoá, not_posted, ngày tải lên). view=posts = danh sách bài (lọc theo platform, status, ngày, từ khoá; sắp xếp theo mới nhất, views_desc, engagement_desc). " +
+      "GỌI CÔNG CỤ NÀY TRƯỚC khi trả lời mọi câu hỏi về video, lịch đăng, trạng thái hoặc kết quả bài đăng.",
+    parameters: {
+      type: "object",
+      properties: {
+        view: { type: "string", enum: ["summary", "videos", "posts"] },
+        platform: { type: "string", enum: ["facebook", "youtube", "tiktok"] },
+        status: { type: "string", enum: ["draft", "scheduled", "publishing", "processing", "published", "failed", "canceled"] },
+        from: { type: "string", description: "Từ ngày yyyy-mm-dd (giờ Việt Nam). view=posts lọc theo ngày hẹn hoặc ngày đăng; view=videos theo ngày tải lên." },
+        to: { type: "string", description: "Đến ngày yyyy-mm-dd (gồm cả ngày này)." },
+        keyword: { type: "string", description: "Chỉ mục có từ/cụm này trong tên video, ghi chú, thẻ, tiêu đề hoặc caption." },
+        not_posted: { type: "boolean", description: "view=videos: chỉ video chưa có bài nào đã đăng hoặc hẹn giờ." },
+        sort: { type: "string", enum: ["recent", "oldest", "views_desc", "engagement_desc"] },
+        limit: { type: "integer", description: "Số dòng tối đa (1-30, mặc định 15)." },
+      },
+    },
+  },
+};
+
 export const channelInsightsDef = (vertical: VerticalId | null | undefined): ToolDef => (vertical === "ad" ? AD_INSIGHTS_DEF : vertical === "digital" ? DIGITAL_INSIGHTS_DEF : CHANNEL_INSIGHTS_DEF);
 
 export const VIDEO_PERFORMANCE_DEF: ToolDef = {
@@ -183,9 +208,12 @@ export const VIDEO_PERFORMANCE_DEF: ToolDef = {
 };
 
 /** `visual`: chỉ true ở lượt người dùng đang yêu cầu hình (xem `wantsVisual`), để các lượt khác không tốn thêm token cho hai công cụ vẽ. */
-export function toolDefs(sources: SourceInfo[], opts: { visual?: boolean; insights?: boolean | VerticalId; videos?: boolean } = {}): ToolDef[] {
+export function toolDefs(sources: SourceInfo[], opts: { visual?: boolean; insights?: boolean | VerticalId; videos?: boolean; media?: boolean } = {}): ToolDef[] {
+  // Thư viện video không cần nguồn số liệu nào: ở subdomain Đăng bài chỉ có công cụ media_library.
+  if (opts.media && !sources.length) return [MEDIA_LIBRARY_DEF];
   if (!sources.length) return [];
   const defs = [QUERY_DATA_DEF, COLUMN_INFO_DEF, SAMPLE_ROWS_DEF];
+  if (opts.media) defs.push(MEDIA_LIBRARY_DEF);
   if (sources.some((s) => s.kind === "orders")) defs.push(PROFIT_REPORT_DEF);
   // Chỉ subdomain có phân tích (social, ad, digital; `true` = social), và chỉ khi có nguồn mà engine nhận ra (nếu không thì công cụ chỉ tốn token).
   const iv: VerticalId | null = opts.insights === true ? "social" : opts.insights ? opts.insights : null;

@@ -5,6 +5,13 @@ import type { VerticalId } from "@/lib/verticals/registry";
 import type { Prepared } from "@/lib/verticals/insights/video-deep";
 import type { OrderProfit, ProductProfit, ProfitSummary } from "@/lib/profit/order-profit";
 import type { SourceInfo } from "../sources";
+import type { AnalysisStatus, PostItem } from "@/lib/publish/types";
+
+/** Thư viện video + bài đăng của workspace (tính năng Đăng bài), cho công cụ media_library. */
+export interface MediaData {
+  videos: { id: string; title: string; note: string; tags: string[]; status: string; durationSec: number | null; width: number | null; height: number | null; createdAt: string; analysisStatus: AnalysisStatus }[];
+  posts: PostItem[];
+}
 
 export interface ProfitData {
   /** Đơn trong khoảng ngày đã chọn. */
@@ -37,6 +44,8 @@ export interface ToolDeps {
   vertical?: VerticalId | null;
   /** Danh sách video đã chuẩn bị của một nguồn YouTube (cho video_performance); null nếu nguồn không phải danh sách video. */
   videos?: (source: SourceInfo) => Promise<Prepared | null>;
+  /** Đọc thư viện video và bài đăng của workspace (qua RLS). Thiếu = công cụ media_library không có. */
+  media?: () => Promise<MediaData>;
   /** Ngôn ngữ giao diện: số trên thẻ KPI được định dạng theo kiểu Việt hoặc kiểu Anh. */
   lang?: "vi" | "en";
 }

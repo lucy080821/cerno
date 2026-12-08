@@ -18,6 +18,8 @@ interface Props {
   selected: string[];
   onPickSource(id: string): void;
   vertical?: VerticalId | null;
+  /** Ẩn bộ chọn nguồn dữ liệu (subdomain Đăng bài: AI đọc thư viện video, không cần nguồn). */
+  hideSources?: boolean;
 }
 
 /** Chiều cao tối đa của ô nhập khi gõ nhiều dòng (px); quá thì cuộn trong ô. */
@@ -27,7 +29,7 @@ const MAX_INPUT_PX = 160;
  * Ô nhập dạng thẻ, thấp gọn: chữ ở trên (một dòng, tự cao dần khi gõ nhiều dòng), thanh công cụ (chọn nguồn + Gửi/Dừng) ở dưới.
  * Enter gửi, Shift+Enter xuống dòng.
  */
-export function Composer({ value, onChange, onSend, onStop, busy, textareaRef, sources, selected, onPickSource, vertical = null }: Props) {
+export function Composer({ value, onChange, onSend, onStop, busy, textareaRef, sources, selected, onPickSource, vertical = null, hideSources = false }: Props) {
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
@@ -54,7 +56,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, textareaRef, s
           }}
         />
         <div className={styles.toolbar}>
-          <SourcePicker sources={sources} selected={selected} onPick={onPickSource} />
+          {hideSources ? <span /> : <SourcePicker sources={sources} selected={selected} onPick={onPickSource} />}
           {busy ? (
             <button type="button" className={`${styles.sendBtn} ${styles.stopBtn}`} onClick={onStop}>Dừng</button>
           ) : (

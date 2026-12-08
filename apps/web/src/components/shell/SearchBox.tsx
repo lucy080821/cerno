@@ -143,7 +143,7 @@ export function SearchBox({ vertical = null }: { vertical?: VerticalId | null })
       for (const p of ecom ? hits.products : []) out.push({ id: `p:${p.key}`, group: GROUP.product, label: p.name, hint: p.key, icon: "box", data: true, href: `/orders?q=${encodeURIComponent(p.key)}` });
       for (const o of ecom ? hits.orders : []) out.push({ id: `o:${o.channel}:${o.id}`, group: GROUP.order, label: o.id, hint: o.channel, icon: "list", data: true, href: `/orders?q=${encodeURIComponent(o.id)}` });
     }
-    if (!only) out.push({ id: "ask", group: GROUP.ai, label: "Hỏi AI", hint: query, hintData: true, icon: "sparkle", run: "ask", text: query });
+    out.push({ id: "ask", group: GROUP.ai, label: "Hỏi AI", hint: query, hintData: true, icon: "sparkle", run: "ask", text: query });
     return out;
   }, [query, hits, recent, vertical, entries, ecom, only]);
 

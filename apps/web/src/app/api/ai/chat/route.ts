@@ -77,7 +77,7 @@ export async function POST(req: Request) {
   if (!isNew) await updateChat(supabase, chat.id, { sourceIds: usable });
 
   const caller = new ChatCaller(user.id, routerDeps);
-  const tools = liveToolDeps(supabase);
+  const tools = liveToolDeps(supabase, member.workspaceId);
   const enc = new TextEncoder();
   const chatRow = chat;
 

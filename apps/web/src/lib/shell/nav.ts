@@ -68,8 +68,11 @@ const VERTICAL_NAV: Record<Exclude<VerticalId, "ecom">, NavEntry[]> = {
   ]),
 };
 
-/** Subdomain đang chỉ còn tính năng Đăng bài (xem PUBLISH_ONLY): thanh bên chỉ có một mục. */
-const PUBLISH_NAV: NavEntry[] = [{ key: "publish", href: "/publish", label: "Đăng bài", icon: "send" }];
+/** Subdomain đang chỉ còn tính năng Đăng bài (xem PUBLISH_ONLY): thanh bên chỉ có Đăng bài và Hỏi AI về media. */
+const PUBLISH_NAV: NavEntry[] = [
+  { key: "publish", href: "/publish", label: "Đăng bài", icon: "send" },
+  { key: "ai", href: "/ai", label: "Hỏi AI về media", icon: "sparkle" },
+];
 
 export function navFor(vertical: VerticalId | null): NavEntry[] {
   if (!vertical || vertical === "ecom") return NAV;

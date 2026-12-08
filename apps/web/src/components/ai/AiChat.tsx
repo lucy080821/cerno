@@ -10,7 +10,7 @@ import { stripHighlights } from "@/lib/ai-chat/highlight";
 import { streamAnswer } from "@/lib/ai-chat/stream";
 import type { Visual } from "@/lib/ai-chat/visual";
 import { useShell } from "@/lib/shell/store";
-import type { VerticalId } from "@/lib/verticals/registry";
+import { isPublishOnly, type VerticalId } from "@/lib/verticals/registry";
 import { Composer } from "./Composer";
 import { HistoryPanel } from "./HistoryPanel";
 import { MessageList } from "./MessageList";
@@ -36,6 +36,8 @@ export function AiChat({ variant = "page", context, listenAsk = true, vertical =
   const ask = useShell((st) => st.ask);
   const clearAsk = useShell((st) => st.clearAsk);
   const dialog = useDialog();
+  // Subdomain chỉ còn Đăng bài: AI hỏi về thư viện video và bài đăng, không dùng nguồn số liệu.
+  const mediaOnly = isPublishOnly(vertical);
   const { chats, setChats, sources, selected, setSelected, loadFailed, loadAll, refreshChats, pick, resetSelection, byId } = useChatLists(vertical);
 
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -115,7 +117,7 @@ export function AiChat({ variant = "page", context, listenAsk = true, vertical =
   const send = async (text: string) => {
     const question = text.trim();
     if (!question || busy) return;
-    if (!selected.length) return void dialog.alert({ title: "Chưa chọn nguồn dữ liệu", message: "Hãy chọn ít nhất một nguồn dữ liệu ở nút \"Nguồn dữ liệu\" bên dưới khung nhập để AI có số liệu trả lời." });
+    if (!mediaOnly && !selected.length) return void dialog.alert({ title: "Chưa chọn nguồn dữ liệu", message: "Hãy chọn ít nhất một nguồn dữ liệu ở nút \"Nguồn dữ liệu\" bên dưới khung nhập để AI có số liệu trả lời." });
     setInput("");
     setError(null);
     clearLive();
@@ -124,7 +126,7 @@ export function AiChat({ variant = "page", context, listenAsk = true, vertical =
     const ctl = new AbortController();
     abortRef.current = ctl;
     await streamAnswer(
-      { chatId: activeId, question, sourceIds: selected, lang, context, vertical },
+      { chatId: activeId, question, sourceIds: mediaOnly ? [] : selected, lang, context, vertical },
       {
         onChat: (id, title) => {
           setActiveId(id);
@@ -156,11 +158,11 @@ export function AiChat({ variant = "page", context, listenAsk = true, vertical =
 
   // Câu hỏi từ ô tìm kiếm: gửi ngay khi đã biết nguồn dữ liệu, rồi xoá để không gửi lặp.
   useEffect(() => {
-    if (!listenAsk || !ask || busy || sources === null) return;
+    if (!listenAsk || !ask || busy || (!mediaOnly && sources === null)) return;
     clearAsk();
     void send(ask.text);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ask, sources, busy, listenAsk]);
+  }, [ask, sources, busy, listenAsk, mediaOnly]);
 
   const empty = messages.length === 0 && !busy && !loadingChat;
 
@@ -195,7 +197,7 @@ export function AiChat({ variant = "page", context, listenAsk = true, vertical =
           {loadingChat ? (
             <div className={styles.center}><Spinner size={28} label="Đang tải…" /></div>
           ) : empty ? (
-            <Welcome noSources={sources !== null && sources.length === 0} onAsk={(q) => void send(q)} vertical={vertical} />
+            <Welcome noSources={!mediaOnly && sources !== null && sources.length === 0} onAsk={(q) => void send(q)} vertical={vertical} />
           ) : (
             <MessageList
               messages={messages}
@@ -224,6 +226,7 @@ export function AiChat({ variant = "page", context, listenAsk = true, vertical =
           selected={selected}
           onPickSource={pick}
           vertical={vertical}
+          hideSources={mediaOnly}
         />
       </section>
     </div>

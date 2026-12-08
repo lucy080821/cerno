@@ -94,6 +94,27 @@ describe("runChat", () => {
     expect(seen[0].maxTokens).toBeGreaterThan(2000);
   });
 
+  it("subdomain Đăng bài: không cần nguồn số liệu, AI tra thư viện video bằng media_library", async () => {
+    const { caller, seen } = setup([
+      { calls: [{ name: "media_library", args: { view: "summary" } }] },
+      { text: "BÁO CÁO: Lịch đăng\n- Có 1 video." },
+    ]);
+    const media: ToolDeps = {
+      ...tools,
+      media: async () => ({ videos: [{ id: "v1", title: "Video A", note: "", tags: [], status: "ready", durationSec: 20, width: 1080, height: 1920, createdAt: "2026-11-20T01:00:00Z", analysisStatus: "none" }], posts: [] }),
+      // Hai công cụ phân tích kênh bị tắt ở chế độ này kể cả khi có sẵn.
+      insights: async () => null,
+      videos: async () => null,
+    };
+    const ev = await collect(runChat({ ...input, question: "Tôi có bao nhiêu video chưa đăng?", sources: [], vertical: "social" }, { caller, tools: media }));
+    const final = ev.at(-1) as Extract<RunEvent, { t: "final" }>;
+    expect(final.t).toBe("final");
+    expect(final.meta.tools).toEqual(["media_library"]);
+    expect(seen[0].tools?.map((t) => t.function.name)).toEqual(["media_library"]);
+    expect(seen[0].system).toContain("quản lý nội dung video");
+    expect((seen[1].messages.at(-1) as { content: string }).content).toContain("Video A");
+  });
+
   it("vòng cuối không gửi công cụ để buộc AI kết luận", async () => {
     // AI cứ gọi công cụ mãi: tới vòng cuối phải bị buộc kết luận (không còn công cụ) rồi báo lỗi nếu vẫn không viết gì.
     const loop = Array.from({ length: MAX_ROUNDS + 2 }, () => ({ calls: [{ name: "sample_rows", args: { source: "s1" } }] }));

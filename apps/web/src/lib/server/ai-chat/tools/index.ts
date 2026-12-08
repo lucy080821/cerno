@@ -2,6 +2,7 @@ import { z } from "@dashboard/schema";
 import type { SourceInfo } from "../sources";
 import { channelInsights } from "./channel-insights";
 import { columnInfo, sampleRows } from "./inspect";
+import { mediaLibrary } from "./media-library";
 import { profitReport } from "./profit-report";
 import { queryData } from "./query-data";
 import { showChart, showKpi } from "./show-visual";
@@ -16,8 +17,8 @@ import { fail, ToolError } from "./util";
  *
  * Mỗi công cụ một file: defs (mô tả cho AI), args (kiểm tham số), lookup (tra nguồn/cột), query-data, inspect, profit-report, show-visual.
  */
-export { toolDefs, CHANNEL_INSIGHTS_DEF, VIDEO_PERFORMANCE_DEF, QUERY_DATA_DEF, COLUMN_INFO_DEF, SAMPLE_ROWS_DEF, PROFIT_REPORT_DEF } from "./defs";
-export type { ProfitData, ToolDeps, ToolResult } from "./types";
+export { toolDefs, MEDIA_LIBRARY_DEF, CHANNEL_INSIGHTS_DEF, VIDEO_PERFORMANCE_DEF, QUERY_DATA_DEF, COLUMN_INFO_DEF, SAMPLE_ROWS_DEF, PROFIT_REPORT_DEF } from "./defs";
+export type { MediaData, ProfitData, ToolDeps, ToolResult } from "./types";
 
 const MAX_CONTENT_CHARS = 9000;
 const clip = (s: string) => (s.length > MAX_CONTENT_CHARS ? `${s.slice(0, MAX_CONTENT_CHARS)}…(đã cắt bớt; hãy thu hẹp bằng bộ lọc hoặc giảm limit)` : s);
@@ -38,6 +39,7 @@ export async function runTool(name: string, rawArgs: string, sources: SourceInfo
     else if (name === "profit_report") res = await profitReport(args, sources, deps);
     else if (name === "channel_insights") res = await channelInsights(args, sources, deps);
     else if (name === "video_performance") res = await videoPerformance(args, sources, deps);
+    else if (name === "media_library") res = await mediaLibrary(args, deps);
     else if (name === "show_chart") res = await showChart(args, sources, deps);
     else if (name === "show_kpi") res = await showKpi(args, sources, deps);
     else return fail(`Không có công cụ "${name}".`, "Công cụ không tồn tại.");

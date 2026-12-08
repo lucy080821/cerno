@@ -40,7 +40,7 @@ export const PUBLISH_ONLY: ReadonlySet<VerticalId> = new Set<VerticalId>(["socia
 export const isPublishOnly = (v: VerticalId | null | undefined): boolean => !!v && PUBLISH_ONLY.has(v);
 
 /** Trang (đường dẫn đầu tiên) subdomain publish-only còn cho vào; còn lại chuyển về `entry`. */
-export const PUBLISH_ONLY_PATHS = ["/publish", "/apps", "/account"] as const;
+export const PUBLISH_ONLY_PATHS = ["/publish", "/ai", "/apps", "/account"] as const;
 
 const IDS = new Set<string>(VERTICALS.map((v) => v.id));
 

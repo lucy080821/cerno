@@ -147,6 +147,7 @@ const SHARED_ACTION_IDS = ["act:new-dashboard", "act:alert", "act:report", "act:
 const PUBLISH_ONLY_ENTRIES: Partial<Record<NonEcom, SearchEntry[]>> = {
   social: [
     { id: "page:publish", kind: "page", label: "Đăng bài", hint: VERTICAL_PAGE.social.publish!.hint, href: "/publish", keywords: VERTICAL_PAGE.social.publish!.keywords },
+    { id: "page:ai", kind: "page", label: "Hỏi AI về media", hint: "Hỏi về video, lịch đăng và kết quả bài đăng", href: "/ai", keywords: "hoi ai tro ly chat video lich dang bai dang trang thai ket qua luot xem media ai assistant" },
     EXTRA_PAGES.find((e) => e.id === "page:account")!,
     ...["act:lang", "act:signout"].map((id) => ACTIONS.find((a) => a.id === id)!),
   ],
@@ -167,7 +168,7 @@ export function entriesFor(vertical: VerticalId | null | undefined): SearchEntry
 /** Gợi ý khi chưa gõ gì: trang chủ, việc cần làm, dashboard, Hỏi AI và lối tắt đầu tiên của subdomain. */
 export function suggestedIdsFor(vertical: VerticalId | null | undefined): string[] {
   if (!vertical || vertical === "ecom") return ["page:overview", "page:profit", "page:orders", "page:products", "page:ai", "act:import-orders"];
-  if (isPublishOnly(vertical)) return ["page:publish"];
+  if (isPublishOnly(vertical)) return ["page:publish", "page:ai"];
   return ["page:home", "page:todos", "page:dashboards", "page:ai", VERTICAL_ACTIONS[vertical][0]!.id];
 }
 
