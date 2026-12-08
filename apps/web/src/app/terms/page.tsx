@@ -39,8 +39,8 @@ export default function TermsPage() {
 
       <Section id="tai-khoan" title="3. Tài khoản">
         <ul>
-          <li>Bạn đăng nhập bằng tài khoản Google và phải từ 16 tuổi trở lên.</li>
-          <li>Bạn chịu trách nhiệm về hoạt động dưới tài khoản của mình và về việc giữ an toàn cho tài khoản Google đó.</li>
+          <li>Bạn đăng nhập bằng tài khoản Google hoặc bằng mã gửi tới email của bạn, và phải từ 16 tuổi trở lên.</li>
+          <li>Bạn chịu trách nhiệm về hoạt động dưới tài khoản của mình và về việc giữ an toàn cho tài khoản Google hoặc hộp thư email đó.</li>
           <li>Thông tin bạn cung cấp phải chính xác. Hãy báo cho chúng tôi nếu nghi ngờ tài khoản bị truy cập trái phép.</li>
         </ul>
       </Section>

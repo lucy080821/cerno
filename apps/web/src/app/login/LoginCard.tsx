@@ -19,7 +19,7 @@ function clock(sec: number): string {
 }
 
 /**
- * Thẻ đăng nhập: Google (cách chính) + mã một lần qua email (chỉ cho người được mời).
+ * Thẻ đăng nhập: Google hoặc mã một lần gửi qua email (ai cũng dùng được).
  * Bước "code" thay cả nội dung thẻ bằng màn "Kiểm tra hộp thư".
  */
 export function LoginCard({ next, top, footer }: { next?: string; top?: ReactNode; footer: ReactNode }) {
@@ -119,7 +119,7 @@ export function LoginCard({ next, top, footer }: { next?: string; top?: ReactNod
           <h1 className={styles.inboxTitle}>Kiểm tra hộp thư</h1>
           <p className={styles.inboxSub}>Chúng tôi đã gửi mã đăng nhập tới</p>
           <p className={styles.inboxEmail} data-i18n-skip>{email.trim().toLowerCase()}</p>
-          <p className={styles.inboxFine}>Nếu email này đã được mời · mã có hiệu lực trong ít phút</p>
+          <p className={styles.inboxFine}>Mã có hiệu lực trong ít phút · nhớ xem cả thư rác</p>
 
           <label className={styles.srOnly} htmlFor="otp-code">Nhập mã trong email</label>
           <input
@@ -170,7 +170,7 @@ export function LoginCard({ next, top, footer }: { next?: string; top?: ReactNod
       <div className={styles.head}>
         <LogoMark size={34} />
         <h1>{`Đăng nhập vào ${site.name}`}</h1>
-        <p className={styles.sub}>Không cần mật khẩu. Dùng Google hoặc email được mời.</p>
+        <p className={styles.sub}>Không cần mật khẩu. Dùng Google hoặc nhận mã qua email.</p>
       </div>
 
       {top}
@@ -182,7 +182,7 @@ export function LoginCard({ next, top, footer }: { next?: string; top?: ReactNod
       <div className={styles.or}><span>hoặc</span></div>
 
       <form className={styles.form} onSubmit={submitEmail}>
-        <label className={styles.label} htmlFor="otp-email">Email được mời</label>
+        <label className={styles.label} htmlFor="otp-email">Email</label>
         <input
           id="otp-email"
           className={styles.input}
@@ -208,7 +208,7 @@ export function LoginCard({ next, top, footer }: { next?: string; top?: ReactNod
           {busy === "send" ? <Spinner size={16} inline /> : "Gửi mã đăng nhập"}
         </button>
         <p className={styles.note}>
-          Đăng nhập bằng email chỉ dành cho người được mời xem hoặc sửa một dashboard, không dùng để tự tạo tài khoản mới.
+          Chưa có tài khoản thì Cerno tự tạo. Muốn chọn file Google Sheets làm nguồn dữ liệu, bạn cần đăng nhập bằng Google (cùng email thì vẫn là một tài khoản).
         </p>
       </form>
 
