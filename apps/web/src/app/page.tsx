@@ -127,6 +127,17 @@ const FAQ: Array<{ q: string; a: string }> = [
 ];
 
 /** Con số nói đúng điều ứng dụng làm (khớp công thức và hồ sơ phí ở trên), không phải số liệu khách hàng. */
+/** Logo kênh bán và định dạng file ở dải chạy dưới phần đầu trang (ảnh nền trong suốt ở public/img/channels; `show` = chiều cao hiển thị). */
+const CHANNEL_LOGOS = [
+  { name: "Shopee", src: "/img/channels/shopee.webp", w: 376, h: 128, show: 26 },
+  { name: "TikTok Shop", src: "/img/channels/tiktok-shop.webp", w: 616, h: 110, show: 24 },
+  { name: "Lazada", src: "/img/channels/lazada.webp", w: 332, h: 96, show: 26 },
+  { name: "Tiki", src: "/img/channels/tiki.webp", w: 166, h: 112, show: 30 },
+  { name: "Google Sheets", src: "/img/channels/google-sheets.webp", w: 403, h: 120, show: 30 },
+  { name: "Excel", src: "/img/channels/excel.webp", w: 119, h: 112, show: 30 },
+  { name: "CSV", src: "/img/channels/csv.webp", w: 112, h: 112, show: 30 },
+];
+
 const STATS: Array<{ n: string; label: string; note: string }> = [
   { n: "3", label: "Khoản trừ vào mỗi đơn", note: "Phí sàn, giá vốn, quảng cáo" },
   { n: "2", label: "Biểu phí sàn ước tính sẵn", note: "Shopee và TikTok Shop" },
@@ -249,15 +260,18 @@ export default function HomePage() {
 
         <section className={s.channels} aria-label="Kênh và định dạng được hỗ trợ">
           <p>Làm việc với file và kênh quen thuộc</p>
-          <ul>
-            <li><img src="/img/channels/shopee.webp" alt="Shopee" width={376} height={128} loading="lazy" decoding="async" /></li>
-            <li><img src="/img/channels/tiktok-shop.webp" alt="TikTok Shop" width={616} height={110} loading="lazy" decoding="async" /></li>
-            <li>Lazada</li>
-            <li>Tiki</li>
-            <li>Google Sheets</li>
-            <li>Excel</li>
-            <li>CSV</li>
-          </ul>
+          {/* Chạy vô hạn: danh sách được vẽ hai lần, dịch sang trái đúng một nửa rồi lặp lại nên không có chỗ nối. Bản sao thứ hai chỉ để trang trí. */}
+          <div className={s.marquee}>
+            <ul className={s.track}>
+              {[0, 1].map((copy) =>
+                CHANNEL_LOGOS.map((c) => (
+                  <li key={`${copy}-${c.name}`} aria-hidden={copy === 1 ? true : undefined}>
+                    <img src={c.src} alt={copy === 1 ? "" : c.name} width={c.w} height={c.h} style={{ height: c.show }} decoding="async" />
+                  </li>
+                )),
+              )}
+            </ul>
+          </div>
         </section>
 
         <section className={s.section} id="thu-ngay" aria-labelledby="h-tool">
