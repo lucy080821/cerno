@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PLATFORM_LABEL, STATUS_LABEL, isoToVnLocal, vnDay, vnLocalToIso, type Platform, type PostItem } from "@/lib/publish/types";
+import { PLATFORM_LABEL, STATUS_LABEL, isPlatformScheduled, isoToVnLocal, postStatusLabel, vnDay, vnLocalToIso, type Platform, type PostItem } from "@/lib/publish/types";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
 import { ApiError, api } from "./api";
 import c from "./calendar.module.css";
+import { PlatformIcon } from "./PlatformIcon";
 
 const DOW = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 const WEEKDAY = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"];
@@ -175,7 +176,7 @@ export function CalendarView({ version, onOpen }: { version: number; onOpen: (vi
         onOpen(p.videoId);
       }
     },
-    title: `${PLATFORM_LABEL[p.platform]} · ${STATUS_LABEL[p.status]} · ${p.videoTitle}`,
+    title: `${PLATFORM_LABEL[p.platform]} · ${postStatusLabel(p)} · ${p.videoTitle}`,
   });
 
   const month = anchor.slice(0, 7);
@@ -214,7 +215,7 @@ export function CalendarView({ version, onOpen }: { version: number; onOpen: (vi
           <button className={c.tab} aria-pressed={platform === "all"} onClick={() => setPlatform("all")}>Tất cả</button>
           {PLATFORMS.map((pl) => (
             <button key={pl} className={c.tab} aria-pressed={platform === pl} onClick={() => setPlatform(pl)}>
-              <span className={c.dot} data-p={pl} />
+              <PlatformIcon platform={pl} size={14} className={c.picon} />
               {NAME[pl]}
             </button>
           ))}
@@ -263,8 +264,10 @@ export function CalendarView({ version, onOpen }: { version: number; onOpen: (vi
                       >
                         <span className={c.evTitle} data-i18n-skip>{p.videoTitle}</span>
                         <span className={c.evMeta}>
-                          {timeOf(p)} · {NAME[p.platform]}
+                          <PlatformIcon platform={p.platform} size={11} className={c.evIcon} />
+                          {timeOf(p)}
                           {(p.status === "failed" || p.status === "published") && <span className={c.evState}>{STATUS_LABEL[p.status]}</span>}
+                          {isPlatformScheduled(p) && <span className={c.evState} title={postStatusLabel(p)}>✓</span>}
                         </span>
                       </div>
                     );
@@ -285,6 +288,7 @@ export function CalendarView({ version, onOpen }: { version: number; onOpen: (vi
               <span className={c.num}>{Number(day.slice(8))}</span>
               {(byDay.get(day) ?? []).map((p) => (
                 <div key={p.id} className={c.ev} {...eventProps(p)}>
+                  <PlatformIcon platform={p.platform} size={11} className={c.evIcon} />
                   <time>{timeOf(p)}</time>
                   <span className={c.evTitle} data-i18n-skip>{p.videoTitle}</span>
                 </div>

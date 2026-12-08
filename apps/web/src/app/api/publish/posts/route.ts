@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { CreatePostsInput } from "@/lib/publish/types";
 import { guard, jsonError, missingTable, MIGRATION_MSG, readJson } from "@/lib/server/publish/http";
-import { PostError, listPosts, publishNow, upsertPosts } from "@/lib/server/publish/posts";
+import { PostError, listPosts, publishNow, scheduleNative, upsertPosts } from "@/lib/server/publish/posts";
 import { createRateLimiter } from "@/lib/server/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -25,7 +25,7 @@ export async function GET(req: Request) {
 
 /**
  * Lưu bài cho một video (1–3 nền tảng, mỗi nền tảng caption riêng): nháp, hẹn giờ, hoặc `now: true` = đăng ngay (nút "Đăng cả 3").
- * Đăng ngay chạy luôn trong yêu cầu này rồi trả trạng thái từng nền tảng.
+ * Đăng ngay chạy luôn trong yêu cầu này rồi trả trạng thái từng nền tảng. Lên lịch thì YouTube/Facebook được tải lên và hẹn giờ ngay.
  */
 export async function POST(req: Request) {
   const auth = await guard(req, { write: true });
@@ -37,6 +37,8 @@ export async function POST(req: Request) {
   try {
     const ids = await upsertPosts(admin, { workspaceId: auth.workspaceId, userId: auth.user.id, videoId: parsed.data.videoId, drafts: parsed.data.posts, now: parsed.data.now });
     if (parsed.data.now) await publishNow(admin, ids);
+    // Lên lịch: YouTube/Facebook tải lên ngay và hẹn giờ trên chính nền tảng (TikTok để Cerno tự đăng lúc tới giờ).
+    else await scheduleNative(admin, ids);
     const r = await listPosts(auth.supabase, auth.workspaceId, { videoId: parsed.data.videoId });
     return NextResponse.json({ ids, posts: "posts" in r ? r.posts : [] });
   } catch (e) {

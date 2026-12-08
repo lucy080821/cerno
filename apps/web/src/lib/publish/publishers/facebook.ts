@@ -40,6 +40,8 @@ export function reelState(videoId: string, json: ReelStatus | null): PublishResu
   const errs = [s?.processing_phase?.error?.message, s?.publishing_phase?.error?.message].filter(Boolean);
   if (s?.video_status === "error" || errs.length)
     return { state: "failed", retryable: false, message: `Facebook không xử lý được video${errs[0] ? `: ${String(errs[0]).slice(0, 200)}` : "."}`, publishRef: videoId };
+  // Reel đã hẹn giờ trên Facebook, chưa tới giờ công khai.
+  if (s?.publishing_phase?.publish_status === "scheduled") return { state: "processing", publishRef: videoId };
   if (s?.publishing_phase?.status === "complete" || s?.publishing_phase?.publish_status === "published") {
     const link = json?.permalink_url;
     const url = link ? (link.startsWith("http") ? link : `https://www.facebook.com${link.startsWith("/") ? "" : "/"}${link}`) : `https://www.facebook.com/reel/${videoId}`;
@@ -50,7 +52,7 @@ export function reelState(videoId: string, json: ReelStatus | null): PublishResu
 
 export const facebookPublisher: Publisher = {
   platform: "facebook",
-  async publish({ post, file, accessToken, accountId, env, cover, f = fetch }) {
+  async publish({ post, file, accessToken, accountId, env, cover, scheduleAt, f = fetch }) {
     if (!accountId) return { state: "failed", retryable: false, message: "Chưa chọn Fanpage." };
     const reels = `${graphBase(env)}/${encodeURIComponent(accountId)}/video_reels`;
     let videoId: string;
@@ -86,7 +88,9 @@ export const facebookPublisher: Publisher = {
       const bytes = await cover().catch(() => null);
       coverNote = bytes ? await setFacebookThumbnail(graphBase(env), videoId, bytes, accessToken, f) : "Không đọc được ảnh bìa đã chọn, Facebook dùng ảnh tự động.";
     }
-    const r = await finish(post.caption, post.hashtags, reels, videoId, accessToken, f);
+    const r = await finish(post.caption, post.hashtags, reels, videoId, accessToken, f, scheduleAt);
+    if (scheduleAt && r.state === "processing")
+      return { state: "scheduled", remoteId: videoId, url: `https://www.facebook.com/reel/${videoId}`, publishRef: videoId, notice: coverNote };
     return coverNote && r.state === "processing" ? { ...r, notice: coverNote } : r;
   },
   async checkStatus({ post, accessToken, accountId, env, f = fetch }) {
@@ -99,13 +103,45 @@ export const facebookPublisher: Publisher = {
       const r = reelState(videoId, json);
       // Đã tải xong mà chưa từng xuất bản (lần trước lỗi ở bước finish): xuất bản lại một lần.
       const ph = json?.status?.publishing_phase?.status;
-      if (r.state === "processing" && json?.status?.uploading_phase?.status === "complete" && (!ph || ph === "not_started") && accountId) {
+      if (
+        r.state === "processing" &&
+        json?.status?.uploading_phase?.status === "complete" &&
+        (!ph || ph === "not_started") &&
+        json?.status?.publishing_phase?.publish_status !== "scheduled" &&
+        accountId
+      ) {
         return finish(post.caption, post.hashtags, `${graphBase(env)}/${encodeURIComponent(accountId)}/video_reels`, videoId, accessToken, f);
       }
       return r;
     } catch {
       return { state: "processing", publishRef: videoId };
     }
+  },
+  async reschedule({ ref, at, accessToken, env, f = fetch }) {
+    try {
+      const res = await f(`${graphBase(env)}/${encodeURIComponent(ref)}`, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ scheduled_publish_time: String(Math.floor(at / 1000)), access_token: accessToken }),
+        signal: AbortSignal.timeout(30_000),
+      });
+      const json = await readJsonSafe<{ success?: boolean } & GraphError>(res);
+      if (res.ok && json?.success !== false && !json?.error) return null;
+    } catch {
+      /* ghi chú bên dưới */
+    }
+    return "Không đổi được giờ hẹn trên Facebook. Bạn có thể đổi trong Meta Business Suite.";
+  },
+  async remove({ ref, accessToken, env, f = fetch }) {
+    try {
+      const res = await f(`${graphBase(env)}/${encodeURIComponent(ref)}?access_token=${encodeURIComponent(accessToken)}`, { method: "DELETE", signal: AbortSignal.timeout(30_000) });
+      const json = await readJsonSafe<{ success?: boolean } & GraphError>(res);
+      // Đã bị xoá trước đó (100/404) cũng coi là xong.
+      if ((res.ok && json?.success !== false) || res.status === 404 || json?.error?.code === 100) return null;
+    } catch {
+      /* ghi chú bên dưới */
+    }
+    return "Không xoá được Reel đã hẹn trên Facebook. Hãy xoá trong Meta Business Suite để bài không tự đăng.";
   },
   async fetchStats({ posts, accessToken, env, f = fetch }) {
     const out = new Map<string, { views?: number; likes?: number; comments?: number }>();
@@ -149,18 +185,21 @@ export async function setFacebookThumbnail(base: string, videoId: string, bytes:
   return "Chưa đặt được ảnh bìa trên Facebook. Bạn có thể đổi ảnh bìa của Reel trong Meta Business Suite.";
 }
 
-async function finish(caption: string, hashtags: string[], reels: string, videoId: string, accessToken: string, f: typeof fetch): Promise<PublishResult> {
+async function finish(caption: string, hashtags: string[], reels: string, videoId: string, accessToken: string, f: typeof fetch, scheduleAt?: number | null): Promise<PublishResult> {
   try {
+    const params = new URLSearchParams({
+      upload_phase: "finish",
+      video_id: videoId,
+      video_state: scheduleAt ? "SCHEDULED" : "PUBLISHED",
+      description: composeCaption(caption, hashtags).slice(0, 2200),
+      access_token: accessToken,
+    });
+    // Hẹn giờ của Facebook: Reel tự công khai vào mốc này (giây Unix). CHƯA kiểm với Page thật.
+    if (scheduleAt) params.set("scheduled_publish_time", String(Math.floor(scheduleAt / 1000)));
     const res = await f(reels, {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        upload_phase: "finish",
-        video_id: videoId,
-        video_state: "PUBLISHED",
-        description: composeCaption(caption, hashtags).slice(0, 2200),
-        access_token: accessToken,
-      }),
+      body: params,
       signal: AbortSignal.timeout(30_000),
     });
     const json = await readJsonSafe<{ success?: boolean } & GraphError>(res);

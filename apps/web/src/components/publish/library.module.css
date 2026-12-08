@@ -132,7 +132,9 @@
 .swatches i { width: 15px; height: 15px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(20, 22, 43, 0.14); }
 .platforms { display: grid; gap: 3px; margin-bottom: 12px; }
 .pf { display: flex; gap: 10px; color: #8b8da3; white-space: nowrap; }
-.pfName { width: 88px; flex: none; }
+.pfName { width: 88px; flex: none; display: inline-flex; align-items: center; gap: 6px; }
+.pfIcon { flex: none; display: block; }
+.pf[data-s="none"] .pfIcon { opacity: 0.45; }
 .pf[data-s="published"] { color: #0e8f82; }
 .pf[data-s="scheduled"] { color: var(--violet); }
 .pf[data-s="publishing"], .pf[data-s="processing"] { color: #b7790d; }

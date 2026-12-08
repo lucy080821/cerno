@@ -67,6 +67,7 @@ const iso = (ms: number) => new Date(ms).toISOString();
 
 /** Kết quả đăng → bản vá cột (hàm thuần). `attempts` = số lần đã thử, tính cả lần này. */
 export function patchFor(r: PublishResult, attempts: number, now: number): PostPatch {
+  if (r.state === "scheduled") return scheduledPatch(r);
   if (r.state === "published")
     return {
       status: "published",
@@ -100,6 +101,41 @@ export function patchFor(r: PublishResult, attempts: number, now: number): PostP
   };
 }
 
+/** Đã hẹn được trên nền tảng: bài vẫn "scheduled" (tới giờ claim_due_posts nhận và chỉ hỏi trạng thái nhờ `publish_ref`). */
+function scheduledPatch(r: Extract<PublishResult, { state: "scheduled" }>): PostPatch {
+  return {
+    status: "scheduled",
+    publish_ref: r.publishRef,
+    remote_id: r.remoteId,
+    remote_url: r.url ?? null,
+    notice: r.notice ?? null,
+    last_error: null,
+    lease_until: null,
+    next_attempt_at: null,
+    attempts: 0,
+  };
+}
+
+/**
+ * Bản vá sau lần thử hẹn giờ trên nền tảng (hàm thuần). Không hẹn được thì KHÔNG coi là lỗi: bài quay về "scheduled" như cũ để
+ * Cerno tự đăng lúc tới giờ, kèm ghi chú lý do.
+ */
+export function nativePatch(r: PublishResult, platform: Platform, attempts: number, now: number): PostPatch {
+  if (r.state === "scheduled") return scheduledPatch(r);
+  if (r.state !== "failed") return patchFor(r, attempts, now);
+  return {
+    status: "scheduled",
+    publish_ref: null,
+    remote_id: null,
+    remote_url: null,
+    last_error: null,
+    lease_until: null,
+    next_attempt_at: null,
+    attempts: 0,
+    notice: `Chưa hẹn giờ được trên ${PLATFORM_NAME[platform]} (${r.message.slice(0, 300)}) Cerno sẽ tự đăng lúc tới giờ.`,
+  };
+}
+
 const isRevoked = (e: unknown) => !!e && typeof e === "object" && (e as { code?: string }).code === "revoked";
 const errMessage = (e: unknown, platform: Platform) =>
   isRevoked(e) ? `Kết nối ${PLATFORM_NAME[platform]} đã bị thu hồi, hãy kết nối lại.` : `Không lấy được quyền truy cập ${PLATFORM_NAME[platform]}, sẽ thử lại.`;
@@ -110,11 +146,13 @@ const linkAccount = (post: PostRow, conn: Connection): string =>
   post.platform === "tiktok" && typeof post.options?.username === "string" ? (post.options.username as string) : conn.accountId;
 
 /** Đăng MỘT bài đã nhận (đã ở trạng thái publishing). Trả kết quả cuối cùng đã ghi. */
-export async function publishOne(post: PostRow, deps: RunDeps): Promise<PublishResult> {
+export async function publishOne(post: PostRow, deps: RunDeps, opts: { scheduleAt?: number | null } = {}): Promise<PublishResult> {
   const now = deps.now();
+  const scheduleAt = opts.scheduleAt ?? null;
+  const patchOf = (r: PublishResult, at: number) => (scheduleAt ? nativePatch(r, post.platform, post.attempts, at) : patchFor(r, post.attempts, at));
   const fail = async (message: string, retryable: boolean): Promise<PublishResult> => {
     const r: PublishResult = { state: "failed", retryable, message };
-    await deps.save(post.id, patchFor(r, post.attempts, now));
+    await deps.save(post.id, patchOf(r, now));
     return r;
   };
   const publisher = deps.publishers[post.platform];
@@ -131,7 +169,7 @@ export async function publishOne(post: PostRow, deps: RunDeps): Promise<PublishR
   }
 
   // Đã có phiên trên nền tảng (lần trước lỗi sau khi gửi): chỉ hỏi trạng thái, KHÔNG upload lại để tránh đăng hai lần.
-  if (post.publish_ref && publisher.checkStatus) {
+  if (post.publish_ref && publisher.checkStatus && !scheduleAt) {
     const r = await publisher.checkStatus({ post, accessToken: token, accountId: linkAccount(post, conn), env: deps.env });
     const patch = patchFor(r, post.attempts, now);
     // Nền tảng xác nhận lần đăng đó đã hỏng hẳn: bỏ mã phiên để lần "Thử lại" sau tải lên từ đầu (không còn nguy cơ đăng trùng).
@@ -148,18 +186,47 @@ export async function publishOne(post: PostRow, deps: RunDeps): Promise<PublishR
 
   const coverPath = coverOf(post.options)?.path;
   const cover = coverPath && deps.cover ? () => deps.cover!(coverPath) : null;
-  let r = await publisher.publish({ post, video, accessToken: token, accountId: conn.accountId, file: source, cover, env: deps.env });
+  let r = await publisher.publish({ post, video, accessToken: token, accountId: conn.accountId, file: source, cover, env: deps.env, scheduleAt });
   if (r.state === "failed" && r.auth && !r.publishRef) {
     try {
       token = await deps.token(conn.id, true);
-      r = await publisher.publish({ post, video, accessToken: token, accountId: conn.accountId, file: source, cover, env: deps.env });
+      r = await publisher.publish({ post, video, accessToken: token, accountId: conn.accountId, file: source, cover, env: deps.env, scheduleAt });
     } catch (e) {
       r = { state: "failed", retryable: !isRevoked(e), message: errMessage(e, post.platform) };
     }
   }
   // Facebook/TikTok trả "processing": hỏi trạng thái ngay một lần (video ngắn thường xong rất nhanh).
-  await deps.save(post.id, patchFor(r, post.attempts, deps.now()));
+  await deps.save(post.id, patchOf(r, deps.now()));
   return r;
+}
+
+/**
+ * Thao tác trên video đã hẹn ở nền tảng (đổi giờ hoặc xoá). Trả null nếu được (hoặc bài không có gì trên nền tảng), câu lỗi nếu không.
+ * Lỗi lấy token cũng trả câu lỗi: người gọi KHÔNG được coi video trên nền tảng đã đổi/xoá.
+ */
+export async function remoteAction(
+  post: Pick<PostRow, "platform" | "connection_id" | "publish_ref"> & Partial<PostRow>,
+  deps: Pick<RunDeps, "publishers" | "connection" | "token" | "env">,
+  action: { kind: "remove" } | { kind: "reschedule"; at: number; post: PostRow },
+): Promise<string | null> {
+  if (!post.publish_ref) return null;
+  const publisher = deps.publishers[post.platform];
+  const fn = action.kind === "remove" ? publisher?.remove : publisher?.reschedule;
+  const name = PLATFORM_NAME[post.platform];
+  if (!fn) return `${name} không hỗ trợ thao tác này.`;
+  const conn = post.connection_id ? await deps.connection(post.connection_id) : null;
+  if (!conn) return `Tài khoản ${name} đã bị ngắt kết nối nên không sửa được video đã hẹn. Hãy làm trên ${name}.`;
+  const run = async (force: boolean) => {
+    const accessToken = await deps.token(conn.id, force);
+    return action.kind === "remove"
+      ? publisher!.remove!({ ref: post.publish_ref!, accessToken, env: deps.env })
+      : publisher!.reschedule!({ ref: post.publish_ref!, accessToken, env: deps.env, at: action.at, post: action.post });
+  };
+  try {
+    return await run(false);
+  } catch (e) {
+    return errMessage(e, post.platform);
+  }
 }
 
 export async function runDuePosts(deps: RunDeps, limit = 10): Promise<RunSummary> {
@@ -175,7 +242,7 @@ export async function runDuePosts(deps: RunDeps, limit = 10): Promise<RunSummary
     try {
       const r = await publishOne(post, deps);
       if (r.state === "published") sum.published++;
-      else if (r.state === "processing") sum.processing++;
+      else if (r.state === "processing" || r.state === "scheduled") sum.processing++;
       else if (r.retryable && post.attempts < MAX_ATTEMPTS) sum.retrying++;
       else sum.failed++;
     } catch {

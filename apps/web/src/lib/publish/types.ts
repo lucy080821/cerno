@@ -38,6 +38,36 @@ export const STATUS_LABEL: Record<PostStatus, string> = {
   canceled: "Đã huỷ",
 };
 
+/**
+ * Hẹn giờ CÓ SẴN của nền tảng (YouTube `publishAt`, Facebook Reels `scheduled_publish_time`): khi lên lịch, Cerno tải video lên ngay
+ * và nhờ nền tảng tự công khai đúng giờ, nên bài hiện trong lịch của YouTube Studio / Meta Business Suite. TikTok không có hẹn giờ
+ * qua API nên Cerno tự đăng lúc tới giờ. Giờ quá gần (dưới mức tối thiểu) hoặc quá xa thì cũng để Cerno tự đăng.
+ */
+export const NATIVE_SCHEDULE: Partial<Record<Platform, { minMs: number; maxMs: number }>> = {
+  youtube: { minMs: 15 * 60_000, maxMs: 365 * 86400_000 },
+  // Facebook cho hẹn Reel từ khoảng 10–20 phút tới vài tháng; dùng khoảng an toàn. CHƯA kiểm với Page thật.
+  facebook: { minMs: 20 * 60_000, maxMs: 29 * 86400_000 },
+};
+
+/** Mốc (ms) để hẹn giờ trên nền tảng, hoặc null nếu bài này để Cerno tự đăng. YouTube chỉ hẹn được video sẽ CÔNG KHAI. */
+export function nativeScheduleAt(platform: Platform, options: Record<string, unknown> | null | undefined, scheduledAt: string | null | undefined, now: number): number | null {
+  const w = NATIVE_SCHEDULE[platform];
+  const at = scheduledAt ? Date.parse(scheduledAt) : NaN;
+  if (!w || !Number.isFinite(at) || at - now < w.minMs || at - now > w.maxMs) return null;
+  if (platform === "youtube") {
+    const o = YoutubeOptions.safeParse(options ?? {});
+    if (!o.success || o.data.privacy !== "public") return null;
+  }
+  return at;
+}
+
+/** Bài đã được tải lên và hẹn giờ ngay trên nền tảng (chưa công khai). */
+export const isPlatformScheduled = (p: { status: PostStatus; remoteUrl: string | null }): boolean => p.status === "scheduled" && !!p.remoteUrl;
+
+/** Nhãn trạng thái hiển thị, phân biệt "Cerno sẽ đăng" với "đã hẹn trên nền tảng". */
+export const postStatusLabel = (p: { status: PostStatus; remoteUrl: string | null; platform: Platform }): string =>
+  isPlatformScheduled(p) ? `Đã hẹn trên ${PLATFORM_LABEL[p.platform].split(" ")[0]}` : STATUS_LABEL[p.status];
+
 /** Giới hạn nội dung (kiểm lại với tài liệu mới nhất của từng nền tảng). */
 export const LIMITS = {
   youtubeTitle: 100,

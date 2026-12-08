@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { PLATFORM_PROVIDER, coverOf, isEditable, readinessErrors, type PostDraft, type PostItem, type PostStatus } from "@/lib/publish/types";
-import { checkProcessing, publishOne } from "@/lib/publish/run-due";
+import { PLATFORM_PROVIDER, coverOf, isEditable, nativeScheduleAt, readinessErrors, type PostDraft, type PostItem, type PostStatus } from "@/lib/publish/types";
+import { checkProcessing, publishOne, remoteAction } from "@/lib/publish/run-due";
 import type { PostRow } from "@/lib/publish/publishers/types";
 import { liveRunDeps } from "./live";
 
@@ -82,12 +82,32 @@ export async function upsertPosts(
     if (!args.now && d.scheduledAt && Date.parse(d.scheduledAt) < Date.now() - 5 * 60_000) throw new PostError("Giờ đăng đã qua, hãy chọn giờ khác.");
   }
 
-  const { data: existing } = await admin.from("social_posts").select("id, platform, status").eq("video_id", videoId);
-  const byPlatform = new Map((existing ?? []).map((r) => [r.platform as string, r]));
+  const { data: existing } = await admin.from("social_posts").select(`${ROW_COLS}`).eq("video_id", videoId);
+  const byPlatform = new Map((existing ?? []).map((r) => [r.platform as string, r as unknown as PostRow]));
   const ids: string[] = [];
   const nowIso = new Date().toISOString();
+  const deps = liveRunDeps(admin);
+  const cleared = new Set<string>();
   for (const d of drafts) {
     const schedule = args.now ? nowIso : d.scheduledAt;
+    const prev = byPlatform.get(d.platform);
+    // Bài đã tải lên và hẹn giờ trên nền tảng: nội dung không đổi thì giữ video đó (chỉ đổi giờ nếu cần), đổi nội dung thì xoá bản đã hẹn trước.
+    if (prev && prev.status === "scheduled" && prev.publish_ref) {
+      const sameContent = !args.now && !!schedule && sameDraft(prev, d);
+      if (sameContent) {
+        const at = Date.parse(schedule!);
+        if (at !== Date.parse(prev.scheduled_at ?? "")) {
+          const err = await remoteAction(prev, deps, { kind: "reschedule", at, post: prev });
+          if (err) throw new PostError(err, 409);
+          await admin.from("social_posts").update({ scheduled_at: new Date(at).toISOString(), updated_at: nowIso }).eq("id", prev.id);
+        }
+        ids.push(prev.id);
+        continue;
+      }
+      const err = await remoteAction(prev, deps, { kind: "remove" });
+      if (err) throw new PostError(`${err} Sau đó hãy lưu lại.`, 409);
+      cleared.add(prev.id);
+    }
     const row = {
       connection_id: d.connectionId,
       title: d.title,
@@ -108,7 +128,10 @@ export async function upsertPosts(
     const old = byPlatform.get(d.platform);
     if (old) {
       if (!isEditable(old.status as PostStatus)) throw new PostError("Bài trên nền tảng này đang đăng hoặc đã đăng, không sửa được.", 409);
-      const { error } = await admin.from("social_posts").update(row).eq("id", old.id as string);
+      const { error } = await admin
+        .from("social_posts")
+        .update(cleared.has(old.id) ? { ...row, publish_ref: null, remote_id: null, remote_url: null } : row)
+        .eq("id", old.id as string);
       if (error) throw new PostError("Không lưu được bài đăng", 500);
       ids.push(old.id as string);
     } else {
@@ -122,6 +145,97 @@ export async function upsertPosts(
     }
   }
   return ids;
+}
+
+const ROW_COLS =
+  "id, workspace_id, video_id, platform, connection_id, title, caption, hashtags, options, consent_at, scheduled_at, status, publish_ref, remote_id, remote_url, attempts, created_at";
+
+/** Nội dung bài (trừ giờ) giống bản đang hẹn trên nền tảng. */
+function sameDraft(prev: PostRow, d: PostDraft): boolean {
+  const norm = (v: unknown) => JSON.stringify(v, (_k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x));
+  return (
+    prev.connection_id === d.connectionId &&
+    prev.title === d.title &&
+    prev.caption === d.caption &&
+    norm(prev.hashtags) === norm(d.hashtags) &&
+    norm(prev.options ?? {}) === norm(d.options ?? {})
+  );
+}
+
+/**
+ * Hẹn giờ có sẵn của nền tảng: với bài YouTube/Facebook vừa lên lịch (đủ xa giờ đăng), tải video lên NGAY và nhờ nền tảng tự công khai
+ * đúng giờ, nên bài hiện trong YouTube Studio / Meta Business Suite. Nhận bài bằng cách chuyển scheduled → publishing với thuê tới đúng
+ * giờ hẹn (cron không nhận bài này sớm hơn). Không hẹn được thì bài quay về "scheduled" và Cerno tự đăng lúc tới giờ.
+ */
+export async function scheduleNative(admin: SupabaseClient, ids: string[]): Promise<void> {
+  if (!ids.length) return;
+  const { data } = await admin.from("social_posts").select(ROW_COLS).in("id", ids).eq("status", "scheduled").is("publish_ref", null);
+  const now = Date.now();
+  const deps = liveRunDeps(admin, { deadline: now + 4 * 60_000 });
+  for (const row of (data ?? []) as PostRow[]) {
+    const at = nativeScheduleAt(row.platform, row.options, row.scheduled_at, now);
+    if (!at || !deps.publishers[row.platform]?.reschedule) continue;
+    const { data: claimed } = await admin
+      .from("social_posts")
+      .update({ status: "publishing", lease_until: new Date(at).toISOString(), attempts: 1, updated_at: new Date().toISOString() })
+      .eq("id", row.id)
+      .eq("status", "scheduled")
+      .is("publish_ref", null)
+      .select(ROW_COLS);
+    const post = (claimed?.[0] as PostRow | undefined) ?? null;
+    if (!post) continue;
+    try {
+      await publishOne(post, deps, { scheduleAt: at });
+    } catch {
+      await deps.save(post.id, {
+        status: "scheduled",
+        lease_until: null,
+        attempts: 0,
+        notice: "Chưa hẹn giờ được trên nền tảng. Cerno sẽ tự đăng lúc tới giờ.",
+      });
+    }
+  }
+}
+
+/** Đổi giờ bài đã hẹn. Bài đã hẹn trên nền tảng thì đổi ở nền tảng trước; bài chưa hẹn thì thử hẹn trên nền tảng. Trả câu lỗi hoặc null. */
+export async function reschedulePost(admin: SupabaseClient, workspaceId: string, id: string, at: string): Promise<{ error: string; status: number } | null> {
+  const { data } = await admin.from("social_posts").select(ROW_COLS).eq("id", id).eq("workspace_id", workspaceId).maybeSingle();
+  const post = data as PostRow | null;
+  if (!post) return { error: "Không tìm thấy bài đăng", status: 404 };
+  if (post.status !== "scheduled") return { error: "Chỉ đổi giờ được bài đang hẹn giờ.", status: 409 };
+  if (post.publish_ref) {
+    const ms = Date.parse(at);
+    const w = nativeScheduleAt(post.platform, post.options, at, Date.now());
+    if (!w) return { error: "Giờ này quá gần hoặc quá xa để hẹn trên nền tảng. Hãy chọn giờ khác, hoặc huỷ bài rồi lên lịch lại.", status: 400 };
+    const err = await remoteAction(post, liveRunDeps(admin), { kind: "reschedule", at: ms, post });
+    if (err) return { error: err, status: 409 };
+  }
+  const { error } = await admin.from("social_posts").update({ scheduled_at: at, updated_at: new Date().toISOString() }).eq("id", id).eq("status", "scheduled");
+  if (error) return { error: "Không lưu được", status: 500 };
+  if (!post.publish_ref) await scheduleNative(admin, [id]);
+  return null;
+}
+
+/** Huỷ bài chưa đăng. Bài đã hẹn trên nền tảng thì xoá video đó trước; xoá không được vẫn huỷ trong Cerno và trả lời nhắc. */
+export async function cancelPost(admin: SupabaseClient, workspaceId: string, id: string): Promise<{ ok: boolean; warning?: string | null }> {
+  const { data } = await admin.from("social_posts").select(ROW_COLS).eq("id", id).eq("workspace_id", workspaceId).in("status", ["draft", "scheduled", "failed"]).maybeSingle();
+  const post = data as PostRow | null;
+  if (!post) return { ok: false };
+  const warning = post.status === "scheduled" && post.publish_ref ? await remoteAction(post, liveRunDeps(admin), { kind: "remove" }) : null;
+  const { data: done } = await admin
+    .from("social_posts")
+    .update({
+      status: "canceled",
+      next_attempt_at: null,
+      lease_until: null,
+      ...(post.status === "scheduled" && post.publish_ref ? { publish_ref: null, remote_id: null, remote_url: null } : {}),
+      ...(warning ? { notice: warning } : {}),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id)
+    .in("status", ["draft", "scheduled", "failed"])
+    .select("id");
+  return { ok: !!done?.length, warning };
 }
 
 /**

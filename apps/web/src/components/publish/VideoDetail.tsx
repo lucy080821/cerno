@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
-import { PLATFORMS, PLATFORM_LABEL, STATUS_LABEL, type PostItem, type VideoItem } from "@/lib/publish/types";
+import { PLATFORMS, PLATFORM_LABEL, STATUS_LABEL, isPlatformScheduled, type PostItem, type VideoItem } from "@/lib/publish/types";
 import { aspectLabel, paletteOf, printSize } from "@/lib/publish/library";
 import { vnDateTime } from "@/lib/format/vn-time";
 import { AnalysisPanel } from "./AnalysisPanel";
 import { api } from "./api";
 import { Print, fmtDuration, fmtSize } from "./Library";
 import s from "./library.module.css";
+import { PlatformIcon } from "./PlatformIcon";
 
 const fmtViews = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1).replace(".", ",")}tr` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(".", ",")}k` : String(n));
 /** dd/mm HH:mm (giờ VN) cho dòng nền tảng. */
@@ -134,15 +135,15 @@ export function VideoDetail({
                   const label = PLATFORM_LABEL[p].split(" ")[0];
                   if (!post) return (
                     <div key={p} className={s.pf} data-s="none">
-                      <span className={s.pfName}>○ {label}</span>
+                      <span className={s.pfName}><PlatformIcon platform={p} size={13} className={s.pfIcon} />{label}</span>
                       <span>Chưa đăng</span>
                     </div>
                   );
-                  const when = post.status === "published" ? short(post.publishedAt) : post.status === "scheduled" ? `lịch ${short(post.scheduledAt)}` : STATUS_LABEL[post.status];
+                  const when = post.status === "published" ? short(post.publishedAt) : post.status === "scheduled" ? isPlatformScheduled(post) ? `đã hẹn ${short(post.scheduledAt)}` : `lịch ${short(post.scheduledAt)}` : STATUS_LABEL[post.status];
                   const views = post.stats?.views;
                   return (
                     <div key={p} className={s.pf} data-s={post.status}>
-                      <span className={s.pfName}>{post.status === "published" ? "●" : "○"} {label}</span>
+                      <span className={s.pfName}><PlatformIcon platform={p} size={13} className={s.pfIcon} />{label}</span>
                       <span>{when}</span>
                       {views !== undefined && <span>{`${fmtViews(views)} xem`}</span>}
                       {post.remoteUrl && (

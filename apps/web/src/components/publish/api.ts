@@ -98,7 +98,7 @@ export const api = {
   },
   savePosts: (v: { videoId: string; posts: PostDraft[]; now: boolean }) => call<{ ids: string[]; posts: PostItem[] }>("/api/publish/posts", body(v)),
   reschedule: (id: string, scheduledAt: string) => call(`/api/publish/posts/${id}`, body({ scheduledAt }, "PATCH")),
-  cancel: (id: string) => call(`/api/publish/posts/${id}/cancel`, { method: "POST" }),
+  cancel: (id: string) => call<{ ok: boolean; warning?: string | null }>(`/api/publish/posts/${id}/cancel`, { method: "POST" }),
   retry: (id: string) => call(`/api/publish/posts/${id}/retry`, { method: "POST" }),
   accounts: () => call<{ accounts: AccountItem[]; configured: Record<Platform, boolean> }>("/api/publish/accounts"),
   youtubeInfo: (connectionId: string) =>

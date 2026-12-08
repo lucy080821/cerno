@@ -8,6 +8,8 @@ import {
   PLATFORMS,
   PLATFORM_LABEL,
   STATUS_LABEL,
+  isPlatformScheduled,
+  postStatusLabel,
   TIKTOK_PRIVACY_LABEL,
   YT_CATEGORIES,
   coverOf,
@@ -257,7 +259,19 @@ export function Composer({
             ? { text: failed.map((p) => `${PLATFORM_LABEL[p.platform]}: ${p.lastError ?? "lỗi"}`).join(" · "), tone: "err" }
             : { text: mine.map((p) => `${PLATFORM_LABEL[p.platform]}: ${STATUS_LABEL[p.status]}`).join(" · "), tone: "ok" },
         );
-      } else setMsg({ text: mode === "draft" ? "Đã lưu nháp." : "Đã lên lịch. Giờ đăng thực tế có thể lệch tối đa khoảng 5 phút.", tone: "ok" });
+      } else if (mode === "draft") setMsg({ text: "Đã lưu nháp.", tone: "ok" });
+      else {
+        // Lên lịch: YouTube/Facebook đã được tải lên và hẹn giờ ngay trên nền tảng (nếu được); còn lại Cerno tự đăng lúc tới giờ.
+        const mine = r.posts.filter((p) => live.includes(p.platform));
+        const native = mine.filter(isPlatformScheduled);
+        const byCerno = mine.filter((p) => p.status === "scheduled" && !isPlatformScheduled(p) && !p.notice);
+        const parts = [
+          native.length ? `Đã hẹn giờ ngay trên ${native.map((p) => PLATFORM_LABEL[p.platform]).join(", ")}: bài đã hiện trong lịch của nền tảng.` : "",
+          byCerno.length ? `${byCerno.map((p) => PLATFORM_LABEL[p.platform]).join(", ")}: Cerno sẽ tự đăng lúc tới giờ (có thể lệch tối đa khoảng 5 phút).` : "",
+          ...mine.filter((p) => p.notice && !isPlatformScheduled(p)).map((p) => p.notice!),
+        ].filter(Boolean);
+        setMsg({ text: parts.join(" ") || "Đã lên lịch.", tone: "ok" });
+      }
     } catch (e) {
       setMsg({ text: e instanceof ApiError ? e.message : "Không lưu được.", tone: "err" });
     } finally {
@@ -370,7 +384,7 @@ export function Composer({
                 <button key={p} role="tab" className={s.ptab} data-p={p} aria-selected={active === p} data-off={!drafts[p].enabled || locked(p)} onClick={() => setActive(p)}>
                   <PlatformIcon platform={p} size={16} className={s.picon} />
                   {PLATFORM_LABEL[p]}
-                  {postOf(p) && postOf(p)!.status !== "canceled" && <span className={s.dot} data-s={postOf(p)!.status}>{STATUS_LABEL[postOf(p)!.status]}</span>}
+                  {postOf(p) && postOf(p)!.status !== "canceled" && <span className={s.dot} data-s={postOf(p)!.status}>{postStatusLabel(postOf(p)!)}</span>}
                 </button>
               ))}
             </div>
@@ -378,7 +392,7 @@ export function Composer({
             {locked(active) && post ? (
               <div className={s.form}>
                 <div className={`${s.notice} ${post.status === "published" ? s.ok : s.warn}`}>
-                  {STATUS_LABEL[post.status]}
+                  {postStatusLabel(post)}
                   {post.remoteUrl && (
                     <>
                       {" · "}

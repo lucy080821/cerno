@@ -140,10 +140,9 @@
   font-weight: 600;
   box-shadow: 0 1px 3px rgba(20, 22, 43, 0.12);
 }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c-muted); }
-.dot[data-p="facebook"] { background: #3b6cf0; }
-.dot[data-p="youtube"] { background: #e5484d; }
-.dot[data-p="tiktok"] { background: var(--c-teal); }
+/* Logo nền tảng (thay cho chấm màu). */
+.picon { flex: none; display: block; }
+.evIcon { flex: none; display: block; }
 
 .bar {
   display: flex;

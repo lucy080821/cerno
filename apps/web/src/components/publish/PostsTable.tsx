@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { PLATFORM_LABEL, STATUS_LABEL, isoToVnLocal, type Platform, type PostItem, type PostStatus } from "@/lib/publish/types";
+import { PLATFORM_LABEL, STATUS_LABEL, isPlatformScheduled, isoToVnLocal, postStatusLabel, type Platform, type PostItem, type PostStatus } from "@/lib/publish/types";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
 import { ApiError, api } from "./api";
 import s from "./publish.module.css";
+import c from "./calendar.module.css";
+import { PlatformIcon } from "./PlatformIcon";
 
 const fmt = (n: number | undefined) => (n === undefined ? "—" : n.toLocaleString("vi-VN"));
 const when = (iso: string | null) => (iso ? isoToVnLocal(iso).replace("T", " ") : "—");
@@ -43,14 +45,23 @@ export function PostsTable({ version, onOpen, onChanged }: { version: number; on
 
   async function act(p: PostItem, kind: "retry" | "cancel") {
     if (kind === "cancel") {
-      const ok = await dialog.confirm({ title: "Huỷ bài này?", message: `Bài trên ${PLATFORM_LABEL[p.platform]} sẽ không được đăng nữa.`, confirmText: "Huỷ bài", tone: "danger" });
+      const ok = await dialog.confirm({
+        title: "Huỷ bài này?",
+        message: isPlatformScheduled(p)
+          ? `Video đã hẹn giờ trên ${PLATFORM_LABEL[p.platform]} sẽ bị xoá và không được đăng nữa.`
+          : `Bài trên ${PLATFORM_LABEL[p.platform]} sẽ không được đăng nữa.`,
+        confirmText: "Huỷ bài",
+        tone: "danger",
+      });
       if (!ok) return;
     }
     setBusy(p.id);
     try {
-      await (kind === "retry" ? api.retry(p.id) : api.cancel(p.id));
+      const r = await (kind === "retry" ? api.retry(p.id) : api.cancel(p.id));
       await load();
       await onChanged();
+      const warning = (r as { warning?: string | null } | null)?.warning;
+      if (warning) await dialog.alert({ title: "Đã huỷ trong Cerno", message: warning });
     } catch (e) {
       await dialog.alert({ title: kind === "retry" ? "Không thử lại được" : "Không huỷ được", message: e instanceof ApiError ? e.message : "Thử lại sau." });
     } finally {
@@ -61,12 +72,15 @@ export function PostsTable({ version, onOpen, onChanged }: { version: number; on
   return (
     <div className={s.panel}>
       <div className={s.filters} style={{ marginBottom: 10 }}>
-        <select className={s.select} value={platform} onChange={(e) => setPlatform(e.target.value as Platform | "")} aria-label="Nền tảng">
-          <option value="">Mọi nền tảng</option>
+        <div className={c.tabs} role="group" aria-label="Nền tảng">
+          <button className={c.tab} aria-pressed={platform === ""} onClick={() => setPlatform("")}>Tất cả</button>
           {(Object.keys(PLATFORM_LABEL) as Platform[]).map((p) => (
-            <option key={p} value={p}>{PLATFORM_LABEL[p]}</option>
+            <button key={p} className={c.tab} aria-pressed={platform === p} onClick={() => setPlatform(p)}>
+              <PlatformIcon platform={p} size={14} className={c.picon} />
+              {PLATFORM_LABEL[p]}
+            </button>
           ))}
-        </select>
+        </div>
         <select className={s.select} value={status} onChange={(e) => setStatus(e.target.value as PostStatus | "")} aria-label="Trạng thái">
           <option value="">Mọi trạng thái</option>
           {(Object.keys(STATUS_LABEL) as PostStatus[]).map((k) => (
@@ -104,9 +118,14 @@ export function PostsTable({ version, onOpen, onChanged }: { version: number; on
                     <button className={s.link} onClick={() => onOpen(p.videoId)} data-i18n-skip>{p.videoTitle || "(chưa đặt tên)"}</button>
                     {p.accountName && <div className={`${s.small} ${s.muted}`} data-i18n-skip>{p.accountName}</div>}
                   </td>
-                  <td>{PLATFORM_LABEL[p.platform]}</td>
                   <td>
-                    <span className={s.dot} data-s={p.status}>{STATUS_LABEL[p.status]}</span>
+                    <span className={s.platformCell}>
+                      <PlatformIcon platform={p.platform} size={16} />
+                      {PLATFORM_LABEL[p.platform]}
+                    </span>
+                  </td>
+                  <td>
+                    <span className={s.dot} data-s={p.status}>{postStatusLabel(p)}</span>
                     {p.status === "failed" && p.lastError && <div className={`${s.small} ${s.danger}`} data-i18n-skip>{p.lastError}</div>}
                     {p.notice && <div className={`${s.small} ${s.muted}`}>{p.notice}</div>}
                   </td>

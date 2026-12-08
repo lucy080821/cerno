@@ -51,6 +51,8 @@ export interface VideoSource {
 
 export type PublishResult =
   | { state: "published"; remoteId: string; url?: string | null; notice?: string | null; publishRef?: string | null }
+  /** Đã tải lên và hẹn giờ ngay trên nền tảng (`scheduleAt`): nền tảng tự công khai đúng giờ; tới giờ Cerno chỉ hỏi trạng thái. */
+  | { state: "scheduled"; remoteId: string; url?: string | null; notice?: string | null; publishRef: string }
   /** Đã gửi, nền tảng đang xử lý: lượt sau gọi `checkStatus`. */
   | { state: "processing"; publishRef: string; notice?: string | null }
   | {
@@ -75,6 +77,16 @@ export interface PublishArgs {
   /** Ảnh bìa JPEG người dùng chọn (YouTube, Facebook). Không có = để nền tảng tự chọn. */
   cover?: (() => Promise<Uint8Array | null>) | null;
   env: Record<string, string | undefined>;
+  /** Có giá trị (ms) = tải lên ngay nhưng nhờ nền tảng hẹn giờ công khai vào mốc này (chỉ YouTube, Facebook). */
+  scheduleAt?: number | null;
+  f?: Fetch;
+}
+
+/** Thao tác với video ĐÃ hẹn trên nền tảng (đổi giờ, xoá). `ref` = `publish_ref` của bài. Trả null nếu được, câu lỗi nếu không. */
+export interface RemoteArgs {
+  ref: string;
+  accessToken: string;
+  env: Record<string, string | undefined>;
   f?: Fetch;
 }
 
@@ -85,6 +97,10 @@ export interface Publisher {
   platform: Platform;
   publish(args: PublishArgs): Promise<PublishResult>;
   checkStatus?(args: { post: PostRow; accessToken: string; accountId?: string | null; env: Record<string, string | undefined>; f?: Fetch }): Promise<PublishResult>;
+  /** Đổi giờ công khai của video đã hẹn trên nền tảng. */
+  reschedule?(args: RemoteArgs & { at: number; post: PostRow }): Promise<string | null>;
+  /** Xoá video đã hẹn (chưa công khai) trên nền tảng. */
+  remove?(args: RemoteArgs): Promise<string | null>;
   /** Số liệu nhiều bài một lượt; khoá = remote_id. */
   fetchStats?(args: { posts: PostRow[]; accessToken: string; env: Record<string, string | undefined>; f?: Fetch }): Promise<Map<string, PostStats>>;
 }

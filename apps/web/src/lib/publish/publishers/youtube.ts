@@ -33,7 +33,7 @@ export function ytFailure(status: number, json: YtError | null, now = Date.now()
   return { state: "failed", retryable: false, message: `YouTube từ chối video${msg}` };
 }
 
-export function ytMetadata(post: PostRow) {
+export function ytMetadata(post: PostRow, scheduleAt?: number | null) {
   const o = YoutubeOptions.parse(post.options ?? {});
   const tags = [...new Set([...o.tags, ...post.hashtags.map((h) => h.replace(/^#/, ""))])].filter(Boolean).slice(0, 30);
   return {
@@ -43,7 +43,41 @@ export function ytMetadata(post: PostRow) {
       tags,
       categoryId: o.categoryId,
     },
-    status: { privacyStatus: o.privacy, selfDeclaredMadeForKids: o.madeForKids },
+    // Hẹn giờ của YouTube: video để riêng tư kèm `publishAt`, tới giờ YouTube tự chuyển sang công khai.
+    status: scheduleAt
+      ? { privacyStatus: "private", publishAt: new Date(scheduleAt).toISOString(), selfDeclaredMadeForKids: o.madeForKids }
+      : { privacyStatus: o.privacy, selfDeclaredMadeForKids: o.madeForKids },
+  };
+}
+
+const shortsUrl = (id: string) => `https://www.youtube.com/shorts/${id}`;
+
+/** Lỗi khi sửa/xoá video đã hẹn → câu ghi chú (null = được). Thiếu quyền `youtube.force-ssl` (kết nối cũ) thì YouTube trả 403. */
+function remoteError(status: number, kind: "reschedule" | "remove"): string | null {
+  if (status >= 200 && status < 300) return null;
+  const denied = status === 401 || status === 403;
+  if (kind === "reschedule")
+    return denied
+      ? "YouTube chưa cho đổi giờ hẹn vì thiếu quyền quản lý video. Hãy kết nối lại tài khoản YouTube (tab Tài khoản), hoặc đổi giờ trong YouTube Studio."
+      : "Không đổi được giờ hẹn trên YouTube. Bạn có thể đổi trong YouTube Studio.";
+  return denied
+    ? "YouTube chưa cho xoá video đã hẹn vì thiếu quyền quản lý video. Hãy xoá video đó trong YouTube Studio để nó không tự công khai."
+    : "Không xoá được video đã hẹn trên YouTube. Hãy xoá trong YouTube Studio để nó không tự công khai.";
+}
+
+/** Trạng thái video đã hẹn (hàm thuần): đã công khai → published; còn riêng tư chờ giờ → processing. */
+export function ytScheduledState(videoId: string, item: { status?: { privacyStatus?: string; publishAt?: string } } | null, now = Date.now()): PublishResult {
+  if (!item) return { state: "failed", retryable: false, message: "Video đã hẹn giờ không còn trên YouTube (có thể đã bị xoá trong YouTube Studio)." };
+  const privacy = item.status?.privacyStatus;
+  if (privacy === "public" || privacy === "unlisted") return { state: "published", remoteId: videoId, url: shortsUrl(videoId), publishRef: videoId, notice: null };
+  const at = item.status?.publishAt ? Date.parse(item.status.publishAt) : NaN;
+  if (Number.isFinite(at) && at > now - 3 * 3600_000) return { state: "processing", publishRef: videoId };
+  return {
+    state: "published",
+    remoteId: videoId,
+    url: shortsUrl(videoId),
+    publishRef: videoId,
+    notice: "Video vẫn đang ở chế độ riêng tư trên YouTube (giờ hẹn đã bị bỏ). Bạn có thể công khai trong YouTube Studio.",
   };
 }
 
@@ -131,8 +165,8 @@ export async function addToYoutubePlaylist(videoId: string, playlistId: string, 
 
 export const youtubePublisher: Publisher = {
   platform: "youtube",
-  async publish({ post, file, accessToken, cover, f = fetch }) {
-    const meta = ytMetadata(post);
+  async publish({ post, file, accessToken, cover, scheduleAt, f = fetch }) {
+    const meta = ytMetadata(post, scheduleAt);
     if (!meta.snippet.title.trim()) return { state: "failed", retryable: false, message: "YouTube cần tiêu đề." };
     let init: Response;
     try {
@@ -176,9 +210,9 @@ export const youtubePublisher: Publisher = {
         continue;
       }
       if (res.ok) {
-        const video = await readJsonSafe<{ id?: string; status?: { privacyStatus?: string } }>(res);
+        const video = await readJsonSafe<{ id?: string; status?: { privacyStatus?: string; publishAt?: string } }>(res);
         if (!video?.id) return { state: "failed", retryable: false, message: "YouTube không trả mã video." };
-        const forcedPrivate = meta.status.privacyStatus !== "private" && video.status?.privacyStatus === "private";
+        const forcedPrivate = !scheduleAt && meta.status.privacyStatus !== "private" && video.status?.privacyStatus === "private";
         let coverNote: string | null = null;
         if (cover) {
           const bytes = await cover().catch(() => null);
@@ -186,10 +220,25 @@ export const youtubePublisher: Publisher = {
         }
         const playlistId = YoutubeOptions.parse(post.options ?? {}).playlistId;
         const playlistNote = playlistId ? await addToYoutubePlaylist(video.id, playlistId, accessToken, f) : null;
+        if (scheduleAt)
+          return {
+            state: "scheduled",
+            remoteId: video.id,
+            url: shortsUrl(video.id),
+            publishRef: video.id,
+            notice: joinNotice(
+              // App chưa được Google xác minh: YouTube khoá video ở chế độ riêng tư và bỏ giờ hẹn.
+              video.status && !video.status.publishAt
+                ? "YouTube chưa nhận giờ hẹn (app chưa được Google xác minh nên video bị để riêng tư). Hãy đặt giờ công khai trong YouTube Studio."
+                : null,
+              coverNote,
+              playlistNote,
+            ),
+          };
         return {
           state: "published",
           remoteId: video.id,
-          url: `https://www.youtube.com/shorts/${video.id}`,
+          url: shortsUrl(video.id),
           notice: joinNotice(
             forcedPrivate ? "YouTube để video ở chế độ riêng tư vì app chưa được Google xác minh. Bạn có thể đổi sang công khai trong YouTube Studio." : null,
             coverNote,
@@ -200,6 +249,51 @@ export const youtubePublisher: Publisher = {
       return ytFailure(res.status, await readJsonSafe<YtError>(res));
     }
     return { state: "failed", retryable: true, message: "Tải video lên YouTube chưa xong, sẽ thử lại." };
+  },
+  async checkStatus({ post, accessToken, f = fetch }) {
+    const id = post.publish_ref;
+    if (!id) return { state: "failed", retryable: false, message: "Thiếu mã video YouTube." };
+    try {
+      const res = await f(`https://www.googleapis.com/youtube/v3/videos?part=status&id=${encodeURIComponent(id)}`, {
+        headers: { authorization: `Bearer ${accessToken}` },
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) {
+        const r = ytFailure(res.status, await readJsonSafe<YtError>(res));
+        // Lỗi khi hỏi trạng thái không bao giờ được làm mất video đã tải lên.
+        return r.state === "failed" ? { ...r, retryable: true, publishRef: id } : r;
+      }
+      const json = await readJsonSafe<{ items?: { status?: { privacyStatus?: string; publishAt?: string } }[] }>(res);
+      return ytScheduledState(id, json?.items?.[0] ?? null);
+    } catch {
+      return { state: "processing", publishRef: id };
+    }
+  },
+  async reschedule({ ref, at, post, accessToken, f = fetch }) {
+    const o = YoutubeOptions.parse(post.options ?? {});
+    try {
+      const res = await f("https://www.googleapis.com/youtube/v3/videos?part=status", {
+        method: "PUT",
+        headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json; charset=UTF-8" },
+        body: JSON.stringify({ id: ref, status: { privacyStatus: "private", publishAt: new Date(at).toISOString(), selfDeclaredMadeForKids: o.madeForKids } }),
+        signal: AbortSignal.timeout(30_000),
+      });
+      return remoteError(res.status, "reschedule");
+    } catch {
+      return "Không kết nối được YouTube để đổi giờ hẹn.";
+    }
+  },
+  async remove({ ref, accessToken, f = fetch }) {
+    try {
+      const res = await f(`https://www.googleapis.com/youtube/v3/videos?id=${encodeURIComponent(ref)}`, {
+        method: "DELETE",
+        headers: { authorization: `Bearer ${accessToken}` },
+        signal: AbortSignal.timeout(30_000),
+      });
+      return res.status === 404 ? null : remoteError(res.status, "remove");
+    } catch {
+      return "Không kết nối được YouTube để xoá video đã hẹn.";
+    }
   },
   async fetchStats({ posts, accessToken, f = fetch }) {
     const out = new Map<string, { views?: number; likes?: number; comments?: number }>();

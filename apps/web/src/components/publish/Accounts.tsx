@@ -7,6 +7,7 @@ import { Spinner } from "@/components/Spinner";
 import { ApiError, api } from "./api";
 import type { PublishData } from "./PublishView";
 import s from "./publish.module.css";
+import { PlatformIcon } from "./PlatformIcon";
 
 const HINT: Record<Platform, string> = {
   facebook: "Chỉ đăng được lên Fanpage (không đăng lên trang cá nhân). Tối đa 30 Reels mỗi 24 giờ cho mỗi Page.",
@@ -49,7 +50,7 @@ export function Accounts({ data, pick, onPicked }: { data: PublishData; pick: st
           const ready = data.configured[p];
           return (
             <div key={p} className={s.acc}>
-              <strong>{PLATFORM_LABEL[p]}</strong>
+              <strong className={s.platformCell}><PlatformIcon platform={p} size={18} />{PLATFORM_LABEL[p]}</strong>
               <span className={`${s.small} ${s.muted}`}>{HINT[p]}</span>
               {list.length > 0 && (
                 <ul className={s.accList}>
