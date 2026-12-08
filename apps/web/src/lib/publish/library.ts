@@ -110,3 +110,50 @@ export function paletteOf(rgba: ArrayLike<number>, n = 6): string[] {
   const hex = (x: number) => Math.round(x).toString(16).padStart(2, "0");
   return picked.sort((a, b) => lum(a) - lum(b)).map((c) => `#${hex(c[0])}${hex(c[1])}${hex(c[2])}`);
 }
+
+/** Thời gian tương đối kiểu "3 ngày trước" (chữ tiếng Việt, có bản dịch mẫu `{0} … trước`). */
+export function timeAgo(iso: string, now: number = Date.now()): string {
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return "";
+  const min = Math.max(0, Math.floor((now - t) / 60_000));
+  if (min < 1) return "Vừa xong";
+  if (min < 60) return `${min} phút trước`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${h} giờ trước`;
+  const d = Math.floor(h / 24);
+  if (d < 30) return `${d} ngày trước`;
+  const m = Math.floor(d / 30);
+  if (m < 12) return `${m} tháng trước`;
+  return `${Math.floor(m / 12)} năm trước`;
+}
+
+/** Các thẻ và số video của mỗi thẻ, nhiều video trước, cùng số thì theo tên. */
+export function tagCounts(videos: Pick<VideoItem, "tags">[]): { tag: string; count: number }[] {
+  const m = new Map<string, number>();
+  for (const v of videos) for (const t of new Set(v.tags)) m.set(t, (m.get(t) ?? 0) + 1);
+  return [...m].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, "vi"));
+}
+
+export type LibrarySort = "new" | "old" | "name" | "size";
+
+export function sortVideos<T extends Pick<VideoItem, "title" | "createdAt" | "sizeBytes">>(videos: T[], sort: LibrarySort): T[] {
+  const out = [...videos];
+  if (sort === "new") out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  else if (sort === "old") out.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  else if (sort === "name") out.sort((a, b) => a.title.localeCompare(b.title, "vi"));
+  else out.sort((a, b) => (b.sizeBytes ?? 0) - (a.sizeBytes ?? 0));
+  return out;
+}
+
+/** Lọc theo nền tảng: video có bài (bất kỳ trạng thái nào trừ đã huỷ) trên nền tảng đó. "" = mọi video. */
+export function onPlatform(v: Pick<VideoItem, "posts">, platform: string): boolean {
+  return !platform || v.posts.some((p) => p.platform === platform && p.status !== "canceled");
+}
+
+/** Màu ổn định cho một thẻ (chấm ở thanh bên và chip trên thẻ video), lấy từ bảng màu dịu quanh màu logo. */
+const TAG_COLORS = ["#6d5efc", "#19c3b1", "#f59e0b", "#ec4899", "#3b82f6", "#22c55e", "#a855f7", "#ef4444"];
+export function tagColor(tag: string): string {
+  let h = 0;
+  for (const ch of tag) h = (h * 31 + ch.codePointAt(0)!) >>> 0;
+  return TAG_COLORS[h % TAG_COLORS.length]!;
+}

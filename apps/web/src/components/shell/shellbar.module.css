@@ -44,6 +44,11 @@
   box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.55);
 }
 
+/* Tông sáng (subdomain Đăng bài, đặt ở .frame): không cần viền sáng quanh logo. */
+[data-tone="light"] .logo svg {
+  box-shadow: none;
+}
+
 .search {
   position: relative;
   flex: 1;

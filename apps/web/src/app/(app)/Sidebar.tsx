@@ -11,6 +11,9 @@ import { badgeText, initialsOf, usageRatio } from "@/lib/shell/sidebar";
 import { pendingCount, useDoneTodos } from "@/lib/profit/todos-done";
 import { useShell } from "@/lib/shell/store";
 import { useSidebarData } from "@/lib/shell/use-sidebar";
+import { useLibraryStore, ensureLibrary } from "@/components/publish/library-store";
+import { tagColor, tagCounts } from "@/lib/publish/library";
+import { MAX_SOCIAL_VIDEOS } from "@/lib/limits";
 import styles from "./shell.module.css";
 
 /**
@@ -33,6 +36,44 @@ function ShopAvatar({ url, initials }: { url: string | null; initials: string })
     </span>
   );
 }
+/** Khối Thẻ ở thanh bên của Đăng bài: các thẻ của video kèm số video, bấm để lọc thư viện (`/publish?tag=`). */
+function PublishTags({ current }: { current: string }) {
+  const videos = useLibraryStore((s) => s.videos);
+  useEffect(() => ensureLibrary(), []);
+  const tags = videos ? tagCounts(videos).slice(0, 6) : [];
+  return (
+    <>
+      <div className={styles.tagHead}>Thẻ</div>
+      {videos && tags.length === 0 && <div className={styles.tagNone}>Chưa có thẻ. Thêm thẻ ở chi tiết video.</div>}
+      {tags.map((t) => (
+        <Link key={t.tag} href={`/publish?tag=${encodeURIComponent(t.tag)}`} className={`${styles.tagItem} ${current === t.tag ? styles.tagOn : ""}`} title={t.tag}>
+          <span className={styles.tagDot} style={{ background: tagColor(t.tag) }} aria-hidden />
+          <span className={styles.tagName} data-i18n-skip>{t.tag}</span>
+          <span className={styles.tagCount} data-i18n-skip>{t.count}</span>
+        </Link>
+      ))}
+    </>
+  );
+}
+
+/** Thẻ dung lượng ở cuối thanh bên của Đăng bài: số video trên hạn mức thư viện và tổng dung lượng đã tải. */
+function PublishStorage() {
+  const videos = useLibraryStore((s) => s.videos);
+  if (!videos) return null;
+  const bytes = videos.reduce((a, v) => a + (v.sizeBytes ?? 0), 0);
+  const size = bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toFixed(1)} GB` : `${Math.round(bytes / 1024 / 1024)} MB`;
+  return (
+    <div className={styles.storage}>
+      <div className={styles.storageRow}>
+        <b>Thư viện</b>
+        <span data-i18n-skip>{`${Math.round((videos.length / MAX_SOCIAL_VIDEOS) * 100)}%`}</span>
+      </div>
+      <span className={styles.meter} aria-hidden><i style={{ width: `${Math.min(100, (videos.length / MAX_SOCIAL_VIDEOS) * 100)}%` }} /></span>
+      <span>{`${videos.length} trên ${MAX_SOCIAL_VIDEOS} video · ${size}`}</span>
+    </div>
+  );
+}
+
 const TREE_KEY = "cerno.shell.tree";
 
 /** Mục có cây con: Dashboard (các dashboard mới sửa) và Nguồn dữ liệu. */
@@ -140,6 +181,7 @@ export function Sidebar({ vertical = null }: { vertical?: VerticalId | null }) {
             </div>
           );
         })}
+        {only && <PublishTags current={pathname === "/publish" ? search.get("tag") ?? "" : ""} />}
         {/* Hướng dẫn riêng của subdomain đang dùng (host nào hiện hướng dẫn của host đó); mở tab mới để không rời khỏi công việc đang làm. */}
         {!only && (
           <>
@@ -152,6 +194,7 @@ export function Sidebar({ vertical = null }: { vertical?: VerticalId | null }) {
         )}
       </nav>
       <div className={styles.foot}>
+        {only && <PublishStorage />}
         {sb && !only && (
           <Link href="/upgrade" className={styles.plan}>
             <b>{sb.plan === "free" ? "Gói miễn phí" : "Gói trả phí"}</b>

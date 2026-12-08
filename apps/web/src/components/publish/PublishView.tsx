@@ -11,6 +11,7 @@ import { CalendarView } from "./CalendarView";
 import { PostsTable } from "./PostsTable";
 import { Accounts } from "./Accounts";
 import { AiSettings } from "./AiSettings";
+import { useLibraryStore } from "./library-store";
 import s from "./publish.module.css";
 
 const OAUTH_ERRORS: Record<string, string> = {
@@ -54,6 +55,7 @@ export function PublishView() {
     try {
       const [v, a] = await Promise.all([api.videos(), api.accounts()]);
       setVideos(v.videos);
+      useLibraryStore.getState().set(v.videos);
       setAccounts(a.accounts);
       setConfigured(a.configured);
       setError(null);
@@ -84,13 +86,15 @@ export function PublishView() {
   const video = open ? videos?.find((v) => v.id === open) ?? null : null;
 
   return (
-    <div className={s.page}>
-      <div className={s.head}>
-        <div>
-          <div className={s.title}>Đăng bài</div>
-          <p className={s.lead}>Tải video đã hoàn chỉnh, viết caption riêng cho từng nền tảng, rồi đăng ngay cùng lúc lên Facebook Reels, YouTube Shorts và TikTok hoặc hẹn giờ.</p>
+    <div className={s.page} data-wide={tab === "library" ? "1" : undefined}>
+      {tab !== "library" && (
+        <div className={s.head}>
+          <div>
+            <div className={s.title}>Đăng bài</div>
+            <p className={s.lead}>Tải video đã hoàn chỉnh, viết caption riêng cho từng nền tảng, rồi đăng ngay cùng lúc lên Facebook Reels, YouTube Shorts và TikTok hoặc hẹn giờ.</p>
+          </div>
         </div>
-      </div>
+      )}
       {error && <div className={`${s.notice} ${s.err}`} role="alert">{error}</div>}
       {notice && <div className={`${s.notice} ${notice.tone === "ok" ? s.ok : s.err}`} role="status">{notice.text}</div>}
       {tab === "library" && <Library data={data} onOpen={setOpen} onGoAccounts={() => setTab("accounts")} />}

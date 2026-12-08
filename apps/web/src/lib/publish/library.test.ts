@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aspectLabel, fold, groupLibrary, matchesFilter, paletteOf, printSize, publishedCount, videoState } from "./library";
+import { aspectLabel, fold, groupLibrary, matchesFilter, onPlatform, paletteOf, printSize, publishedCount, sortVideos, tagColor, tagCounts, timeAgo, videoState } from "./library";
 import type { VideoItem } from "./types";
 
 const vid = (id: string, tags: string[] = [], posts: VideoItem["posts"] = [], extra: Partial<VideoItem> = {}): VideoItem => ({
@@ -90,5 +90,31 @@ describe("paletteOf", () => {
     push(200, 0, 0, 0, 50);
     const p = paletteOf(px);
     expect(p).toEqual(["#0b0b0b", "#fafafa"]);
+  });
+});
+
+describe("timeAgo / tagCounts / sortVideos / onPlatform", () => {
+  const now = Date.parse("2026-12-08T12:00:00Z");
+  it("thời gian tương đối", () => {
+    expect(timeAgo("2026-12-08T11:59:40Z", now)).toBe("Vừa xong");
+    expect(timeAgo("2026-12-08T11:15:00Z", now)).toBe("45 phút trước");
+    expect(timeAgo("2026-12-08T07:00:00Z", now)).toBe("5 giờ trước");
+    expect(timeAgo("2026-12-06T12:00:00Z", now)).toBe("2 ngày trước");
+    expect(timeAgo("2026-09-01T12:00:00Z", now)).toBe("3 tháng trước");
+    expect(timeAgo("2024-11-01T12:00:00Z", now)).toBe("2 năm trước");
+    expect(timeAgo("x", now)).toBe("");
+  });
+  it("đếm thẻ, nhiều trước", () => {
+    expect(tagCounts([vid("1", ["b", "a"]), vid("2", ["a"]), vid("3", ["a", "a"])])).toEqual([{ tag: "a", count: 3 }, { tag: "b", count: 1 }]);
+  });
+  it("sắp xếp và lọc nền tảng", () => {
+    const a = vid("a", [], [{ platform: "tiktok", status: "canceled" }], { createdAt: "2026-12-01T00:00:00Z", sizeBytes: 5 });
+    const b = vid("b", [], [{ platform: "tiktok", status: "published" }], { createdAt: "2026-12-02T00:00:00Z", sizeBytes: 1 });
+    expect(sortVideos([a, b], "new").map((x) => x.id)).toEqual(["b", "a"]);
+    expect(sortVideos([b, a], "old").map((x) => x.id)).toEqual(["a", "b"]);
+    expect(sortVideos([b, a], "size").map((x) => x.id)).toEqual(["a", "b"]);
+    expect([a, b].filter((v) => onPlatform(v, "tiktok")).map((x) => x.id)).toEqual(["b"]);
+    expect(onPlatform(a, "")).toBe(true);
+    expect(tagColor("x")).toBe(tagColor("x"));
   });
 });

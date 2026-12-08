@@ -2,11 +2,12 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import { PLATFORMS, PLATFORM_LABEL, STATUS_LABEL, isPlatformScheduled, type PostItem, type VideoItem } from "@/lib/publish/types";
-import { aspectLabel, paletteOf, printSize } from "@/lib/publish/library";
+import { aspectLabel, tagColor, videoState } from "@/lib/publish/library";
 import { vnDateTime } from "@/lib/format/vn-time";
+import { useDialog } from "@/components/ui/DialogProvider";
 import { AnalysisPanel } from "./AnalysisPanel";
-import { api } from "./api";
-import { Print, fmtDuration, fmtSize } from "./Library";
+import { ApiError, api } from "./api";
+import { PlatformRow, StateChip, fmtDuration, fmtSize } from "./Library";
 import s from "./library.module.css";
 import { PlatformIcon } from "./PlatformIcon";
 
@@ -14,66 +15,31 @@ const fmtViews = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1).
 /** dd/mm HH:mm (giờ VN) cho dòng nền tảng. */
 const short = (iso: string | null) => (iso ? vnDateTime(iso).replace(/\/\d{4}/, "") : "");
 
-/** Tách màu chủ đạo từ ảnh bìa: ảnh thu nhỏ 40px trên canvas. Ảnh khác nguồn không cho đọc (CORS) thì trả rỗng. */
-function usePalette(url: string | null): string[] {
-  const [colors, setColors] = useState<string[]>([]);
-  useEffect(() => {
-    if (!url) return;
-    let alive = true;
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      try {
-        const k = 40 / Math.max(img.naturalWidth, img.naturalHeight, 1);
-        const c = document.createElement("canvas");
-        c.width = Math.max(1, Math.round(img.naturalWidth * k));
-        c.height = Math.max(1, Math.round(img.naturalHeight * k));
-        const ctx = c.getContext("2d");
-        if (!ctx) return;
-        ctx.drawImage(img, 0, 0, c.width, c.height);
-        const p = paletteOf(ctx.getImageData(0, 0, c.width, c.height).data, 6);
-        if (alive) setColors(p);
-      } catch {
-        /* canvas bị chặn đọc: không hiện dải màu */
-      }
-    };
-    img.src = url;
-    return () => {
-      alive = false;
-    };
-  }, [url]);
-  return colors;
-}
-
 /**
- * Màn chi tiết một video: video lớn trong khung ảnh in (phát được) + thẻ giấy kẻ ô ghi thông số, dải màu chủ đạo,
- * trạng thái từng nền tảng và các nút thao tác; dải vài video kế tiếp ở dưới.
+ * Bảng chi tiết bên phải của thư viện: video phát được, tên, trạng thái, thông số (ngày tải, dung lượng, độ phân giải, thời lượng,
+ * tỉ lệ), trạng thái từng nền tảng, thẻ (thêm/bỏ được), ghi chú, AI đọc video và các thao tác.
  */
 export function VideoDetail({
   video,
-  next,
-  backLabel,
-  onBack,
-  onSelect,
+  onClose,
   onCompose,
   onDelete,
   onRename,
+  onTag,
   onChanged,
 }: {
   video: VideoItem;
-  next: VideoItem[];
-  backLabel: string;
-  onBack: () => void;
-  onSelect: (id: string) => void;
+  onClose: () => void;
   onCompose: () => void;
   onDelete: () => void;
   onRename: () => void;
+  onTag: (tag: string) => void;
   onChanged: () => Promise<void> | void;
 }) {
+  const dialog = useDialog();
   const [url, setUrl] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [posts, setPosts] = useState<PostItem[] | null>(null);
-  const palette = usePalette(video.thumbnailUrl);
 
   useEffect(() => {
     let alive = true;
@@ -84,111 +50,142 @@ export function VideoDetail({
     };
   }, [video.id]);
 
-  const { w, h } = printSize(video.width, video.height, 520);
-  const scale = Math.min(1, 340 / w);
-  const size = { width: Math.round(w * scale), height: Math.round(h * scale), aspectRatio: `${w} / ${h}` };
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === "Escape" && !document.querySelector("[role=dialog]") && onClose();
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [onClose]);
+
   const ratio = aspectLabel(video.width, video.height);
   const download = url ? `${url}${url.includes("?") ? "&" : "?"}download=` : null;
-  const facts = [fmtDuration(video.durationSec), fmtSize(video.sizeBytes)].filter(Boolean).join(" · ");
+  const portrait = !!video.width && !!video.height && video.height > video.width;
+
+  async function saveTags(tags: string[]) {
+    try {
+      await api.updateVideo(video.id, { tags });
+      await onChanged();
+    } catch (e) {
+      await dialog.alert({ title: "Không lưu được thẻ", message: e instanceof ApiError ? e.message : "Thử lại sau." });
+    }
+  }
+
+  async function addTag() {
+    const t = await dialog.prompt({
+      title: "Thêm thẻ",
+      label: "Tên thẻ",
+      maxLength: 40,
+      validate: (x) => (!x.trim() ? "Hãy nhập tên thẻ" : video.tags.includes(x.trim().replace(/^#/, "")) ? "Video đã có thẻ này" : null),
+    });
+    const tag = t?.trim().replace(/^#/, "");
+    if (!tag) return;
+    await saveTags([...video.tags, tag].slice(0, 20));
+  }
+
+  const facts: [string, string][] = [
+    ["Ngày tải lên", vnDateTime(video.createdAt)],
+    ["Dung lượng", fmtSize(video.sizeBytes) || "—"],
+    ["Độ phân giải", video.width && video.height ? `${video.width} × ${video.height}` : "—"],
+    ["Thời lượng", fmtDuration(video.durationSec) || "—"],
+    ["Tỉ lệ khung hình", ratio ?? "—"],
+  ];
 
   return (
-    <div className={s.detail}>
-      <button className={s.back} onClick={onBack}>← {backLabel}</button>
-      <div className={s.stage}>
-        <div className={s.big} style={{ viewTransitionName: `p-${video.id}` } as CSSProperties}>
-          <div className={s.bigImg} style={size}>
-            {playing && url ? (
-              <video src={url} poster={video.thumbnailUrl ?? undefined} controls autoPlay playsInline />
-            ) : (
-              <>
-                {video.thumbnailUrl ? <img src={video.thumbnailUrl} alt="" /> : <span className={s.noThumb}>▶</span>}
-                <button className={s.play} onClick={() => setPlaying(true)} disabled={!url} aria-label="Phát video" />
-              </>
-            )}
-          </div>
-        </div>
-        <div className={s.side}>
-          <div className={s.card}>
-            <p className={s.cardTitle}>
-              <span data-i18n-skip>{video.title || "(chưa đặt tên)"}</span>
-              <button className={s.titleEdit} onClick={onRename} title="Đổi tên video" aria-label="Đổi tên video">✎</button>
-            </p>
-            <div className={s.rule} aria-hidden>------------------</div>
-            <p>
-              {video.width && video.height ? `${video.width}×${video.height}${ratio ? ` · ${ratio}` : ""}` : "Chưa rõ kích thước"}
-              {facts && (
-                <>
-                  <br />
-                  {facts}
-                </>
-              )}
-            </p>
-            <p>{`Tải lên ${vnDateTime(video.createdAt)}`}</p>
-            {palette.length > 0 && (
-              <div className={s.swatches} title="Màu chủ đạo của ảnh bìa">
-                {palette.map((c) => (
-                  <i key={c} style={{ background: c }} />
-                ))}
-              </div>
-            )}
-            <div className={s.platforms}>
-              {posts === null ? (
-                <span className={s.faint}>Đang tải…</span>
-              ) : (
-                PLATFORMS.map((p) => {
-                  const post = posts.find((x) => x.platform === p);
-                  const label = PLATFORM_LABEL[p].split(" ")[0];
-                  if (!post) return (
-                    <div key={p} className={s.pf} data-s="none">
-                      <span className={s.pfName}><PlatformIcon platform={p} size={13} className={s.pfIcon} />{label}</span>
-                      <span>Chưa đăng</span>
-                    </div>
-                  );
-                  const when = post.status === "published" ? short(post.publishedAt) : post.status === "scheduled" ? isPlatformScheduled(post) ? `đã hẹn ${short(post.scheduledAt)}` : `lịch ${short(post.scheduledAt)}` : STATUS_LABEL[post.status];
-                  const views = post.stats?.views;
-                  return (
-                    <div key={p} className={s.pf} data-s={post.status}>
-                      <span className={s.pfName}><PlatformIcon platform={p} size={13} className={s.pfIcon} />{label}</span>
-                      <span>{when}</span>
-                      {views !== undefined && <span>{`${fmtViews(views)} xem`}</span>}
-                      {post.remoteUrl && (
-                        <a href={post.remoteUrl} target="_blank" rel="noreferrer" className={s.pfLink} title="Xem bài" aria-label="Xem bài">↗</a>
-                      )}
-                    </div>
-                  );
-                })
-              )}
-            </div>
-            {video.tags.length > 0 && (
-              <p className={s.faint} data-i18n-skip>
-                {video.tags.map((t) => `#${t}`).join(" ")}
-              </p>
-            )}
-            {video.note && (
-              <p className={s.note} data-i18n-skip>
-                {video.note}
-              </p>
-            )}
-            <AnalysisPanel video={video} onChanged={onChanged} />
-            <div className={s.actions}>
-              <button onClick={onCompose}>Soạn bài đăng</button>
-              <button onClick={onRename}>Đổi tên</button>
-              {download ? <a href={download}>Tải về</a> : <span className={s.faint}>Tải về</span>}
-              <button className={s.danger} onClick={onDelete}>Xoá video</button>
-            </div>
-          </div>
-          {next.length > 0 && (
-            <div className={s.next}>
-              {next.map((v) => (
-                <button key={v.id} onClick={() => onSelect(v.id)} title={v.title} className={s.nextItem}>
-                  <Print video={v} long={96} name />
-                </button>
-              ))}
-              <span className={s.faint}>tiếp theo →</span>
-            </div>
+    <aside className={s.panel} aria-label="Chi tiết video">
+      <div className={s.panelHead}>
+        <span className={s.panelLabel}>Chi tiết video</span>
+        <div className={s.panelTools}>
+          {download && (
+            <a className={s.iconBtn} href={download} title="Tải về" aria-label="Tải về">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 4v12" /><path d="m7 11 5 5 5-5" /><path d="M4 20h16" /></svg>
+            </a>
           )}
+          <button className={s.iconBtn} onClick={onRename} title="Đổi tên" aria-label="Đổi tên">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 20h4L19 9l-4-4L4 16v4Z" /><path d="m13.5 6.5 4 4" /></svg>
+          </button>
+          <button className={s.iconBtn} onClick={onClose} title="Đóng" aria-label="Đóng">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
         </div>
       </div>
-    </div>
+      <div className={s.player} data-portrait={portrait}>
+        {playing && url ? (
+          <video src={url} poster={video.thumbnailUrl ?? undefined} controls autoPlay playsInline />
+        ) : (
+          <>
+            {video.thumbnailUrl && <img className={s.thumbBg} src={video.thumbnailUrl} alt="" aria-hidden />}
+            {video.thumbnailUrl ? <img className={s.thumbImg} src={video.thumbnailUrl} alt="" /> : <span className={s.noThumb}>▶</span>}
+            <button className={s.play} onClick={() => setPlaying(true)} disabled={!url} aria-label="Phát video" />
+            {video.durationSec !== null && <span className={s.dur}>{fmtDuration(video.durationSec)}</span>}
+          </>
+        )}
+      </div>
+      <div className={s.panelBody}>
+        <h2 className={s.panelTitle} data-i18n-skip>{video.title || "(chưa đặt tên)"}</h2>
+        <div className={s.cardRow}>
+          <PlatformRow video={video} size={16} />
+          <StateChip state={videoState(video)} />
+        </div>
+
+        <dl className={s.facts}>
+          {facts.map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <h3 className={s.sec}>Nền tảng</h3>
+        <div className={s.platforms}>
+          {posts === null ? (
+            <span className={s.faint}>Đang tải…</span>
+          ) : (
+            PLATFORMS.map((p) => {
+              const post = posts.find((x) => x.platform === p);
+              const label = PLATFORM_LABEL[p].split(" ")[0];
+              const when = !post ? "Chưa đăng" : post.status === "published" ? `Đã đăng ${short(post.publishedAt)}` : post.status === "scheduled" ? (isPlatformScheduled(post) ? `Đã hẹn ${short(post.scheduledAt)}` : `Lịch ${short(post.scheduledAt)}`) : STATUS_LABEL[post.status];
+              const views = post?.stats?.views;
+              return (
+                <div key={p} className={s.pf} data-s={post?.status ?? "none"}>
+                  <PlatformIcon platform={p} size={15} />
+                  <span className={s.pfName}>{label}</span>
+                  <span className={s.pfWhen}>{when}</span>
+                  {views !== undefined && <span className={s.pfViews}>{`${fmtViews(views)} xem`}</span>}
+                  {post?.remoteUrl && (
+                    <a href={post.remoteUrl} target="_blank" rel="noreferrer" className={s.pfLink} title="Xem bài" aria-label="Xem bài">↗</a>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <h3 className={s.sec}>Thẻ</h3>
+        <div className={s.chips}>
+          {video.tags.map((t) => (
+            <span key={t} className={s.chip} style={{ "--c": tagColor(t) } as CSSProperties}>
+              <button className={s.chipLink} onClick={() => onTag(t)} title="Lọc theo thẻ này" data-i18n-skip>{t}</button>
+              <button className={s.chipX} onClick={() => void saveTags(video.tags.filter((x) => x !== t))} aria-label="Bỏ thẻ" title="Bỏ thẻ">×</button>
+            </span>
+          ))}
+          <button className={s.addTag} onClick={() => void addTag()}>+ Thêm thẻ</button>
+        </div>
+
+        {video.note && (
+          <>
+            <h3 className={s.sec}>Ghi chú</h3>
+            <p className={s.note} data-i18n-skip>{video.note}</p>
+          </>
+        )}
+
+        <AnalysisPanel video={video} onChanged={onChanged} />
+      </div>
+      <div className={s.panelFoot}>
+        <button className={s.primaryBtn} onClick={onCompose}>Soạn bài đăng</button>
+        <button className={s.dangerBtn} onClick={onDelete} title="Xoá video" aria-label="Xoá video">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 7h16" /><path d="M10 11v6M14 11v6" /><path d="M6 7l1 13h10l1-13" /><path d="M9 7V4h6v3" /></svg>
+        </button>
+      </div>
+    </aside>
   );
 }
