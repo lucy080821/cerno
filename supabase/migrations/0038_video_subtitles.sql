@@ -1,5 +1,5 @@
 -- Phụ đề in vào video (chạy SAU 0037).
--- `subtitles`: các dòng phụ đề người dùng đã chỉnh + kiểu chữ ({v:1, segments:[{s,e,t}], style:{...}}).
+-- `subtitles`: các dòng phụ đề người dùng đã chỉnh + kiểu chữ ({v:1, lines:[{s,e,t}], style:{...}}).
 -- `subtitled_path`: bản video đã in phụ đề (tạo ở trình duyệt bằng ffmpeg.wasm, tải thẳng lên bucket social-videos);
 -- video gốc giữ nguyên, từng bài chọn dùng bản nào bằng options.useSubtitled.
 alter table public.social_videos
