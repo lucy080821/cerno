@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { publishHref, publishTabOf, type PublishTab } from "@/lib/shell/nav";
 import type { AccountItem, Platform, VideoItem } from "@/lib/publish/types";
 import { api, ApiError } from "./api";
 import { Library } from "./Library";
@@ -10,15 +12,6 @@ import { PostsTable } from "./PostsTable";
 import { Accounts } from "./Accounts";
 import { AiSettings } from "./AiSettings";
 import s from "./publish.module.css";
-
-type Tab = "library" | "calendar" | "posts" | "accounts" | "ai";
-const TABS: [Tab, string][] = [
-  ["library", "Thư viện video"],
-  ["calendar", "Lịch đăng"],
-  ["posts", "Trạng thái và số liệu"],
-  ["accounts", "Tài khoản"],
-  ["ai", "Cài đặt AI"],
-];
 
 const OAUTH_ERRORS: Record<string, string> = {
   denied: "Bạn đã từ chối cấp quyền nên chưa kết nối được.",
@@ -43,7 +36,11 @@ export interface PublishData {
  * tài khoản; cài đặt AI. Dữ liệu tải ở trình duyệt từ /api/publish/*.
  */
 export function PublishView() {
-  const [tab, setTab] = useState<Tab>("library");
+  // Năm tab nằm ở thanh bên; tab đang mở lấy từ `?tab=` trên địa chỉ.
+  const router = useRouter();
+  const pathname = usePathname();
+  const tab = publishTabOf(useSearchParams().get("tab"));
+  const setTab = useCallback((t: PublishTab) => router.push(publishHref(t)), [router]);
   const [videos, setVideos] = useState<VideoItem[] | null>(null);
   const [accounts, setAccounts] = useState<AccountItem[]>([]);
   const [configured, setConfigured] = useState<Record<Platform, boolean>>({ facebook: false, youtube: false, tiktok: false });
@@ -77,12 +74,11 @@ export function PublishView() {
     else if (q.get("connected")) setNotice({ text: "Đã kết nối tài khoản.", tone: "ok" });
     if (picked) setPick(picked);
     if (err || picked || q.get("connected")) {
-      setTab("accounts");
       for (const k of ["oauth_error", "connected", "sync", "oauth_pick"]) q.delete(k);
-      const rest = q.toString();
-      window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}`);
+      q.set("tab", "accounts");
+      router.replace(`${pathname}?${q.toString()}`);
     }
-  }, [reload]);
+  }, [reload, router, pathname]);
 
   const data: PublishData = { videos, accounts, configured, reload };
   const video = open ? videos?.find((v) => v.id === open) ?? null : null;
@@ -97,15 +93,6 @@ export function PublishView() {
       </div>
       {error && <div className={`${s.notice} ${s.err}`} role="alert">{error}</div>}
       {notice && <div className={`${s.notice} ${notice.tone === "ok" ? s.ok : s.err}`} role="status">{notice.text}</div>}
-      <div className={s.tabs} role="tablist">
-        {TABS.map(([k, label]) => (
-          <button key={k} role="tab" aria-selected={tab === k} className={s.tab} onClick={() => setTab(k)}>
-            {label}
-            {k === "library" && videos && <span className={s.tabCount}>{videos.length}</span>}
-            {k === "accounts" && <span className={s.tabCount}>{accounts.length}</span>}
-          </button>
-        ))}
-      </div>
       {tab === "library" && <Library data={data} onOpen={setOpen} onGoAccounts={() => setTab("accounts")} />}
       {tab === "calendar" && <CalendarView version={version} onOpen={setOpen} />}
       {tab === "posts" && <PostsTable version={version} onOpen={setOpen} onChanged={reload} />}
@@ -117,7 +104,7 @@ export function PublishView() {
           accounts={accounts}
           onClose={() => setOpen(null)}
           onSaved={reload}
-          onGoTab={(t) => {
+          onGoTab={(t: PublishTab) => {
             setOpen(null);
             setTab(t);
           }}

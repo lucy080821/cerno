@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { ChatDock } from "@/components/ai/ChatDock";
 import { GlobalBar } from "@/components/shell/GlobalBar";
 import { useShell } from "@/lib/shell/store";
@@ -25,7 +25,7 @@ export function ShellFrame({ children, vertical = null }: { children: ReactNode;
     <div className={styles.frame} data-side={side} data-rail={rail ? "1" : "0"} data-chat={chat && !fullChat ? "1" : "0"}>
       <GlobalBar hideChat={fullChat} vertical={vertical} home={vertical ? verticalById(vertical).entry : "/overview"} />
       <div className={styles.row}>
-        <Sidebar vertical={vertical} />
+        <Suspense fallback={null}><Sidebar vertical={vertical} /></Suspense>
         <div className={styles.backdrop} onClick={() => useShell.getState().closeSide()} aria-hidden />
         <div className={styles.main}>{children}</div>
         <aside className={styles.dock} aria-label="Hỏi AI"><ChatDock vertical={vertical} /></aside>

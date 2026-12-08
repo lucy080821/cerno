@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NAV, activeKey, navFor, verticalSubtitle, type NavItem } from "./nav";
+import { NAV, activeKey, navFor, publishTabOf, verticalSubtitle, type NavItem } from "./nav";
 import { VERTICALS, isPublishOnly, verticalById } from "@/lib/verticals/registry";
 
 const items = (n: ReturnType<typeof navFor>) => n.filter((x): x is NavItem => "href" in x);
@@ -69,14 +69,32 @@ describe("navFor", () => {
 });
 
 describe("subdomain chỉ còn Đăng bài", () => {
-  it("thanh bên chỉ có Đăng bài và Hỏi AI về media, trang đầu là /publish", () => {
+  it("thanh bên có năm tab của Đăng bài và Hỏi AI về media, trang đầu là /publish", () => {
     const n = navFor("social");
-    expect(n).toEqual([
-      { key: "publish", href: "/publish", label: "Đăng bài", icon: "send" },
-      { key: "ai", href: "/ai", label: "Hỏi AI về media", icon: "sparkle" },
+    const items = n.filter((e) => "href" in e).map((e) => ("href" in e ? [e.key, e.href] : []));
+    expect(items).toEqual([
+      ["publish", "/publish"],
+      ["publish-calendar", "/publish?tab=calendar"],
+      ["publish-posts", "/publish?tab=posts"],
+      ["publish-accounts", "/publish?tab=accounts"],
+      ["publish-ai", "/publish?tab=ai"],
+      ["ai", "/ai"],
     ]);
     expect(verticalById("social").entry).toBe("/publish");
+  });
+  it("activeKey chọn đúng tab theo ?tab=, không có thì thư viện", () => {
+    const n = navFor("social");
     expect(activeKey("/publish", n)).toBe("publish");
+    expect(activeKey("/publish", n, "")).toBe("publish");
+    expect(activeKey("/publish", n, "tab=bogus")).toBe("publish");
+    expect(activeKey("/publish", n, "tab=calendar")).toBe("publish-calendar");
+    expect(activeKey("/publish", n, new URLSearchParams("tab=ai"))).toBe("publish-ai");
+    expect(activeKey("/ai", n, "tab=calendar")).toBe("ai");
+  });
+  it("publishTabOf chỉ nhận tab hợp lệ", () => {
+    expect(publishTabOf("posts")).toBe("posts");
+    expect(publishTabOf("x")).toBe("library");
+    expect(publishTabOf(null)).toBe("library");
   });
   it("chỉ social đang bị giới hạn; subdomain khác giữ đủ menu", () => {
     expect(VERTICALS.filter((v) => isPublishOnly(v.id)).map((v) => v.id)).toEqual(["social"]);

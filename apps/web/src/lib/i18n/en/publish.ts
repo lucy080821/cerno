@@ -3,6 +3,7 @@ import type { Dict } from "../translate";
 /** Đăng bài lên Facebook Reels, YouTube Shorts, TikTok (subdomain social): trang /publish, API, lỗi của các nền tảng. */
 export const EN_PUBLISH: Dict = {
   "Đăng bài": "Publish",
+  "Trợ lý": "Assistant",
   "Không có tài khoản nào để kết nối.": "There are no accounts to connect.",
   "Phiên chọn Page đã hết hạn. Hãy kết nối lại.": "The Page selection session has expired. Please connect again.",
   "Không lưu được kết nối": "Could not save the connection",

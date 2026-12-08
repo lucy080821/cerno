@@ -69,8 +69,21 @@ const VERTICAL_NAV: Record<Exclude<VerticalId, "ecom">, NavEntry[]> = {
 };
 
 /** Subdomain đang chỉ còn tính năng Đăng bài (xem PUBLISH_ONLY): thanh bên chỉ có Đăng bài và Hỏi AI về media. */
+/** Năm tab của trang /publish nằm ở thanh bên (`?tab=`); thư viện là mặc định nên href không có query. */
+export const PUBLISH_TABS = ["library", "calendar", "posts", "accounts", "ai"] as const;
+export type PublishTab = (typeof PUBLISH_TABS)[number];
+export const publishHref = (t: PublishTab): string => (t === "library" ? "/publish" : `/publish?tab=${t}`);
+export function publishTabOf(param: string | null | undefined): PublishTab {
+  return (PUBLISH_TABS as readonly string[]).includes(param ?? "") ? (param as PublishTab) : "library";
+}
 const PUBLISH_NAV: NavEntry[] = [
-  { key: "publish", href: "/publish", label: "Đăng bài", icon: "send" },
+  { group: "Đăng bài" },
+  { key: "publish", href: publishHref("library"), label: "Thư viện video", icon: "film" },
+  { key: "publish-calendar", href: publishHref("calendar"), label: "Lịch đăng", icon: "calendar" },
+  { key: "publish-posts", href: publishHref("posts"), label: "Trạng thái và số liệu", icon: "trend" },
+  { key: "publish-accounts", href: publishHref("accounts"), label: "Tài khoản", icon: "link" },
+  { key: "publish-ai", href: publishHref("ai"), label: "Cài đặt AI", icon: "settings" },
+  { group: "Trợ lý" },
   { key: "ai", href: "/ai", label: "Hỏi AI về media", icon: "sparkle" },
 ];
 
@@ -90,8 +103,18 @@ export function verticalSubtitle(vertical: VerticalId, sources: number): string 
 }
 
 /** Mục nào đang mở theo đường dẫn hiện tại (trang con cũng tính, vd /orders?filter=… cùng /orders). */
-export function activeKey(pathname: string | null, nav: NavEntry[] = NAV): string | null {
+export function activeKey(pathname: string | null, nav: NavEntry[] = NAV, search: string | URLSearchParams | null = null): string | null {
   if (!pathname) return null;
-  const hit = nav.find((n): n is NavItem => "href" in n && (pathname === n.href || pathname.startsWith(`${n.href}/`)));
-  return hit?.key ?? null;
+  const params = typeof search === "string" ? new URLSearchParams(search) : search ?? new URLSearchParams();
+  const hits = nav.filter((n): n is NavItem => {
+    if (!("href" in n)) return false;
+    const base = n.href.split("?")[0]!;
+    return pathname === base || pathname.startsWith(`${base}/`);
+  });
+  // Nhiều mục cùng một đường dẫn (các tab của /publish): chọn mục có query khớp, không có thì mục không query.
+  const withQuery = hits.find((n) => {
+    const q = new URLSearchParams(n.href.split("?")[1] ?? "");
+    return [...q].length > 0 && [...q].every(([k, v]) => params.get(k) === v);
+  });
+  return (withQuery ?? hits.find((n) => !n.href.includes("?")) ?? hits[0])?.key ?? null;
 }

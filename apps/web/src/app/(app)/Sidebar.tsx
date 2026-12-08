@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LogoMark } from "@/components/Logo";
 import { NavIcon } from "@/components/shell/NavIcon";
@@ -42,7 +42,8 @@ export function Sidebar({ vertical = null }: { vertical?: VerticalId | null }) {
   const pathname = usePathname();
   const nav = navFor(vertical);
   const only = isPublishOnly(vertical);
-  const active = activeKey(pathname, nav);
+  const search = useSearchParams();
+  const active = activeKey(pathname, nav, search);
   const sb = useSidebarData(pathname, vertical);
   const closeSide = useShell((s) => s.closeSide);
   const rail = useShell((s) => s.rail);
