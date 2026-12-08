@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { LogoMark } from "@/components/Logo";
 import { NavIcon } from "@/components/shell/NavIcon";
 import { activeKey, navFor, verticalSubtitle } from "@/lib/shell/nav";
 import type { VerticalId } from "@/lib/verticals/registry";
@@ -43,6 +44,8 @@ export function Sidebar({ vertical = null }: { vertical?: VerticalId | null }) {
   const active = activeKey(pathname, nav);
   const sb = useSidebarData(pathname, vertical);
   const closeSide = useShell((s) => s.closeSide);
+  const rail = useShell((s) => s.rail);
+  const toggleRail = useShell((s) => s.toggleRail);
   const doneTodos = useDoneTodos();
   const [open, setOpen] = useState<Record<string, boolean>>({ dashboards: true, sources: false });
 
@@ -70,25 +73,38 @@ export function Sidebar({ vertical = null }: { vertical?: VerticalId | null }) {
 
   return (
     <aside className={styles.side} onClick={(e) => (e.target as HTMLElement).closest("a") && closeSide()}>
-      <Link href="/account" className={styles.shop}>
-        {sb ? (
-          <>
-            <ShopAvatar url={sb.avatar} initials={initialsOf(sb.shop)} />
+      <div className={styles.card}>
+        <div className={styles.head}>
+          <Link href="/account" className={styles.shop} title={sb?.shop}>
+            <span className={styles.shopLogo}><LogoMark size={36} /></span>
             <span className={styles.shopText}>
-              <b data-i18n-skip>{sb.shop}</b>
-              {vertical && vertical !== "ecom" ? <span>{verticalSubtitle(vertical, sb.sources)}</span> : sb.channels ? <span data-i18n-skip>{sb.channels}</span> : <span>Chưa có dữ liệu đơn hàng</span>}
+              {sb ? (
+                <>
+                  <b data-i18n-skip>{sb.shop}</b>
+                  {vertical && vertical !== "ecom" ? <span>{verticalSubtitle(vertical, sb.sources)}</span> : sb.channels ? <span data-i18n-skip>{sb.channels}</span> : <span>Chưa có dữ liệu đơn hàng</span>}
+                </>
+              ) : (
+                <>
+                  <span className={`${styles.skelLine} ${styles.skel}`} />
+                  <span className={`${styles.skelLine} ${styles.skel}`} style={{ width: "60%" }} />
+                </>
+              )}
             </span>
-          </>
-        ) : (
-          <>
-            <span className={`${styles.shopAvatar} ${styles.skel}`} aria-hidden />
-            <span className={styles.shopText}>
-              <span className={`${styles.skelLine} ${styles.skel}`} />
-              <span className={`${styles.skelLine} ${styles.skel}`} style={{ width: "60%" }} />
-            </span>
-          </>
-        )}
-      </Link>
+          </Link>
+          <button type="button" className={`${styles.iconBtn} ${styles.collapse}`} onClick={toggleRail} aria-pressed={rail} aria-label={rail ? "Mở rộng thanh bên" : "Thu gọn thanh bên"} title={rail ? "Mở rộng thanh bên" : "Thu gọn thanh bên"}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <rect x="3.5" y="4" width="17" height="16" rx="3" />
+              <path d="M9.5 4v16" />
+              <path d={rail ? "m13.5 9.5 2.5 2.5-2.5 2.5" : "m16 9.5-2.5 2.5 2.5 2.5"} />
+            </svg>
+          </button>
+        </div>
+        <button type="button" className={styles.find} onClick={() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true })); closeSide(); }} aria-label="Tìm kiếm" title="Tìm kiếm">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <span>Tìm kiếm nhanh…</span>
+          <kbd aria-hidden data-i18n-skip>Ctrl K</kbd>
+        </button>
+        <hr className={styles.rule} />
       <nav className={styles.nav} aria-label="Điều hướng">
         {nav.map((n, i) => {
           if ("group" in n) return <div key={i} className={styles.group}>{n.group}</div>;
@@ -99,7 +115,7 @@ export function Sidebar({ vertical = null }: { vertical?: VerticalId | null }) {
           return (
             <div key={n.key}>
               <div className={styles.itemRow}>
-                <Link href={n.href} className={`${styles.item} ${on ? styles.on : ""}`} aria-current={on ? "page" : undefined}>
+                <Link href={n.href} className={`${styles.item} ${on ? styles.on : ""}`} aria-current={on ? "page" : undefined} title={rail ? n.label : undefined}>
                   <span className={styles.icon}><NavIcon name={n.icon} /></span>
                   <span className={styles.label}>{n.label}</span>
                   {badge && <span className={styles.badge} data-i18n-skip>{badge}</span>}
@@ -124,19 +140,30 @@ export function Sidebar({ vertical = null }: { vertical?: VerticalId | null }) {
         })}
         {/* Hướng dẫn riêng của subdomain đang dùng (host nào hiện hướng dẫn của host đó); mở tab mới để không rời khỏi công việc đang làm. */}
         <div className={styles.group}>Trợ giúp</div>
-        <Link href="/guide" target="_blank" rel="noopener" className={styles.item}>
+        <Link href="/guide" target="_blank" rel="noopener" className={styles.item} title={rail ? "Hướng dẫn sử dụng" : undefined}>
           <span className={styles.icon}><NavIcon name="book" /></span>
           <span className={styles.label}>Hướng dẫn sử dụng</span>
         </Link>
       </nav>
-      {sb && (
-        <Link href="/upgrade" className={styles.plan}>
-          <b>{sb.plan === "free" ? "Gói miễn phí" : "Gói trả phí"}</b>
-          <span>{`${sb.sources} trên ${sb.maxSources} nguồn dữ liệu`}</span>
-          <span className={styles.meter} aria-hidden><i style={{ width: `${Math.round(usageRatio(sb.sources, sb.maxSources) * 100)}%` }} /></span>
-          {sb.plan === "free" && <span className={styles.planCta}>Nâng cấp để có báo cáo hằng ngày</span>}
+      <div className={styles.foot}>
+        {sb && (
+          <Link href="/upgrade" className={styles.plan}>
+            <b>{sb.plan === "free" ? "Gói miễn phí" : "Gói trả phí"}</b>
+            <span>{`${sb.sources} trên ${sb.maxSources} nguồn dữ liệu`}</span>
+            <span className={styles.meter} aria-hidden><i style={{ width: `${Math.round(usageRatio(sb.sources, sb.maxSources) * 100)}%` }} /></span>
+            {sb.plan === "free" && <span className={styles.planCta}>Nâng cấp để có báo cáo hằng ngày</span>}
+          </Link>
+        )}
+        <Link href="/account" className={styles.user} title={sb?.userName || undefined}>
+          {sb ? <ShopAvatar url={sb.avatar} initials={initialsOf(sb.userName || sb.shop)} /> : <span className={`${styles.shopAvatar} ${styles.skel}`} aria-hidden />}
+          <span className={styles.userText}>
+            <b data-i18n-skip>{sb?.userName || sb?.shop || "…"}</b>
+            {sb && <span>{sb.plan === "free" ? "Gói miễn phí" : "Gói trả phí"}</span>}
+          </span>
+          <svg className={styles.updown} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m8 9 4-4 4 4" /><path d="m8 15 4 4 4-4" /></svg>
         </Link>
-      )}
+      </div>
+      </div>
     </aside>
   );
 }

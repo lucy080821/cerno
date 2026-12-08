@@ -17,10 +17,11 @@ import styles from "./shell.module.css";
 export function ShellFrame({ children, vertical = null }: { children: ReactNode; vertical?: VerticalId | null }) {
   const side = useShell((s) => s.side);
   const chat = useShell((s) => s.chat);
+  const rail = useShell((s) => s.rail);
   const pathname = usePathname();
   const fullChat = pathname === "/ai";
   return (
-    <div className={styles.frame} data-side={side} data-chat={chat && !fullChat ? "1" : "0"}>
+    <div className={styles.frame} data-side={side} data-rail={rail ? "1" : "0"} data-chat={chat && !fullChat ? "1" : "0"}>
       <GlobalBar hideChat={fullChat} vertical={vertical} home={vertical ? verticalById(vertical).entry : "/overview"} />
       <div className={styles.row}>
         <Sidebar vertical={vertical} />

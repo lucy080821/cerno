@@ -10,6 +10,9 @@ export const EN_SHELL: Dict = {
   "Gói trả phí": "Paid plan",
   "{0} trên {1} nguồn dữ liệu": "{0} of {1} data sources",
   "Cửa hàng của bạn": "Your store",
+  "Thu gọn thanh bên": "Collapse sidebar",
+  "Mở rộng thanh bên": "Expand sidebar",
+  "Tìm kiếm nhanh…": "Quick search…",
 
   // Tổng quan
   "Lãi thật, đơn lỗ và việc nên làm trước, tính từ dữ liệu đơn hàng của bạn.": "Real profit, losing orders and what to do first, from your order data.",
