@@ -4,6 +4,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { PLATFORMS, PLATFORM_LABEL, STATUS_LABEL, type PostItem, type VideoItem } from "@/lib/publish/types";
 import { aspectLabel, paletteOf, printSize } from "@/lib/publish/library";
 import { vnDateTime } from "@/lib/format/vn-time";
+import { AnalysisPanel } from "./AnalysisPanel";
 import { api } from "./api";
 import { Print, fmtDuration, fmtSize } from "./Library";
 import s from "./library.module.css";
@@ -55,6 +56,7 @@ export function VideoDetail({
   onSelect,
   onCompose,
   onDelete,
+  onChanged,
 }: {
   video: VideoItem;
   next: VideoItem[];
@@ -63,6 +65,7 @@ export function VideoDetail({
   onSelect: (id: string) => void;
   onCompose: () => void;
   onDelete: () => void;
+  onChanged: () => Promise<void> | void;
 }) {
   const [url, setUrl] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -160,6 +163,7 @@ export function VideoDetail({
                 {video.note}
               </p>
             )}
+            <AnalysisPanel video={video} onChanged={onChanged} />
             <div className={s.actions}>
               <button onClick={onCompose}>Soạn bài đăng</button>
               {download ? <a href={download}>Tải về</a> : <span className={s.faint}>Tải về</span>}

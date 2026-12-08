@@ -1,0 +1,61 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { analyzeVideo, fetchSavedVideo } from "@/lib/publish/analyze-client";
+import type { VideoItem } from "@/lib/publish/types";
+import { Spinner } from "@/components/Spinner";
+import { ApiError, api, type VideoAnalysis } from "./api";
+import { useAnalysisSettings } from "./use-analysis-settings";
+import s from "./library.module.css";
+
+/** Khung "AI đọc video" trong màn chi tiết: trạng thái, lời thoại đã nhận dạng và nút phân tích tay (hoặc phân tích lại). */
+export function AnalysisPanel({ video, onChanged }: { video: VideoItem; onChanged: () => Promise<void> | void }) {
+  const settings = useAnalysisSettings();
+  const [a, setA] = useState<VideoAnalysis | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+
+  const load = useCallback(async () => {
+    const r = await api.videoUrl(video.id).catch(() => null);
+    if (r?.analysis) setA(r.analysis);
+  }, [video.id]);
+  useEffect(() => void load(), [load]);
+
+  async function run() {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await analyzeVideo(video.id, () => fetchSavedVideo(video.id), settings.language);
+      await load();
+      await onChanged();
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : "AI chưa đọc được video.");
+      await load();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const status = busy ? "running" : a?.status ?? "none";
+  const label =
+    status === "running" ? "Đang phân tích…" : status === "done" ? `Đã đọc lời thoại${a?.language ? ` (${a.language})` : ""}` : status === "no_speech" ? "Không có lời thoại" : status === "failed" ? "Phân tích lỗi" : "Chưa phân tích";
+  return (
+    <div className={s.ai}>
+      <p className={s.aiHead}>AI đọc video</p>
+      <p className={s.aiLine}>
+        {status === "running" && <Spinner size={12} inline />}
+        {label}
+      </p>
+      {(msg || (status === "failed" && a?.error)) && <p className={s.aiErr}>{msg ?? a?.error}</p>}
+      {status === "done" && a?.error && <p className={s.faint}>{a.error}</p>}
+      {a?.transcript && (
+        <>
+          <button className={s.textBtnSmall} onClick={() => setOpen((v) => !v)}>{open ? "Ẩn lời thoại" : "Xem lời thoại"}</button>
+          {open && <p className={s.aiTranscript} data-i18n-skip>{a.transcript}</p>}
+        </>
+      )}
+      <button className={s.textBtnSmall} onClick={run} disabled={busy}>{status === "done" || status === "no_speech" ? "Phân tích lại" : "Phân tích bằng AI"}</button>
+    </div>
+  );
+}

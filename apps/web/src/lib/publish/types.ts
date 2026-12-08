@@ -207,8 +207,12 @@ export interface VideoItem {
   height: number | null;
   thumbnailUrl: string | null;
   createdAt: string;
+  /** Trạng thái AI đọc video (lời thoại + caption soạn sẵn). */
+  analysisStatus: AnalysisStatus;
   posts: { platform: Platform; status: PostStatus }[];
 }
+
+export type AnalysisStatus = "none" | "running" | "done" | "no_speech" | "failed";
 
 export interface PostItem {
   id: string;

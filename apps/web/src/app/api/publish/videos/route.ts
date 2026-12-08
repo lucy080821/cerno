@@ -11,13 +11,14 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const auth = await guard(req);
   if (auth instanceof NextResponse) return auth;
-  const { data, error } = await auth.supabase
-    .from("social_videos")
-    .select("id, title, note, tags, status, size_bytes, duration_sec, width, height, thumbnail_path, created_at, social_posts(platform, status)")
-    .eq("workspace_id", auth.workspaceId)
-    .neq("status", "failed")
-    .order("created_at", { ascending: false })
-    .limit(500);
+  const COLS = "id, title, note, tags, status, size_bytes, duration_sec, width, height, thumbnail_path, created_at, social_posts(platform, status)";
+  const run = (cols: string) =>
+    auth.supabase.from("social_videos").select(cols).eq("workspace_id", auth.workspaceId).neq("status", "failed").order("created_at", { ascending: false }).limit(500);
+  // Chưa chạy migration 0037 thì cột analysis_status chưa có: đọc lại không có cột đó, thư viện vẫn dùng được.
+  let res = await run(`${COLS}, analysis_status`);
+  if (res.error?.code === "42703") res = await run(COLS);
+  const { error } = res;
+  const data = res.data as unknown as Record<string, unknown>[] | null;
   if (error) return missingTable(error) ? jsonError(MIGRATION_MSG, 409, { migrationNeeded: true }) : jsonError("Không tải được thư viện video", 500);
   const rows = data ?? [];
   const thumbs = await signedUrls(createAdminClient(), rows.map((r) => r.thumbnail_path as string | null).filter((p): p is string => !!p)).catch(() => new Map<string, string>());
@@ -33,6 +34,7 @@ export async function GET(req: Request) {
     height: (r.height as number | null) ?? null,
     thumbnailUrl: r.thumbnail_path ? (thumbs.get(r.thumbnail_path as string) ?? null) : null,
     createdAt: r.created_at as string,
+    analysisStatus: ((r.analysis_status as VideoItem["analysisStatus"] | undefined) ?? "none"),
     posts: ((r.social_posts as { platform: Platform; status: PostStatus }[] | null) ?? []).map((p) => ({ platform: p.platform, status: p.status })),
   }));
   return NextResponse.json({ videos });

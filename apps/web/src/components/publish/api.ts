@@ -1,6 +1,6 @@
 "use client";
 
-import type { AccountItem, Platform, PostDraft, PostItem, VideoItem } from "@/lib/publish/types";
+import type { AccountItem, AnalysisStatus, Platform, PostDraft, PostItem, VideoItem } from "@/lib/publish/types";
 import type { CreatorInfo } from "@/lib/publish/publishers/tiktok";
 
 /** Gọi API /api/publish/* từ trình duyệt. Lỗi ném `ApiError` mang câu báo lỗi của máy chủ. */
@@ -22,11 +22,52 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
   return json as T;
 }
 
+export interface AiPrefs {
+  autoAnalyze: boolean;
+  language: "auto" | "vi" | "en";
+}
+export interface DraftCaptions {
+  hooks?: string[];
+  youtube?: { title: string; description: string; tags: string[] };
+  tiktok?: { caption: string };
+  facebook?: { caption: string };
+}
+export interface VideoAnalysis {
+  status: AnalysisStatus;
+  error: string | null;
+  language: string | null;
+  transcript: string | null;
+  draft: DraftCaptions | null;
+}
+export interface AnalyzeResult {
+  status: "done" | "no_speech";
+  language?: string;
+  draft?: DraftCaptions | null;
+  draftError?: string | null;
+}
+
 const body = (v: unknown, method = "POST"): RequestInit => ({ method, body: JSON.stringify(v) });
 
 export const api = {
   videos: () => call<{ videos: VideoItem[] }>("/api/publish/videos"),
-  videoUrl: (id: string) => call<{ url: string | null }>(`/api/publish/videos/${id}`),
+  videoUrl: (id: string) => call<{ url: string | null; analysis?: VideoAnalysis }>(`/api/publish/videos/${id}`),
+  aiPrefs: () => call<{ prefs: AiPrefs; migrationNeeded?: boolean }>("/api/publish/ai-prefs"),
+  saveAiPrefs: (v: AiPrefs) => call<{ ok: true }>("/api/publish/ai-prefs", body(v, "PUT")),
+  /** Gửi âm thanh đã tách để nhận dạng + soạn caption. Dùng FormData nên không đi qua `call` (không đặt content-type JSON). */
+  analyzeVideo: async (id: string, audio: Blob, language: AiPrefs["language"]): Promise<AnalyzeResult> => {
+    const form = new FormData();
+    form.append("audio", audio, "audio.wav");
+    form.append("language", language);
+    let res: Response;
+    try {
+      res = await fetch(`/api/publish/videos/${id}/analyze`, { method: "POST", body: form, cache: "no-store" });
+    } catch {
+      throw new ApiError("Lỗi mạng, thử lại sau.", 0);
+    }
+    const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok) throw new ApiError(typeof json.error === "string" ? json.error : "Có lỗi xảy ra, thử lại sau.", res.status, json);
+    return json as unknown as AnalyzeResult;
+  },
   updateVideo: (id: string, v: { title?: string; note?: string; tags?: string[] }) => call(`/api/publish/videos/${id}`, body(v, "PATCH")),
   deleteVideo: (id: string) => call(`/api/publish/videos/${id}`, { method: "DELETE" }),
   posts: (q: { from?: string; to?: string; video?: string } = {}) => {
@@ -43,7 +84,7 @@ export const api = {
   pending: (id: string) => call<{ provider: string; accounts: { id: string; name: string }[] }>(`/api/publish/accounts/pending?id=${encodeURIComponent(id)}`),
   pickPending: (id: string, accountIds: string[]) => call<{ saved: number }>("/api/publish/accounts/pending", body({ id, accountIds })),
   caption: (v: { videoId: string; platforms: Platform[]; note?: string; tone?: string; lang: "vi" | "en" }) =>
-    call<{ captions: { youtube?: { title: string; description: string; tags: string[] }; tiktok?: { caption: string }; facebook?: { caption: string } } }>(
+    call<{ captions: { hooks?: string[]; youtube?: { title: string; description: string; tags: string[] }; tiktok?: { caption: string }; facebook?: { caption: string } } }>(
       "/api/publish/caption",
       body(v),
     ),

@@ -14,6 +14,7 @@ const vid = (id: string, tags: string[] = [], posts: VideoItem["posts"] = [], ex
   height: null,
   thumbnailUrl: null,
   createdAt: "2026-12-01T00:00:00Z",
+  analysisStatus: "none",
   posts,
   ...extra,
 });

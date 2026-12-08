@@ -7,7 +7,9 @@ import type { VideoItem } from "@/lib/publish/types";
 import { fold, groupLibrary, matchesFilter, printSize, publishedCount, videoState, type LibraryFilter, type LibraryState } from "@/lib/publish/library";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
+import { analyzeVideo } from "@/lib/publish/analyze-client";
 import { ApiError, api, uploadVideo } from "./api";
+import { useAnalysisSettings } from "./use-analysis-settings";
 import type { PublishData } from "./PublishView";
 import { VideoDetail } from "./VideoDetail";
 import s from "./library.module.css";
@@ -17,6 +19,10 @@ interface Upload {
   name: string;
   pct: number;
   error?: string;
+  /** Đang ở bước AI đọc video (sau khi tải lên xong): hiện chữ thay thanh tiến độ. */
+  stage?: string;
+  /** Lỗi không nghiêm trọng của bước AI: video đã tải lên bình thường. */
+  warn?: boolean;
 }
 
 const ACCEPT = ["video/mp4", "video/quicktime", "video/webm"];
@@ -89,6 +95,7 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const [uploads, setUploads] = useState<Upload[]>([]);
+  const analysis = useAnalysisSettings();
   const [filter, setFilter] = useState<LibraryFilter>("all");
   const [tag, setTag] = useState("");
   const [q, setQ] = useState("");
@@ -107,13 +114,27 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
       }
       setUploads((u) => [...u, { key, name: file.name, pct: 0 }]);
       try {
-        await uploadVideo(file, (pct) => setUploads((u) => u.map((x) => (x.key === key ? { ...x, pct } : x))));
+        const videoId = await uploadVideo(file, (pct) => setUploads((u) => u.map((x) => (x.key === key ? { ...x, pct } : x))));
         setUploads((u) => u.filter((x) => x.key !== key));
         await data.reload();
+        if (analysis.auto && analysis.hasKey) void autoAnalyze(videoId, file, key, analysis.language);
       } catch (e) {
         setUploads((u) => u.map((x) => (x.key === key ? { ...x, error: e instanceof ApiError ? e.message : "Tải lên thất bại." } : x)));
       }
     }
+  }
+
+  /** AI đọc video ngay sau khi tải lên (chạy nền, không chặn tải video tiếp theo). Lỗi chỉ báo, video vẫn nằm trong thư viện. */
+  async function autoAnalyze(videoId: string, file: File, key: string, language: "auto" | "vi" | "en") {
+    setUploads((u) => [...u, { key: `ai-${key}`, name: file.name, pct: 100, stage: "AI đang đọc lời thoại…" }]);
+    try {
+      const r = await analyzeVideo(videoId, file, language);
+      setUploads((u) => u.filter((x) => x.key !== `ai-${key}`));
+      if (r.status === "no_speech") setUploads((u) => [...u, { key: `ai-${key}`, name: file.name, pct: 100, error: "Video không có lời thoại nên AI chưa có gì để đọc.", warn: true }]);
+    } catch (e) {
+      setUploads((u) => u.map((x) => (x.key === `ai-${key}` ? { ...x, stage: undefined, error: e instanceof ApiError ? e.message : "AI chưa đọc được video.", warn: true } : x)));
+    }
+    await data.reload();
   }
 
   const all = useMemo(() => data.videos ?? [], [data.videos]);
@@ -178,6 +199,7 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
         onSelect={(id) => withTransition(() => setDetail(id))}
         onCompose={() => onOpen(current.id)}
         onDelete={() => void remove(current)}
+        onChanged={data.reload}
       />
     );
   } else {
@@ -215,9 +237,11 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
             {uploads.map((u) => (
               <div key={u.key} className={s.upload}>
                 <span className={s.upName} data-i18n-skip>{u.name}</span>
-                {u.error ? (
+                {u.stage ? (
+                  <span className={s.pct}><Spinner size={12} inline />{u.stage}</span>
+                ) : u.error ? (
                   <>
-                    <span className={s.err}>{u.error}</span>
+                    <span className={u.warn ? s.pct : s.err}>{u.error}</span>
                     <button className={s.textBtn} onClick={() => setUploads((x) => x.filter((y) => y.key !== u.key))}>Đóng</button>
                   </>
                 ) : (

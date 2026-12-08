@@ -145,6 +145,12 @@ export default function PrivacyPage() {
           giờ hiện lại đầy đủ; bạn xóa key bất kỳ lúc nào ở thẻ Cài đặt AI. Việc xử lý ở nhà cung cấp đó theo chính sách riêng của họ.
         </p>
         <p>
+          Nếu bạn dùng “AI đọc video” (bấm tay hoặc bật tự phân tích khi tải lên), trình duyệt của bạn tách phần âm thanh của video và gửi
+          riêng phần âm thanh đó (không gửi file video) qua máy chủ Cerno tới dịch vụ nhận dạng giọng nói bạn tự chọn bằng API key của chính
+          bạn (ElevenLabs hoặc OpenAI). Cerno không lưu âm thanh; chỉ lưu lời thoại nhận dạng được cùng bản nháp caption AI soạn sẵn cho video đó,
+          và bạn xóa chúng bằng cách xóa video. Lời thoại cũng được gửi cho nhà cung cấp AI viết caption bạn đã chọn ở đoạn trên.
+        </p>
+        <p>
           Bạn ngắt kết nối tài khoản ở thẻ Tài khoản của trang Đăng bài, hoặc thu hồi quyền ở Facebook, Google, TikTok. Xóa video trong thư
           viện là xóa file khỏi kho lưu trữ của Cerno; bài đã đăng trên các nền tảng không bị gỡ, bạn tự gỡ trên nền tảng đó nếu muốn.
         </p>
@@ -222,6 +228,7 @@ export default function PrivacyPage() {
               <tr><td>Telegram</td><td>Gửi báo cáo và cảnh báo vào Telegram, chỉ khi bạn tự kết nối Telegram và bật kênh này</td><td>Mã cuộc trò chuyện Telegram và tên hiển thị bạn dùng trên Telegram; nội dung báo cáo hoặc cảnh báo (số liệu, tên chỉ số, link). Telegram xử lý theo chính sách riêng của họ: <a href="https://telegram.org/privacy" target="_blank" rel="noreferrer">telegram.org/privacy</a></td></tr>
               <tr><td>Google (Gmail)</td><td>Gửi email mời chia sẻ dashboard, mã đăng nhập một lần cho người được mời, và báo cáo định kỳ cho người nhận</td><td>Email người nhận; tên và email của người mời, tên dashboard, vai trò, link mở dashboard; nội dung báo cáo (số liệu, phân tích, ảnh biểu đồ)</td></tr>
               <tr><td>Google (YouTube API Services)</td><td>Đọc số liệu của kênh YouTube khi bạn kết nối YouTube Analytics, và số liệu công khai của các kênh đã kết nối bằng link trước đây</td><td>Mã kênh và quyền chỉ-đọc bạn cấp; chỉ nhận về số liệu của kênh và video</td></tr>
+              <tr><td>ElevenLabs (hoặc OpenAI)</td><td>Nhận dạng giọng nói để AI đọc nội dung video, chỉ khi bạn tự gắn key và dùng tính năng</td><td>Phần âm thanh của video bạn chọn phân tích (không phải file video). Xử lý theo chính sách riêng của nhà cung cấp</td></tr>
               <tr><td>Meta (Facebook)</td><td>Đăng video Reels lên Fanpage bạn kết nối, đọc số liệu của bài đã đăng</td><td>Video, caption, hashtag, mã Page và quyền bạn cấp. Meta xử lý theo chính sách riêng của họ: <a href="https://www.facebook.com/privacy/policy" target="_blank" rel="noreferrer">facebook.com/privacy/policy</a></td></tr>
               <tr><td>TikTok</td><td>Đăng video lên tài khoản TikTok bạn kết nối, đọc số liệu của bài đã đăng</td><td>Video, caption, lựa chọn quyền xem và tương tác, mã tài khoản. TikTok xử lý theo chính sách riêng của họ: <a href="https://www.tiktok.com/legal/privacy-policy" target="_blank" rel="noreferrer">tiktok.com/legal/privacy-policy</a></td></tr>
               <tr><td>Google (YouTube API Services, đăng video)</td><td>Tải video lên kênh YouTube bạn kết nối, đọc số liệu của video đã đăng</td><td>Video, tiêu đề, mô tả, thẻ, mã kênh. Theo <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">Điều khoản Dịch vụ của YouTube</a> và <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Chính sách quyền riêng tư của Google</a></td></tr>

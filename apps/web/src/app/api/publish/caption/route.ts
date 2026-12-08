@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { parseTranscript, plainText } from "@/lib/publish/transcript";
 import { PLATFORMS } from "@/lib/publish/types";
 import { CaptionError, loadUserKey, writeCaptions } from "@/lib/server/publish/caption-ai";
 import { guard, jsonError, readJson } from "@/lib/server/publish/http";
@@ -29,8 +30,13 @@ export async function POST(req: Request) {
   const admin = createAdminClient();
   const key = await loadUserKey(admin, auth.user.id);
   if (!key) return jsonError("Chưa có API key AI. Vào thẻ Cài đặt AI để gắn key Claude, OpenAI hoặc máy chủ AI của bạn.", 409, { needKey: true });
-  const { data: video } = await auth.supabase.from("social_videos").select("title, note").eq("id", parsed.data.videoId).eq("workspace_id", auth.workspaceId).maybeSingle();
+  // Có lời thoại đã nhận dạng (AI đọc video) thì dùng luôn; chưa chạy migration 0037 thì đọc lại không có cột đó.
+  const run = (cols: string) => auth.supabase.from("social_videos").select(cols).eq("id", parsed.data.videoId).eq("workspace_id", auth.workspaceId).maybeSingle();
+  let res = await run("title, note, transcript");
+  if (res.error?.code === "42703") res = await run("title, note");
+  const video = res.data as unknown as { title?: string; note?: string; transcript?: unknown } | null;
   if (!video) return jsonError("Không tìm thấy video", 404);
+  const tr = parseTranscript(video.transcript);
   try {
     const captions = await writeCaptions(key, {
       platforms: parsed.data.platforms,
@@ -38,6 +44,7 @@ export async function POST(req: Request) {
       note: parsed.data.note ?? ((video.note as string) || ""),
       lang: parsed.data.lang,
       tone: parsed.data.tone ?? "",
+      transcript: tr ? plainText(tr) : undefined,
     });
     return NextResponse.json({ captions });
   } catch (e) {

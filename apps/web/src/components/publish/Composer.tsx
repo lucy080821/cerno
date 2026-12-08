@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   LIMITS,
   PLATFORMS,
@@ -25,7 +25,8 @@ import type { CreatorInfo } from "@/lib/publish/publishers/tiktok";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
 import { useLang } from "@/lib/i18n/store";
-import { ApiError, api } from "./api";
+import { analyzeVideo, fetchSavedVideo } from "@/lib/publish/analyze-client";
+import { ApiError, api, type DraftCaptions, type VideoAnalysis } from "./api";
 import { CoverPicker } from "./CoverPicker";
 import s from "./publish.module.css";
 
@@ -50,6 +51,17 @@ const emptyDraft = (p: Platform, accounts: AccountItem[]): Draft => ({
   consent: false,
   time: "",
 });
+
+/** Ghép caption AI vào bản nháp. `onlyEmpty`: chỉ điền ô còn trống (soạn sẵn từ lời thoại không được đè chữ người dùng đã gõ). */
+function mergeCaptions(d: Record<Platform, Draft>, c: DraftCaptions, canWrite: (p: Platform) => boolean, onlyEmpty: boolean): Record<Platform, Draft> {
+  const n = { ...d };
+  const yt = c.youtube;
+  if (yt && canWrite("youtube") && (!onlyEmpty || (!n.youtube.title && !n.youtube.caption)))
+    n.youtube = { ...n.youtube, title: yt.title, caption: yt.description, options: { ...n.youtube.options, tags: yt.tags } };
+  if (c.tiktok && canWrite("tiktok") && (!onlyEmpty || !n.tiktok.caption)) n.tiktok = { ...n.tiktok, caption: c.tiktok.caption };
+  if (c.facebook && canWrite("facebook") && (!onlyEmpty || !n.facebook.caption)) n.facebook = { ...n.facebook, caption: c.facebook.caption };
+  return n;
+}
 
 const parseTags = (t: string) => t.split(/[\s,]+/).map((x) => x.replace(/^#+/, "").trim()).filter(Boolean).slice(0, LIMITS.hashtags);
 const defaultTime = () => isoToVnLocal(Date.now() + 60 * 60_000).slice(0, 14) + "00";
@@ -91,9 +103,20 @@ export function Composer({
   const [tone, setTone] = useState("");
   /** Ảnh bìa dùng chung mọi nền tảng (lưu vào options.cover của từng bài). undefined = chưa đọc xong bài cũ. */
   const [cover, setCover] = useState<PostCover | null | undefined>(undefined);
+  /** Kết quả AI đọc video (lời thoại, caption soạn sẵn, hook) và việc đã tự điền chưa. */
+  const [analysis, setAnalysis] = useState<VideoAnalysis | null>(null);
+  const [hooks, setHooks] = useState<string[]>([]);
+  const [prefilled, setPrefilled] = useState(false);
+  const prefilledRef = useRef(false);
 
   useEffect(() => {
-    api.videoUrl(video.id).then((r) => setUrl(r.url)).catch(() => setUrl(null));
+    api
+      .videoUrl(video.id)
+      .then((r) => {
+        setUrl(r.url);
+        if (r.analysis) setAnalysis(r.analysis);
+      })
+      .catch(() => setUrl(null));
     api
       .posts({ video: video.id })
       .then((r) => {
@@ -147,6 +170,20 @@ export function Composer({
   const opt = (p: Platform, patch: Record<string, unknown>) => setDrafts((d) => ({ ...d, [p]: { ...d[p], options: { ...d[p].options, ...patch } } }));
 
   const live = PLATFORMS.filter((p) => drafts[p].enabled && !locked(p));
+
+  // Soạn sẵn từ lời thoại: khi đã biết bài cũ (posts) VÀ có bản nháp AI, điền các ô còn trống của nền tảng chưa có bài. Chỉ làm một lần.
+  useEffect(() => {
+    const c = analysis?.draft;
+    if (!c || posts === null || prefilledRef.current) return;
+    prefilledRef.current = true;
+    setHooks(c.hooks ?? []);
+    const canWrite = (p: Platform) => !posts.some((x) => x.platform === p && x.status !== "canceled");
+    const had = PLATFORMS.some((p) => canWrite(p));
+    if (had) {
+      setDrafts((d) => mergeCaptions(d, c, canWrite, true));
+      setPrefilled(true);
+    }
+  }, [analysis, posts]);
 
   function build(p: Platform, schedule: string | null): PostDraft {
     const d = drafts[p];
@@ -226,14 +263,8 @@ export function Composer({
     setBusy("ai");
     try {
       const r = await api.caption({ videoId: video.id, platforms: live.length ? live : [...PLATFORMS], note: aiNote, tone, lang });
-      setDrafts((d) => {
-        const n = { ...d };
-        if (r.captions.youtube && !locked("youtube"))
-          n.youtube = { ...n.youtube, title: r.captions.youtube.title, caption: r.captions.youtube.description, options: { ...n.youtube.options, tags: r.captions.youtube.tags } };
-        if (r.captions.tiktok && !locked("tiktok")) n.tiktok = { ...n.tiktok, caption: r.captions.tiktok.caption };
-        if (r.captions.facebook && !locked("facebook")) n.facebook = { ...n.facebook, caption: r.captions.facebook.caption };
-        return n;
-      });
+      setDrafts((d) => mergeCaptions(d, r.captions, (p) => !locked(p), false));
+      if (r.captions.hooks?.length) setHooks(r.captions.hooks);
       setMsg({ text: "AI đã viết caption. Hãy đọc lại và sửa trước khi đăng.", tone: "ok" });
     } catch (e) {
       if (e instanceof ApiError && e.body.needKey) {
@@ -243,6 +274,40 @@ export function Composer({
     } finally {
       setBusy(null);
     }
+  }
+
+  /** Đọc lời thoại của video đã lưu rồi soạn sẵn caption (khi video chưa được phân tích lúc tải lên). */
+  async function analyzeNow() {
+    setMsg(null);
+    setBusy("analyze");
+    try {
+      await analyzeVideo(video.id, () => fetchSavedVideo(video.id), "auto");
+      const r = await api.videoUrl(video.id);
+      if (r.analysis) {
+        prefilledRef.current = false;
+        setPrefilled(false);
+        setAnalysis(r.analysis);
+        setMsg(r.analysis.status === "no_speech" ? { text: "Video không có lời thoại nên AI chưa có gì để đọc.", tone: "warn" } : r.analysis.draft ? { text: "AI đã đọc lời thoại và soạn sẵn caption. Hãy đọc lại và sửa trước khi đăng.", tone: "ok" } : { text: r.analysis.error ?? "Đã đọc lời thoại.", tone: "warn" });
+      }
+    } catch (e) {
+      if (e instanceof ApiError && e.body.needKey) {
+        const go = await dialog.confirm({ title: "Chưa có key nhận dạng giọng nói", message: e.message, confirmText: "Mở Cài đặt AI" });
+        if (go) onGoTab("ai");
+      } else setMsg({ text: e instanceof ApiError ? e.message : "AI chưa đọc được video.", tone: "err" });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** Dùng một hook: tiêu đề YouTube, hoặc dòng đầu của caption (thay hook đã chọn trước đó nếu có). */
+  function pickHook(h: string) {
+    if (active === "youtube") {
+      upd("youtube", { title: h.slice(0, LIMITS.youtubeTitle) });
+      return;
+    }
+    const lines = drafts[active].caption.split("\n");
+    const rest = hooks.includes((lines[0] ?? "").trim()) ? lines.slice(1) : lines;
+    upd(active, { caption: [h, ...rest].join("\n").trim() });
   }
 
   function copyCaption() {
@@ -284,6 +349,10 @@ export function Composer({
               <input id="ai-tone" className={s.input} value={tone} maxLength={100} onChange={(e) => setTone(e.target.value)} placeholder="thân thiện, hài hước, chuyên gia…" />
             </div>
             <button className={s.btn} onClick={ai} disabled={!!busy}>{busy === "ai" ? <><Spinner size={12} inline />Đang viết…</> : "✨ AI viết caption"}</button>
+            {analysis && analysis.status !== "done" && (
+              <button className={s.btn} onClick={analyzeNow} disabled={!!busy}>{busy === "analyze" ? <><Spinner size={12} inline />Đang đọc video…</> : "🎧 AI đọc lời thoại của video"}</button>
+            )}
+            {analysis?.status === "done" && analysis.transcript && <span className={`${s.small} ${s.muted}`}>AI đã đọc lời thoại của video này và dùng nó khi viết caption.</span>}
             {cover !== undefined && (
               <CoverPicker videoId={video.id} videoUrl={url} durationSec={video.durationSec} value={cover} onChange={setCover} disabled={!!busy || live.length === 0} />
             )}
@@ -298,6 +367,7 @@ export function Composer({
                 </button>
               ))}
             </div>
+            {prefilled && <div className={`${s.notice} ${s.info}`} style={{ marginBottom: 12 }}>AI đã soạn sẵn nội dung từ lời thoại của video. Hãy đọc lại và sửa trước khi đăng.</div>}
             {locked(active) && post ? (
               <div className={s.form}>
                 <div className={`${s.notice} ${post.status === "published" ? s.ok : s.warn}`}>
@@ -346,6 +416,16 @@ export function Composer({
                         <label className={s.label} htmlFor="yt-title">Tiêu đề</label>
                         <input id="yt-title" className={s.input} value={d.title} maxLength={LIMITS.youtubeTitle} onChange={(e) => upd("youtube", { title: e.target.value })} />
                         <span className={s.count}>{d.title.length}/{LIMITS.youtubeTitle}</span>
+                      </div>
+                    )}
+                    {hooks.length > 0 && (
+                      <div className={s.field}>
+                        <span className={s.label}>{active === "youtube" ? "Gợi ý tiêu đề có hook" : "Gợi ý câu mở đầu có hook"}</span>
+                        <div className={s.chips}>
+                          {hooks.map((h) => (
+                            <button key={h} type="button" className={s.chip} onClick={() => pickHook(h)} title="Bấm để dùng" data-i18n-skip>{h}</button>
+                          ))}
+                        </div>
                       </div>
                     )}
                     <div className={s.field}>

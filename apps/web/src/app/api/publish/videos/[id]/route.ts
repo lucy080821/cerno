@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { parseTranscript, plainText } from "@/lib/publish/transcript";
 import { guard, jsonError, readJson } from "@/lib/server/publish/http";
 import { removeObjects, removeVideoCovers, signedUrl, thumbPath } from "@/lib/server/publish/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -7,15 +8,32 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Link xem video (1 giờ) để xem trước trong màn soạn bài. */
+/**
+ * Link xem video (1 giờ) để xem trước trong màn soạn bài, kèm kết quả AI đọc video: trạng thái, ngôn ngữ, lời thoại (chữ thuần)
+ * và bản nháp caption đã soạn sẵn. Chưa chạy migration 0037 thì chỉ có link.
+ */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = await guard(req);
   if (auth instanceof NextResponse) return auth;
   const { id } = await params;
-  const { data: row } = await auth.supabase.from("social_videos").select("storage_path").eq("id", id).eq("workspace_id", auth.workspaceId).maybeSingle();
+  const run = (cols: string) => auth.supabase.from("social_videos").select(cols).eq("id", id).eq("workspace_id", auth.workspaceId).maybeSingle();
+  let res = await run("storage_path, analysis_status, analysis_error, transcript, ai_draft");
+  if (res.error?.code === "42703") res = await run("storage_path");
+  const row = res.data as unknown as Record<string, unknown> | null;
   if (!row) return jsonError("Không tìm thấy video", 404);
   const url = await signedUrl(createAdminClient(), row.storage_path as string | null);
-  return NextResponse.json({ url });
+  const tr = parseTranscript(row.transcript);
+  const draft = (row.ai_draft ?? null) as { captions?: unknown; lang?: string } | null;
+  return NextResponse.json({
+    url,
+    analysis: {
+      status: (row.analysis_status as string | undefined) ?? "none",
+      error: (row.analysis_error as string | null | undefined) ?? null,
+      language: tr?.language ?? null,
+      transcript: tr ? plainText(tr) : null,
+      draft: draft?.captions ?? null,
+    },
+  });
 }
 
 const Patch = z.object({

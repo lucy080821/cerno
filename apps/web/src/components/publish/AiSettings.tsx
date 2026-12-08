@@ -5,6 +5,7 @@ import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
 import { modelsFor } from "@/lib/publish/ai-models";
 import { ApiError, api } from "./api";
+import { SpeechSettings } from "./SpeechSettings";
 import s from "./publish.module.css";
 
 type Provider = "anthropic" | "openai" | "openai_compatible";
@@ -34,7 +35,7 @@ export function AiSettings() {
       const r = await api.aiKeys();
       setKeys(r.keys);
       setDefaults(r.defaults);
-      const cur = r.keys[0];
+      const cur = r.keys.find((k) => k.provider !== "elevenlabs");
       if (cur) {
         setProvider(cur.provider as Provider);
         setModel(cur.model);
@@ -76,6 +77,7 @@ export function AiSettings() {
 
   if (keys === null) return <Spinner />;
   return (
+    <>
     <div className={s.panel}>
       <div className={s.panelTitle}>AI viết caption bằng API key của bạn</div>
       <p className={`${s.muted} ${s.small}`} style={{ marginBottom: 12 }}>
@@ -137,5 +139,7 @@ export function AiSettings() {
         </div>
       </div>
     </div>
+    <SpeechSettings eleven={keys.find((k) => k.provider === "elevenlabs") ?? null} hasOpenAi={keys.some((k) => k.provider === "openai")} onChanged={load} />
+    </>
   );
 }
