@@ -28,6 +28,7 @@ import { useLang } from "@/lib/i18n/store";
 import { analyzeVideo, fetchSavedVideo } from "@/lib/publish/analyze-client";
 import { ApiError, api, type DraftCaptions, type VideoAnalysis } from "./api";
 import { CoverPicker } from "./CoverPicker";
+import { useAnalysisSettings } from "./use-analysis-settings";
 import s from "./publish.module.css";
 
 interface Draft {
@@ -104,6 +105,7 @@ export function Composer({
   /** Ảnh bìa dùng chung mọi nền tảng (lưu vào options.cover của từng bài). undefined = chưa đọc xong bài cũ. */
   const [cover, setCover] = useState<PostCover | null | undefined>(undefined);
   /** Kết quả AI đọc video (lời thoại, caption soạn sẵn, hook) và việc đã tự điền chưa. */
+  const analysisSettings = useAnalysisSettings();
   const [analysis, setAnalysis] = useState<VideoAnalysis | null>(null);
   const [hooks, setHooks] = useState<string[]>([]);
   const [prefilled, setPrefilled] = useState(false);
@@ -281,7 +283,7 @@ export function Composer({
     setMsg(null);
     setBusy("analyze");
     try {
-      await analyzeVideo(video.id, () => fetchSavedVideo(video.id), "auto");
+      await analyzeVideo(video.id, () => fetchSavedVideo(video.id), analysisSettings.language);
       const r = await api.videoUrl(video.id);
       if (r.analysis) {
         prefilledRef.current = false;

@@ -14,7 +14,7 @@ export function SpeechSettings({ eleven, hasOpenAi, onChanged }: { eleven: { key
   const [apiKey, setApiKey] = useState("");
   const [busy, setBusy] = useState<"test" | "save" | "prefs" | null>(null);
   const [msg, setMsg] = useState<{ text: string; tone: "ok" | "err" } | null>(null);
-  const [prefs, setPrefs] = useState<AiPrefs>({ autoAnalyze: false, language: "auto" });
+  const [prefs, setPrefs] = useState<AiPrefs>({ autoAnalyze: false, language: "vi" });
   const [prefsMissing, setPrefsMissing] = useState(false);
 
   useEffect(() => {
@@ -109,7 +109,7 @@ export function SpeechSettings({ eleven, hasOpenAi, onChanged }: { eleven: { key
         <div className={s.field}>
           <label className={s.label} htmlFor="el-lang">Ngôn ngữ lời thoại</label>
           <select id="el-lang" className={s.select} value={prefs.language} disabled={busy === "prefs" || prefsMissing} onChange={(e) => savePrefs({ ...prefs, language: e.target.value as AiPrefs["language"] })}>
-            <option value="auto">Tự nhận diện</option>
+            <option value="auto">Tự nhận diện (hay sai với tiếng Việt)</option>
             <option value="vi">Tiếng Việt</option>
             <option value="en">Tiếng Anh</option>
           </select>

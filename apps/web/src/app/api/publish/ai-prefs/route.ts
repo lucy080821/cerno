@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const DEFAULTS = { autoAnalyze: false, language: "auto" as "auto" | "vi" | "en" };
+const DEFAULTS = { autoAnalyze: false, language: "vi" as "auto" | "vi" | "en" };
 
 /** Cài đặt AI đọc video của người dùng: tự phân tích khi tải lên, ngôn ngữ lời thoại. Chưa chạy migration 0037 thì trả mặc định. */
 export async function GET(req: Request) {

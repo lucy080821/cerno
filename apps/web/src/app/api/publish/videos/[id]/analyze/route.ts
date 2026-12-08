@@ -36,8 +36,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const audio = form.get("audio");
   if (!(audio instanceof Blob) || audio.size < 1000) return jsonError("Không có âm thanh để nhận dạng.", 400);
   if (audio.size > MAX_AUDIO_BYTES) return jsonError("Âm thanh quá lớn (tối đa 25 MB, khoảng 10 phút).", 413);
-  const lp = Lang.safeParse(form.get("language") ?? "auto");
-  const language: SttLanguage = lp.success ? lp.data : "auto";
+  const lp = Lang.safeParse(form.get("language") ?? "vi");
+  const language: SttLanguage = lp.success ? lp.data : "vi";
 
   const admin = createAdminClient();
   const { data: video, error } = await admin

@@ -5,7 +5,7 @@ import { api, type AiPrefs } from "./api";
 
 /** Có nên tự phân tích video khi tải lên không: công tắc đang bật VÀ đã gắn key nhận dạng giọng nói (ElevenLabs hoặc OpenAI). */
 export function useAnalysisSettings(): { auto: boolean; hasKey: boolean; language: AiPrefs["language"] } {
-  const [s, setS] = useState<{ auto: boolean; hasKey: boolean; language: AiPrefs["language"] }>({ auto: false, hasKey: false, language: "auto" });
+  const [s, setS] = useState<{ auto: boolean; hasKey: boolean; language: AiPrefs["language"] }>({ auto: false, hasKey: false, language: "vi" });
   useEffect(() => {
     let alive = true;
     Promise.all([api.aiPrefs(), api.aiKeys()])

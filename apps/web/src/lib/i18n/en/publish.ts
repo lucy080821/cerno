@@ -437,4 +437,5 @@ export const EN_PUBLISH: Dict = {
   "Không kết nối được tới dịch vụ nhận dạng giọng nói.": "Couldn't reach the speech-to-text service.",
   "Kết quả nhận dạng quá lớn.": "The transcription result is too large.",
   "Dịch vụ nhận dạng giọng nói trả kết quả không đúng chuẩn.": "The speech-to-text service returned an unexpected response.",
+  "Tự nhận diện (hay sai với tiếng Việt)": "Auto-detect (often wrong for Vietnamese)",
 };

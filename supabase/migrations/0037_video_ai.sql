@@ -21,7 +21,7 @@ create table if not exists public.social_ai_prefs (
   user_id uuid primary key references auth.users (id) on delete cascade,
   workspace_id uuid not null references public.workspaces (id) on delete cascade,
   auto_analyze boolean not null default false,
-  language text not null default 'auto' check (language in ('auto', 'vi', 'en')),
+  language text not null default 'vi' check (language in ('auto', 'vi', 'en')),
   updated_at timestamptz not null default now()
 );
 alter table public.social_ai_prefs enable row level security;
