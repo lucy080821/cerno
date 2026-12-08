@@ -1,0 +1,62 @@
+/* Nội dung hộp thoại chạm giới hạn gói (PlanCta.tsx): màu theo logo Cerno, nền trắng, thẻ nhạt. */
+.wrap { text-align: center; }
+.msg {
+  margin: 0;
+  color: #5d6782;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 22px 0 14px;
+  color: #6b7390;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.divider::before,
+.divider::after { content: ""; flex: 1; height: 1px; background: #e7e8f1; }
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.card {
+  margin: 0;
+  padding: 10px 10px 14px;
+  border-radius: 18px;
+  background: #f5f6fb;
+}
+.art {
+  display: grid;
+  place-items: center;
+  height: 78px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #eceafe, #e3f8f5);
+}
+.art svg { width: 84px; height: 56px; }
+.card figcaption {
+  margin-top: 10px;
+  color: #14162b;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.foot {
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #f5f6fb;
+  color: #5d6782;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+@media (max-width: 520px) {
+  .cards { grid-template-columns: 1fr; }
+  .card { display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px; }
+  .art { flex: none; width: 96px; height: 64px; }
+  .card figcaption { margin: 0; }
+}

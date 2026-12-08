@@ -365,4 +365,6 @@ export const EN_PUBLISH: Dict = {
   "tiếp theo →": "next →",
   "{0} xem": "{0} views",
   "{0} video": "{0} videos",
+  "Chế độ xem": "View mode",
+  "Hiện bài đã đăng": "Show published posts",
 };

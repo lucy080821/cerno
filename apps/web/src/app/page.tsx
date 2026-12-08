@@ -8,6 +8,12 @@ import "@fontsource/be-vietnam-pro/800.css";
 import { ProfitPlayground } from "@/components/landing/ProfitPlayground";
 import { LangSwitch } from "@/components/i18n/LangSwitch";
 import { Brand } from "@/components/Brand";
+import {
+  BentoCard, Cta, Eyebrow, FeatureRow, HeroFloats, IconDatabase, IconShield, IconTrash, MockCosts, MockImport, MockSlip, Orbit,
+  VizAlert, VizOrders, VizTrend, VizWaterfall,
+} from "@/components/landing/parts";
+import { sampleFee, sampleOrders, simulate } from "@/lib/landing/sample-shop";
+import { compact } from "@/components/profit/format";
 import { site } from "@/lib/site";
 import { jsonLd, siteUrl } from "@/lib/seo";
 import { MAX_DASHBOARDS_PER_WORKSPACE, MAX_SOURCES_PER_WORKSPACE, PLAN_LIMITS, PLAN_PRICE } from "@/lib/limits";
@@ -120,6 +126,16 @@ const FAQ: Array<{ q: string; a: string }> = [
   },
 ];
 
+/** Con số nói đúng điều ứng dụng làm (khớp công thức và hồ sơ phí ở trên), không phải số liệu khách hàng. */
+const STATS: Array<{ n: string; label: string; note: string }> = [
+  { n: "3", label: "Khoản trừ vào mỗi đơn", note: "Phí sàn, giá vốn, quảng cáo" },
+  { n: "2", label: "Biểu phí sàn ước tính sẵn", note: "Shopee và TikTok Shop" },
+  { n: "0", label: "Thông tin người mua được đọc", note: "File gốc cũng không được lưu" },
+];
+
+/** Các trang hiện thành 4 ô lớn (theo tên trong PAGES); bốn trang còn lại liệt kê gọn bên dưới. */
+const BENTO_PAGES = ["Lãi lỗ", "Đơn hàng", "Việc cần làm", "Báo cáo và cảnh báo"];
+
 const FEATURE_LIST = [
   "Tải file đơn hàng Shopee, TikTok Shop và tính lãi từng đơn",
   "Giá vốn theo SKU, ước tính phí sàn theo ngành hàng",
@@ -156,11 +172,34 @@ export default function HomePage() {
     },
   ];
 
+  // Số của shop mẫu trong hero: cùng dữ liệu và cùng cách tính với công cụ "Thử ngay" bên dưới.
+  const orders = sampleOrders();
+  const shop = simulate(orders, "", {}, sampleFee).before;
+  const shopProfit = `${shop.profit < 0 ? "−" : "+"}${compact(Math.abs(shop.profit)).replace("-", "")}`;
+  const shopMargin = shop.margin === null ? "—" : `${(shop.margin * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`;
+
+  const bento = BENTO_PAGES.map((name) => PAGES.find((pg) => pg.name === name)!);
+  const morePages = PAGES.filter((pg) => !BENTO_PAGES.includes(pg.name));
+  const vizs = [<VizWaterfall key="w" />, <VizOrders key="o" />, <VizAlert key="a" />, <VizTrend key="t" />];
+  const mocks = [<MockImport key="i" />, <MockCosts key="c" />, <MockSlip key="s" />];
+  const rowCta: Array<{ label: string; href: string }> = [
+    { label: "Tải file đơn và xem lãi", href: START },
+    { label: "Xem cách tính", href: "#cach-tinh" },
+    { label: "Thử đổi giá ngay", href: "#thu-ngay" },
+  ];
+  const trustIcons = [<IconShield key="s" />, <IconDatabase key="d" />, <IconTrash key="t" />];
+
   return (
     <div className={s.page}>
       {graph.map((g, i) => (
         <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(g) }} />
       ))}
+
+      <div className={s.announce}>
+        <span className={s.announceTag}>Mới</span>
+        <span>Thử đổi giá trước khi đổi thật trên sàn</span>
+        <a href="#thu-ngay">Thử ngay →</a>
+      </div>
 
       <header className={s.top}>
         <nav className={s.nav} aria-label="Điều hướng chính">
@@ -176,70 +215,121 @@ export default function HomePage() {
           <div className={s.navActions}>
             <span className={s.navLang}><LangSwitch /></span>
             <Link href="/login" className={s.linkBtn}>Đăng nhập</Link>
-            <Link href={START} className={s.primary}>Dùng thử miễn phí</Link>
+            <Cta href={START} size="sm">Dùng thử miễn phí</Cta>
           </div>
         </nav>
 
         <div className={s.hero}>
-          <h1 className={s.h1}>Mỗi đơn bạn bán, lãi thật bao nhiêu?</h1>
-          <div className={s.heroSide}>
+          <div className={s.heroBody}>
+            <div className={s.pills}><span>Lãi từng đơn</span><span>Shopee · TikTok Shop</span></div>
+            <h1 className={s.h1}>Mỗi đơn bạn bán, lãi thật bao nhiêu?</h1>
             <p className={s.lede}>
               {`${site.name} gộp đơn Shopee, TikTok Shop và các kênh khác, trừ phí sàn, giá vốn, quảng cáo cho từng đơn, rồi cho bạn thử đổi giá trước khi đổi thật trên sàn.`}
             </p>
             <div className={s.ctas}>
-              <Link href={START} className={s.primary}>Tải file đơn và xem lãi</Link>
-              <a href="#cach-tinh" className={s.secondary}>Xem cách tính</a>
+              <Cta href={START}>Tải file đơn và xem lãi</Cta>
+              <Cta href="#cach-tinh" tone="ghost">Xem cách tính</Cta>
             </div>
           </div>
+          <HeroFloats orders={orders.length.toLocaleString("vi-VN")} profit={shopProfit} margin={shopMargin} tone={shop.profit < 0 ? "bad" : "good"} />
+          <Orbit />
         </div>
-
-        <section className={s.tool} aria-labelledby="h-tool">
-          <h2 className={s.toolTitle} id="h-tool">Thử ngay: đổi giá bán, giá vốn hoặc quảng cáo</h2>
-          <p className={s.toolSub}>Chạy trên một shop mẫu hoặc số của bạn. Không cần đăng nhập, không gửi gì lên máy chủ.</p>
-          <ProfitPlayground />
-        </section>
       </header>
 
       <main>
+        <ul className={s.stats}>
+          {STATS.map((st) => (
+            <li key={st.label}>
+              <b>{st.n}</b>
+              <span>{st.label}</span>
+              <small>{st.note}</small>
+            </li>
+          ))}
+        </ul>
+
+        <section className={s.channels} aria-label="Kênh và định dạng được hỗ trợ">
+          <p>Làm việc với file và kênh quen thuộc</p>
+          <ul>
+            <li><img src="/img/channels/shopee.webp" alt="Shopee" width={376} height={128} loading="lazy" decoding="async" /></li>
+            <li><img src="/img/channels/tiktok-shop.webp" alt="TikTok Shop" width={616} height={110} loading="lazy" decoding="async" /></li>
+            <li>Lazada</li>
+            <li>Tiki</li>
+            <li>Google Sheets</li>
+            <li>Excel</li>
+            <li>CSV</li>
+          </ul>
+        </section>
+
+        <section className={s.section} id="thu-ngay" aria-labelledby="h-tool">
+          <div className={s.head}>
+            <Eyebrow>Thử ngay</Eyebrow>
+            <h2 className={s.h2} id="h-tool">Thử ngay: đổi giá bán, giá vốn hoặc quảng cáo</h2>
+            <p className={s.lead}>Chạy trên một shop mẫu hoặc số của bạn. Không cần đăng nhập, không gửi gì lên máy chủ.</p>
+          </div>
+          <div className={s.stage}>
+            <ProfitPlayground />
+          </div>
+        </section>
+
         <section className={s.section} id="cach-tinh" aria-labelledby="h-formula">
           <div className={s.head}>
+            <Eyebrow>Cách tính lãi</Eyebrow>
             <h2 className={s.h2} id="h-formula">Lãi một đơn được tính thế nào</h2>
             <p className={s.lead}>Cùng một công thức cho mọi kênh. Mỗi khoản đều nói rõ lấy từ đâu, khoản nào là ước tính.</p>
           </div>
-          <ol className={s.formula}>
-            {FORMULA.map((f) => (
-              <li key={f.term} className={f.op === "=" ? s.termResult : s.term}>
-                <span className={s.op} aria-hidden={f.op === ""}>{f.op}</span>
-                <b>{f.term}</b>
-                <p>{f.from}</p>
-              </li>
-            ))}
-          </ol>
+          <div className={s.formulaCard}>
+            <ol className={s.formula}>
+              {FORMULA.map((f) => (
+                <li key={f.term} className={f.op === "=" ? s.termResult : s.term}>
+                  <span className={s.op} aria-hidden={f.op === ""}>{f.op}</span>
+                  <b>{f.term}</b>
+                  <p>{f.from}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
         </section>
 
         <section className={s.section} id="bat-dau" aria-labelledby="h-steps">
           <div className={s.head}>
+            <Eyebrow>Bắt đầu</Eyebrow>
             <h2 className={s.h2} id="h-steps">Bắt đầu trong ba bước</h2>
             <p className={s.lead}>Không cài đặt. Mở trình duyệt, đăng nhập bằng Google và tải file.</p>
           </div>
-          <ol className={s.steps}>
+          <div className={s.rows}>
             {STEPS.map((st, i) => (
-              <li key={st.title} className={s.step}>
-                <span className={s.stepNo} aria-hidden>{i + 1}</span>
-                <h3>{st.title}</h3>
-                <p>{st.body}</p>
-              </li>
+              <FeatureRow
+                key={st.title}
+                eyebrow={`Bước ${i + 1}`}
+                title={st.title}
+                body={st.body}
+                cta={rowCta[i]!.label}
+                href={rowCta[i]!.href}
+                reverse={i % 2 === 1}
+              >
+                {mocks[i]}
+              </FeatureRow>
             ))}
-          </ol>
+          </div>
         </section>
 
         <section className={s.section} id="tinh-nang" aria-labelledby="h-pages">
           <div className={s.head}>
+            <Eyebrow>Tính năng</Eyebrow>
             <h2 className={s.h2} id="h-pages">Có lãi từng đơn rồi, bạn xem được gì</h2>
             <p className={s.lead}>Mỗi việc một trang, tất cả cùng đọc từ một bảng đơn hàng nên số luôn khớp nhau.</p>
           </div>
-          <dl className={s.pages}>
-            {PAGES.map((pg) => (
+          <div className={s.bentoWrap}>
+            <div className={s.bentoGrid}>
+              {bento.map((pg, i) => (
+                <BentoCard key={pg.name} title={pg.name} body={pg.body} wide={i === 0 || i === 3}>
+                  {vizs[i]}
+                </BentoCard>
+              ))}
+            </div>
+          </div>
+          <dl className={s.pagesMore}>
+            {morePages.map((pg) => (
               <div key={pg.name}>
                 <dt>{pg.name}</dt>
                 <dd>{pg.body}</dd>
@@ -250,14 +340,16 @@ export default function HomePage() {
 
         <section className={s.section} id="bao-mat" aria-labelledby="h-trust">
           <div className={s.head}>
+            <Eyebrow>Quyền riêng tư</Eyebrow>
             <h2 className={s.h2} id="h-trust">Số liệu của shop vẫn là của bạn</h2>
             <p className={s.lead}>
               Chi tiết trong <Link href="/privacy" className={s.inline}>Chính sách quyền riêng tư</Link>.
             </p>
           </div>
           <ul className={s.trust}>
-            {TRUST.map((t) => (
+            {TRUST.map((t, i) => (
               <li key={t.title}>
+                <span className={s.trustIcon}>{trustIcons[i]}</span>
                 <h3>{t.title}</h3>
                 <p>{t.body}</p>
               </li>
@@ -279,6 +371,7 @@ export default function HomePage() {
 
         <section className={s.section} id="bang-gia" aria-labelledby="h-price">
           <div className={s.head}>
+            <Eyebrow>Bảng giá</Eyebrow>
             <h2 className={s.h2} id="h-price">Bắt đầu miễn phí, nâng cấp khi cần</h2>
             <p className={s.lead}>Một giá cố định cho cả cửa hàng, không tính theo số người dùng hay số đơn.</p>
           </div>
@@ -294,7 +387,7 @@ export default function HomePage() {
                 <li>{`Báo cáo email hằng tuần, ${PLAN_LIMITS.free.alertRules} cảnh báo cơ bản`}</li>
                 <li>Hỏi AI bằng mô hình miễn phí (không có Claude)</li>
               </ul>
-              <Link href={START} className={s.secondary}>Bắt đầu miễn phí</Link>
+              <Cta href={START} tone="light">Bắt đầu miễn phí</Cta>
             </div>
             <div className={`${s.plan} ${s.planPaid}`}>
               <h3>Trả phí</h3>
@@ -308,7 +401,7 @@ export default function HomePage() {
                 <li>{`Đủ 5 loại cảnh báo, tối đa ${PLAN_LIMITS.paid.alertRules} cảnh báo`}</li>
                 <li>{`Tới ${PLAN_LIMITS.paid.maxSources} nguồn dữ liệu`}</li>
               </ul>
-              <Link href="/upgrade" className={s.primary}>Xem chi tiết và nâng cấp</Link>
+              <Cta href="/upgrade" tone="teal">Xem chi tiết và nâng cấp</Cta>
             </div>
           </div>
           <p className={s.note}>Hiện chưa có thanh toán trực tuyến: bạn liên hệ để được nâng cấp thủ công.</p>
@@ -316,6 +409,7 @@ export default function HomePage() {
 
         <section className={s.section} id="hoi-dap" aria-labelledby="h-faq">
           <div className={s.head}>
+            <Eyebrow>Hỏi đáp</Eyebrow>
             <h2 className={s.h2} id="h-faq">Câu hỏi thường gặp</h2>
           </div>
           <div className={s.faq}>
@@ -329,11 +423,15 @@ export default function HomePage() {
         </section>
 
         <section className={s.cta} aria-labelledby="h-cta">
-          <h2 className={s.h2} id="h-cta">Xem lãi thật của shop bạn trong vài phút</h2>
-          <p className={s.lead}>Tải một file đơn hàng, nhập giá vốn, thế là xong. Không cần thẻ.</p>
-          <div className={s.ctas}>
-            <Link href={START} className={s.primary}>Tải file đơn và xem lãi</Link>
-            <Link href="/login" className={s.secondary}>Đăng nhập</Link>
+          <div className={s.ctaBanner}>
+            <div>
+              <h2 className={s.ctaTitle} id="h-cta">Xem lãi thật của shop bạn trong vài phút</h2>
+              <p className={s.ctaLead}>Tải một file đơn hàng, nhập giá vốn, thế là xong. Không cần thẻ.</p>
+            </div>
+            <div className={s.ctas}>
+              <Cta href={START} tone="teal">Tải file đơn và xem lãi</Cta>
+              <Cta href="/login" tone="outline">Đăng nhập</Cta>
+            </div>
           </div>
         </section>
       </main>

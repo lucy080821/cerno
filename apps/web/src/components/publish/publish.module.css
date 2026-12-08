@@ -100,23 +100,6 @@
 .chip { border: 1px solid rgba(20, 22, 43, 0.16); border-radius: 999px; padding: 4px 10px; background: #fff; font: inherit; cursor: pointer; }
 .chip[aria-pressed="true"] { border-color: var(--brand-a); background: #f3f2ff; color: #3b2fb8; font-weight: 600; }
 
-/* Lịch */
-.calHead { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; background: var(--line); border-radius: 8px; overflow: hidden; }
-.calDow { background: #f7f8fc; padding: 6px; font-weight: 600; font-size: 11.5px; color: var(--muted); text-align: center; }
-.calDay { background: #fff; min-height: 96px; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
-.calDay[data-out="true"] { background: #fafbfd; color: var(--muted); }
-.calDay[data-today="true"] .calNum { color: #fff; background: var(--brand-a); border-radius: 999px; padding: 0 6px; }
-.calDay[data-over="true"] { background: #f3f2ff; }
-.calNum { font-size: 11.5px; font-weight: 700; align-self: flex-start; }
-.calItem { font-size: 11px; border-radius: 4px; padding: 3px 5px; background: #eef0f6; line-height: 1.3; cursor: default; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.calItem[draggable="true"] { cursor: grab; }
-.calItem[data-p="facebook"] { border-left: 3px solid #1877f2; }
-.calItem[data-p="youtube"] { border-left: 3px solid #ff0033; }
-.calItem[data-p="tiktok"] { border-left: 3px solid #111; }
-.calItem[data-s="failed"] { background: #fef2f2; }
-.calItem[data-s="published"] { background: #ecfdf5; }
-
 /* Bảng */
 .table { width: 100%; border-collapse: collapse; }
 .table th, .table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -132,7 +115,6 @@
   .modalBody { grid-template-columns: 1fr; }
   .preview { max-height: 320px; }
   .two { grid-template-columns: 1fr; }
-  .calDay { min-height: 64px; }
 }
 
 /* Ảnh bìa */

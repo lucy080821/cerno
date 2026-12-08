@@ -19,6 +19,10 @@ export interface ConfirmOptions {
   cancelText?: string;
   /** "danger": nút xác nhận màu đỏ và nút Hủy được chọn sẵn (tránh Enter lỡ tay xóa nhầm). */
   tone?: "default" | "danger";
+  /** Nội dung thêm dưới lời nhắn (ví dụ thẻ minh hoạ quyền lợi của gói). */
+  extra?: ReactNode;
+  /** Hộp rộng, nút chính chiếm cả chiều ngang, nút Hủy thành chữ nhỏ bên dưới (kiểu lời mời nâng cấp). */
+  wide?: boolean;
 }
 
 export interface PromptOptions {
@@ -109,6 +113,7 @@ function Modal({ item, onDone }: { item: Item; onDone: () => void }) {
   const [error, setError] = useState("");
 
   const danger = item.kind !== "prompt" && item.o.tone === "danger";
+  const wide = item.kind === "confirm" && !!item.o.wide;
 
   const finish = useCallback(
     (ok: boolean) => {
@@ -188,15 +193,25 @@ function Modal({ item, onDone }: { item: Item; onDone: () => void }) {
     >
       <div
         ref={boxRef}
-        className={`${s.box} ${danger ? s.danger : ""}`}
+        className={`${s.box} ${danger ? s.danger : ""} ${wide ? s.wide : ""}`}
         role={danger || item.kind === "alert" ? "alertdialog" : "dialog"}
         aria-modal="true"
         aria-labelledby="dlg-title"
         aria-describedby="dlg-msg"
       >
+        <button
+          type="button"
+          className={s.close}
+          aria-label="Đóng"
+          onClick={() => finish(false)}
+        >
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
+            <path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+        </button>
         <form onSubmit={submit}>
           <div className={s.head}>
-            <span className={s.badge} aria-hidden>{danger ? "!" : item.kind === "prompt" ? "✎" : item.kind === "alert" ? "i" : "?"}</span>
+            <span className={s.badge} aria-hidden>{danger ? "!" : wide ? "✦" : item.kind === "prompt" ? "✎" : item.kind === "alert" ? "i" : "?"}</span>
             <h2 id="dlg-title" className={s.title}>{title}</h2>
           </div>
 
@@ -205,6 +220,8 @@ function Modal({ item, onDone }: { item: Item; onDone: () => void }) {
           ) : (
             <div id="dlg-msg" className={s.msg}>{item.o.message}</div>
           )}
+
+          {item.kind === "confirm" && item.o.extra}
 
           {item.kind === "prompt" && (
             <label className={s.field}>
