@@ -150,6 +150,24 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
 
   const current = detail ? all.find((v) => v.id === detail) ?? null : null;
 
+  /** Đổi tên video trong thư viện (chỉ tên trong Cerno; bài đã đăng/đã hẹn trên nền tảng giữ tiêu đề riêng của bài). */
+  async function rename(v: VideoItem) {
+    const title = await dialog.prompt({
+      title: "Đổi tên video",
+      label: "Tên video",
+      defaultValue: v.title,
+      maxLength: 200,
+      validate: (x) => (x.trim() ? null : "Hãy nhập tên"),
+    });
+    if (title === null || title.trim() === v.title) return;
+    try {
+      await api.updateVideo(v.id, { title: title.trim() });
+      await data.reload();
+    } catch (e) {
+      await dialog.alert({ title: "Không đổi được tên", message: e instanceof ApiError ? e.message : "Thử lại sau." });
+    }
+  }
+
   async function remove(v: VideoItem) {
     const ok = await dialog.confirm({
       title: "Xoá video này?",
@@ -199,6 +217,7 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
         onSelect={(id) => withTransition(() => setDetail(id))}
         onCompose={() => onOpen(current.id)}
         onDelete={() => void remove(current)}
+        onRename={() => void rename(current)}
         onChanged={data.reload}
       />
     );
@@ -280,16 +299,19 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
                     </div>
                   </button>
                 ) : (
-                  <button key={it.video.id} className={s.item} onClick={() => withTransition(() => setDetail(it.video.id))}>
-                    <div className={s.box}>
-                      <Print video={it.video} long={PRINT_LONG} name />
-                    </div>
-                    <div className={s.cap} data-i18n-skip>{it.video.title || "(chưa đặt tên)"}</div>
-                    <div className={s.sub}>
-                      <StateDot state={videoState(it.video)} />
-                      {stateNote(it.video)}
-                    </div>
-                  </button>
+                  <div key={it.video.id} className={s.itemWrap}>
+                    <button className={s.item} onClick={() => withTransition(() => setDetail(it.video.id))}>
+                      <div className={s.box}>
+                        <Print video={it.video} long={PRINT_LONG} name />
+                      </div>
+                      <div className={s.cap} data-i18n-skip>{it.video.title || "(chưa đặt tên)"}</div>
+                      <div className={s.sub}>
+                        <StateDot state={videoState(it.video)} />
+                        {stateNote(it.video)}
+                      </div>
+                    </button>
+                    <button className={s.renameBtn} onClick={() => void rename(it.video)} title="Đổi tên video" aria-label="Đổi tên video">✎</button>
+                  </div>
                 ),
               )}
               <button className={`${s.item} ${s.drop}`} onClick={() => input.current?.click()}>

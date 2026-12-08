@@ -152,3 +152,25 @@ describe("publishOne với scheduleAt", () => {
     expect(await remoteAction(post({ publish_ref: "abc" }), d2, { kind: "remove" })).toMatch(/thu hồi/);
   });
 });
+
+describe("ảnh bìa YouTube đặt SAU khi YouTube xử lý xong", () => {
+  it("chờ processingDetails rồi mới gọi thumbnails.set", async () => {
+    const { YT_PROCESS_WAIT } = await import("./publishers/youtube");
+    YT_PROCESS_WAIT.delayMs = 1;
+    let polls = 0;
+    const order: string[] = [];
+    const { f } = fake((url, init) => {
+      if (url.includes("uploadType=resumable")) return new Response(null, { status: 200, headers: { location: "https://upload.example/s" } });
+      if (url.includes("processingDetails")) {
+        order.push("poll");
+        return json({ items: [{ processingDetails: { processingStatus: ++polls < 3 ? "processing" : "succeeded" } }] });
+      }
+      if (url.includes("thumbnails/set")) return order.push("thumb"), json({});
+      if (init?.method === "PUT") return json({ id: "abc", status: { privacyStatus: "private", publishAt: new Date(AT).toISOString() } });
+      return json({});
+    });
+    const r = await youtubePublisher.publish({ post: post(), video, accessToken: "t", file, env: {}, scheduleAt: AT, cover: async () => new Uint8Array(3), f });
+    expect(r).toMatchObject({ state: "scheduled", notice: null });
+    expect(order).toEqual(["poll", "poll", "poll", "thumb"]);
+  });
+});

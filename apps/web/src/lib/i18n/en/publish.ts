@@ -547,4 +547,7 @@ export const EN_PUBLISH: Dict = {
   "{0} Sau đó hãy lưu lại.": "{0} Then save again.",
   "Chưa hẹn giờ được trên nền tảng. Cerno sẽ tự đăng lúc tới giờ.": "Couldn't schedule on the platform. Cerno will post it at the scheduled time.",
   "Giờ này quá gần hoặc quá xa để hẹn trên nền tảng. Hãy chọn giờ khác, hoặc huỷ bài rồi lên lịch lại.": "This time is too soon or too far ahead to schedule on the platform. Pick another time, or cancel the post and schedule it again.",
+  "Đổi tên video": "Rename video",
+  "Tên video": "Video name",
+  "Không đổi được tên": "Couldn't rename",
 };

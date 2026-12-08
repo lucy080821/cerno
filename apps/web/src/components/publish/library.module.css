@@ -56,6 +56,20 @@
   display: flex; flex-direction: column; align-items: center; text-align: center; border: 0; background: none; font: inherit;
   color: inherit; cursor: pointer; padding: 0; min-width: 0;
 }
+/* Ô video + nút đổi tên (hiện khi rê chuột; nút không lồng trong nút mở video). */
+.itemWrap { position: relative; min-width: 0; display: flex; justify-content: center; }
+.itemWrap > .item { width: 100%; }
+.renameBtn {
+  position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(20, 22, 43, 0.12);
+  background: #fff; color: #14162b; font-size: 13px; cursor: pointer; opacity: 0; transition: opacity 0.15s;
+  box-shadow: 0 2px 6px rgba(20, 22, 43, 0.15);
+}
+.itemWrap:hover .renameBtn, .renameBtn:focus-visible { opacity: 1; }
+@media (hover: none) { .renameBtn { opacity: 1; } }
+.titleEdit {
+  margin-left: 6px; border: 0; background: none; cursor: pointer; font-size: 13px; color: inherit; opacity: 0.55; padding: 0 2px; vertical-align: baseline;
+}
+.titleEdit:hover { opacity: 1; }
 .box { height: 168px; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
 .item:hover .print, .nextItem:hover .print { transform: translateY(-3px) rotate(-0.6deg); box-shadow: 0 1px 1px rgba(20, 22, 43, 0.08), 0 14px 22px -10px rgba(20, 22, 43, 0.45); }
 .item:focus-visible { outline: 2px solid var(--violet); outline-offset: 6px; border-radius: 4px; }

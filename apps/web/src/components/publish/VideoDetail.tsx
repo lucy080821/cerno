@@ -57,6 +57,7 @@ export function VideoDetail({
   onSelect,
   onCompose,
   onDelete,
+  onRename,
   onChanged,
 }: {
   video: VideoItem;
@@ -66,6 +67,7 @@ export function VideoDetail({
   onSelect: (id: string) => void;
   onCompose: () => void;
   onDelete: () => void;
+  onRename: () => void;
   onChanged: () => Promise<void> | void;
 }) {
   const [url, setUrl] = useState<string | null>(null);
@@ -107,7 +109,10 @@ export function VideoDetail({
         </div>
         <div className={s.side}>
           <div className={s.card}>
-            <p className={s.cardTitle} data-i18n-skip>{video.title || "(chưa đặt tên)"}</p>
+            <p className={s.cardTitle}>
+              <span data-i18n-skip>{video.title || "(chưa đặt tên)"}</span>
+              <button className={s.titleEdit} onClick={onRename} title="Đổi tên video" aria-label="Đổi tên video">✎</button>
+            </p>
             <div className={s.rule} aria-hidden>------------------</div>
             <p>
               {video.width && video.height ? `${video.width}×${video.height}${ratio ? ` · ${ratio}` : ""}` : "Chưa rõ kích thước"}
@@ -167,6 +172,7 @@ export function VideoDetail({
             <AnalysisPanel video={video} onChanged={onChanged} />
             <div className={s.actions}>
               <button onClick={onCompose}>Soạn bài đăng</button>
+              <button onClick={onRename}>Đổi tên</button>
               {download ? <a href={download}>Tải về</a> : <span className={s.faint}>Tải về</span>}
               <button className={s.danger} onClick={onDelete}>Xoá video</button>
             </div>

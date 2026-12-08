@@ -4,6 +4,7 @@ import { PLATFORM_PROVIDER, coverOf, isEditable, nativeScheduleAt, readinessErro
 import { checkProcessing, publishOne, remoteAction } from "@/lib/publish/run-due";
 import type { PostRow } from "@/lib/publish/publishers/types";
 import { liveRunDeps } from "./live";
+import { setYoutubeThumbnail } from "@/lib/publish/publishers/youtube";
 import { armUpcoming } from "./precise";
 
 const COLS =
@@ -102,6 +103,8 @@ export async function upsertPosts(
           if (err) throw new PostError(err, 409);
           await admin.from("social_posts").update({ scheduled_at: new Date(at).toISOString(), updated_at: nowIso }).eq("id", prev.id);
         }
+        // Lưu lại bài YouTube đã hẹn: đặt lại ảnh bìa (bản đặt lúc video còn xử lý có thể đã bị YouTube thay bằng ảnh tự động).
+        if (prev.platform === "youtube") await reapplyYoutubeCover(admin, prev, deps);
         ids.push(prev.id);
         continue;
       }
@@ -146,6 +149,20 @@ export async function upsertPosts(
     }
   }
   return ids;
+}
+
+async function reapplyYoutubeCover(admin: SupabaseClient, post: PostRow, deps: ReturnType<typeof liveRunDeps>) {
+  const path = coverOf(post.options)?.path;
+  if (!path || !post.publish_ref || !post.connection_id || !deps.cover) return;
+  try {
+    const bytes = await deps.cover(path);
+    if (!bytes) return;
+    const token = await deps.token(post.connection_id);
+    const note = await setYoutubeThumbnail(post.publish_ref, bytes, token, fetch);
+    await admin.from("social_posts").update({ notice: note }).eq("id", post.id);
+  } catch {
+    /* giữ nguyên, không chặn việc lưu */
+  }
 }
 
 const ROW_COLS =

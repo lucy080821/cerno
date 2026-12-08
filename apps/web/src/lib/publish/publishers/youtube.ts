@@ -102,6 +102,31 @@ export async function setYoutubeThumbnail(videoId: string, bytes: Uint8Array, ac
   }
 }
 
+/** Thời gian chờ YouTube xử lý video trước khi đặt ảnh bìa (đổi được trong test). */
+export const YT_PROCESS_WAIT = { tries: 12, delayMs: 7_000 };
+
+/**
+ * Chờ YouTube xử lý xong video vừa tải lên (`processingDetails.processingStatus`). Đặt ảnh bìa khi video còn đang xử lý thì
+ * YouTube trả thành công nhưng sau đó thay bằng ảnh tự động (đã gặp với video hẹn giờ). Không đọc được trạng thái = coi như xong.
+ */
+export async function waitYoutubeProcessed(videoId: string, accessToken: string, f: Fetch, wait = YT_PROCESS_WAIT): Promise<void> {
+  for (let i = 0; i < wait.tries; i++) {
+    try {
+      const res = await f(`https://www.googleapis.com/youtube/v3/videos?part=processingDetails&id=${encodeURIComponent(videoId)}`, {
+        headers: { authorization: `Bearer ${accessToken}` },
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) return;
+      const json = await readJsonSafe<{ items?: { processingDetails?: { processingStatus?: string } }[] }>(res);
+      const st = json?.items?.[0]?.processingDetails?.processingStatus;
+      if (st !== "processing") return;
+    } catch {
+      return;
+    }
+    await new Promise((r) => setTimeout(r, wait.delayMs));
+  }
+}
+
 /** Playlist của kênh (`playlists.list?mine=true`, 1 đơn vị hạn mức/lần, tối đa 4 trang x 50). Cần quyền đọc: lỗi thì trả `error`. */
 export async function listYoutubePlaylists(accessToken: string, f: Fetch = fetch): Promise<{ playlists: { id: string; title: string }[] } | { error: string; needsReconnect?: boolean }> {
   const out: { id: string; title: string }[] = [];
@@ -216,7 +241,10 @@ export const youtubePublisher: Publisher = {
         let coverNote: string | null = null;
         if (cover) {
           const bytes = await cover().catch(() => null);
-          coverNote = bytes ? await setYoutubeThumbnail(video.id, bytes, accessToken, f) : "Không đọc được ảnh bìa đã chọn, YouTube dùng ảnh tự động.";
+          if (bytes) {
+            await waitYoutubeProcessed(video.id, accessToken, f);
+            coverNote = await setYoutubeThumbnail(video.id, bytes, accessToken, f);
+          } else coverNote = "Không đọc được ảnh bìa đã chọn, YouTube dùng ảnh tự động.";
         }
         const playlistId = YoutubeOptions.parse(post.options ?? {}).playlistId;
         const playlistNote = playlistId ? await addToYoutubePlaylist(video.id, playlistId, accessToken, f) : null;
