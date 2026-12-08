@@ -257,6 +257,7 @@ Push từ xa không chạy trong Expo Go trên Android (SDK 53+): cần developm
 
 ## Đăng nhập Google + nguồn Google Sheets (đã code, CHƯA chạy thử với Supabase/Google thật)
 
+- **Giao diện trang đăng nhập** (`app/login/LoginCard.tsx` + `login.module.css`, thiết kế lại 12/2026 theo video mẫu): thẻ trắng bo 32px, nút viên thuốc, nút chính màu mực logo, nút Google viền mảnh, ô email gợi ý sửa tên miền gõ nhầm (`lib/auth/email-typo.ts#suggestEmail`, có test), bước nhập mã thay cả thẻ bằng màn "Kiểm tra hộp thư" (phong bì + dấu tích ngọc, nút Mở Gmail/Mở Outlook, "Dùng email khác", đếm ngược 60 giây trước khi "Gửi lại mã"). Màu cố định theo logo (không theo `--brand-a` của subdomain).
 - **Đăng nhập chỉ bằng Google** (`app/login`): Supabase OAuth, scope `drive.file`, `access_type=offline` + `prompt=consent` để có refresh token. Không làm email/mật khẩu (Supabase free giới hạn email, người dùng nào cũng có Google).
 - `app/auth/callback/route.ts` đổi code lấy phiên, lưu **refresh token mã hoá AES-256-GCM** (`lib/server/crypto.ts`, khoá `TOKEN_ENCRYPTION_KEY`) vào `google_credentials` (RLS bật, không policy: chỉ service role đọc/ghi).
 - **Luồng người dùng**: đăng nhập Google một lần (phiên nằm trong cookie Supabase, middleware làm mới, không phải đăng nhập lại) → `/dashboards` (danh sách, bấm cả thẻ để mở) → `/editor/<id>`. Người đã đăng nhập vào `/` hoặc `/login` được chuyển thẳng tới `/dashboards`; mọi nút của trang chủ trỏ tới `/dashboards`. Sau đăng nhập luôn về `/dashboards` (chưa nhớ trang đang mở dở).
