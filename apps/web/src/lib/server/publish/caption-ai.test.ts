@@ -61,3 +61,22 @@ describe("AI viết caption", () => {
     expect(out.hooks[1].length).toBeLessThanOrEqual(100);
   });
 });
+
+describe("kết quả AI không chuẩn", () => {
+  it("vá JSON bị cắt giữa chừng", async () => {
+    const { extractJson, cleanOutput } = await import("./caption-ai");
+    const cut = '{"hooks":["Mẹo A","Mẹo B"],"youtube":{"title":"Tiêu đề","description":"Mô tả dài","tags":["a","b"]},"tiktok":{"caption":"Cap tiktok #a"},"facebook":{"caption":"Cap face dở da';
+    const out = cleanOutput(extractJson(cut), ["youtube", "tiktok", "facebook"]);
+    expect(out.youtube?.title).toBe("Tiêu đề");
+    expect(out.tiktok?.caption).toContain("tiktok");
+    expect(out.facebook?.caption).toContain("dở");
+  });
+  it("không từ chối khi quá dài hoặc tags là chuỗi, mà cắt lại", async () => {
+    const { cleanOutput } = await import("./caption-ai");
+    const out = cleanOutput({ hooks: "a, b", youtube: { title: "x".repeat(400), description: "d", tags: "một, hai, #ba" }, tiktok: { caption: "y".repeat(5000) } }, ["youtube", "tiktok"]);
+    expect(out.youtube!.title.length).toBeLessThanOrEqual(100);
+    expect(out.youtube!.tags).toEqual(["một", "hai", "ba"]);
+    expect(out.tiktok!.caption.length).toBeLessThanOrEqual(2200);
+    expect(out.hooks).toEqual(["a", "b"]);
+  });
+});

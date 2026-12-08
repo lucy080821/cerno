@@ -5,6 +5,7 @@ import { analyzeVideo, fetchSavedVideo } from "@/lib/publish/analyze-client";
 import type { VideoItem } from "@/lib/publish/types";
 import { Spinner } from "@/components/Spinner";
 import { ApiError, api, type VideoAnalysis } from "./api";
+import { SubtitleEditor } from "./SubtitleEditor";
 import { useAnalysisSettings } from "./use-analysis-settings";
 import s from "./library.module.css";
 
@@ -15,6 +16,7 @@ export function AnalysisPanel({ video, onChanged }: { video: VideoItem; onChange
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [subs, setSubs] = useState(false);
 
   const load = useCallback(async () => {
     const r = await api.videoUrl(video.id).catch(() => null);
@@ -55,6 +57,8 @@ export function AnalysisPanel({ video, onChanged }: { video: VideoItem; onChange
           {open && <p className={s.aiTranscript} data-i18n-skip>{a.transcript}</p>}
         </>
       )}
+      <button className={s.textBtnSmall} onClick={() => setSubs(true)} disabled={busy}>Tạo phụ đề</button>
+      {subs && <SubtitleEditor video={video} onClose={() => setSubs(false)} onChanged={onChanged} />}
       <button className={s.textBtnSmall} onClick={run} disabled={busy}>{status === "done" || status === "no_speech" ? "Phân tích lại" : "Phân tích bằng AI"}</button>
     </div>
   );

@@ -47,11 +47,17 @@ Chỉ trả về MỘT đối tượng JSON, không giải thích, theo đúng d
 {"hooks":[],"youtube":{"title":"","description":"","tags":[]},"tiktok":{"caption":""},"facebook":{"caption":""}}
 Chỉ gồm các nền tảng được yêu cầu (luôn có "hooks").`;
 
+// Lỏng ở đầu vào (model hay viết dài hơn giới hạn, trả tags dạng chuỗi...) và CẮT ở cleanOutput thay vì từ chối cả kết quả.
+const zText = z.preprocess((v) => (typeof v === "string" ? v : v == null ? "" : String(v)), z.string());
+const list = z.preprocess(
+  (v) => (Array.isArray(v) ? v.map((x) => String(x ?? "")) : typeof v === "string" ? v.split(/[,\n]/) : []),
+  z.array(z.string()),
+);
 export const CaptionOutput = z.object({
-  hooks: z.array(z.string().max(300)).max(12).default([]),
-  youtube: z.object({ title: z.string().max(200), description: z.string().max(LIMITS.youtubeDescription), tags: z.array(z.string()).max(40).default([]) }).optional(),
-  tiktok: z.object({ caption: z.string().max(LIMITS.tiktokCaption) }).optional(),
-  facebook: z.object({ caption: z.string().max(LIMITS.facebookCaption) }).optional(),
+  hooks: list.default([]),
+  youtube: z.object({ title: zText, description: zText, tags: list.default([]) }).optional().catch(undefined),
+  tiktok: z.object({ caption: zText }).optional().catch(undefined),
+  facebook: z.object({ caption: zText }).optional().catch(undefined),
 });
 export type CaptionOutput = z.infer<typeof CaptionOutput>;
 
@@ -78,10 +84,45 @@ export function userPrompt(r: CaptionRequest): string {
 /** Lấy đối tượng JSON đầu tiên trong chữ trả về (máy chủ tự host có thể kèm chữ thừa hoặc khối ```). */
 export function extractJson(text: string): unknown {
   const start = text.indexOf("{");
+  if (start < 0) return null;
   const end = text.lastIndexOf("}");
-  if (start < 0 || end <= start) return null;
+  if (end > start) {
+    try {
+      return JSON.parse(text.slice(start, end + 1));
+    } catch {
+      /* thử vá bên dưới */
+    }
+  }
+  return repairJson(text.slice(start));
+}
+
+/** Vá JSON bị cắt giữa chừng (hết token): đóng chuỗi đang mở, bỏ khoá dở dang, đóng ngoặc còn thiếu. Không vá được thì null. */
+export function repairJson(src: string): unknown {
+  const stack: string[] = [];
+  let inStr = false;
+  let esc = false;
+  let out = "";
+  for (const ch of src) {
+    out += ch;
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') inStr = true;
+    else if (ch === "{") stack.push("}");
+    else if (ch === "[") stack.push("]");
+    else if ((ch === "}" || ch === "]") && stack[stack.length - 1] === ch) stack.pop();
+  }
+  if (!stack.length && !inStr) return null;
+  let s = out;
+  if (inStr) s += '"';
+  // Bỏ phần dở dang cuối: dấu phẩy treo, hoặc "khoá": chưa có giá trị.
+  s = s.replace(/,\s*$/, "").replace(/,?\s*"[^"]*"\s*:\s*$/, "");
+  s += stack.reverse().join("");
   try {
-    return JSON.parse(text.slice(start, end + 1));
+    return JSON.parse(s);
   } catch {
     return null;
   }
@@ -95,8 +136,8 @@ export function cleanOutput(raw: unknown, platforms: Platform[]): CaptionOutput 
   if (platforms.includes("youtube") && p.data.youtube)
     out.youtube = {
       title: p.data.youtube.title.trim().slice(0, LIMITS.youtubeTitle),
-      description: p.data.youtube.description.trim(),
-      tags: [...new Set(p.data.youtube.tags.map((t) => t.replace(/^#+/, "").trim()).filter(Boolean))].slice(0, 15),
+      description: p.data.youtube.description.trim().slice(0, LIMITS.youtubeDescription),
+      tags: [...new Set(p.data.youtube.tags.map((t) => t.trim().replace(/^#+/, "").trim()).filter(Boolean))].slice(0, 15),
     };
   if (platforms.includes("tiktok") && p.data.tiktok) out.tiktok = { caption: p.data.tiktok.caption.trim().slice(0, LIMITS.tiktokCaption) };
   if (platforms.includes("facebook") && p.data.facebook) out.facebook = { caption: p.data.facebook.caption.trim().slice(0, LIMITS.facebookCaption) };
@@ -171,7 +212,7 @@ export async function callAi(key: AiKey, system: string, user: string, maxTokens
 }
 
 export async function writeCaptions(key: AiKey, req: CaptionRequest, deps: { f?: typeof fetch; lookup?: (h: string) => Promise<string[]> } = {}): Promise<CaptionOutput> {
-  const text = await callAi(key, SYSTEM, userPrompt(req), 1200, deps);
+  const text = await callAi(key, SYSTEM, userPrompt(req), 3000, deps);
   return cleanOutput(extractJson(text), req.platforms);
 }
 

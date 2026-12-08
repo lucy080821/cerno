@@ -108,4 +108,17 @@ describe("publishOne", () => {
     const b = deps([], { youtube: pub("youtube", async () => ({ state: "published", remoteId: "y" })) }, { video: async () => null });
     expect(await publishOne(post({}), b.d)).toMatchObject({ retryable: false });
   });
+  it("bài chọn bản có phụ đề → lấy nguồn phụ đề; thiếu bản đó thì lỗi không thử lại", async () => {
+    const seen: (boolean | undefined)[] = [];
+    const src = (_v: unknown, o?: { subtitled?: boolean }) => (seen.push(o?.subtitled), { size: 1, mime: "video/mp4", signedUrl: async () => "u", read: async () => new Uint8Array(1) });
+    const withSub = deps([], { youtube: pub("youtube", async () => ({ state: "published", remoteId: "y" })) }, {
+      video: async () => ({ id: "v", title: "", storage_path: "x", size_bytes: 1, mime: "video/mp4", duration_sec: 1, subtitled_path: "w/v-sub.mp4", subtitled_size: 1 }),
+      source: src,
+    });
+    expect(await publishOne(post({ options: { useSubtitled: true } }), withSub.d)).toMatchObject({ state: "published" });
+    expect(await publishOne(post({}), withSub.d)).toMatchObject({ state: "published" });
+    expect(seen).toEqual([true, false]);
+    const missing = deps([], { youtube: pub("youtube", async () => ({ state: "published", remoteId: "y" })) }, { source: src });
+    expect(await publishOne(post({ options: { useSubtitled: true } }), missing.d)).toMatchObject({ state: "failed", retryable: false });
+  });
 });

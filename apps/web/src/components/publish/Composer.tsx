@@ -109,6 +109,8 @@ export function Composer({
   const [analysis, setAnalysis] = useState<VideoAnalysis | null>(null);
   const [hooks, setHooks] = useState<string[]>([]);
   const [prefilled, setPrefilled] = useState(false);
+  /** Video đã có bản in phụ đề chưa (để cho chọn đăng bản đó). */
+  const [hasSubtitled, setHasSubtitled] = useState(false);
   const prefilledRef = useRef(false);
 
   useEffect(() => {
@@ -116,6 +118,7 @@ export function Composer({
       .videoUrl(video.id)
       .then((r) => {
         setUrl(r.url);
+        setHasSubtitled(!!r.subtitled);
         if (r.analysis) setAnalysis(r.analysis);
       })
       .catch(() => setUrl(null));
@@ -439,6 +442,12 @@ export function Composer({
                       <label className={s.label} htmlFor="tags">Hashtag</label>
                       <input id="tags" className={s.input} value={d.hashtags} onChange={(e) => upd(active, { hashtags: e.target.value })} placeholder="#review #thoitrang" />
                     </div>
+                    {hasSubtitled && (
+                      <label className={s.check}>
+                        <input type="checkbox" checked={d.options.useSubtitled === true} onChange={(e) => opt(active, { useSubtitled: e.target.checked })} />
+                        Dùng bản có phụ đề (đã in vào video)
+                      </label>
+                    )}
                     <div className={s.row}>
                       <button className={s.link} onClick={copyCaption}>Sao chép caption sang tab khác</button>
                     </div>

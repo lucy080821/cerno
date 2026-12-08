@@ -35,6 +35,9 @@ export interface VideoRow {
   size_bytes: number | null;
   mime: string | null;
   duration_sec: number | null;
+  /** Bản đã in phụ đề (nếu có); bài chọn `options.useSubtitled` thì đăng bản này. */
+  subtitled_path?: string | null;
+  subtitled_size?: number | null;
 }
 
 /** Nguồn file video: link tạm có chữ ký + đọc theo khoảng byte (để upload từng đoạn). */
