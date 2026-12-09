@@ -116,6 +116,23 @@ export function Composer({
   /** Video đã có bản in phụ đề chưa (để cho chọn đăng bản đó). */
   const [hasSubtitled, setHasSubtitled] = useState(false);
   const prefilledRef = useRef(false);
+  /** Link xem của ảnh bìa đã chọn (để hiện như khung đầu của video ở phần xem trước). */
+  const [coverSrc, setCoverSrc] = useState<{ path: string; url: string } | null>(null);
+  const coverPath = cover?.path;
+  useEffect(() => {
+    if (!coverPath) return;
+    let live = true;
+    api
+      .coverUrl(coverPath)
+      .then((r) => live && r.url && setCoverSrc({ path: coverPath, url: r.url }))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [coverPath]);
+  const poster = coverPath && coverSrc?.path === coverPath ? coverSrc.url : undefined;
+  // Chưa có ảnh bìa (hoặc chỉ có thời điểm khung hình): tua tới khung đó để không hiện màn đen ở 0:00.
+  const previewAt = Math.max(0.1, (cover?.timeMs ?? 100) / 1000);
 
   useEffect(() => {
     api
@@ -360,7 +377,7 @@ export function Composer({
         </div>
         <div className={s.modalBody}>
           <div className={s.form}>
-            {url ? <video className={s.preview} src={url} controls playsInline preload="metadata" /> : <div className={`${s.preview} ${s.thumbEmpty}`}>▶</div>}
+            {url ? <video className={s.preview} src={`${url}#t=${previewAt}`} poster={poster} controls playsInline preload="metadata" /> : <div className={`${s.preview} ${s.thumbEmpty}`}>▶</div>}
             <div className={s.field}>
               <label className={s.label} htmlFor="ai-note">Mô tả cho AI (nội dung video, sản phẩm, lời kêu gọi)</label>
               <textarea id="ai-note" className={s.textarea} value={aiNote} maxLength={2000} onChange={(e) => setAiNote(e.target.value)} placeholder="Ví dụ: hướng dẫn phối đồ áo thun trắng, giảm 20% tới chủ nhật" />
