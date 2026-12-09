@@ -126,6 +126,12 @@
 .table th { font-size: 11.5px; color: var(--muted); font-weight: 600; }
 .num { text-align: right !important; font-variant-numeric: tabular-nums; }
 .tableWrap { overflow-x: auto; }
+/* Bảng Trạng thái: gom các bài của cùng một video thành một nhóm */
+.videoCell { max-width: 300px; background: #fafaff; border-right: 1px solid var(--line); }
+.videoCell .link { text-align: left; display: block; line-height: 1.4; }
+.table tr.groupRest td { border-top: 0; }
+.table tr.groupStart td { border-top: 2px solid rgba(20, 22, 43, 0.14); }
+.table tbody tr.groupStart:first-child td { border-top: 0; }
 
 .accounts { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
 .acc { border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 8px; background: #fff; }

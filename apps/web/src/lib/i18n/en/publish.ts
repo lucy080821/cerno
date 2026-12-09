@@ -209,7 +209,7 @@ export const EN_PUBLISH: Dict = {
   "Giờ": "Time",
   "Thích": "Likes",
   "Mở bài": "Open post",
-  "Bài {0}–{1} trên {2}": "Posts {0}–{1} of {2}",
+  "Video {0}–{1} trên {2}": "Videos {0}–{1} of {2}",
   "Số liệu tự cập nhật khoảng mỗi 6 giờ trong 30 ngày đầu sau khi đăng.": "Stats refresh about every 6 hours for the first 30 days after posting.",
   "Thư viện video": "Video library",
   "Lịch đăng": "Calendar",

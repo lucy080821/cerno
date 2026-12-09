@@ -10,8 +10,19 @@ import c from "./calendar.module.css";
 import { PlatformIcon } from "./PlatformIcon";
 import { Pager } from "./Pager";
 
-/** Số bài mỗi trang của bảng Trạng thái và số liệu. */
-const PAGE_SIZE = 20;
+/** Số VIDEO mỗi trang của bảng Trạng thái và số liệu (mỗi video gồm các bài trên từng nền tảng). */
+const PAGE_SIZE = 10;
+
+/** Gom bài theo video, giữ thứ tự lần xuất hiện đầu tiên (bài mới nhất của video quyết định vị trí). */
+function groupByVideo(posts: PostItem[]): PostItem[][] {
+  const map = new Map<string, PostItem[]>();
+  for (const p of posts) {
+    const g = map.get(p.videoId);
+    if (g) g.push(p);
+    else map.set(p.videoId, [p]);
+  }
+  return [...map.values()];
+}
 
 const fmt = (n: number | undefined) => (n === undefined ? "—" : n.toLocaleString("vi-VN"));
 const when = (iso: string | null) => (iso ? isoToVnLocal(iso).replace("T", " ") : "—");
@@ -38,9 +49,10 @@ export function PostsTable({ version, onOpen, onChanged }: { version: number; on
     () => (posts ?? []).filter((p) => (!platform || p.platform === platform) && (!status || p.status === status)),
     [posts, platform, status],
   );
-  const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+  const groups = useMemo(() => groupByVideo(shown), [shown]);
+  const pages = Math.max(1, Math.ceil(groups.length / PAGE_SIZE));
   const at = Math.min(page, pages - 1);
-  const pageItems = shown.slice(at * PAGE_SIZE, at * PAGE_SIZE + PAGE_SIZE);
+  const pageGroups = groups.slice(at * PAGE_SIZE, at * PAGE_SIZE + PAGE_SIZE);
   useEffect(() => setPage(0), [platform, status]);
   // Tổng tính trên mọi bài khớp bộ lọc (không chỉ trang đang xem).
   const totals = useMemo(() => {
@@ -122,36 +134,40 @@ export function PostsTable({ version, onOpen, onChanged }: { version: number; on
               </tr>
             </thead>
             <tbody>
-              {pageItems.map((p) => (
-                <tr key={p.id}>
-                  <td>
-                    <button className={s.link} onClick={() => onOpen(p.videoId)} data-i18n-skip>{p.videoTitle || "(chưa đặt tên)"}</button>
-                    {p.accountName && <div className={`${s.small} ${s.muted}`} data-i18n-skip>{p.accountName}</div>}
-                  </td>
-                  <td>
-                    <span className={s.platformCell}>
-                      <PlatformIcon platform={p.platform} size={16} />
-                      {PLATFORM_LABEL[p.platform]}
-                    </span>
-                  </td>
-                  <td>
-                    <span className={s.dot} data-s={p.status}>{postStatusLabel(p)}</span>
-                    {p.status === "failed" && p.lastError && <div className={`${s.small} ${s.danger}`} data-i18n-skip>{p.lastError}</div>}
-                    {p.notice && <div className={`${s.small} ${s.muted}`}>{p.notice}</div>}
-                  </td>
-                  <td>{when(p.status === "published" ? p.publishedAt : p.scheduledAt)}</td>
-                  <td className={s.num}>{fmt(p.stats?.views)}</td>
-                  <td className={s.num}>{fmt(p.stats?.likes)}</td>
-                  <td className={s.num}>{fmt(p.stats?.comments)}</td>
-                  <td>
-                    <div className={s.row}>
-                      {p.remoteUrl && <a className={s.link} href={p.remoteUrl} target="_blank" rel="noreferrer">Mở bài</a>}
-                      {p.status === "failed" && <button className={s.link} disabled={busy === p.id} onClick={() => act(p, "retry")}>{busy === p.id ? "Đang thử…" : "Thử lại"}</button>}
-                      {["draft", "scheduled", "failed"].includes(p.status) && <button className={`${s.link} ${s.danger}`} disabled={busy === p.id} onClick={() => act(p, "cancel")}>Huỷ</button>}
-                    </div>
-                  </td>
-                </tr>
-              ))}
+              {pageGroups.map((g) =>
+                g.map((p, i) => (
+                  <tr key={p.id} className={i === 0 ? s.groupStart : s.groupRest}>
+                    {i === 0 && (
+                      <td rowSpan={g.length} className={s.videoCell}>
+                        <button className={s.link} onClick={() => onOpen(p.videoId)} data-i18n-skip>{p.videoTitle || "(chưa đặt tên)"}</button>
+                        {p.accountName && <div className={`${s.small} ${s.muted}`} data-i18n-skip>{p.accountName}</div>}
+                      </td>
+                    )}
+                    <td>
+                      <span className={s.platformCell}>
+                        <PlatformIcon platform={p.platform} size={16} />
+                        {PLATFORM_LABEL[p.platform]}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={s.dot} data-s={p.status}>{postStatusLabel(p)}</span>
+                      {p.status === "failed" && p.lastError && <div className={`${s.small} ${s.danger}`} data-i18n-skip>{p.lastError}</div>}
+                      {p.notice && <div className={`${s.small} ${s.muted}`}>{p.notice}</div>}
+                    </td>
+                    <td>{when(p.status === "published" ? p.publishedAt : p.scheduledAt)}</td>
+                    <td className={s.num}>{fmt(p.stats?.views)}</td>
+                    <td className={s.num}>{fmt(p.stats?.likes)}</td>
+                    <td className={s.num}>{fmt(p.stats?.comments)}</td>
+                    <td>
+                      <div className={s.row}>
+                        {p.remoteUrl && <a className={s.link} href={p.remoteUrl} target="_blank" rel="noreferrer">Mở bài</a>}
+                        {p.status === "failed" && <button className={s.link} disabled={busy === p.id} onClick={() => act(p, "retry")}>{busy === p.id ? "Đang thử…" : "Thử lại"}</button>}
+                        {["draft", "scheduled", "failed"].includes(p.status) && <button className={`${s.link} ${s.danger}`} disabled={busy === p.id} onClick={() => act(p, "cancel")}>Huỷ</button>}
+                      </div>
+                    </td>
+                  </tr>
+                )),
+              )}
             </tbody>
           </table>
         </div>
@@ -159,7 +175,7 @@ export function PostsTable({ version, onOpen, onChanged }: { version: number; on
       <Pager at={at} pages={pages} onPage={setPage} />
       {pages > 1 && (
         <p className={`${s.small} ${s.muted}`} style={{ textAlign: "center", margin: "2px 0 0" }}>
-          {`Bài ${at * PAGE_SIZE + 1}–${Math.min(shown.length, (at + 1) * PAGE_SIZE)} trên ${shown.length}`}
+          {`Video ${at * PAGE_SIZE + 1}–${Math.min(groups.length, (at + 1) * PAGE_SIZE)} trên ${groups.length}`}
         </p>
       )}
       <p className={`${s.small} ${s.muted}`} style={{ marginTop: 8 }}>Số liệu tự cập nhật khoảng mỗi 6 giờ trong 30 ngày đầu sau khi đăng.</p>
