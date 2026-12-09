@@ -60,11 +60,23 @@ export async function GET(req: Request) {
   }
   const { data, error } = await auth.supabase
     .from("oauth_connections")
-    .select("id, provider, account_id, account_name, status, last_error, access_expires_at")
+    .select("id, provider, account_id, account_name, status, last_error")
     .eq("workspace_id", auth.workspaceId)
     .in("provider", PROVIDERS)
     .order("created_at", { ascending: true });
   if (error) return jsonError("Không tải được tài khoản", 500);
+  // Hạn quyền của nền tảng không tự làm mới (LinkedIn). Cột này KHÔNG cấp cho người dùng (column grant) nên đọc bằng service role,
+  // chỉ các kết nối vừa đọc qua RLS ở trên.
+  const refreshless = (data ?? []).filter((r) => getProvider(r.provider as string)?.refreshless).map((r) => r.id as string);
+  const expires = new Map<string, string | null>();
+  if (refreshless.length) {
+    const { data: ex } = await createAdminClient()
+      .from("oauth_connections")
+      .select("id, access_expires_at")
+      .eq("workspace_id", auth.workspaceId)
+      .in("id", refreshless);
+    for (const r of ex ?? []) expires.set(r.id as string, (r.access_expires_at as string | null) ?? null);
+  }
   const accounts: AccountItem[] = (data ?? []).map((r) => ({
     id: r.id as string,
     platform: providerPlatform(r.provider as string)!,
@@ -73,7 +85,7 @@ export async function GET(req: Request) {
     status: r.status as AccountItem["status"],
     lastError: (r.last_error as string | null) ?? null,
     // Nền tảng không tự làm mới quyền (LinkedIn): mốc phải kết nối lại.
-    reconnectBy: getProvider(r.provider as string)?.refreshless ? ((r.access_expires_at as string | null) ?? null) : null,
+    reconnectBy: expires.get(r.id as string) ?? null,
   }));
   let keyOk = true;
   try {
