@@ -437,7 +437,7 @@ export function Composer({
         <div className={s.modalBody}>
           <div className={s.form}>
             {isImage ? (
-              url ? <img className={s.preview} src={url} alt="" style={{ objectFit: "contain" }} /> : <div className={`${s.preview} ${s.thumbEmpty}`}>🖼</div>
+              url ? <img className={s.preview} src={url} alt="" style={{ objectFit: "contain", background: "#eef0f6" }} /> : <div className={`${s.preview} ${s.thumbEmpty}`}>🖼</div>
             ) : url ? <video className={s.preview} src={`${url}#t=${previewAt}`} poster={poster} controls playsInline preload="metadata" /> : <div className={`${s.preview} ${s.thumbEmpty}`}>▶</div>}
             <div className={s.field}>
               <label className={s.label} htmlFor="ai-note">{isImage ? "Mô tả cho AI (nội dung ảnh, sản phẩm, lời kêu gọi)" : "Mô tả cho AI (nội dung video, sản phẩm, lời kêu gọi)"}</label>
