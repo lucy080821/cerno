@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { callAi, cleanOutput, extractJson, userPrompt } from "./caption-ai";
+import { SYSTEM, callAi, cleanOutput, extractJson, userPrompt } from "./caption-ai";
 
 describe("AI viết caption", () => {
   it("đọc JSON kể cả khi có chữ thừa / khối ```", () => {
@@ -59,6 +59,21 @@ describe("AI viết caption", () => {
     expect(out.hooks).toHaveLength(5);
     expect(out.hooks[0]).toBe("A");
     expect(out.hooks[1].length).toBeLessThanOrEqual(100);
+  });
+});
+
+describe("lời nhắc viết hook", () => {
+  it("buộc nêu angle trước, hook ≤ 60 ký tự đa dạng kiểu, và quy tắc riêng từng nền tảng", () => {
+    expect(SYSTEM).toContain('"angle"');
+    expect(SYSTEM.indexOf('"angle"')).toBeLessThan(SYSTEM.indexOf('"hooks"'));
+    expect(SYSTEM).toContain("tối đa 60 ký tự");
+    for (const k of ["YouTube Shorts", "TikTok", "Facebook Reels"]) expect(SYSTEM).toContain(k);
+  });
+  it("angle không lọt ra kết quả, không làm hỏng việc đọc", () => {
+    const out = cleanOutput({ angle: "điểm mấu chốt", hooks: ["a"], tiktok: { caption: "x" } }, ["tiktok"]);
+    expect(out).not.toHaveProperty("angle");
+    expect(out.hooks).toEqual(["a"]);
+    expect(() => cleanOutput({ angle: 5, hooks: [], tiktok: { caption: "x" } }, ["tiktok"])).not.toThrow();
   });
 });
 

@@ -26,11 +26,18 @@ export function leadMs(platform: Platform, sizeBytes: number | null | undefined)
   return Math.round(Math.min(l.max, l.base + mb * l.perMb));
 }
 
+/**
+ * Bài đã tải lên và hẹn giờ SẴN trên YouTube/Facebook (`native`): nền tảng tự công khai đúng giờ nên Cerno không đăng gì, chỉ cần
+ * kiểm tra ngay SAU giờ hẹn để cập nhật trạng thái (trước đây phải chờ cron 5 phút nên bài trông như đăng trễ tới 5 phút).
+ */
+export const NATIVE_CHECK_DELAY_MS = 5_000;
+
 export interface UpcomingPost {
   id: string;
   platform: Platform;
   scheduledAt: string;
   sizeBytes: number | null;
+  native?: boolean;
 }
 
 /** Thời điểm (ms) bắt đầu đăng cho từng bài sắp tới giờ; bài đã đặt hẹn (`armed`, khoá = id|giờ) thì bỏ qua. */
@@ -41,7 +48,7 @@ export function planTimers(posts: UpcomingPost[], now: number, armed: ReadonlySe
     if (!Number.isFinite(at)) continue;
     const key = `${p.id}|${at}`;
     if (armed.has(key)) continue;
-    const fireAt = Math.max(now, at - leadMs(p.platform, p.sizeBytes));
+    const fireAt = Math.max(now, p.native ? at + NATIVE_CHECK_DELAY_MS : at - leadMs(p.platform, p.sizeBytes));
     if (fireAt - now > LOOKAHEAD_MS) continue;
     out.push({ id: p.id, key, fireAt });
   }

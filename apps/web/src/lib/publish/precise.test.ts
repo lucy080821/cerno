@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LOOKAHEAD_MS, leadMs, planTimers } from "./precise";
+import { LOOKAHEAD_MS, NATIVE_CHECK_DELAY_MS, leadMs, planTimers } from "./precise";
 
 const NOW = Date.UTC(2026, 11, 9, 4, 28);
 const AT = Date.UTC(2026, 11, 9, 4, 30);
@@ -28,5 +28,9 @@ describe("canh giờ đăng chính xác", () => {
   it("đổi giờ thì khoá mới, hẹn lại", () => {
     const plan = planTimers([{ id: "a", platform: "tiktok", scheduledAt: new Date(AT + 60_000).toISOString(), sizeBytes: 0 }], NOW, new Set([`a|${AT}`]));
     expect(plan).toHaveLength(1);
+  });
+  it("bài đã hẹn sẵn trên nền tảng: kiểm tra ngay SAU giờ hẹn, không đăng sớm", () => {
+    const plan = planTimers([{ id: "n", platform: "youtube", scheduledAt: new Date(AT).toISOString(), sizeBytes: 20 * MB, native: true }], NOW, new Set());
+    expect(plan).toEqual([{ id: "n", key: `n|${AT}`, fireAt: AT + NATIVE_CHECK_DELAY_MS }]);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_ATTEMPTS, patchFor, publishOne, runDuePosts, type PostPatch, type RunDeps } from "./run-due";
+import { MAX_ATTEMPTS, patchFor, publishOne, publishedAtOf, runDuePosts, type PostPatch, type RunDeps } from "./run-due";
 import type { PostRow, Publisher, PublishResult } from "./publishers/types";
 import type { Platform } from "./types";
 
@@ -71,6 +71,21 @@ describe("runDuePosts", () => {
     await runDuePosts(d);
     expect(calls).toBe(0);
     expect(saved.a![0]).toMatchObject({ status: "failed", attempts: 1 });
+  });
+});
+
+describe("giờ đăng ghi nhận", () => {
+  const at = NOW - 4 * 60_000;
+  it("bài hẹn sẵn trên nền tảng, kiểm tra sau giờ hẹn vài phút: ghi đúng giờ hẹn (không phải giờ cron quét)", async () => {
+    expect(publishedAtOf({ remote_id: "yt1", scheduled_at: new Date(at).toISOString() }, NOW)).toBe(at);
+    const { d, saved } = deps([], { youtube: pub("youtube", async () => ({ state: "processing", publishRef: "x" }), async () => ({ state: "published", remoteId: "yt1" })) });
+    await publishOne(post({ publish_ref: "yt1", remote_id: "yt1", scheduled_at: new Date(at).toISOString() }), d);
+    expect(saved.p![0]!.published_at).toBe(new Date(at).toISOString());
+  });
+  it("bài không hẹn sẵn (không có remote_id) hoặc kiểm tra quá muộn: ghi giờ hiện tại", () => {
+    expect(publishedAtOf({ remote_id: null, scheduled_at: new Date(at).toISOString() }, NOW)).toBe(NOW);
+    expect(publishedAtOf({ remote_id: "yt1", scheduled_at: new Date(NOW - 3 * 3600_000).toISOString() }, NOW)).toBe(NOW);
+    expect(publishedAtOf({ remote_id: "yt1", scheduled_at: null }, NOW)).toBe(NOW);
   });
 });
 

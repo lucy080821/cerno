@@ -65,6 +65,19 @@ export interface RunSummary {
 
 const iso = (ms: number) => new Date(ms).toISOString();
 
+/** Bài đã hẹn giờ trên nền tảng được kiểm ngay sau giờ hẹn: coi là đăng đúng giờ hẹn (không phải lúc cron quét tới). */
+const NATIVE_GRACE_MS = 30 * 60_000;
+
+/**
+ * Thời điểm ghi vào `published_at`. Bài hẹn giờ sẵn trên YouTube/Facebook (có `remote_id` từ lúc hẹn) do nền tảng tự công khai đúng giờ,
+ * còn Cerno chỉ biết khi kiểm tra sau đó; ghi giờ kiểm tra sẽ làm bài trông như đăng trễ vài phút. Các bài khác ghi giờ hiện tại.
+ */
+export function publishedAtOf(post: Pick<PostRow, "remote_id" | "scheduled_at">, now: number): number {
+  const at = post.scheduled_at ? Date.parse(post.scheduled_at) : NaN;
+  if (post.remote_id && Number.isFinite(at) && at <= now && now - at <= NATIVE_GRACE_MS) return at;
+  return now;
+}
+
 /** Kết quả đăng → bản vá cột (hàm thuần). `attempts` = số lần đã thử, tính cả lần này. */
 export function patchFor(r: PublishResult, attempts: number, now: number): PostPatch {
   if (r.state === "scheduled") return scheduledPatch(r);
@@ -172,6 +185,7 @@ export async function publishOne(post: PostRow, deps: RunDeps, opts: { scheduleA
   if (post.publish_ref && publisher.checkStatus && !scheduleAt) {
     const r = await publisher.checkStatus({ post, accessToken: token, accountId: linkAccount(post, conn), env: deps.env });
     const patch = patchFor(r, post.attempts, now);
+    if (r.state === "published") patch.published_at = iso(publishedAtOf(post, now));
     // Nền tảng xác nhận lần đăng đó đã hỏng hẳn: bỏ mã phiên để lần "Thử lại" sau tải lên từ đầu (không còn nguy cơ đăng trùng).
     if (r.state === "failed" && !r.retryable) patch.publish_ref = null;
     await deps.save(post.id, patch);
@@ -278,7 +292,9 @@ export async function checkProcessing(deps: RunDeps, limit = 20): Promise<{ chec
         await deps.save(post.id, { next_attempt_at: iso(deps.now() + 5 * 60_000) });
         continue;
       }
-      await deps.save(post.id, patchFor(r, MAX_ATTEMPTS, deps.now()));
+      const patch = patchFor(r, MAX_ATTEMPTS, deps.now());
+      if (r.state === "published") patch.published_at = iso(publishedAtOf(post, deps.now()));
+      await deps.save(post.id, patch);
       if (r.state === "published") out.published++;
       else if (r.state === "failed") out.failed++;
     } catch {
