@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildSegments, plainText, STT_SAMPLE_RATE, type Transcript, type TWord } from "@/lib/publish/transcript";
 import { encodeWav } from "@/lib/publish/wav";
 import { decrypt } from "@/lib/server/crypto";
+import { ensureRuntimeConfig } from "@/lib/server/runtime-config";
 
 /**
  * Nhận dạng giọng nói (speech-to-text) bằng API key CỦA NGƯỜI DÙNG: ElevenLabs Scribe (ưu tiên nếu có key) hoặc OpenAI whisper-1
@@ -30,17 +31,40 @@ export class SttError extends Error {
 const TIMEOUT = 150_000;
 const MAX_RESPONSE = 5_000_000;
 
-/** Key nhận dạng giọng nói: ElevenLabs trước, không có thì dùng key OpenAI. null = chưa cài. */
-export async function loadSttKey(admin: SupabaseClient, userId: string): Promise<SttKey | null> {
-  const { data } = await admin.from("ai_user_keys").select("provider, key_enc").eq("user_id", userId).in("provider", ["elevenlabs", "openai"]);
-  const rows = (data ?? []) as { provider: SttProvider; key_enc: string }[];
-  const row = rows.find((r) => r.provider === "elevenlabs") ?? rows.find((r) => r.provider === "openai");
-  if (!row) return null;
+/**
+ * Key ElevenLabs DÙNG CHUNG cho mọi tài khoản (chủ Cerno trả phí): `ELEVENLABS_API_KEY` (app_config hoặc biến môi trường),
+ * không có thì dùng key ElevenLabs đã lưu của tài khoản `ELEVENLABS_SHARED_USER_ID` (đổi key ở Cài đặt AI của tài khoản đó là đổi cho mọi người).
+ * null = chưa cấu hình.
+ */
+export async function loadSharedSttKey(admin: SupabaseClient): Promise<SttKey | null> {
+  await ensureRuntimeConfig();
+  const direct = process.env.ELEVENLABS_API_KEY?.trim();
+  if (direct) return { provider: "elevenlabs", model: ELEVENLABS_STT_MODEL, apiKey: direct };
+  const owner = process.env.ELEVENLABS_SHARED_USER_ID?.trim();
+  if (!owner || !/^[0-9a-f-]{36}$/i.test(owner)) return null;
+  const { data } = await admin.from("ai_user_keys").select("key_enc").eq("user_id", owner).eq("provider", "elevenlabs").maybeSingle();
+  if (!data) return null;
   try {
-    return { provider: row.provider, model: row.provider === "elevenlabs" ? ELEVENLABS_STT_MODEL : OPENAI_STT_MODEL, apiKey: decrypt(row.key_enc) };
+    return { provider: "elevenlabs", model: ELEVENLABS_STT_MODEL, apiKey: decrypt((data as { key_enc: string }).key_enc) };
   } catch {
     return null;
   }
+}
+
+/** Key nhận dạng giọng nói: ElevenLabs riêng của người dùng → key ElevenLabs dùng chung → key OpenAI của người dùng. null = chưa có. */
+export async function loadSttKey(admin: SupabaseClient, userId: string): Promise<SttKey | null> {
+  const { data } = await admin.from("ai_user_keys").select("provider, key_enc").eq("user_id", userId).in("provider", ["elevenlabs", "openai"]);
+  const rows = (data ?? []) as { provider: SttProvider; key_enc: string }[];
+  const own = (p: SttProvider): SttKey | null => {
+    const row = rows.find((r) => r.provider === p);
+    if (!row) return null;
+    try {
+      return { provider: p, model: p === "elevenlabs" ? ELEVENLABS_STT_MODEL : OPENAI_STT_MODEL, apiKey: decrypt(row.key_enc) };
+    } catch {
+      return null;
+    }
+  };
+  return own("elevenlabs") ?? (await loadSharedSttKey(admin)) ?? own("openai");
 }
 
 const LANG3: Record<string, string> = { vie: "vi", eng: "en" };

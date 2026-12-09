@@ -7,9 +7,10 @@ import s from "./publish.module.css";
 
 /**
  * Nhận dạng giọng nói để AI "đọc" video: key ElevenLabs (Scribe) của người dùng, hoặc dùng lại key OpenAI (whisper-1) nếu không có.
+ * Có key ElevenLabs dùng chung của Cerno (`shared`) thì không cần gắn key: ẩn ô nhập (người đã lưu key riêng vẫn thấy để xoá).
  * Kèm công tắc tự phân tích khi tải video lên và ngôn ngữ lời thoại. Chỉ phần âm thanh được gửi đi, không phải video.
  */
-export function SpeechSettings({ eleven, hasOpenAi, onChanged }: { eleven: { key_hint: string | null } | null; hasOpenAi: boolean; onChanged: () => Promise<void> }) {
+export function SpeechSettings({ eleven, hasOpenAi, shared = false, onChanged }: { eleven: { key_hint: string | null } | null; hasOpenAi: boolean; shared?: boolean; onChanged: () => Promise<void> }) {
   const dialog = useDialog();
   const [apiKey, setApiKey] = useState("");
   const [busy, setBusy] = useState<"test" | "save" | "prefs" | null>(null);
@@ -66,34 +67,43 @@ export function SpeechSettings({ eleven, hasOpenAi, onChanged }: { eleven: { key
     }
   }
 
-  const ready = !!eleven || hasOpenAi;
+  const ready = !!eleven || shared || hasOpenAi;
+  const showKey = !!eleven || !shared;
   return (
     <div className={s.panel} style={{ marginTop: 16 }}>
       <div className={s.panelTitle}>Nhận dạng giọng nói: AI đọc nội dung video</div>
       <p className={`${s.muted} ${s.small}`} style={{ marginBottom: 12 }}>
-        Cerno tách phần tiếng ngay trên trình duyệt của bạn và chỉ gửi phần tiếng đó (không gửi video) tới ElevenLabs bằng key của bạn để lấy lời thoại.
-        AI dùng lời thoại để viết mô tả, caption và tiêu đề có hook. Âm thanh không được lưu lại. ElevenLabs tính phí theo số phút tiếng.
+        {shared && !eleven
+          ? "Cerno tách phần tiếng ngay trên trình duyệt của bạn và chỉ gửi phần tiếng đó (không gửi video) tới ElevenLabs để lấy lời thoại."
+          : "Cerno tách phần tiếng ngay trên trình duyệt của bạn và chỉ gửi phần tiếng đó (không gửi video) tới ElevenLabs bằng key của bạn để lấy lời thoại."}
+        {" "}AI dùng lời thoại để viết mô tả, caption và tiêu đề có hook. Âm thanh không được lưu lại.
+        {shared && !eleven ? "" : " ElevenLabs tính phí theo số phút tiếng."}
       </p>
       <div className={s.form} style={{ maxWidth: 560 }}>
-        <div className={s.field}>
-          <label className={s.label} htmlFor="el-key">API key ElevenLabs</label>
-          <input
-            id="el-key"
-            className={s.input}
-            type="password"
-            autoComplete="off"
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-            placeholder={eleven?.key_hint ? `Đã lưu: ••••${eleven.key_hint} (bỏ trống để giữ)` : "Dán API key (cần quyền Speech to Text)"}
-          />
-        </div>
-        {!eleven && hasOpenAi && <div className={`${s.notice} ${s.info}`}>Chưa có key ElevenLabs: Cerno sẽ dùng key OpenAI (whisper-1) đã gắn ở trên để nhận dạng giọng nói.</div>}
+        {shared && !eleven && <div className={`${s.notice} ${s.ok}`}>Cerno đã có sẵn key ElevenLabs dùng chung: bạn không cần gắn key, cứ bấm phân tích video là dùng được.</div>}
+        {showKey && (
+          <>
+          <div className={s.field}>
+            <label className={s.label} htmlFor="el-key">API key ElevenLabs</label>
+            <input
+              id="el-key"
+              className={s.input}
+              type="password"
+              autoComplete="off"
+              value={apiKey}
+              onChange={(e) => setApiKey(e.target.value)}
+              placeholder={eleven?.key_hint ? `Đã lưu: ••••${eleven.key_hint} (bỏ trống để giữ)` : "Dán API key (cần quyền Speech to Text)"}
+            />
+          </div>
+          {!eleven && hasOpenAi && <div className={`${s.notice} ${s.info}`}>Chưa có key ElevenLabs: Cerno sẽ dùng key OpenAI (whisper-1) đã gắn ở trên để nhận dạng giọng nói.</div>}
+          <div className={s.row}>
+            <button className={s.btn} disabled={!!busy || (!apiKey.trim() && !eleven)} onClick={() => submit(true)}>{busy === "test" ? "Đang thử…" : "Thử kết nối"}</button>
+            <button className={`${s.btn} ${s.primary}`} disabled={!!busy || !apiKey.trim()} onClick={() => submit(false)}>{busy === "save" ? "Đang lưu…" : "Lưu"}</button>
+            {eleven && <button className={`${s.link} ${s.danger}`} onClick={remove}>Xoá key này</button>}
+          </div>
+          </>
+        )}
         {msg && <div className={`${s.notice} ${msg.tone === "ok" ? s.ok : s.err}`} role="status">{msg.text}</div>}
-        <div className={s.row}>
-          <button className={s.btn} disabled={!!busy || (!apiKey.trim() && !eleven)} onClick={() => submit(true)}>{busy === "test" ? "Đang thử…" : "Thử kết nối"}</button>
-          <button className={`${s.btn} ${s.primary}`} disabled={!!busy || !apiKey.trim()} onClick={() => submit(false)}>{busy === "save" ? "Đang lưu…" : "Lưu"}</button>
-          {eleven && <button className={`${s.link} ${s.danger}`} onClick={remove}>Xoá key này</button>}
-        </div>
 
         <hr style={{ border: 0, borderTop: "1px solid #e7e8f1", margin: "4px 0" }} />
 

@@ -23,6 +23,7 @@ export function AiSettings() {
   const dialog = useDialog();
   const [keys, setKeys] = useState<{ provider: string; base_url: string | null; model: string; key_hint: string | null }[] | null>(null);
   const [defaults, setDefaults] = useState<Record<string, string>>({});
+  const [sharedStt, setSharedStt] = useState(false);
   const [provider, setProvider] = useState<Provider>("anthropic");
   const [model, setModel] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
@@ -35,6 +36,7 @@ export function AiSettings() {
       const r = await api.aiKeys();
       setKeys(r.keys);
       setDefaults(r.defaults);
+      setSharedStt(!!r.sharedStt);
       const cur = r.keys.find((k) => k.provider !== "elevenlabs");
       if (cur) {
         setProvider(cur.provider as Provider);
@@ -139,7 +141,7 @@ export function AiSettings() {
         </div>
       </div>
     </div>
-    <SpeechSettings eleven={keys.find((k) => k.provider === "elevenlabs") ?? null} hasOpenAi={keys.some((k) => k.provider === "openai")} onChanged={load} />
+    <SpeechSettings eleven={keys.find((k) => k.provider === "elevenlabs") ?? null} hasOpenAi={keys.some((k) => k.provider === "openai")} shared={sharedStt} onChanged={load} />
     </>
   );
 }

@@ -119,7 +119,7 @@ export const api = {
       "/api/publish/caption",
       body(v),
     ),
-  aiKeys: () => call<{ keys: { provider: string; base_url: string | null; model: string; key_hint: string | null; updated_at: string }[]; defaults: Record<string, string> }>("/api/publish/ai-key"),
+  aiKeys: () => call<{ keys: { provider: string; base_url: string | null; model: string; key_hint: string | null; updated_at: string }[]; defaults: Record<string, string>; sharedStt?: boolean }>("/api/publish/ai-key"),
   saveAiKey: (v: { provider: string; model: string; baseUrl?: string; apiKey?: string; testOnly?: boolean }) => call<{ ok: true }>("/api/publish/ai-key", body(v, "PUT")),
   coverUpload: (videoId: string, size: number) => call<{ path: string; upload: string }>("/api/publish/covers", body({ videoId, size })),
   coverUrl: (path: string) => call<{ url: string | null }>(`/api/publish/covers?path=${encodeURIComponent(path)}`),

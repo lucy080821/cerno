@@ -164,8 +164,8 @@ export default function PrivacyPage() {
         </p>
         <p>
           Nếu bạn dùng “AI xem và nghe video” (bấm tay hoặc bật tự phân tích khi tải lên), trình duyệt của bạn tách phần âm thanh của video và
-          cắt vài khung hình nhỏ (không gửi file video). Âm thanh đi qua máy chủ Cerno tới dịch vụ nhận dạng giọng nói bạn tự chọn bằng API key
-          của chính bạn (ElevenLabs hoặc OpenAI); các khung hình đi qua máy chủ Cerno tới nhà cung cấp AI bạn đã chọn (Claude, OpenAI hoặc máy
+          cắt vài khung hình nhỏ (không gửi file video). Âm thanh đi qua máy chủ Cerno tới dịch vụ nhận dạng giọng nói: ElevenLabs bằng key
+          dùng chung do Cerno cung cấp, hoặc dịch vụ bạn tự chọn bằng API key của chính bạn (ElevenLabs hoặc OpenAI); các khung hình đi qua máy chủ Cerno tới nhà cung cấp AI bạn đã chọn (Claude, OpenAI hoặc máy
           chủ AI bạn tự gắn) để AI mô tả hình ảnh. Cerno không lưu âm thanh và không lưu khung hình; chỉ lưu lời thoại nhận dạng được, đoạn chữ
           mô tả hình ảnh và bản nháp caption AI soạn sẵn cho video đó, và bạn xóa chúng bằng cách xóa video. Lời thoại và đoạn mô tả hình ảnh
           cũng được gửi cho nhà cung cấp AI viết caption bạn đã chọn ở đoạn trên. Với ảnh, “AI xem ảnh” gửi một bản thu nhỏ của ảnh (cạnh
@@ -253,7 +253,7 @@ export default function PrivacyPage() {
               <tr><td>Google (Gmail)</td><td>Gửi email mời chia sẻ dashboard, mã đăng nhập một lần, và báo cáo định kỳ cho người nhận</td><td>Email người nhận; tên và email của người mời, tên dashboard, vai trò, link mở dashboard; nội dung báo cáo (số liệu, phân tích, ảnh biểu đồ)</td></tr>
               <tr><td>Google (YouTube API Services)</td><td>Đọc số liệu của kênh YouTube khi bạn kết nối YouTube Analytics, và số liệu công khai của các kênh đã kết nối bằng link trước đây</td><td>Mã kênh và quyền chỉ-đọc bạn cấp; chỉ nhận về số liệu của kênh và video</td></tr>
               <tr><td>Google hoặc Microsoft (nhận dạng giọng nói của trình duyệt)</td><td>Chuyển giọng nói thành chữ khi bạn bấm nút micro ở khung chat AI, tùy trình duyệt bạn dùng</td><td>Âm thanh bạn nói trong lúc micro bật. Dữ liệu đi thẳng từ trình duyệt của bạn tới dịch vụ đó, không qua máy chủ Cerno; xử lý theo chính sách riêng của nhà cung cấp trình duyệt</td></tr>
-              <tr><td>ElevenLabs (hoặc OpenAI)</td><td>Nhận dạng giọng nói để AI đọc nội dung video, chỉ khi bạn tự gắn key và dùng tính năng</td><td>Phần âm thanh của video bạn chọn phân tích (không phải file video). Xử lý theo chính sách riêng của nhà cung cấp</td></tr>
+              <tr><td>ElevenLabs (hoặc OpenAI)</td><td>Nhận dạng giọng nói để AI đọc nội dung video, chỉ khi bạn dùng tính năng (bằng key dùng chung của Cerno hoặc key của bạn)</td><td>Phần âm thanh của video bạn chọn phân tích (không phải file video). Xử lý theo chính sách riêng của nhà cung cấp</td></tr>
               <tr><td>Meta (Facebook)</td><td>Đăng video Reels và bài ảnh lên Fanpage bạn kết nối, đọc số liệu của bài đã đăng</td><td>Video hoặc ảnh, caption, hashtag, mã Page và quyền bạn cấp. Meta xử lý theo chính sách riêng của họ: <a href="https://www.facebook.com/privacy/policy" target="_blank" rel="noreferrer">facebook.com/privacy/policy</a></td></tr>
               <tr><td>TikTok</td><td>Đăng video và ảnh lên tài khoản TikTok bạn kết nối</td><td>Video hoặc ảnh, caption, lựa chọn quyền xem và tương tác, mã tài khoản. TikTok xử lý theo chính sách riêng của họ: <a href="https://www.tiktok.com/legal/privacy-policy" target="_blank" rel="noreferrer">tiktok.com/legal/privacy-policy</a></td></tr>
               <tr><td>LinkedIn</td><td>Đăng video và ảnh lên trang LinkedIn cá nhân bạn kết nối</td><td>Video hoặc ảnh, caption, hashtag, chế độ hiển thị, mã tài khoản, tên và ảnh đại diện. LinkedIn xử lý theo chính sách riêng của họ: <a href="https://www.linkedin.com/legal/privacy-policy" target="_blank" rel="noreferrer">linkedin.com/legal/privacy-policy</a></td></tr>

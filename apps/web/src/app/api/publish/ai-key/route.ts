@@ -6,7 +6,7 @@ import { CaptionError, DEFAULT_MODEL, callAi, loadUserKey } from "@/lib/server/p
 import { guard, jsonError, missingTable, MIGRATION_MSG, readJson } from "@/lib/server/publish/http";
 import { normalizeBaseUrl, UnsafeUrlError } from "@/lib/publish/safe-url";
 import { decrypt } from "@/lib/server/crypto";
-import { ELEVENLABS_STT_MODEL, SttError, testSttKey } from "@/lib/server/publish/stt";
+import { ELEVENLABS_STT_MODEL, loadSharedSttKey, SttError, testSttKey } from "@/lib/server/publish/stt";
 import { createRateLimiter } from "@/lib/server/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -26,7 +26,8 @@ export async function GET(req: Request) {
     .eq("user_id", auth.user.id)
     .order("updated_at", { ascending: false });
   if (error) return missingTable(error) ? jsonError(MIGRATION_MSG, 409, { migrationNeeded: true }) : jsonError("Không tải được cài đặt AI", 500);
-  return NextResponse.json({ keys: data ?? [], defaults: DEFAULT_MODEL });
+  const sharedStt = !!(await loadSharedSttKey(createAdminClient()).catch(() => null));
+  return NextResponse.json({ keys: data ?? [], defaults: DEFAULT_MODEL, sharedStt });
 }
 
 const Input = z.object({
