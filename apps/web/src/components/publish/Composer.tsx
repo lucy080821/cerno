@@ -40,7 +40,7 @@ import { CoverPicker } from "./CoverPicker";
 import { useAnalysisSettings } from "./use-analysis-settings";
 import s from "./publish.module.css";
 
-interface Draft {
+export interface Draft {
   enabled: boolean;
   connectionId: string | null;
   title: string;
@@ -70,11 +70,27 @@ const emptyDraft = (p: Platform, accounts: AccountItem[]): Draft => ({
 });
 
 /** Ghép caption AI vào bản nháp. `onlyEmpty`: chỉ điền ô còn trống (soạn sẵn từ lời thoại không được đè chữ người dùng đã gõ). */
-function mergeCaptions(d: Record<Platform, Draft>, c: DraftCaptions, canWrite: (p: Platform) => boolean, onlyEmpty: boolean): Record<Platform, Draft> {
+export function mergeCaptions(
+  d: Record<Platform, Draft>,
+  c: DraftCaptions,
+  canWrite: (p: Platform) => boolean,
+  onlyEmpty: boolean,
+  defaultTitle = "",
+): Record<Platform, Draft> {
   const n = { ...d };
   const yt = c.youtube;
-  if (yt && canWrite("youtube") && (!onlyEmpty || (!n.youtube.title && !n.youtube.caption)))
-    n.youtube = { ...n.youtube, title: yt.title, caption: yt.description, options: { ...n.youtube.options, tags: yt.tags } };
+  if (yt && canWrite("youtube")) {
+    // Tiêu đề YouTube được điền sẵn bằng TÊN FILE video: coi như còn trống. Mỗi ô xét riêng, để ô người dùng đã gõ không làm mất cả bản nháp.
+    const cur = n.youtube;
+    const titleEmpty = !cur.title.trim() || cur.title === defaultTitle;
+    const curTags = Array.isArray(cur.options.tags) ? (cur.options.tags as unknown[]) : [];
+    n.youtube = {
+      ...cur,
+      title: !onlyEmpty || titleEmpty ? yt.title || cur.title : cur.title,
+      caption: !onlyEmpty || !cur.caption.trim() ? yt.description || cur.caption : cur.caption,
+      options: { ...cur.options, tags: !onlyEmpty || !curTags.length ? yt.tags : curTags },
+    };
+  }
   if (c.tiktok && canWrite("tiktok") && (!onlyEmpty || !n.tiktok.caption)) n.tiktok = { ...n.tiktok, caption: c.tiktok.caption };
   if (c.facebook && canWrite("facebook") && (!onlyEmpty || !n.facebook.caption)) n.facebook = { ...n.facebook, caption: c.facebook.caption };
   if (c.linkedin && canWrite("linkedin") && (!onlyEmpty || !n.linkedin.caption)) n.linkedin = { ...n.linkedin, caption: c.linkedin.caption };
@@ -229,7 +245,7 @@ export function Composer({
     const canWrite = (p: Platform) => !posts.some((x) => x.platform === p && x.status !== "canceled");
     const had = plats.some((p) => canWrite(p));
     if (had) {
-      setDrafts((d) => mergeCaptions(d, c, canWrite, true));
+      setDrafts((d) => mergeCaptions(d, c, canWrite, true, video.title.slice(0, LIMITS.youtubeTitle)));
       setPrefilled(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
