@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { publishHref, publishTabOf, type PublishTab } from "@/lib/shell/nav";
 import type { AccountItem, Platform, VideoItem } from "@/lib/publish/types";
+import { VISIBLE_PLATFORMS } from "@/lib/publish/types";
 import { api, ApiError } from "./api";
 import { Library } from "./Library";
 import { Composer } from "./Composer";
@@ -91,7 +92,11 @@ export function PublishView() {
         <div className={s.head}>
           <div>
             <div className={s.title}>Đăng bài</div>
-            <p className={s.lead}>Tải video hoặc ảnh, viết caption riêng cho từng nền tảng, rồi đăng ngay cùng lúc lên Facebook, YouTube, TikTok và LinkedIn hoặc hẹn giờ.</p>
+            <p className={s.lead}>
+              {VISIBLE_PLATFORMS.includes("linkedin")
+                ? "Tải video hoặc ảnh, viết caption riêng cho từng nền tảng, rồi đăng ngay cùng lúc lên Facebook, YouTube, TikTok và LinkedIn hoặc hẹn giờ."
+                : "Tải video hoặc ảnh, viết caption riêng cho từng nền tảng, rồi đăng ngay cùng lúc lên Facebook, YouTube và TikTok hoặc hẹn giờ."}
+            </p>
           </div>
         </div>
       )}

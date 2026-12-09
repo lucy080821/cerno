@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PLATFORMS, PLATFORM_LABEL, PLATFORM_PROVIDER, type AccountItem, type Platform } from "@/lib/publish/types";
+import { VISIBLE_PLATFORMS, PLATFORM_LABEL, PLATFORM_PROVIDER, type AccountItem, type Platform } from "@/lib/publish/types";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { vnDateTime } from "@/lib/format/vn-time";
 import { Spinner } from "@/components/Spinner";
@@ -50,7 +50,7 @@ export function Accounts({ data, pick, onPicked }: { data: PublishData; pick: st
     <div className={s.form}>
       {pick && <PagePicker id={pick} onDone={async () => { onPicked(); await data.reload(); }} />}
       <div className={s.accounts}>
-        {PLATFORMS.map((p) => {
+        {VISIBLE_PLATFORMS.map((p) => {
           const list = data.accounts.filter((a) => a.platform === p);
           const ready = data.configured[p];
           return (
