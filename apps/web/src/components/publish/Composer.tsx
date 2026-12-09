@@ -30,6 +30,7 @@ import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
 import { useLang } from "@/lib/i18n/store";
 import { analyzeVideo, fetchSavedVideo } from "@/lib/publish/analyze-client";
+import { hasEnoughInfo, hasPlaceholder } from "@/lib/publish/placeholder";
 import { ApiError, api, type DraftCaptions, type VideoAnalysis, type YoutubeInfo } from "./api";
 import { CoverPicker } from "./CoverPicker";
 import { useAnalysisSettings } from "./use-analysis-settings";
@@ -112,6 +113,7 @@ export function Composer({
   const analysisSettings = useAnalysisSettings();
   const [analysis, setAnalysis] = useState<VideoAnalysis | null>(null);
   const [hooks, setHooks] = useState<string[]>([]);
+  const hasTranscript = analysis?.status === "done" && !!analysis.transcript;
   const [prefilled, setPrefilled] = useState(false);
   /** Video đã có bản in phụ đề chưa (để cho chọn đăng bản đó). */
   const [hasSubtitled, setHasSubtitled] = useState(false);
@@ -202,6 +204,9 @@ export function Composer({
     const c = analysis?.draft;
     if (!c || posts === null || prefilledRef.current) return;
     prefilledRef.current = true;
+    // Bản nháp cũ do AI trả khuôn mẫu "[...]" (không có gì để đọc): bỏ, không điền vào ô soạn.
+    const texts = [c.youtube?.title, c.youtube?.description, c.tiktok?.caption, c.facebook?.caption, ...(c.hooks ?? [])];
+    if (texts.some((t) => t && hasPlaceholder(t))) return;
     setHooks(c.hooks ?? []);
     const canWrite = (p: Platform) => !posts.some((x) => x.platform === p && x.status !== "canceled");
     const had = PLATFORMS.some((p) => canWrite(p));
@@ -298,6 +303,20 @@ export function Composer({
 
   async function ai() {
     setMsg(null);
+    // AI không xem được hình: cần lời thoại hoặc mô tả. Thiếu cả hai thì dẫn tới bước đọc lời thoại thay vì để AI điền khuôn mẫu.
+    if (!hasTranscript && !hasEnoughInfo({ note: aiNote })) {
+      if (analysisSettings.hasKey) {
+        await analyzeNow();
+        return;
+      }
+      const go = await dialog.confirm({
+        title: "AI chưa có gì để đọc",
+        message: "Video chưa có lời thoại và bạn chưa mô tả nội dung, nên AI không thể viết hook và caption thật. Gắn key nhận dạng giọng nói để AI nghe video, hoặc nhập mô tả nội dung ở ô bên dưới.",
+        confirmText: "Mở Cài đặt AI",
+      });
+      if (go) onGoTab("ai");
+      return;
+    }
     setBusy("ai");
     try {
       const r = await api.caption({ videoId: video.id, platforms: live.length ? live : [...PLATFORMS], note: aiNote, tone, lang });
@@ -308,7 +327,8 @@ export function Composer({
       if (e instanceof ApiError && e.body.needKey) {
         const go = await dialog.confirm({ title: "Chưa có API key AI", message: e.message, confirmText: "Mở Cài đặt AI" });
         if (go) onGoTab("ai");
-      } else setMsg({ text: e instanceof ApiError ? e.message : "AI không viết được caption.", tone: "err" });
+      } else if (e instanceof ApiError && e.body.needInfo) setMsg({ text: e.message, tone: "warn" });
+      else setMsg({ text: e instanceof ApiError ? e.message : "AI không viết được caption.", tone: "err" });
     } finally {
       setBusy(null);
     }
@@ -387,10 +407,13 @@ export function Composer({
               <input id="ai-tone" className={s.input} value={tone} maxLength={100} onChange={(e) => setTone(e.target.value)} placeholder="thân thiện, hài hước, chuyên gia…" />
             </div>
             <button className={s.btn} onClick={ai} disabled={!!busy}>{busy === "ai" ? <><Spinner size={12} inline />Đang viết…</> : "✨ AI viết caption"}</button>
-            {analysis && analysis.status !== "done" && (
-              <button className={s.btn} onClick={analyzeNow} disabled={!!busy}>{busy === "analyze" ? <><Spinner size={12} inline />Đang đọc video…</> : "🎧 AI đọc lời thoại của video"}</button>
+            {!hasTranscript && (
+              <>
+                <button className={s.btn} onClick={analyzeNow} disabled={!!busy}>{busy === "analyze" ? <><Spinner size={12} inline />Đang đọc video…</> : "🎧 AI đọc lời thoại của video"}</button>
+                {!hasEnoughInfo({ note: aiNote }) && <span className={`${s.small} ${s.muted}`}>AI viết hook và caption dựa trên lời thoại của video hoặc mô tả bạn nhập (AI không xem được hình). Chưa có cả hai thì AI chưa viết được.</span>}
+              </>
             )}
-            {analysis?.status === "done" && analysis.transcript && <span className={`${s.small} ${s.muted}`}>AI đã đọc lời thoại của video này và dùng nó khi viết caption.</span>}
+            {hasTranscript && <span className={`${s.small} ${s.muted}`}>AI đã đọc lời thoại của video này và dùng nó khi viết caption.</span>}
             {cover !== undefined && (
               <CoverPicker videoId={video.id} videoUrl={url} durationSec={video.durationSec} value={cover} onChange={setCover} disabled={!!busy || live.length === 0} />
             )}

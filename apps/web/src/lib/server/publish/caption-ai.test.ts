@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { SYSTEM, callAi, cleanOutput, extractJson, userPrompt } from "./caption-ai";
+import { CaptionError, SYSTEM, callAi, cleanOutput, extractJson, userPrompt, writeCaptions } from "./caption-ai";
 
 describe("AI viết caption", () => {
   it("đọc JSON kể cả khi có chữ thừa / khối ```", () => {
@@ -93,5 +93,34 @@ describe("kết quả AI không chuẩn", () => {
     expect(out.youtube!.tags).toEqual(["một", "hai", "ba"]);
     expect(out.tiktok!.caption.length).toBeLessThanOrEqual(2200);
     expect(out.hooks).toEqual(["a", "b"]);
+  });
+});
+
+describe("không bao giờ trả khuôn mẫu [..]", () => {
+  const key = { provider: "openai", model: "gpt-4o-mini", baseUrl: null, apiKey: "k" } as never;
+  const reply = (content: unknown) => vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(content) } }] }), { status: 200 }));
+  const tpl = { hooks: ["Ai cũng nghĩ [X], nhưng thực ra [Y]"], tiktok: { caption: "[Hook mạnh nhất] [1 câu nêu ý chính]. #[hashtag1]" } };
+  const real = { hooks: ["Ăn sáng ngay khi dậy? Bạn đang làm ngược"], tiktok: { caption: "Ăn sáng ngay khi dậy? Bạn đang làm ngược #anSang" } };
+
+  it("lời nhắc cấm ngoặc vuông", () => expect(SYSTEM).toContain("không dùng ngoặc vuông"));
+  it("hook có [..] bị loại, caption có [..] bị từ chối", () => {
+    expect(cleanOutput({ hooks: ["Ai cũng nghĩ [X]", "Câu thật"], tiktok: { caption: "ok" } }, ["tiktok"]).hooks).toEqual(["Câu thật"]);
+    expect(() => cleanOutput(tpl, ["tiktok"])).toThrow(CaptionError);
+  });
+  it("không có lời thoại lẫn mô tả: dừng sớm, KHÔNG gọi AI", async () => {
+    const f = reply(real);
+    await expect(writeCaptions(key, { platforms: ["tiktok"], title: "VID_001.mp4", note: "", lang: "vi", tone: "" }, { f: f as unknown as typeof fetch })).rejects.toMatchObject({ code: "need_info", status: 422 });
+    expect(f).not.toHaveBeenCalled();
+  });
+  it("AI trả khuôn mẫu lần đầu thì thử lại một lần, lần sau đúng thì dùng", async () => {
+    const f = vi.fn().mockImplementationOnce(reply(tpl)).mockImplementationOnce(reply(real));
+    const out = await writeCaptions(key, { platforms: ["tiktok"], title: "t", note: "", lang: "vi", tone: "", transcript: "ăn sáng ngay khi vừa thức dậy không tốt như nhiều người nghĩ đâu nhé" }, { f: f as unknown as typeof fetch });
+    expect(out.tiktok?.caption).toContain("Ăn sáng");
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+  it("trả khuôn mẫu cả hai lần thì báo thiếu thông tin", async () => {
+    const f = vi.fn(reply(tpl));
+    await expect(writeCaptions(key, { platforms: ["tiktok"], title: "t", note: "mô tả đủ dài để qua", lang: "vi", tone: "" }, { f: f as unknown as typeof fetch })).rejects.toMatchObject({ code: "placeholder" });
+    expect(f).toHaveBeenCalledTimes(2);
   });
 });

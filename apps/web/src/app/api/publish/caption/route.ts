@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { parseTranscript, plainText } from "@/lib/publish/transcript";
+import { NEED_INFO_MESSAGE, hasEnoughInfo } from "@/lib/publish/placeholder";
 import { PLATFORMS } from "@/lib/publish/types";
 import { CaptionError, loadUserKey, writeCaptions } from "@/lib/server/publish/caption-ai";
 import { guard, jsonError, readJson } from "@/lib/server/publish/http";
@@ -37,18 +38,18 @@ export async function POST(req: Request) {
   const video = res.data as unknown as { title?: string; note?: string; transcript?: unknown } | null;
   if (!video) return jsonError("Không tìm thấy video", 404);
   const tr = parseTranscript(video.transcript);
+  const info = {
+    title: (video.title as string) ?? "",
+    note: parsed.data.note ?? ((video.note as string) || ""),
+    transcript: tr ? plainText(tr) : undefined,
+  };
+  // AI không xem được hình: cần lời thoại hoặc mô tả. Thiếu cả hai thì báo ngay thay vì để AI điền khuôn mẫu.
+  if (!hasEnoughInfo(info)) return jsonError(NEED_INFO_MESSAGE, 422, { needInfo: true });
   try {
-    const captions = await writeCaptions(key, {
-      platforms: parsed.data.platforms,
-      title: (video.title as string) ?? "",
-      note: parsed.data.note ?? ((video.note as string) || ""),
-      lang: parsed.data.lang,
-      tone: parsed.data.tone ?? "",
-      transcript: tr ? plainText(tr) : undefined,
-    });
+    const captions = await writeCaptions(key, { platforms: parsed.data.platforms, ...info, lang: parsed.data.lang, tone: parsed.data.tone ?? "" });
     return NextResponse.json({ captions });
   } catch (e) {
-    if (e instanceof CaptionError) return jsonError(e.message, e.status);
+    if (e instanceof CaptionError) return jsonError(e.message, e.status, e.code ? { needInfo: true } : undefined);
     return jsonError("AI không viết được caption, thử lại nhé.", 502);
   }
 }

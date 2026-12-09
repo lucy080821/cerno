@@ -7,6 +7,7 @@ import { decrypt } from "@/lib/server/crypto";
 import { LIMITS, type Platform } from "@/lib/publish/types";
 import { isOpenAiReasoning } from "@/lib/publish/ai-models";
 import { clipForPrompt } from "@/lib/publish/transcript";
+import { NEED_INFO_MESSAGE, hasEnoughInfo, hasPlaceholder } from "@/lib/publish/placeholder";
 import { assertPublicUrl, UnsafeUrlError } from "@/lib/publish/safe-url";
 
 /**
@@ -25,7 +26,7 @@ export interface AiKey {
 export const DEFAULT_MODEL: Record<AiProvider, string> = { anthropic: "claude-haiku-5-5", openai: "gpt-4o-mini", openai_compatible: "qwen2.5" };
 
 export class CaptionError extends Error {
-  constructor(message: string, readonly status = 502) {
+  constructor(message: string, readonly status = 502, readonly code?: "need_info" | "placeholder") {
     super(message);
   }
 }
@@ -42,6 +43,7 @@ CÁCH LÀM (theo thứ tự):
 3. Viết caption từng nền tảng dựa trên hook mạnh nhất + angle.
 
 QUY TẮC CHUNG:
+- TUYỆT ĐỐI không viết khuôn mẫu: không dùng ngoặc vuông [ ] hay chỗ trống kiểu "[chủ đề]", "[số]", "[hashtag1]". Mọi hook, caption, hashtag phải là chữ hoàn chỉnh, dùng đúng nội dung thật của video và có thể đăng ngay. Nếu thông tin không đủ để viết nội dung thật thì trả "hooks": [] và các chuỗi rỗng, KHÔNG điền khuôn mẫu.
 - Viết đúng ngôn ngữ và giọng văn được yêu cầu. Không bịa giá, khuyến mãi, cam kết, số liệu hay tên riêng không có trong thông tin. Không giật tít sai sự thật: video phải đáp ứng đúng điều hook hứa.
 - Câu đầu tiên quyết định tất cả: người xem chỉ thấy khoảng 1 dòng trước nút "xem thêm". Dồn hook vào đó, không mở đầu bằng lời chào, tên kênh, "Chào mọi người", "Trong video này", "Bạn có biết".
 - Tránh sáo rỗng và từ rỗng: "tuyệt vời", "cực kỳ", "bí quyết cực hay", "không thể bỏ qua", "hot", "xịn xò". Tránh nhồi emoji: tối đa 1–2 emoji, đặt có chủ đích.
@@ -149,7 +151,7 @@ export function repairJson(src: string): unknown {
 export function cleanOutput(raw: unknown, platforms: Platform[]): CaptionOutput {
   const p = CaptionOutput.safeParse(raw);
   if (!p.success) throw new CaptionError("AI trả kết quả không đúng định dạng, thử lại nhé.");
-  const out: CaptionOutput = { hooks: [...new Set(p.data.hooks.map((h) => h.replace(/\s+/g, " ").trim().slice(0, LIMITS.youtubeTitle)).filter(Boolean))].slice(0, 5) };
+  const out: CaptionOutput = { hooks: [...new Set(p.data.hooks.map((h) => h.replace(/\s+/g, " ").trim().slice(0, LIMITS.youtubeTitle)).filter((h) => h && !hasPlaceholder(h)))].slice(0, 5) };
   if (platforms.includes("youtube") && p.data.youtube)
     out.youtube = {
       title: p.data.youtube.title.trim().slice(0, LIMITS.youtubeTitle),
@@ -159,6 +161,9 @@ export function cleanOutput(raw: unknown, platforms: Platform[]): CaptionOutput 
   if (platforms.includes("tiktok") && p.data.tiktok) out.tiktok = { caption: p.data.tiktok.caption.trim().slice(0, LIMITS.tiktokCaption) };
   if (platforms.includes("facebook") && p.data.facebook) out.facebook = { caption: p.data.facebook.caption.trim().slice(0, LIMITS.facebookCaption) };
   if (!out.youtube && !out.tiktok && !out.facebook) throw new CaptionError("AI không viết được caption, thử lại nhé.");
+  // Còn chữ khuôn mẫu "[...]" thì đó không phải nội dung thật (AI không có gì để đọc): không trả ra cho người dùng.
+  const texts = [out.youtube?.title, out.youtube?.description, out.tiktok?.caption, out.facebook?.caption, ...(out.youtube?.tags ?? [])];
+  if (texts.some((t) => t && hasPlaceholder(t))) throw new CaptionError(NEED_INFO_MESSAGE, 422, "placeholder");
   return out;
 }
 
@@ -229,8 +234,17 @@ export async function callAi(key: AiKey, system: string, user: string, maxTokens
 }
 
 export async function writeCaptions(key: AiKey, req: CaptionRequest, deps: { f?: typeof fetch; lookup?: (h: string) => Promise<string[]> } = {}): Promise<CaptionOutput> {
-  const text = await callAi(key, SYSTEM, userPrompt(req), 3000, deps);
-  return cleanOutput(extractJson(text), req.platforms);
+  // Không có lời thoại và không có mô tả thì AI chỉ có thể bịa hoặc trả khuôn mẫu: dừng sớm, không tốn lượt gọi.
+  if (!hasEnoughInfo(req)) throw new CaptionError(NEED_INFO_MESSAGE, 422, "need_info");
+  const prompt = userPrompt(req);
+  try {
+    return cleanOutput(extractJson(await callAi(key, SYSTEM, prompt, 3000, deps)), req.platforms);
+  } catch (e) {
+    if (!(e instanceof CaptionError) || e.code !== "placeholder") throw e;
+  }
+  // Lần đầu ra khuôn mẫu "[...]": nhắc lại một lần, vẫn hỏng thì báo thiếu thông tin.
+  const retry = `${prompt}\nLƯU Ý: lần trước bạn trả khuôn mẫu có ngoặc vuông. Hãy viết nội dung hoàn chỉnh từ lời thoại/mô tả trên, tuyệt đối không dùng "[ ]".`;
+  return cleanOutput(extractJson(await callAi(key, SYSTEM, retry, 3000, deps)), req.platforms);
 }
 
 /** Key AI của người dùng (mới cập nhật nhất, hoặc đúng nhà cung cấp yêu cầu). null = chưa cài. */
