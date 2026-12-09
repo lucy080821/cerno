@@ -1,0 +1,11 @@
+/* Phân trang dùng chung của trang Đăng bài (màu cố định theo logo, không phụ thuộc biến của từng khung). */
+.pager { display: flex; justify-content: center; align-items: center; gap: 4px; padding: 8px 0 4px; }
+.group { display: inline-flex; gap: 4px; align-items: center; }
+.pager button {
+  min-width: 34px; height: 34px; padding: 0 8px; border-radius: 10px; border: 1px solid rgba(20, 22, 43, 0.12); background: #fff;
+  font: inherit; font-size: 13px; color: #3d4560; cursor: pointer;
+}
+.pager button:hover:not(:disabled):not([aria-current="page"]) { background: #f5f6fa; }
+.pager button[aria-current="page"] { background: #14162b; border-color: #14162b; color: #fff; }
+.pager button:disabled { opacity: 0.4; cursor: default; }
+.gap { color: #8a91a8; padding: 0 2px; }
