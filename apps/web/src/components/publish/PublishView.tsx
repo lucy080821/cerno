@@ -17,7 +17,7 @@ import s from "./publish.module.css";
 const OAUTH_ERRORS: Record<string, string> = {
   denied: "Bạn đã từ chối cấp quyền nên chưa kết nối được.",
   missing_scope: "Thiếu quyền bắt buộc để đăng video. Hãy kết nối lại và giữ nguyên các quyền được tích.",
-  no_account: "Không tìm thấy tài khoản để đăng (Fanpage, kênh YouTube hoặc tài khoản TikTok).",
+  no_account: "Không tìm thấy tài khoản để đăng (Fanpage, kênh YouTube, tài khoản TikTok hoặc LinkedIn).",
   not_configured: "Nền tảng này chưa được cấu hình trên máy chủ. Liên hệ quản trị.",
   session: "Phiên đăng nhập đã đổi trong lúc kết nối. Hãy thử lại.",
   state: "Yêu cầu kết nối đã hết hạn. Hãy thử lại.",
@@ -44,7 +44,7 @@ export function PublishView() {
   const setTab = useCallback((t: PublishTab) => router.push(publishHref(t)), [router]);
   const [videos, setVideos] = useState<VideoItem[] | null>(null);
   const [accounts, setAccounts] = useState<AccountItem[]>([]);
-  const [configured, setConfigured] = useState<Record<Platform, boolean>>({ facebook: false, youtube: false, tiktok: false });
+  const [configured, setConfigured] = useState<Record<Platform, boolean>>({ facebook: false, youtube: false, tiktok: false, linkedin: false });
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ text: string; tone: "ok" | "err" } | null>(null);
   const [pick, setPick] = useState<string | null>(null);
@@ -86,18 +86,19 @@ export function PublishView() {
   const video = open ? videos?.find((v) => v.id === open) ?? null : null;
 
   return (
-    <div className={s.page} data-wide={tab === "library" ? "1" : undefined}>
-      {tab !== "library" && (
+    <div className={s.page} data-wide={tab === "library" || tab === "images" ? "1" : undefined}>
+      {tab !== "library" && tab !== "images" && (
         <div className={s.head}>
           <div>
             <div className={s.title}>Đăng bài</div>
-            <p className={s.lead}>Tải video đã hoàn chỉnh, viết caption riêng cho từng nền tảng, rồi đăng ngay cùng lúc lên Facebook Reels, YouTube Shorts và TikTok hoặc hẹn giờ.</p>
+            <p className={s.lead}>Tải video hoặc ảnh, viết caption riêng cho từng nền tảng, rồi đăng ngay cùng lúc lên Facebook, YouTube, TikTok và LinkedIn hoặc hẹn giờ.</p>
           </div>
         </div>
       )}
       {error && <div className={`${s.notice} ${s.err}`} role="alert">{error}</div>}
       {notice && <div className={`${s.notice} ${notice.tone === "ok" ? s.ok : s.err}`} role="status">{notice.text}</div>}
-      {tab === "library" && <Library data={data} onOpen={setOpen} onGoAccounts={() => setTab("accounts")} />}
+      {tab === "library" && <Library key="video" data={data} media="video" onOpen={setOpen} onGoAccounts={() => setTab("accounts")} />}
+      {tab === "images" && <Library key="image" data={data} media="image" onOpen={setOpen} onGoAccounts={() => setTab("accounts")} />}
       {tab === "calendar" && <CalendarView version={version} onOpen={setOpen} />}
       {tab === "posts" && <PostsTable version={version} onOpen={setOpen} onChanged={reload} />}
       {tab === "accounts" && <Accounts data={data} pick={pick} onPicked={() => setPick(null)} />}

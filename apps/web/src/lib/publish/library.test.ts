@@ -4,6 +4,7 @@ import type { VideoItem } from "./types";
 
 const vid = (id: string, tags: string[] = [], posts: VideoItem["posts"] = [], extra: Partial<VideoItem> = {}): VideoItem => ({
   id,
+  kind: "video",
   title: id,
   note: "",
   tags,

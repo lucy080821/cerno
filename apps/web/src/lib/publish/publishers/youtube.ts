@@ -190,7 +190,8 @@ export async function addToYoutubePlaylist(videoId: string, playlistId: string, 
 
 export const youtubePublisher: Publisher = {
   platform: "youtube",
-  async publish({ post, file, accessToken, cover, scheduleAt, f = fetch }) {
+  async publish({ post, video, file, accessToken, cover, scheduleAt, f = fetch }) {
+    if (video.kind === "image") return { state: "failed", retryable: false, message: "YouTube không nhận đăng ảnh qua API." };
     const meta = ytMetadata(post, scheduleAt);
     if (!meta.snippet.title.trim()) return { state: "failed", retryable: false, message: "YouTube cần tiêu đề." };
     let init: Response;

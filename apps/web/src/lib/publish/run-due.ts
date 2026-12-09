@@ -152,7 +152,7 @@ export function nativePatch(r: PublishResult, platform: Platform, attempts: numb
 const isRevoked = (e: unknown) => !!e && typeof e === "object" && (e as { code?: string }).code === "revoked";
 const errMessage = (e: unknown, platform: Platform) =>
   isRevoked(e) ? `Kết nối ${PLATFORM_NAME[platform]} đã bị thu hồi, hãy kết nối lại.` : `Không lấy được quyền truy cập ${PLATFORM_NAME[platform]}, sẽ thử lại.`;
-const PLATFORM_NAME: Record<Platform, string> = { facebook: "Facebook", youtube: "YouTube", tiktok: "TikTok" };
+const PLATFORM_NAME: Record<Platform, string> = { facebook: "Facebook", youtube: "YouTube", tiktok: "TikTok", linkedin: "LinkedIn" };
 
 /** Tên tài khoản dùng dựng link (TikTok lưu username vào options lúc soạn bài). */
 const linkAccount = (post: PostRow, conn: Connection): string =>
@@ -196,7 +196,7 @@ export async function publishOne(post: PostRow, deps: RunDeps, opts: { scheduleA
   const wantsSubtitled = post.options?.useSubtitled === true;
   if (video && wantsSubtitled && !video.subtitled_path) return fail("Bản video có phụ đề không còn nữa. Hãy in phụ đề lại hoặc bỏ chọn \"Dùng bản có phụ đề\" rồi thử lại.", false);
   const source = video ? deps.source(video, { subtitled: wantsSubtitled }) : null;
-  if (!video || !source) return fail("Không tìm thấy file video (có thể đã bị xoá).", false);
+  if (!video || !source) return fail(video?.kind === "image" ? "Không tìm thấy file ảnh (có thể đã bị xoá)." : "Không tìm thấy file video (có thể đã bị xoá).", false);
 
   const coverPath = coverOf(post.options)?.path;
   const cover = coverPath && deps.cover ? () => deps.cover!(coverPath) : null;

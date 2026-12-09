@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { PLATFORM_PROVIDER, coverOf, isEditable, nativeScheduleAt, readinessErrors, type PostDraft, type PostItem, type PostStatus } from "@/lib/publish/types";
+import { PLATFORM_MEDIA, PLATFORM_NAME, PLATFORM_PROVIDER, type MediaKind, coverOf, isEditable, nativeScheduleAt, readinessErrors, type PostDraft, type PostItem, type PostStatus } from "@/lib/publish/types";
 import { checkProcessing, publishOne, remoteAction } from "@/lib/publish/run-due";
 import type { PostRow } from "@/lib/publish/publishers/types";
 import { liveRunDeps } from "./live";
@@ -63,13 +63,17 @@ export async function upsertPosts(
   args: { workspaceId: string; userId: string; videoId: string; drafts: PostDraft[]; now: boolean },
 ): Promise<string[]> {
   const { workspaceId, userId, videoId, drafts } = args;
-  const { data: video } = await admin.from("social_videos").select("id, status").eq("id", videoId).eq("workspace_id", workspaceId).maybeSingle();
+  let vres = await admin.from("social_videos").select("id, status, kind").eq("id", videoId).eq("workspace_id", workspaceId).maybeSingle();
+  if (vres.error?.code === "42703") vres = await admin.from("social_videos").select("id, status").eq("id", videoId).eq("workspace_id", workspaceId).maybeSingle();
+  const video = vres.data as { id: string; status: string; kind?: string } | null;
   if (!video) throw new PostError("Không tìm thấy video", 404);
-  if (video.status !== "ready") throw new PostError("Video chưa tải xong.", 409);
+  const kind: MediaKind = video.kind === "image" ? "image" : "video";
+  if (video.status !== "ready") throw new PostError(kind === "image" ? "Ảnh chưa tải xong." : "Video chưa tải xong.", 409);
   const seen = new Set<string>();
   for (const d of drafts) {
     if (seen.has(d.platform)) throw new PostError("Mỗi nền tảng chỉ một bài cho một video.");
     seen.add(d.platform);
+    if (!PLATFORM_MEDIA[d.platform].includes(kind)) throw new PostError(kind === "image" ? `${PLATFORM_NAME[d.platform]} không nhận đăng ảnh qua API` : `${PLATFORM_NAME[d.platform]} không nhận đăng video qua API`);
     if (d.connectionId) {
       const { data: c } = await admin.from("oauth_connections").select("provider, status").eq("id", d.connectionId).eq("workspace_id", workspaceId).maybeSingle();
       if (!c || c.provider !== PLATFORM_PROVIDER[d.platform]) throw new PostError("Tài khoản không hợp lệ cho nền tảng này.");
@@ -78,7 +82,7 @@ export async function upsertPosts(
     const cover = coverOf(d.options);
     if (cover?.path && !cover.path.startsWith(`${workspaceId}/covers/${videoId}-`)) throw new PostError("Ảnh bìa không hợp lệ.");
     if (args.now || d.scheduledAt) {
-      const errs = readinessErrors(d);
+      const errs = readinessErrors(d, kind);
       if (errs.length) throw new PostError(errs.join(". "));
     }
     if (!args.now && d.scheduledAt && Date.parse(d.scheduledAt) < Date.now() - 5 * 60_000) throw new PostError("Giờ đăng đã qua, hãy chọn giờ khác.");
@@ -188,9 +192,14 @@ function sameDraft(prev: PostRow, d: PostDraft): boolean {
 export async function scheduleNative(admin: SupabaseClient, ids: string[]): Promise<void> {
   if (!ids.length) return;
   const { data } = await admin.from("social_posts").select(ROW_COLS).in("id", ids).eq("status", "scheduled").is("publish_ref", null);
+  // Bài ảnh không hẹn giờ trên nền tảng (Cerno tự đăng lúc tới giờ).
+  const vids = [...new Set((data ?? []).map((r) => r.video_id as string))];
+  const kinds = vids.length ? await admin.from("social_videos").select("id, kind").in("id", vids) : null;
+  const images = new Set(((kinds?.error ? [] : kinds?.data) ?? []).filter((v) => v.kind === "image").map((v) => v.id as string));
   const now = Date.now();
   const deps = liveRunDeps(admin, { deadline: now + 4 * 60_000 });
   for (const row of (data ?? []) as PostRow[]) {
+    if (images.has(row.video_id)) continue;
     const at = nativeScheduleAt(row.platform, row.options, row.scheduled_at, now);
     if (!at || !deps.publishers[row.platform]?.reschedule) continue;
     const { data: claimed } = await admin

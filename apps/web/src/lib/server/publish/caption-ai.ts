@@ -4,7 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { decrypt } from "@/lib/server/crypto";
-import { LIMITS, type Platform } from "@/lib/publish/types";
+import { LIMITS, type MediaKind, type Platform } from "@/lib/publish/types";
 import { isOpenAiReasoning } from "@/lib/publish/ai-models";
 import { MAX_VISUAL_CHARS } from "@/lib/publish/frames";
 import { clipForPrompt } from "@/lib/publish/transcript";
@@ -56,6 +56,9 @@ THEO NỀN TẢNG:
 - YouTube Shorts: "title" tối đa 70 ký tự, từ khoá chính ở nửa đầu, đọc như hook (không viết hoa toàn bộ, không có "#shorts"). "description": 2 dòng đầu chứa từ khoá + ý chính (hiện trước khi bấm mở rộng), sau đó 1–3 câu nội dung và lời kêu gọi, cuối cùng 3 hashtag liên quan nhất (YouTube hiển thị 3 hashtag đầu ngay trên tiêu đề). "tags" 5–12 từ khoá ngắn, không có dấu #, gồm cả cụm người Việt hay gõ tìm kiếm.
 - TikTok: "caption" tối đa 150 ký tự cho phần chữ (không tính hashtag), câu đầu là hook, thêm câu hỏi để kéo bình luận; 3–5 hashtag ở cuối: 1–2 hashtag rộng + 2–3 hashtag ngách đúng chủ đề (tránh #fyp #xuhuong làm hashtag duy nhất). TikTok là công cụ tìm kiếm nên có từ khoá người ta gõ tìm.
 - Facebook Reels: "caption" 1–3 câu ngắn, câu đầu là hook, lời kêu gọi bình luận hoặc chia sẻ cho người cần, 2–3 hashtag.
+- LinkedIn: "caption" giọng chuyên nghiệp nhưng có chất người thật (kể trải nghiệm, bài học, con số cụ thể), không văn mẫu doanh nghiệp. Dòng đầu là hook (LinkedIn chỉ hiện khoảng 2 dòng trước "xem thêm"), sau đó 3–6 đoạn rất ngắn (1–2 câu, cách nhau một dòng trống), kết bằng một câu hỏi mời người đọc chia sẻ góc nhìn, cuối cùng 3–5 hashtag chuyên ngành. Tối đa khoảng 1.300 ký tự.
+
+BÀI ẢNH: khi <video_info> ghi "Loại bài: ẢNH" thì đây là MỘT ẢNH TĨNH, không phải video: không viết "video", "xem hết", "trong clip"; mô tả trong thẻ <visual_summary> là nội dung ảnh. Hook vẫn là câu mở đầu caption.
 
 VÍ DỤ (chỉ để học cách viết, đừng chép):
 Video dạy: "ăn sáng ngay sau khi thức dậy không tốt như nhiều người nghĩ".
@@ -63,7 +66,7 @@ Video dạy: "ăn sáng ngay sau khi thức dậy không tốt như nhiều ngư
 - Tốt: "Ăn sáng ngay khi vừa dậy? Bạn đang làm ngược" · "3 món ăn sáng khiến bạn đói nhanh hơn".
 
 Chỉ trả về MỘT đối tượng JSON hợp lệ, không giải thích, không khối markdown, theo đúng dạng (giữ "angle" đứng đầu):
-{"angle":"","hooks":[],"youtube":{"title":"","description":"","tags":[]},"tiktok":{"caption":""},"facebook":{"caption":""}}
+{"angle":"","hooks":[],"youtube":{"title":"","description":"","tags":[]},"tiktok":{"caption":""},"facebook":{"caption":""},"linkedin":{"caption":""}}
 Chỉ gồm các nền tảng được yêu cầu (luôn có "angle" và "hooks").`;
 
 // Lỏng ở đầu vào (model hay viết dài hơn giới hạn, trả tags dạng chuỗi...) và CẮT ở cleanOutput thay vì từ chối cả kết quả.
@@ -79,6 +82,7 @@ export const CaptionOutput = z.object({
   youtube: z.object({ title: zText, description: zText, tags: list.default([]) }).optional().catch(undefined),
   tiktok: z.object({ caption: zText }).optional().catch(undefined),
   facebook: z.object({ caption: zText }).optional().catch(undefined),
+  linkedin: z.object({ caption: zText }).optional().catch(undefined),
 });
 export type CaptionOutput = z.infer<typeof CaptionOutput>;
 
@@ -92,13 +96,15 @@ export interface CaptionRequest {
   transcript?: string;
   /** Mô tả hình ảnh do AI xem khung hình soạn ra (dữ liệu không đáng tin, như lời thoại). */
   visual?: string;
+  /** Bài ảnh (ảnh tĩnh) hay video. Mặc định video. */
+  media?: MediaKind;
 }
 
 export function userPrompt(r: CaptionRequest): string {
   return [
     `Nền tảng cần viết: ${r.platforms.join(", ")}.`,
     `Ngôn ngữ: ${r.lang === "en" ? "tiếng Anh" : "tiếng Việt"}. Giọng văn: ${defang(r.tone || "thân thiện, tự nhiên").slice(0, 100)}.`,
-    `<video_info>\nTên video: ${defang(r.title).slice(0, 200)}\nMô tả/ghi chú: ${defang(r.note).slice(0, 2000)}${
+    `<video_info>\n${r.media === "image" ? "Loại bài: ẢNH (một ảnh tĩnh)\nTên ảnh" : "Tên video"}: ${defang(r.title).slice(0, 200)}\nMô tả/ghi chú: ${defang(r.note).slice(0, 2000)}${
       r.transcript?.trim() ? `\n<transcript>\n${defang(clipForPrompt(r.transcript))}\n</transcript>` : ""
     }${r.visual?.trim() ? `\n<visual_summary>\n${defang(r.visual.trim().slice(0, MAX_VISUAL_CHARS))}\n</visual_summary>` : ""}\n</video_info>`,
   ].join("\n");
@@ -164,9 +170,10 @@ export function cleanOutput(raw: unknown, platforms: Platform[]): CaptionOutput 
     };
   if (platforms.includes("tiktok") && p.data.tiktok) out.tiktok = { caption: p.data.tiktok.caption.trim().slice(0, LIMITS.tiktokCaption) };
   if (platforms.includes("facebook") && p.data.facebook) out.facebook = { caption: p.data.facebook.caption.trim().slice(0, LIMITS.facebookCaption) };
-  if (!out.youtube && !out.tiktok && !out.facebook) throw new CaptionError("AI không viết được caption, thử lại nhé.");
+  if (platforms.includes("linkedin") && p.data.linkedin) out.linkedin = { caption: p.data.linkedin.caption.trim().slice(0, LIMITS.linkedinCaption) };
+  if (!out.youtube && !out.tiktok && !out.facebook && !out.linkedin) throw new CaptionError("AI không viết được caption, thử lại nhé.");
   // Còn chữ khuôn mẫu "[...]" thì đó không phải nội dung thật (AI không có gì để đọc): không trả ra cho người dùng.
-  const texts = [out.youtube?.title, out.youtube?.description, out.tiktok?.caption, out.facebook?.caption, ...(out.youtube?.tags ?? [])];
+  const texts = [out.youtube?.title, out.youtube?.description, out.tiktok?.caption, out.facebook?.caption, out.linkedin?.caption, ...(out.youtube?.tags ?? [])];
   if (texts.some((t) => t && hasPlaceholder(t))) throw new CaptionError(NEED_INFO_MESSAGE, 422, "placeholder");
   return out;
 }

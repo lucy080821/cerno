@@ -1,4 +1,4 @@
-import { TiktokOptions, composeCaption, coverOf, type TiktokPrivacy } from "../types";
+import { LIMITS, TiktokOptions, composeCaption, coverOf, type TiktokPrivacy } from "../types";
 import { count, networkFail, readJsonSafe, type Fetch, type PublishResult, type Publisher } from "./types";
 
 /**
@@ -118,6 +118,7 @@ export const tiktokPublisher: Publisher = {
     if ("error" in info) return { state: "failed", retryable: true, message: info.error };
     if (!info.privacyOptions.includes(o.data.privacy_level))
       return { state: "failed", retryable: false, message: "Quyền xem đã chọn không có trong lựa chọn TikTok cho phép (app chưa duyệt chỉ cho 'Chỉ mình tôi')." };
+    if (video.kind === "image") return publishPhoto(post, o.data, info, file.publicUrl ? await file.publicUrl().catch(() => null) : null, accessToken, f);
     if (info.maxDurationSec && video.duration_sec && video.duration_sec > info.maxDurationSec)
       return { state: "failed", retryable: false, message: `Video dài ${Math.round(video.duration_sec)} giây, TikTok chỉ cho tài khoản này tối đa ${info.maxDurationSec} giây.` };
 
@@ -210,6 +211,53 @@ export const tiktokPublisher: Publisher = {
     return out;
   },
 };
+
+/** Tiêu đề bài ảnh TikTok: tiêu đề người dùng nhập, không có thì dòng đầu của caption (tối đa 90 ký tự). Hàm thuần. */
+export function photoTitle(title: string, caption: string): string {
+  const t = title.trim() || (caption.split("\n").find((l) => l.trim()) ?? "").replace(/#[\p{L}\p{N}_]+/gu, "").trim();
+  return [...t].slice(0, LIMITS.tiktokPhotoTitle).join("");
+}
+
+/**
+ * Bài ẢNH (photo mode) của TikTok: chỉ nhận PULL_FROM_URL từ tên miền/tiền tố URL đã xác minh trong TikTok Developer, nên ảnh đi qua
+ * link proxy có chữ ký trên tên miền Cerno (`/api/publish/media/<mã>`). Theo dõi trạng thái bằng cùng `status/fetch` như video.
+ */
+async function publishPhoto(post: { title: string; caption: string; hashtags: string[] }, o: TiktokOptions, info: CreatorInfo, url: string | null, accessToken: string, f: Fetch): Promise<PublishResult> {
+  if (!url) return { state: "failed", retryable: false, message: "Máy chủ chưa có địa chỉ https công khai (NEXT_PUBLIC_SITE_URL) nên chưa đăng được ảnh lên TikTok." };
+  try {
+    const { res, json } = await ttPost<{ publish_id?: string }>(
+      `${API}/post/publish/content/init/`,
+      accessToken,
+      {
+        post_info: {
+          title: photoTitle(post.title, post.caption),
+          description: composeCaption(post.caption, post.hashtags).slice(0, LIMITS.tiktokPhotoDescription),
+          privacy_level: o.privacy_level,
+          disable_comment: info.commentDisabled || o.disable_comment,
+          auto_add_music: true,
+          brand_content_toggle: o.brand_content_toggle,
+          brand_organic_toggle: o.brand_organic_toggle,
+        },
+        source_info: { source: "PULL_FROM_URL", photo_cover_index: 0, photo_images: [url] },
+        post_mode: "DIRECT_POST",
+        media_type: "PHOTO",
+      },
+      f,
+    );
+    if (!res.ok || !ok(json) || !json?.data?.publish_id) {
+      if (json?.error?.code === "url_ownership_unverified")
+        return { state: "failed", retryable: false, message: "TikTok chưa xác minh tên miền của Cerno cho bài ảnh. Quản trị cần xác minh tên miền trong TikTok Developer." };
+      return ttFailure(res.status, json?.error?.code, json?.error?.message);
+    }
+    return {
+      state: "processing",
+      publishRef: json.data.publish_id,
+      notice: o.privacy_level === "SELF_ONLY" ? "Bài đăng ở chế độ Chỉ mình tôi. Bạn có thể đổi quyền xem trong app TikTok." : null,
+    };
+  } catch {
+    return networkFail("TikTok");
+  }
+}
 
 /** Trạng thái đăng TikTok → kết quả (hàm thuần). */
 export function ttStatus(publishId: string, d: { status?: string; fail_reason?: string; publicaly_available_post_id?: (string | number)[] } | null, username?: string | null): PublishResult {

@@ -60,7 +60,7 @@ export async function GET(req: Request) {
   }
   const { data, error } = await auth.supabase
     .from("oauth_connections")
-    .select("id, provider, account_id, account_name, status, last_error")
+    .select("id, provider, account_id, account_name, status, last_error, access_expires_at")
     .eq("workspace_id", auth.workspaceId)
     .in("provider", PROVIDERS)
     .order("created_at", { ascending: true });
@@ -72,6 +72,8 @@ export async function GET(req: Request) {
     accountName: (r.account_name as string | null) ?? null,
     status: r.status as AccountItem["status"],
     lastError: (r.last_error as string | null) ?? null,
+    // Nền tảng không tự làm mới quyền (LinkedIn): mốc phải kết nối lại.
+    reconnectBy: getProvider(r.provider as string)?.refreshless ? ((r.access_expires_at as string | null) ?? null) : null,
   }));
   let keyOk = true;
   try {

@@ -128,3 +128,6 @@ export const REVISIONS_FREE = { auto: 20, named: 20 } as const;
  */
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 export const MAX_SOCIAL_VIDEOS = 500;
+/** Thư viện ảnh của trang Đăng bài: tối đa 500 ảnh/workspace (đếm riêng với video, migration 0040), mỗi ảnh JPEG ≤ 10 MB. */
+export const MAX_SOCIAL_IMAGES = 500;
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;

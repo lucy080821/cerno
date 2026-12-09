@@ -18,6 +18,7 @@ const LEAD: Record<Platform, { base: number; perMb: number; max: number }> = {
   tiktok: { base: 40_000, perMb: 1_000, max: 120_000 },
   facebook: { base: 20_000, perMb: 400, max: 60_000 },
   youtube: { base: 10_000, perMb: 400, max: 45_000 },
+  linkedin: { base: 20_000, perMb: 400, max: 60_000 },
 };
 
 export function leadMs(platform: Platform, sizeBytes: number | null | undefined): number {

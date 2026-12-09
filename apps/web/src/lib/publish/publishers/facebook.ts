@@ -11,17 +11,17 @@ interface GraphError {
   error?: { message?: string; code?: number; error_subcode?: number; is_transient?: boolean };
 }
 
-export function fbFailure(status: number, json: GraphError | null, publishRef?: string | null): PublishResult {
+export function fbFailure(status: number, json: GraphError | null, publishRef?: string | null, photo = false): PublishResult {
   const code = json?.error?.code;
   const ref = publishRef ?? null;
   if (code === 190 || code === 102 || status === 401) return { state: "failed", retryable: true, auth: true, message: "Phiên Facebook hết hạn, đang làm mới.", publishRef: ref };
   if (code === 4 || code === 17 || code === 32 || code === 613 || code === 368 || status === 429)
-    return { state: "failed", retryable: true, message: "Facebook giới hạn số lần đăng (tối đa 30 Reels/24 giờ), sẽ thử lại sau.", publishRef: ref };
+    return { state: "failed", retryable: true, message: photo ? "Facebook giới hạn số lần đăng, sẽ thử lại sau." : "Facebook giới hạn số lần đăng (tối đa 30 Reels/24 giờ), sẽ thử lại sau.", publishRef: ref };
   if (code === 10 || code === 200 || code === 3)
-    return { state: "failed", retryable: false, message: "Facebook từ chối: Page chưa cấp quyền đăng video. Hãy kết nối lại Page.", publishRef: ref };
+    return { state: "failed", retryable: false, message: photo ? "Facebook từ chối: Page chưa cấp quyền đăng bài. Hãy kết nối lại Page." : "Facebook từ chối: Page chưa cấp quyền đăng video. Hãy kết nối lại Page.", publishRef: ref };
   if (json?.error?.is_transient || status >= 500) return { state: "failed", retryable: true, message: "Facebook đang lỗi tạm thời, sẽ thử lại.", publishRef: ref };
   const msg = json?.error?.message ? `: ${json.error.message.slice(0, 200)}` : "";
-  return { state: "failed", retryable: false, message: `Facebook từ chối video${msg}`, publishRef: ref };
+  return { state: "failed", retryable: false, message: photo ? `Facebook từ chối ảnh${msg}` : `Facebook từ chối video${msg}`, publishRef: ref };
 }
 
 interface ReelStatus {
@@ -52,8 +52,9 @@ export function reelState(videoId: string, json: ReelStatus | null): PublishResu
 
 export const facebookPublisher: Publisher = {
   platform: "facebook",
-  async publish({ post, file, accessToken, accountId, env, cover, scheduleAt, f = fetch }) {
+  async publish({ post, video, file, accessToken, accountId, env, cover, scheduleAt, f = fetch }) {
     if (!accountId) return { state: "failed", retryable: false, message: "Chưa chọn Fanpage." };
+    if (video.kind === "image") return publishPhoto(post.caption, post.hashtags, graphBase(env), accountId, file, accessToken, f);
     const reels = `${graphBase(env)}/${encodeURIComponent(accountId)}/video_reels`;
     let videoId: string;
     try {
@@ -144,9 +145,24 @@ export const facebookPublisher: Publisher = {
     return "Không xoá được Reel đã hẹn trên Facebook. Hãy xoá trong Meta Business Suite để bài không tự đăng.";
   },
   async fetchStats({ posts, accessToken, env, f = fetch }) {
-    const out = new Map<string, { views?: number; likes?: number; comments?: number }>();
+    const out = new Map<string, { views?: number; likes?: number; comments?: number; shares?: number }>();
     for (const p of posts) {
       if (!p.remote_id) continue;
+      // Bài ảnh: mã bài dạng "<page>_<post>", đọc lượt bày tỏ cảm xúc/bình luận/chia sẻ của bài (không có lượt xem).
+      if (p.remote_id.includes("_")) {
+        try {
+          const res = await f(
+            `${graphBase(env)}/${encodeURIComponent(p.remote_id)}?fields=reactions.summary(total_count).limit(0),comments.summary(true).limit(0),shares&access_token=${encodeURIComponent(accessToken)}`,
+            { signal: AbortSignal.timeout(15_000) },
+          );
+          if (!res.ok) continue;
+          const j = await readJsonSafe<{ reactions?: { summary?: { total_count?: number } }; comments?: { summary?: { total_count?: number } }; shares?: { count?: number } }>(res);
+          out.set(p.remote_id, { likes: count(j?.reactions?.summary?.total_count), comments: count(j?.comments?.summary?.total_count), shares: count(j?.shares?.count) });
+        } catch {
+          /* lượt sau thử lại */
+        }
+        continue;
+      }
       try {
         // CHƯA kiểm với Page thật: tên metric của Reels có thể đổi theo phiên bản Graph API.
         const res = await f(
@@ -168,6 +184,27 @@ export const facebookPublisher: Publisher = {
     return out;
   },
 };
+
+/**
+ * Bài ẢNH lên Page: `POST /{page-id}/photos` với `url` = link có chữ ký (Facebook tự tải ảnh) và chữ bài ở `message`. Đăng ngay, không
+ * qua bước xử lý. CHƯA kiểm với Page thật.
+ */
+export async function publishPhoto(caption: string, hashtags: string[], base: string, pageId: string, file: { signedUrl(): Promise<string> }, accessToken: string, f: Fetch): Promise<PublishResult> {
+  try {
+    const res = await f(`${base}/${encodeURIComponent(pageId)}/photos`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ url: await file.signedUrl(), message: composeCaption(caption, hashtags).slice(0, 2200), published: "true", access_token: accessToken }),
+      signal: AbortSignal.timeout(60_000),
+    });
+    const json = await readJsonSafe<{ id?: string; post_id?: string } & GraphError>(res);
+    if (!res.ok || !(json?.post_id || json?.id)) return fbFailure(res.status, json, null, true);
+    const id = json.post_id ?? json.id!;
+    return { state: "published", remoteId: id, url: `https://www.facebook.com/${encodeURIComponent(id)}` };
+  } catch {
+    return networkFail("Facebook");
+  }
+}
 
 /** Ảnh bìa của video (`/{video-id}/thumbnails`, `is_preferred`). CHƯA kiểm với Reel thật. Lỗi trả câu ghi chú. */
 export async function setFacebookThumbnail(base: string, videoId: string, bytes: Uint8Array, accessToken: string, f: Fetch): Promise<string | null> {

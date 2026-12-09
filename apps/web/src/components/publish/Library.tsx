@@ -3,12 +3,14 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MAX_VIDEO_BYTES } from "@/lib/limits";
-import { PLATFORMS, PLATFORM_LABEL, type Platform, type VideoItem } from "@/lib/publish/types";
+import { platformLabel, platformsFor, type MediaKind, type Platform, type VideoItem } from "@/lib/publish/types";
+import { IMAGE_ACCEPT, IMAGE_SOURCE_MAX, prepareImage } from "@/lib/publish/image-upload";
 import { fold, matchesFilter, onPlatform, sortVideos, tagColor, timeAgo, videoKind, videoState, type LibraryFilter, type VideoKind, type LibrarySort, type LibraryState } from "@/lib/publish/library";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
 import { analyzeVideo } from "@/lib/publish/analyze-client";
-import { ApiError, api, uploadVideo } from "./api";
+import { ApiError, api, uploadImage, uploadVideo } from "./api";
+import { ImageEditor } from "./ImageEditor";
 import { useAnalysisSettings } from "./use-analysis-settings";
 import type { PublishData } from "./PublishView";
 import { VideoDetail } from "./VideoDetail";
@@ -54,12 +56,13 @@ export function StateChip({ state }: { state: LibraryState }) {
 
 /** Logo các nền tảng của video: đã đăng thì đậm, có bài khác (nháp, hẹn giờ...) thì nhạt, chưa có bài thì mờ hẳn. */
 export function PlatformRow({ video, size = 14 }: { video: VideoItem; size?: number }) {
+  const kind = video.kind ?? "video";
   return (
     <span className={s.pfRow}>
-      {PLATFORMS.map((p) => {
+      {platformsFor(kind).map((p) => {
         const post = video.posts.find((x) => x.platform === p && x.status !== "canceled");
         return (
-          <span key={p} className={s.pfMini} data-on={post ? (post.status === "published" ? "2" : "1") : "0"} title={PLATFORM_LABEL[p]}>
+          <span key={p} className={s.pfMini} data-on={post ? (post.status === "published" ? "2" : "1") : "0"} title={platformLabel(p, kind)}>
             <PlatformIcon platform={p} size={size} />
           </span>
         );
@@ -78,10 +81,10 @@ export function Thumb({ video, className }: { video: VideoItem; className?: stri
           <img className={s.thumbImg} src={video.thumbnailUrl} alt="" loading="lazy" draggable={false} />
         </>
       ) : (
-        <span className={s.noThumb}>▶</span>
+        <span className={s.noThumb}>{video.kind === "image" ? "🖼" : "▶"}</span>
       )}
-      {video.durationSec !== null && <span className={s.dur}>{fmtDuration(video.durationSec)}</span>}
-      <KindBadge video={video} />
+      {video.kind !== "image" && video.durationSec !== null && <span className={s.dur}>{fmtDuration(video.durationSec)}</span>}
+      {video.kind !== "image" && <KindBadge video={video} />}
     </div>
   );
 }
@@ -148,7 +151,9 @@ const metaOf = (v: VideoItem) => [timeAgo(v.createdAt), fmtSize(v.sizeBytes)].fi
  * Thư viện video: thanh trạng thái dạng viên thuốc, bộ lọc thẻ/nền tảng/sắp xếp, lưới thẻ (hoặc danh sách), phân trang và bảng
  * chi tiết bên phải khi chọn một video. Thẻ chọn ở thanh bên đi qua `?tag=`. Kéo thả video vào bất kỳ đâu để tải lên.
  */
-export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onOpen: (id: string) => void; onGoAccounts: () => void }) {
+export function Library({ data, media = "video", onOpen, onGoAccounts }: { data: PublishData; media?: MediaKind; onOpen: (id: string) => void; onGoAccounts: () => void }) {
+  const isImage = media === "image";
+  const plats = platformsFor(media);
   const dialog = useDialog();
   const router = useRouter();
   const pathname = usePathname();
@@ -166,6 +171,8 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
   const [q, setQ] = useState("");
   const [page, setPage] = useState(0);
   const [detail, setDetail] = useState<string | null>(null);
+  /** Trình sửa ảnh đang mở: ảnh đã lưu hoặc file vừa chọn. */
+  const [editing, setEditing] = useState<{ video: VideoItem } | { file: File } | null>(null);
 
   const setTag = (t: string) => {
     const next = new URLSearchParams(params.toString());
@@ -175,6 +182,7 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
   };
 
   async function addFiles(files: FileList | File[]) {
+    if (isImage) return addImages(files);
     for (const file of Array.from(files)) {
       const key = `${file.name}-${file.size}-${Date.now()}`;
       if (!ACCEPT.includes(file.type)) {
@@ -197,6 +205,35 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
     }
   }
 
+  /** Ảnh: đổi sang JPEG vừa khung 1080p ở trình duyệt rồi tải lên. Chọn MỘT ảnh thì mở trình sửa trước. */
+  async function addImages(files: FileList | File[]) {
+    const list = Array.from(files);
+    if (list.length === 1 && list[0]!.size <= IMAGE_SOURCE_MAX && (IMAGE_ACCEPT.includes(list[0]!.type) || !list[0]!.type)) {
+      setEditing({ file: list[0]! });
+      return;
+    }
+    for (const file of list) {
+      const key = `${file.name}-${file.size}-${Date.now()}`;
+      if (file.type && !IMAGE_ACCEPT.includes(file.type)) {
+        setUploads((u) => [...u, { key, name: file.name, pct: 0, error: "Chỉ nhận ảnh JPG, PNG, WebP, GIF, AVIF hoặc HEIC." }]);
+        continue;
+      }
+      if (file.size > IMAGE_SOURCE_MAX) {
+        setUploads((u) => [...u, { key, name: file.name, pct: 0, error: `Ảnh lớn hơn ${IMAGE_SOURCE_MAX / 1024 / 1024} MB.` }]);
+        continue;
+      }
+      setUploads((u) => [...u, { key, name: file.name, pct: 0 }]);
+      try {
+        const img = await prepareImage(file);
+        await uploadImage(img, file.name, (pct) => setUploads((u) => u.map((x) => (x.key === key ? { ...x, pct } : x))));
+        setUploads((u) => u.filter((x) => x.key !== key));
+        await data.reload();
+      } catch (e) {
+        setUploads((u) => u.map((x) => (x.key === key ? { ...x, error: e instanceof ApiError ? e.message : "Tải lên thất bại." } : x)));
+      }
+    }
+  }
+
   /** AI đọc video ngay sau khi tải lên (chạy nền, không chặn tải video tiếp theo). Lỗi chỉ báo, video vẫn nằm trong thư viện. */
   async function autoAnalyze(videoId: string, file: File, key: string, language: "auto" | "vi" | "en") {
     setUploads((u) => [...u, { key: `ai-${key}`, name: file.name, pct: 100, stage: "AI đang xem và nghe video…" }]);
@@ -210,11 +247,11 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
     await data.reload();
   }
 
-  const all = useMemo(() => data.videos ?? [], [data.videos]);
+  const all = useMemo(() => (data.videos ?? []).filter((v) => (v.kind ?? "video") === media), [data.videos, media]);
   const tags = useMemo(() => [...new Set(all.flatMap((v) => v.tags))].sort((a, b) => a.localeCompare(b, "vi")), [all]);
   const searched = useMemo(() => {
     const needle = fold(q);
-    return all.filter((v) => (!tag || v.tags.includes(tag)) && onPlatform(v, platform) && (!kind || videoKind(v) === kind) && (!needle || fold(v.title).includes(needle) || v.tags.some((t) => fold(t).includes(needle))));
+    return all.filter((v) => (!tag || v.tags.includes(tag)) && onPlatform(v, platform) && (isImage || !kind || videoKind(v) === kind) && (!needle || fold(v.title).includes(needle) || v.tags.some((t) => fold(t).includes(needle))));
   }, [all, tag, platform, kind, q]);
   // Số video mỗi loại, theo các bộ lọc khác (thẻ, nền tảng, trạng thái, tìm kiếm) để con số khớp với lưới.
   const kindCounts = useMemo(() => {
@@ -229,14 +266,15 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
   const at = Math.min(page, pages - 1);
   const pageItems = shown.slice(at * PAGE_SIZE, at * PAGE_SIZE + PAGE_SIZE);
   useEffect(() => setPage(0), [filter, tag, platform, kind, sort, q]);
+  useEffect(() => setDetail(null), [media]);
 
   const current = detail ? all.find((v) => v.id === detail) ?? null : null;
 
   /** Đổi tên video trong thư viện (chỉ tên trong Cerno; bài đã đăng/đã hẹn trên nền tảng giữ tiêu đề riêng của bài). */
   async function rename(v: VideoItem) {
     const title = await dialog.prompt({
-      title: "Đổi tên video",
-      label: "Tên video",
+      title: isImage ? "Đổi tên ảnh" : "Đổi tên video",
+      label: isImage ? "Tên ảnh" : "Tên video",
       defaultValue: v.title,
       maxLength: 200,
       validate: (x) => (x.trim() ? null : "Hãy nhập tên"),
@@ -252,9 +290,11 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
 
   async function remove(v: VideoItem) {
     const ok = await dialog.confirm({
-      title: "Xoá video này?",
-      message: `Xoá "${v.title}" khỏi thư viện Cerno, kèm các bài nháp và lịch hẹn của nó. Bài đã đăng trên Facebook, YouTube, TikTok KHÔNG bị gỡ.`,
-      confirmText: "Xoá video",
+      title: isImage ? "Xoá ảnh này?" : "Xoá video này?",
+      message: isImage
+        ? `Xoá "${v.title}" khỏi thư viện Cerno, kèm các bài nháp và lịch hẹn của nó. Bài đã đăng trên các nền tảng KHÔNG bị gỡ.`
+        : `Xoá "${v.title}" khỏi thư viện Cerno, kèm các bài nháp và lịch hẹn của nó. Bài đã đăng trên Facebook, YouTube, TikTok, LinkedIn KHÔNG bị gỡ.`,
+      confirmText: isImage ? "Xoá ảnh" : "Xoá video",
       tone: "danger",
     });
     if (!ok) return;
@@ -285,8 +325,9 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
 
   const menuFor = (v: VideoItem) => [
     { label: "Soạn bài đăng", run: () => onOpen(v.id) },
+    ...(isImage ? [{ label: "Sửa ảnh", run: () => setEditing({ video: v }) }] : []),
     { label: "Đổi tên", run: () => void rename(v) },
-    { label: "Xoá video", danger: true, run: () => void remove(v) },
+    { label: isImage ? "Xoá ảnh" : "Xoá video", danger: true, run: () => void remove(v) },
   ];
 
   let grid: ReactNode;
@@ -295,11 +336,11 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
     grid = (
       <button className={s.emptyDrop} onClick={() => input.current?.click()}>
         <span className={s.emptyIcon} aria-hidden>+</span>
-        <b>Thả video đầu tiên vào đây</b>
-        <span>{`MP4, MOV, WebM · tối đa ${MAX_VIDEO_BYTES / 1024 / 1024} MB`}</span>
+        <b>{isImage ? "Thả ảnh đầu tiên vào đây" : "Thả video đầu tiên vào đây"}</b>
+        <span>{isImage ? "JPG, PNG, WebP, HEIC · sửa ảnh ngay trên Cerno" : `MP4, MOV, WebM · tối đa ${MAX_VIDEO_BYTES / 1024 / 1024} MB`}</span>
       </button>
     );
-  else if (shown.length === 0) grid = <p className={s.empty}>Không có video nào khớp bộ lọc.</p>;
+  else if (shown.length === 0) grid = <p className={s.empty}>{isImage ? "Không có ảnh nào khớp bộ lọc." : "Không có video nào khớp bộ lọc."}</p>;
   else if (view === "list")
     grid = (
       <div className={s.list} role="list">
@@ -349,10 +390,10 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
 
   return (
     <div className={s.lib} data-over={over} data-detail={current ? "1" : "0"} {...dropProps}>
-      <input ref={input} type="file" accept={ACCEPT.join(",")} multiple hidden onChange={(e) => e.target.files && void addFiles(e.target.files)} />
+      <input ref={input} type="file" accept={(isImage ? IMAGE_ACCEPT : ACCEPT).join(",")} multiple hidden onChange={(e) => e.target.files && void addFiles(e.target.files)} />
       <div className={s.mainCol}>
         <div className={s.head}>
-          <h1 className={s.h}>Thư viện video</h1>
+          <h1 className={s.h}>{isImage ? "Thư viện ảnh" : "Thư viện video"}</h1>
           <div className={s.pills} role="tablist" aria-label="Lọc theo trạng thái">
             {FILTERS.map(([k, label]) => (
               <button key={k} role="tab" aria-selected={filter === k} className={s.pill} onClick={() => setFilter(k)}>
@@ -363,13 +404,13 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
           <span className={s.spacer} />
           <button className={s.upload} onClick={() => input.current?.click()}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
-            Tải video lên
+            {isImage ? "Tải ảnh lên" : "Tải video lên"}
           </button>
         </div>
         {data.accounts.length === 0 && (
           <p className={s.hint}>
             Chưa kết nối tài khoản nào để đăng.{" "}
-            <button className={s.textBtn} onClick={onGoAccounts}>Kết nối Facebook, YouTube, TikTok</button>
+            <button className={s.textBtn} onClick={onGoAccounts}>{isImage ? "Kết nối Facebook, TikTok, LinkedIn" : "Kết nối Facebook, YouTube, TikTok, LinkedIn"}</button>
           </p>
         )}
         <div className={s.tools}>
@@ -382,16 +423,16 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
           <label className={s.select}>
             <select value={platform} onChange={(e) => setPlatform(e.target.value as "" | Platform)} aria-label="Nền tảng">
               <option value="">Tất cả nền tảng</option>
-              {PLATFORMS.map((p) => <option key={p} value={p}>{PLATFORM_LABEL[p]}</option>)}
+              {plats.map((p) => <option key={p} value={p}>{platformLabel(p, media)}</option>)}
             </select>
           </label>
-<div className={s.seg} role="group" aria-label="Độ dài video" title="Tự nhận diện: dọc hoặc vuông và không quá 3 phút là Short">
+{!isImage && <div className={s.seg} role="group" aria-label="Độ dài video" title="Tự nhận diện: dọc hoặc vuông và không quá 3 phút là Short">
             {([["", "Mọi độ dài"], ["short", "Short"], ["long", "Video dài"]] as const).map(([k, label]) => (
               <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>
                 {label} <span className={s.count}>{`(${kindCounts[k]})`}</span>
               </button>
             ))}
-          </div>
+          </div>}
           <label className={s.select}>
             <select value={sort} onChange={(e) => setSort(e.target.value as LibrarySort)} aria-label="Sắp xếp">
               {SORTS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
@@ -399,7 +440,7 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
           </label>
           <div className={s.searchWrap}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-            <input className={s.search} placeholder="Tìm video hoặc thẻ" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Tìm video hoặc thẻ" />
+            <input className={s.search} placeholder={isImage ? "Tìm ảnh hoặc thẻ" : "Tìm video hoặc thẻ"} value={q} onChange={(e) => setQ(e.target.value)} aria-label={isImage ? "Tìm ảnh hoặc thẻ" : "Tìm video hoặc thẻ"} />
           </div>
           <span className={s.spacer} />
           <div className={s.viewToggle} role="group" aria-label="Kiểu xem">
@@ -466,10 +507,21 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
           onDelete={() => void remove(current)}
           onRename={() => void rename(current)}
           onTag={setTag}
+          onEdit={isImage ? () => setEditing({ video: current }) : undefined}
           onChanged={data.reload}
         />
       )}
-      {over && <div className={s.overlay}>Thả để tải video lên</div>}
+      {editing && (
+        <ImageEditor
+          source={editing}
+          onClose={() => setEditing(null)}
+          onSaved={async (id) => {
+            await data.reload();
+            setDetail(id);
+          }}
+        />
+      )}
+      {over && <div className={s.overlay}>{isImage ? "Thả để tải ảnh lên" : "Thả để tải video lên"}</div>}
     </div>
   );
 }

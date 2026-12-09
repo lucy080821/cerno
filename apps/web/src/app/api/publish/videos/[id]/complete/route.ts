@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { MAX_VIDEO_BYTES } from "@/lib/limits";
+import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES } from "@/lib/limits";
 import { guard, jsonError, readJson } from "@/lib/server/publish/http";
-import { objectSize, removeObjects, thumbPath } from "@/lib/server/publish/storage";
+import { headBytes, objectSize, removeObjects, thumbPath } from "@/lib/server/publish/storage";
+import { isJpeg } from "@/lib/publish/frames";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -26,17 +27,28 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const parsed = Input.safeParse(await readJson(req));
   if (!parsed.success) return jsonError("Yêu cầu không hợp lệ", 400);
   const admin = createAdminClient();
-  const { data: row } = await admin.from("social_videos").select("id, storage_path, status").eq("id", id).eq("workspace_id", auth.workspaceId).maybeSingle();
+  let res = await admin.from("social_videos").select("id, storage_path, status, kind").eq("id", id).eq("workspace_id", auth.workspaceId).maybeSingle();
+  if (res.error?.code === "42703") res = await admin.from("social_videos").select("id, storage_path, status").eq("id", id).eq("workspace_id", auth.workspaceId).maybeSingle();
+  const row = res.data as { id: string; storage_path: string | null; status: string; kind?: string } | null;
   if (!row?.storage_path) return jsonError("Không tìm thấy video", 404);
   const size = await objectSize(admin, row.storage_path as string);
   if (size === null) {
     await admin.from("social_videos").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", id);
     return jsonError("Chưa thấy file video trên máy chủ, hãy tải lại.", 400);
   }
-  if (size > MAX_VIDEO_BYTES) {
+  if (size > (row.kind === "image" ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES)) {
     await removeObjects(admin, [row.storage_path as string]);
     await admin.from("social_videos").delete().eq("id", id);
     return jsonError("Video vượt dung lượng cho phép.", 413);
+  }
+  // Ảnh phải đúng là JPEG (không tin loại MIME trình duyệt gửi): nền tảng nhận ảnh qua link sẽ đọc file này như ảnh.
+  if (row.kind === "image") {
+    const head = await headBytes(admin, row.storage_path as string);
+    if (!head || !isJpeg(head)) {
+      await removeObjects(admin, [row.storage_path as string, thumbPath(auth.workspaceId, id)]);
+      await admin.from("social_videos").delete().eq("id", id);
+      return jsonError("File tải lên không phải ảnh JPEG.", 400);
+    }
   }
   const thumb = parsed.data.thumbnail ? thumbPath(auth.workspaceId, id) : null;
   const hasThumb = thumb ? (await objectSize(admin, thumb)) !== null : false;

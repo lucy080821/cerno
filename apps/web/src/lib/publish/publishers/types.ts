@@ -30,6 +30,8 @@ export interface PostRow {
 
 export interface VideoRow {
   id: string;
+  /** Video hay ảnh (thiếu cột = video, trước migration 0040). */
+  kind?: "video" | "image";
   title: string;
   storage_path: string | null;
   size_bytes: number | null;
@@ -47,6 +49,11 @@ export interface VideoSource {
   signedUrl(): Promise<string>;
   /** Byte [start, endExclusive). */
   read(start: number, endExclusive: number): Promise<Uint8Array>;
+  /**
+   * Link công khai NẰM TRÊN TÊN MIỀN CỦA CERNO (proxy có chữ ký, hết hạn sau vài giờ) cho nền tảng chỉ nhận PULL_FROM_URL từ tên miền
+   * đã xác minh (bài ảnh TikTok). Không có (chưa cấu hình địa chỉ https của site) thì null.
+   */
+  publicUrl?(): Promise<string | null>;
 }
 
 export type PublishResult =

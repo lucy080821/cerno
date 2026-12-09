@@ -33,6 +33,7 @@ export interface DraftCaptions {
   youtube?: { title: string; description: string; tags: string[] };
   tiktok?: { caption: string };
   facebook?: { caption: string };
+  linkedin?: { caption: string };
 }
 export interface VideoAnalysis {
   status: AnalysisStatus;
@@ -114,7 +115,7 @@ export const api = {
   pending: (id: string) => call<{ provider: string; accounts: { id: string; name: string }[] }>(`/api/publish/accounts/pending?id=${encodeURIComponent(id)}`),
   pickPending: (id: string, accountIds: string[]) => call<{ saved: number }>("/api/publish/accounts/pending", body({ id, accountIds })),
   caption: (v: { videoId: string; platforms: Platform[]; note?: string; tone?: string; lang: "vi" | "en" }) =>
-    call<{ captions: { hooks?: string[]; youtube?: { title: string; description: string; tags: string[] }; tiktok?: { caption: string }; facebook?: { caption: string } } }>(
+    call<{ captions: DraftCaptions }>(
       "/api/publish/caption",
       body(v),
     ),
@@ -122,6 +123,8 @@ export const api = {
   saveAiKey: (v: { provider: string; model: string; baseUrl?: string; apiKey?: string; testOnly?: boolean }) => call<{ ok: true }>("/api/publish/ai-key", body(v, "PUT")),
   coverUpload: (videoId: string, size: number) => call<{ path: string; upload: string }>("/api/publish/covers", body({ videoId, size })),
   coverUrl: (path: string) => call<{ url: string | null }>(`/api/publish/covers?path=${encodeURIComponent(path)}`),
+  imageReplace: (id: string, size: number) => call<{ path: string; upload: string; thumbUpload: string | null }>(`/api/publish/videos/${id}/image`, body({ size })),
+  imageReplaceDone: (id: string, v: { path: string; width: number; height: number; thumbnail: boolean }) => call<{ ok: true }>(`/api/publish/videos/${id}/image`, body(v, "PUT")),
   deleteAiKey: (provider: string) => call(`/api/publish/ai-key?provider=${encodeURIComponent(provider)}`, { method: "DELETE" }),
 };
 
@@ -178,6 +181,38 @@ export function putSigned(url: string, file: Blob, onProgress?: (pct: number) =>
     xhr.onerror = () => reject(new ApiError("Lỗi mạng khi tải video lên.", 0));
     xhr.send(file);
   });
+}
+
+/**
+ * Tải một ảnh (đã là JPEG vừa khung 1080p, xem `prepareImage`) vào thư viện ảnh: xin link → gửi ảnh + ảnh thu nhỏ → báo hoàn tất.
+ */
+export async function uploadImage(img: { jpeg: Blob; thumb: Blob | null; width: number; height: number }, name: string, onProgress?: (pct: number) => void): Promise<string> {
+  const r = await call<{ videoId: string; upload: string; thumbUpload: string | null }>(
+    "/api/publish/videos/upload-url",
+    body({ filename: name, size: img.jpeg.size, mime: "image/jpeg", kind: "image" }),
+  );
+  await putSigned(r.upload, img.jpeg, onProgress);
+  const thumb = await putThumb(r.thumbUpload, img.thumb);
+  await call(`/api/publish/videos/${r.videoId}/complete`, body({ duration: null, width: img.width, height: img.height, thumbnail: thumb }));
+  return r.videoId;
+}
+
+/** Lưu đè ảnh đã sửa (file mới, ảnh cũ bị xoá sau khi máy chủ kiểm xong). */
+export async function replaceImage(id: string, img: { jpeg: Blob; thumb: Blob | null; width: number; height: number }): Promise<void> {
+  const r = await api.imageReplace(id, img.jpeg.size);
+  await putSigned(r.upload, img.jpeg);
+  const thumb = await putThumb(r.thumbUpload, img.thumb);
+  await api.imageReplaceDone(id, { path: r.path, width: img.width, height: img.height, thumbnail: thumb });
+}
+
+async function putThumb(url: string | null, thumb: Blob | null): Promise<boolean> {
+  if (!url || !thumb) return false;
+  try {
+    await putSigned(url, new File([thumb], "thumb.jpg", { type: "image/jpeg" }));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Tải một video: xin link → gửi file (+ ảnh thu nhỏ) → báo máy chủ hoàn tất. */

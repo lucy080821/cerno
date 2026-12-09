@@ -14,6 +14,11 @@ export const videoPath = (workspaceId: string, videoId: string, ext: string) => 
 /** Bản video đã in phụ đề (luôn mp4, tạo ở trình duyệt). */
 export const subtitledPath = (workspaceId: string, videoId: string) => `${workspaceId}/${videoId}-sub.mp4`;
 export const thumbPath = (workspaceId: string, videoId: string) => `${workspaceId}/${videoId}.jpg`;
+/**
+ * File ảnh của thư viện ảnh: luôn JPEG, tên có thêm 8 ký tự ngẫu nhiên (mỗi lần sửa ảnh là một file mới, nên link cũ không lẫn ảnh mới
+ * và không trùng tên với ảnh thu nhỏ `<id>.jpg`). Khớp MEDIA_PATH_RE ở lib/publish/media-token.ts.
+ */
+export const imagePath = (workspaceId: string, imageId: string, rand: string) => `${workspaceId}/${imageId}-${rand}.jpg`;
 /** Ảnh bìa người dùng chọn cho bài đăng (khớp COVER_PATH_RE ở lib/publish/types.ts). */
 export const coverPath = (workspaceId: string, videoId: string, rand: string) => `${workspaceId}/covers/${videoId}-${rand}.jpg`;
 export const coverBelongs = (path: string, workspaceId: string) => path.startsWith(`${workspaceId}/covers/`);
@@ -79,5 +84,18 @@ export async function removeWorkspaceVideos(admin: SupabaseClient, workspaceId: 
       await admin.storage.from(VIDEO_BUCKET).remove(files.map((o) => `${dir}/${o.name}`));
       if ((data ?? []).length < 1000) break;
     }
+  }
+}
+
+/** Đọc vài byte đầu của file để kiểm chữ ký (vd ảnh phải là JPEG thật). Lỗi trả null. */
+export async function headBytes(admin: SupabaseClient, path: string, n = 16): Promise<Uint8Array | null> {
+  const url = await signedUrl(admin, path, 120);
+  if (!url) return null;
+  try {
+    const res = await fetch(url, { headers: { range: `bytes=0-${n - 1}` }, signal: AbortSignal.timeout(15_000) });
+    if (!res.ok) return null;
+    return new Uint8Array(await res.arrayBuffer()).slice(0, n);
+  } catch {
+    return null;
   }
 }

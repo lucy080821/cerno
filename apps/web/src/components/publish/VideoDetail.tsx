@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
-import { PLATFORMS, PLATFORM_LABEL, STATUS_LABEL, isPlatformScheduled, type PostItem, type VideoItem } from "@/lib/publish/types";
+import { PLATFORM_NAME, STATUS_LABEL, isPlatformScheduled, platformsFor, type PostItem, type VideoItem } from "@/lib/publish/types";
 import { aspectLabel, tagColor, videoKind, videoState } from "@/lib/publish/library";
 import { vnDateTime } from "@/lib/format/vn-time";
 import { useDialog } from "@/components/ui/DialogProvider";
@@ -26,6 +26,7 @@ export function VideoDetail({
   onDelete,
   onRename,
   onTag,
+  onEdit,
   onChanged,
 }: {
   video: VideoItem;
@@ -34,9 +35,12 @@ export function VideoDetail({
   onDelete: () => void;
   onRename: () => void;
   onTag: (tag: string) => void;
+  /** Chỉ ảnh: mở trình sửa ảnh. */
+  onEdit?: () => void;
   onChanged: () => Promise<void> | void;
 }) {
   const dialog = useDialog();
+  const isImage = video.kind === "image";
   const [url, setUrl] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [posts, setPosts] = useState<PostItem[] | null>(null);
@@ -85,15 +89,19 @@ export function VideoDetail({
     ["Ngày tải lên", vnDateTime(video.createdAt)],
     ["Dung lượng", fmtSize(video.sizeBytes) || "—"],
     ["Độ phân giải", video.width && video.height ? `${video.width} × ${video.height}` : "—"],
-    ["Thời lượng", fmtDuration(video.durationSec) || "—"],
-    ["Tỉ lệ khung hình", ratio ?? "—"],
-    ["Loại video", KIND_LABEL[videoKind(video)]],
+    ...(isImage
+      ? ([["Tỉ lệ khung hình", ratio ?? "—"]] as [string, string][])
+      : ([
+          ["Thời lượng", fmtDuration(video.durationSec) || "—"],
+          ["Tỉ lệ khung hình", ratio ?? "—"],
+          ["Loại video", KIND_LABEL[videoKind(video)]],
+        ] as [string, string][])),
   ];
 
   return (
-    <aside className={s.panel} aria-label="Chi tiết video">
+    <aside className={s.panel} aria-label={isImage ? "Chi tiết ảnh" : "Chi tiết video"}>
       <div className={s.panelHead}>
-        <span className={s.panelLabel}>Chi tiết video</span>
+        <span className={s.panelLabel}>{isImage ? "Chi tiết ảnh" : "Chi tiết video"}</span>
         <div className={s.panelTools}>
           {download && (
             <a className={s.iconBtn} href={download} title="Tải về" aria-label="Tải về">
@@ -109,7 +117,9 @@ export function VideoDetail({
         </div>
       </div>
       <div className={s.player} data-portrait={portrait}>
-        {playing && url ? (
+        {isImage ? (
+          url || video.thumbnailUrl ? <img className={s.thumbImg} src={url ?? video.thumbnailUrl ?? undefined} alt="" /> : <span className={s.noThumb}>🖼</span>
+        ) : playing && url ? (
           <video src={url} poster={video.thumbnailUrl ?? undefined} controls autoPlay playsInline />
         ) : (
           <>
@@ -141,9 +151,9 @@ export function VideoDetail({
           {posts === null ? (
             <span className={s.faint}>Đang tải…</span>
           ) : (
-            PLATFORMS.map((p) => {
+            platformsFor(video.kind ?? "video").map((p) => {
               const post = posts.find((x) => x.platform === p);
-              const label = PLATFORM_LABEL[p].split(" ")[0];
+              const label = PLATFORM_NAME[p];
               const when = !post ? "Chưa đăng" : post.status === "published" ? `Đã đăng ${short(post.publishedAt)}` : post.status === "scheduled" ? (isPlatformScheduled(post) ? `Đã hẹn ${short(post.scheduledAt)}` : `Lịch ${short(post.scheduledAt)}`) : STATUS_LABEL[post.status];
               const views = post?.stats?.views;
               return (
@@ -179,11 +189,14 @@ export function VideoDetail({
           </>
         )}
 
-        <AnalysisPanel video={video} onChanged={onChanged} />
+        {!isImage && <AnalysisPanel video={video} onChanged={onChanged} />}
       </div>
       <div className={s.panelFoot}>
+        {onEdit && <button className={s.dangerBtn} style={{ color: "inherit" }} onClick={onEdit} title="Sửa ảnh" aria-label="Sửa ảnh">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 3v12a3 3 0 0 0 3 3h12" /><path d="M3 6h12a3 3 0 0 1 3 3v12" /></svg>
+        </button>}
         <button className={s.primaryBtn} onClick={onCompose}>Soạn bài đăng</button>
-        <button className={s.dangerBtn} onClick={onDelete} title="Xoá video" aria-label="Xoá video">
+        <button className={s.dangerBtn} onClick={onDelete} title={isImage ? "Xoá ảnh" : "Xoá video"} aria-label={isImage ? "Xoá ảnh" : "Xoá video"}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 7h16" /><path d="M10 11v6M14 11v6" /><path d="M6 7l1 13h10l1-13" /><path d="M9 7V4h6v3" /></svg>
         </button>
       </div>

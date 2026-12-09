@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { parseTranscript, plainText } from "@/lib/publish/transcript";
 import { NEED_INFO_MESSAGE, hasEnoughInfo } from "@/lib/publish/placeholder";
-import { PLATFORMS } from "@/lib/publish/types";
+import { PLATFORMS, PLATFORM_MEDIA, type MediaKind } from "@/lib/publish/types";
 import { CaptionError, loadUserKey, writeCaptions } from "@/lib/server/publish/caption-ai";
 import { guard, jsonError, readJson } from "@/lib/server/publish/http";
 import { createRateLimiter } from "@/lib/server/rate-limit";
@@ -16,7 +16,7 @@ const limiter = createRateLimiter(20, 60_000);
 
 const Input = z.object({
   videoId: z.string().uuid(),
-  platforms: z.array(z.enum(PLATFORMS)).min(1).max(3),
+  platforms: z.array(z.enum(PLATFORMS)).min(1).max(PLATFORMS.length),
   note: z.string().max(2000).optional(),
   tone: z.string().max(100).optional(),
   lang: z.enum(["vi", "en"]).default("vi"),
@@ -38,6 +38,8 @@ export async function POST(req: Request) {
   const video = res.data as unknown as { title?: string; note?: string; transcript?: unknown } | null;
   if (!video) return jsonError("Không tìm thấy video", 404);
   const vis = await run("visual_summary");
+  const kindRes = await run("kind");
+  const media: MediaKind = ((kindRes.data as unknown as { kind?: MediaKind } | null)?.kind) === "image" ? "image" : "video";
   const visual = vis.error ? undefined : ((vis.data as unknown as { visual_summary?: string | null } | null)?.visual_summary ?? undefined);
   const tr = parseTranscript(video.transcript);
   const info = {
@@ -49,7 +51,9 @@ export async function POST(req: Request) {
   // Cần lời thoại, mô tả hình ảnh (AI đã xem video) hoặc mô tả của người dùng. Thiếu cả ba thì báo ngay thay vì để AI điền khuôn mẫu.
   if (!hasEnoughInfo(info)) return jsonError(NEED_INFO_MESSAGE, 422, { needInfo: true });
   try {
-    const captions = await writeCaptions(key, { platforms: parsed.data.platforms, ...info, lang: parsed.data.lang, tone: parsed.data.tone ?? "" });
+    const platforms = parsed.data.platforms.filter((p) => PLATFORM_MEDIA[p].includes(media));
+    if (!platforms.length) return jsonError("Các nền tảng đã chọn không nhận loại nội dung này.", 400);
+    const captions = await writeCaptions(key, { platforms, ...info, media, lang: parsed.data.lang, tone: parsed.data.tone ?? "" });
     return NextResponse.json({ captions });
   } catch (e) {
     if (e instanceof CaptionError) return jsonError(e.message, e.status, e.code ? { needInfo: true } : undefined);

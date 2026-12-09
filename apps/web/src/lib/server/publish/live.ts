@@ -4,13 +4,15 @@ import { getAccessToken } from "@/lib/oauth/store";
 import { facebookPublisher } from "@/lib/publish/publishers/facebook";
 import { tiktokPublisher } from "@/lib/publish/publishers/tiktok";
 import { youtubePublisher } from "@/lib/publish/publishers/youtube";
+import { linkedinPublisher } from "@/lib/publish/publishers/linkedin";
+import { mediaSecret, mediaUrl } from "@/lib/publish/media-token";
 import type { PostRow, VideoRow, VideoSource } from "@/lib/publish/publishers/types";
 import type { RunDeps } from "@/lib/publish/run-due";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { COVER_MAX_BYTES } from "@/lib/publish/types";
 import { VIDEO_BUCKET, readCover } from "./storage";
 
-export const PUBLISHERS = { facebook: facebookPublisher, youtube: youtubePublisher, tiktok: tiktokPublisher };
+export const PUBLISHERS = { facebook: facebookPublisher, youtube: youtubePublisher, tiktok: tiktokPublisher, linkedin: linkedinPublisher };
 
 const POST_COLS =
   "id, workspace_id, video_id, platform, connection_id, title, caption, hashtags, options, consent_at, scheduled_at, status, publish_ref, remote_id, remote_url, attempts, created_at, published_at, stats_at";
@@ -30,8 +32,15 @@ export function storageSource(admin: SupabaseClient, video: VideoRow, opts: { su
   };
   return {
     size: Number(bytes),
-    mime: opts.subtitled ? "video/mp4" : video.mime ?? "video/mp4",
+    mime: opts.subtitled ? "video/mp4" : video.mime ?? (video.kind === "image" ? "image/jpeg" : "video/mp4"),
     signedUrl: url,
+    async publicUrl() {
+      try {
+        return mediaUrl(process.env.NEXT_PUBLIC_SITE_URL, path, mediaSecret());
+      } catch {
+        return null;
+      }
+    },
     async read(start, end) {
       const res = await fetch(await url(), { headers: { range: `bytes=${start}-${end - 1}` }, signal: AbortSignal.timeout(120_000) });
       if (!res.ok) throw new Error("Không đọc được video");
@@ -56,8 +65,9 @@ export function liveRunDeps(admin: SupabaseClient = createAdminClient(), opts: {
     },
     async video(id) {
       const base = "id, title, storage_path, size_bytes, mime, duration_sec";
-      let res = await admin.from("social_videos").select(`${base}, subtitled_path, subtitled_size`).eq("id", id).maybeSingle();
-      // Chưa chạy migration 0038: đọc không có cột phụ đề.
+      let res = await admin.from("social_videos").select(`${base}, subtitled_path, subtitled_size, kind`).eq("id", id).maybeSingle();
+      // Chưa chạy migration 0040 (kind) hoặc 0038 (phụ đề): đọc lại với ít cột hơn.
+      if (res.error?.code === "42703") res = await admin.from("social_videos").select(`${base}, subtitled_path, subtitled_size`).eq("id", id).maybeSingle();
       if (res.error?.code === "42703") res = await admin.from("social_videos").select(base).eq("id", id).maybeSingle();
       return (res.data as unknown as VideoRow | null) ?? null;
     },

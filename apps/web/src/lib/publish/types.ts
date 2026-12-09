@@ -4,20 +4,40 @@ import { z } from "zod";
  * Kiểu dùng chung (trình duyệt + máy chủ) của tính năng Đăng bài (subdomain social): nền tảng, trạng thái, tuỳ chọn riêng
  * từng nền tảng và schema kiểm dữ liệu gửi lên API. Không import gì của máy chủ.
  */
-export const PLATFORMS = ["facebook", "youtube", "tiktok"] as const;
+export const PLATFORMS = ["facebook", "youtube", "tiktok", "linkedin"] as const;
 export type Platform = (typeof PLATFORMS)[number];
 
 export const PLATFORM_LABEL: Record<Platform, string> = {
   facebook: "Facebook Reels",
   youtube: "YouTube Shorts",
   tiktok: "TikTok",
+  linkedin: "LinkedIn",
 };
+/** Tên ngắn của nền tảng (tên riêng, không dịch). */
+export const PLATFORM_NAME: Record<Platform, string> = { facebook: "Facebook", youtube: "YouTube", tiktok: "TikTok", linkedin: "LinkedIn" };
+
+/**
+ * Loại nội dung trong thư viện: video hoặc ảnh (cùng bảng `social_videos`, cột `kind`, migration 0040). Mỗi nền tảng nhận loại nào:
+ * YouTube chỉ nhận video qua API. Ảnh trên Facebook là bài ảnh của Page (không phải Reel), trên TikTok là bài ảnh (photo mode).
+ */
+export const MEDIA_KINDS = ["video", "image"] as const;
+export type MediaKind = (typeof MEDIA_KINDS)[number];
+export const PLATFORM_MEDIA: Record<Platform, MediaKind[]> = {
+  facebook: ["video", "image"],
+  youtube: ["video"],
+  tiktok: ["video", "image"],
+  linkedin: ["video", "image"],
+};
+export const platformsFor = (kind: MediaKind): Platform[] => PLATFORMS.filter((p) => PLATFORM_MEDIA[p].includes(kind));
+/** Nhãn nền tảng theo loại nội dung: ảnh lên Facebook là bài ảnh, không phải Reels. */
+export const platformLabel = (p: Platform, kind: MediaKind = "video"): string => (kind === "image" ? PLATFORM_NAME[p] : PLATFORM_LABEL[p]);
 
 /** Nhà cung cấp OAuth tương ứng với mỗi nền tảng (oauth_connections.provider). */
 export const PLATFORM_PROVIDER: Record<Platform, string> = {
   facebook: "facebook_pages",
   youtube: "google_youtube_publish",
   tiktok: "tiktok",
+  linkedin: "linkedin",
 };
 export const providerPlatform = (provider: string): Platform | null =>
   (PLATFORMS.find((p) => PLATFORM_PROVIDER[p] === provider) ?? null);
@@ -74,6 +94,11 @@ export const LIMITS = {
   youtubeDescription: 5000,
   tiktokCaption: 2200,
   facebookCaption: 2200,
+  /** Posts API của LinkedIn: commentary tối đa 3.000 ký tự. */
+  linkedinCaption: 3000,
+  /** Bài ảnh TikTok: tiêu đề tối đa 90 ký tự, mô tả tối đa 4.000. */
+  tiktokPhotoTitle: 90,
+  tiktokPhotoDescription: 4000,
   hashtags: 30,
 } as const;
 
@@ -110,6 +135,13 @@ export const TiktokOptions = z.object({
 export type TiktokOptions = z.infer<typeof TiktokOptions>;
 
 export const FacebookOptions = z.object({}).strict();
+
+/** LinkedIn: ai thấy bài (Công khai / Chỉ kết nối). */
+export const LINKEDIN_VISIBILITY = ["PUBLIC", "CONNECTIONS"] as const;
+export const LinkedinOptions = z.object({
+  visibility: z.enum(LINKEDIN_VISIBILITY).default("PUBLIC"),
+});
+export type LinkedinOptions = z.infer<typeof LinkedinOptions>;
 
 /**
  * Ảnh bìa (thumbnail) của bài, lưu ở `options.cover` (dùng chung mọi nền tảng):
@@ -168,18 +200,19 @@ export const PostDraft = z
     consent: z.boolean().default(false),
   })
   .superRefine((d, ctx) => {
-    const opt = d.platform === "youtube" ? YoutubeOptions : d.platform === "tiktok" ? TiktokOptions : null;
+    const opt = d.platform === "youtube" ? YoutubeOptions : d.platform === "tiktok" ? TiktokOptions : d.platform === "linkedin" ? LinkedinOptions : null;
     if (d.options.cover !== undefined && !PostCover.safeParse(d.options.cover).success)
       ctx.addIssue({ code: "custom", message: "Ảnh bìa không hợp lệ", path: ["options", "cover"] });
     if (opt && !opt.safeParse(d.options).success) ctx.addIssue({ code: "custom", message: "Tuỳ chọn không hợp lệ", path: ["options"] });
     if (d.platform === "tiktok" && d.caption.length > LIMITS.tiktokCaption) ctx.addIssue({ code: "custom", message: "Caption quá dài", path: ["caption"] });
     if (d.platform === "facebook" && d.caption.length > LIMITS.facebookCaption) ctx.addIssue({ code: "custom", message: "Caption quá dài", path: ["caption"] });
+    if (d.platform === "linkedin" && d.caption.length > LIMITS.linkedinCaption) ctx.addIssue({ code: "custom", message: "Caption quá dài", path: ["caption"] });
   });
 export type PostDraft = z.infer<typeof PostDraft>;
 
 export const CreatePostsInput = z.object({
   videoId: z.string().uuid(),
-  posts: z.array(PostDraft).min(1).max(3),
+  posts: z.array(PostDraft).min(1).max(PLATFORMS.length),
   /** true = đăng ngay (giờ = bây giờ, server chạy luôn). */
   now: z.boolean().default(false),
 });
@@ -187,13 +220,14 @@ export const CreatePostsInput = z.object({
 /**
  * Điều kiện để một bài được hẹn giờ/đăng (dùng ở cả giao diện lẫn máy chủ). Trả danh sách lỗi, rỗng = được.
  */
-export function readinessErrors(d: Pick<PostDraft, "platform" | "connectionId" | "title" | "options" | "consent">): string[] {
+export function readinessErrors(d: Pick<PostDraft, "platform" | "connectionId" | "title" | "options" | "consent">, kind: MediaKind = "video"): string[] {
   const errs: string[] = [];
+  if (!PLATFORM_MEDIA[d.platform].includes(kind)) errs.push(kind === "image" ? `${PLATFORM_NAME[d.platform]} không nhận đăng ảnh qua API` : `${PLATFORM_NAME[d.platform]} không nhận đăng video qua API`);
   if (!d.connectionId) errs.push("Chưa chọn tài khoản");
   if (d.platform === "youtube" && !d.title.trim()) errs.push("YouTube cần tiêu đề");
   if (d.platform === "tiktok") {
     const o = TiktokOptions.safeParse(d.options);
-    if (!o.success || !o.data.privacy_level) errs.push("Chọn ai được xem video trên TikTok");
+    if (!o.success || !o.data.privacy_level) errs.push(kind === "image" ? "Chọn ai được xem ảnh trên TikTok" : "Chọn ai được xem video trên TikTok");
     if (o.success && o.data.brand_content_toggle && o.data.privacy_level === "SELF_ONLY")
       errs.push("Nội dung có thương hiệu không thể để chế độ Chỉ mình tôi");
     if (!d.consent) errs.push("Cần đồng ý gửi nội dung lên TikTok");
@@ -233,6 +267,8 @@ export const vnDay = (iso: string | number | Date): string => isoToVnLocal(iso).
 /** Dữ liệu trả về cho giao diện. */
 export interface VideoItem {
   id: string;
+  /** Video hay ảnh (thư viện ảnh và thư viện video là hai danh sách riêng). */
+  kind: MediaKind;
   title: string;
   note: string;
   tags: string[];
@@ -287,4 +323,8 @@ export interface AccountItem {
   accountName: string | null;
   status: "active" | "revoked";
   lastError: string | null;
+  /**
+   * Mốc quyền hết hạn hẳn, phải kết nối lại (chỉ nền tảng không tự làm mới được, hiện là LinkedIn: 60 ngày). null = tự làm mới.
+   */
+  reconnectBy: string | null;
 }

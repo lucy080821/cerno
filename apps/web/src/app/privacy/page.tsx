@@ -130,16 +130,24 @@ export default function PrivacyPage() {
           Nếu bạn chọn kết nối YouTube Analytics, Cerno xin thêm hai quyền chỉ-đọc của Google: xem tài khoản YouTube của bạn và xem báo cáo YouTube Analytics. Cerno đọc số liệu riêng của kênh (thời gian xem, người đăng ký mới và mất, nguồn truy cập, số liệu từng video) rồi lưu bản sao thành nguồn dữ liệu, cập nhật mỗi ngày. Cerno không đăng, sửa hay xóa gì trên kênh của bạn. Quyền truy cập lâu dài (refresh token) được mã hóa trước khi lưu. Vì đây là dữ liệu đọc từ Google, các cam kết ở mục 4 áp dụng cho nó. Bạn ngắt kết nối bất kỳ lúc nào ở trang Nguồn dữ liệu (Cerno thu hồi quyền ở Google) hoặc ở trang Bảo mật tài khoản Google của bạn; dữ liệu đã lấy được giữ cho đến khi bạn xóa nguồn hoặc xóa tài khoản.
         </p>
 
-        <h3>2.8. Đăng video lên Facebook, YouTube và TikTok</h3>
+        <h3>2.8. Đăng video và ảnh lên Facebook, YouTube, TikTok và LinkedIn</h3>
         <p>
           Nếu bạn dùng tính năng Đăng bài, video bạn tải lên (và ảnh bìa tự tạo) được lưu trong kho lưu trữ riêng tư của Supabase, chỉ
           thành viên workspace của bạn mở được qua link tạm có hạn. Video, tiêu đề, caption, hashtag và lịch đăng được dùng để đăng lên
           đúng tài khoản bạn chọn, vào đúng giờ bạn hẹn hoặc khi bạn bấm Đăng ngay. Cerno không tự đăng gì khi bạn chưa yêu cầu.
         </p>
         <p>
-          Khi bạn kết nối Fanpage, kênh YouTube hoặc tài khoản TikTok, Cerno nhận quyền đăng video thay bạn: với Facebook là quyền quản lý
-          và đăng nội dung của các Page bạn chọn; với YouTube là quyền tải video lên và xem kênh; với TikTok là quyền đăng video và xem thông tin
-          cơ bản của tài khoản (tên, ảnh đại diện). Mã truy cập được mã hóa AES-256-GCM trước khi lưu. Với Facebook và YouTube, sau khi đăng,
+          Ảnh trong thư viện ảnh được trình duyệt của bạn đổi sang JPEG (cạnh dài tối đa 1920 điểm ảnh) trước khi tải lên, nên thông tin
+          kèm theo trong file gốc (như vị trí GPS, đời máy chụp) không được gửi lên Cerno. Việc sửa ảnh (cắt, xoay, chỉnh màu, bộ lọc, chèn
+          chữ) chạy hoàn toàn trong trình duyệt; Cerno chỉ lưu ảnh kết quả. Khi đăng ảnh lên TikTok, TikTok chỉ nhận ảnh qua đường link trên
+          tên miền đã xác minh, nên Cerno tạo một link riêng trên tên miền của Cerno, có chữ ký và tự hết hạn sau 3 giờ, chỉ mở được đúng ảnh
+          đó để TikTok tải về.
+        </p>
+        <p>
+          Khi bạn kết nối Fanpage, kênh YouTube, tài khoản TikTok hoặc LinkedIn, Cerno nhận quyền đăng bài thay bạn: với Facebook là quyền quản lý
+          và đăng nội dung của các Page bạn chọn; với YouTube là quyền tải video lên và xem kênh; với TikTok là quyền đăng video, ảnh và xem thông tin
+          cơ bản của tài khoản (tên, ảnh đại diện); với LinkedIn là quyền đăng bài lên trang cá nhân của bạn và đọc tên, ảnh đại diện, mã
+          tài khoản (LinkedIn chỉ cấp quyền 60 ngày, hết hạn thì bạn kết nối lại; Cerno không đọc bài, mạng lưới hay tin nhắn LinkedIn của bạn). Mã truy cập được mã hóa AES-256-GCM trước khi lưu. Với Facebook và YouTube, sau khi đăng,
           Cerno đọc lượt xem, lượt thích và bình luận của bài trong 30 ngày đầu để hiện ở trang Trạng thái; với TikTok, Cerno không đọc
           danh sách video hay số liệu của bài. Với TikTok, Cerno chỉ đăng khi bạn đã đồng ý trên màn hình soạn bài, và bạn tự chọn ai được
           xem video.
@@ -160,10 +168,11 @@ export default function PrivacyPage() {
           của chính bạn (ElevenLabs hoặc OpenAI); các khung hình đi qua máy chủ Cerno tới nhà cung cấp AI bạn đã chọn (Claude, OpenAI hoặc máy
           chủ AI bạn tự gắn) để AI mô tả hình ảnh. Cerno không lưu âm thanh và không lưu khung hình; chỉ lưu lời thoại nhận dạng được, đoạn chữ
           mô tả hình ảnh và bản nháp caption AI soạn sẵn cho video đó, và bạn xóa chúng bằng cách xóa video. Lời thoại và đoạn mô tả hình ảnh
-          cũng được gửi cho nhà cung cấp AI viết caption bạn đã chọn ở đoạn trên.
+          cũng được gửi cho nhà cung cấp AI viết caption bạn đã chọn ở đoạn trên. Với ảnh, “AI xem ảnh” gửi một bản thu nhỏ của ảnh (cạnh
+          dài tối đa 640 điểm ảnh) theo cùng đường đó; Cerno không lưu bản thu nhỏ này.
         </p>
         <p>
-          Bạn ngắt kết nối tài khoản ở thẻ Tài khoản của trang Đăng bài, hoặc thu hồi quyền ở Facebook, Google, TikTok. Xóa video trong thư
+          Bạn ngắt kết nối tài khoản ở thẻ Tài khoản của trang Đăng bài, hoặc thu hồi quyền ở Facebook, Google, TikTok, LinkedIn. Xóa video trong thư
           viện là xóa file khỏi kho lưu trữ của Cerno; bài đã đăng trên các nền tảng không bị gỡ, bạn tự gỡ trên nền tảng đó nếu muốn.
         </p>
       </Section>
@@ -245,8 +254,9 @@ export default function PrivacyPage() {
               <tr><td>Google (YouTube API Services)</td><td>Đọc số liệu của kênh YouTube khi bạn kết nối YouTube Analytics, và số liệu công khai của các kênh đã kết nối bằng link trước đây</td><td>Mã kênh và quyền chỉ-đọc bạn cấp; chỉ nhận về số liệu của kênh và video</td></tr>
               <tr><td>Google hoặc Microsoft (nhận dạng giọng nói của trình duyệt)</td><td>Chuyển giọng nói thành chữ khi bạn bấm nút micro ở khung chat AI, tùy trình duyệt bạn dùng</td><td>Âm thanh bạn nói trong lúc micro bật. Dữ liệu đi thẳng từ trình duyệt của bạn tới dịch vụ đó, không qua máy chủ Cerno; xử lý theo chính sách riêng của nhà cung cấp trình duyệt</td></tr>
               <tr><td>ElevenLabs (hoặc OpenAI)</td><td>Nhận dạng giọng nói để AI đọc nội dung video, chỉ khi bạn tự gắn key và dùng tính năng</td><td>Phần âm thanh của video bạn chọn phân tích (không phải file video). Xử lý theo chính sách riêng của nhà cung cấp</td></tr>
-              <tr><td>Meta (Facebook)</td><td>Đăng video Reels lên Fanpage bạn kết nối, đọc số liệu của bài đã đăng</td><td>Video, caption, hashtag, mã Page và quyền bạn cấp. Meta xử lý theo chính sách riêng của họ: <a href="https://www.facebook.com/privacy/policy" target="_blank" rel="noreferrer">facebook.com/privacy/policy</a></td></tr>
-              <tr><td>TikTok</td><td>Đăng video lên tài khoản TikTok bạn kết nối</td><td>Video, caption, lựa chọn quyền xem và tương tác, mã tài khoản. TikTok xử lý theo chính sách riêng của họ: <a href="https://www.tiktok.com/legal/privacy-policy" target="_blank" rel="noreferrer">tiktok.com/legal/privacy-policy</a></td></tr>
+              <tr><td>Meta (Facebook)</td><td>Đăng video Reels và bài ảnh lên Fanpage bạn kết nối, đọc số liệu của bài đã đăng</td><td>Video hoặc ảnh, caption, hashtag, mã Page và quyền bạn cấp. Meta xử lý theo chính sách riêng của họ: <a href="https://www.facebook.com/privacy/policy" target="_blank" rel="noreferrer">facebook.com/privacy/policy</a></td></tr>
+              <tr><td>TikTok</td><td>Đăng video và ảnh lên tài khoản TikTok bạn kết nối</td><td>Video hoặc ảnh, caption, lựa chọn quyền xem và tương tác, mã tài khoản. TikTok xử lý theo chính sách riêng của họ: <a href="https://www.tiktok.com/legal/privacy-policy" target="_blank" rel="noreferrer">tiktok.com/legal/privacy-policy</a></td></tr>
+              <tr><td>LinkedIn</td><td>Đăng video và ảnh lên trang LinkedIn cá nhân bạn kết nối</td><td>Video hoặc ảnh, caption, hashtag, chế độ hiển thị, mã tài khoản, tên và ảnh đại diện. LinkedIn xử lý theo chính sách riêng của họ: <a href="https://www.linkedin.com/legal/privacy-policy" target="_blank" rel="noreferrer">linkedin.com/legal/privacy-policy</a></td></tr>
               <tr><td>Google (YouTube API Services, đăng video)</td><td>Tải video lên kênh YouTube bạn kết nối, đọc số liệu của video đã đăng</td><td>Video, tiêu đề, mô tả, thẻ, mã kênh. Theo <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">Điều khoản Dịch vụ của YouTube</a> và <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Chính sách quyền riêng tư của Google</a></td></tr>
               <tr><td>Nhà cung cấp AI do bạn chọn</td><td>Viết caption khi bạn bấm “AI viết caption”, bằng API key của chính bạn</td><td>Tên video và phần mô tả bạn nhập</td></tr>
               <tr><td>PayOS</td><td>Thanh toán gói Trả phí khi bạn bấm “Nâng cấp”</td><td>Số tiền, mã đơn và mã giao dịch. Số thẻ hoặc tài khoản ngân hàng bạn nhập ở trang của PayOS không đi qua Cerno và Cerno không lưu</td></tr>
@@ -268,7 +278,7 @@ export default function PrivacyPage() {
           <li>Mã làm mới Google: lưu cho tới khi bạn xóa tài khoản hoặc thu hồi quyền ở Google (khi đó chúng tôi không đọc thêm được dữ liệu mới).</li>
           <li>Ảnh bạn tải lên: lưu cho tới khi bạn xóa tài khoản hoặc yêu cầu xóa.</li>
           <li>Lịch sử trang Hỏi AI (câu hỏi, câu trả lời): lưu cho tới khi bạn xóa cuộc trò chuyện hoặc xóa tài khoản.</li>
-          <li>Video và bài đăng của tính năng Đăng bài, mã truy cập Facebook/YouTube/TikTok và API key AI: lưu cho tới khi bạn xóa video, ngắt kết nối, xóa key hoặc xóa tài khoản.</li>
+          <li>Video, ảnh và bài đăng của tính năng Đăng bài, mã truy cập Facebook/YouTube/TikTok/LinkedIn và API key AI: lưu cho tới khi bạn xóa video, ngắt kết nối, xóa key hoặc xóa tài khoản.</li>
           <li>
             <strong>Tự xóa tài khoản:</strong> vào trang “Tài khoản” trong ứng dụng, gõ lại email để xác nhận. Chúng tôi xóa ngay khỏi hệ
             thống đang chạy: toàn bộ dashboard, nguồn dữ liệu và bản sao, ảnh và video đã tải lên, mã làm mới Google (đồng thời thu hồi quyền ở phía

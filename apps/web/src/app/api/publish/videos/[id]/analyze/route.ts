@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isJpeg, MAX_FRAME_BYTES, MAX_FRAMES } from "@/lib/publish/frames";
 import { hasSpeech, MAX_AUDIO_BYTES, plainText, type Transcript } from "@/lib/publish/transcript";
-import { PLATFORMS } from "@/lib/publish/types";
+import { platformsFor, type MediaKind } from "@/lib/publish/types";
 import { CaptionError, loadUserKey, writeCaptions } from "@/lib/server/publish/caption-ai";
 import { guard, jsonError, missingTable } from "@/lib/server/publish/http";
 import { loadSttKey, SttError, transcribe, type SttLanguage } from "@/lib/server/publish/stt";
@@ -59,6 +59,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     .maybeSingle();
   if (error) return missingTable(error) ? jsonError("Cần chạy migration 0037_video_ai.sql trên Supabase.", 409, { migrationNeeded: true }) : jsonError("Không đọc được video", 500);
   if (!video) return jsonError("Không tìm thấy video", 404);
+  // Ảnh (migration 0040): chỉ có một "khung hình" là chính ảnh; thiếu cột kind = video.
+  const kindRow = await admin.from("social_videos").select("kind").eq("id", id).maybeSingle();
+  const media: MediaKind = (kindRow.data as { kind?: string } | null)?.kind === "image" ? "image" : "video";
   const started = video.analysis_started_at ? Date.parse(video.analysis_started_at as string) : 0;
   if (video.analysis_status === "running" && Date.now() - started < STALE_RUN_MS) return jsonError("Video này đang được phân tích, đợi một chút nhé.", 409);
 
@@ -121,7 +124,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       const lang: "vi" | "en" = transcript?.language === "en" ? "en" : "vi";
       try {
         const captions = await writeCaptions(llm, {
-          platforms: [...PLATFORMS],
+          platforms: platformsFor(media),
+          media,
           title: (video.title as string) ?? "",
           note: (video.note as string) ?? "",
           lang,

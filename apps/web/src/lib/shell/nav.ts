@@ -69,8 +69,8 @@ const VERTICAL_NAV: Record<Exclude<VerticalId, "ecom">, NavEntry[]> = {
 };
 
 /** Subdomain đang chỉ còn tính năng Đăng bài (xem PUBLISH_ONLY): thanh bên chỉ có Đăng bài và Hỏi AI về media. */
-/** Năm tab của trang /publish nằm ở thanh bên (`?tab=`); thư viện là mặc định nên href không có query. */
-export const PUBLISH_TABS = ["library", "calendar", "posts", "accounts", "ai"] as const;
+/** Các tab của trang /publish nằm ở thanh bên (`?tab=`); thư viện video là mặc định nên href không có query. */
+export const PUBLISH_TABS = ["library", "images", "calendar", "posts", "accounts", "ai"] as const;
 export type PublishTab = (typeof PUBLISH_TABS)[number];
 export const publishHref = (t: PublishTab): string => (t === "library" ? "/publish" : `/publish?tab=${t}`);
 export function publishTabOf(param: string | null | undefined): PublishTab {
@@ -79,6 +79,7 @@ export function publishTabOf(param: string | null | undefined): PublishTab {
 const PUBLISH_NAV: NavEntry[] = [
   { group: "Đăng bài" },
   { key: "publish", href: publishHref("library"), label: "Thư viện video", icon: "film" },
+  { key: "publish-images", href: publishHref("images"), label: "Thư viện ảnh", icon: "image" },
   { key: "publish-calendar", href: publishHref("calendar"), label: "Lịch đăng", icon: "calendar" },
   { key: "publish-posts", href: publishHref("posts"), label: "Trạng thái và số liệu", icon: "trend" },
   { key: "publish-accounts", href: publishHref("accounts"), label: "Tài khoản", icon: "link" },
@@ -96,7 +97,7 @@ export function navFor(vertical: VerticalId | null): NavEntry[] {
 /** Dòng phụ dưới tên trong thẻ đầu thanh bên: bán hàng hiện các kênh có đơn, các subdomain khác nói về dữ liệu của chính nó. */
 export function verticalSubtitle(vertical: VerticalId, sources: number): string {
   if (vertical === "ad") return sources > 0 ? `${sources} nguồn báo cáo quảng cáo` : "Chưa tải báo cáo quảng cáo";
-  if (isPublishOnly(vertical)) return "Facebook · YouTube · TikTok";
+  if (isPublishOnly(vertical)) return "Facebook · YouTube · TikTok · LinkedIn";
   if (vertical === "social") return sources > 0 ? `${sources} nguồn dữ liệu kênh` : "Chưa có dữ liệu kênh";
   if (vertical === "digital") return sources > 0 ? `${sources} nguồn dữ liệu website` : "Chưa có dữ liệu website";
   return "";

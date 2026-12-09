@@ -32,7 +32,13 @@ export async function saveConnection(
     .eq("provider", provider)
     .eq("account_id", account.accountId)
     .maybeSingle();
-  const refreshEnc = tokens.refreshToken ? encrypt(tokens.refreshToken) : (existing?.refresh_token_enc as string | undefined);
+  const refreshless = !!getProvider(provider)?.refreshless;
+  // Nhà cung cấp không cấp refresh token (LinkedIn): lưu access token vào chỗ đó, kết nối lại thì thay bằng token mới.
+  const refreshEnc = tokens.refreshToken
+    ? encrypt(tokens.refreshToken)
+    : refreshless
+      ? encrypt(tokens.accessToken)
+      : (existing?.refresh_token_enc as string | undefined);
   if (!refreshEnc) throw new OAuthError("Nhà cung cấp không trả quyền truy cập lâu dài. Hãy thử kết nối lại và đồng ý mọi quyền.", "failed");
   const row = {
     workspace_id: workspaceId,

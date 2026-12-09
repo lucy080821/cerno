@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { PLATFORMS, PLATFORM_LABEL, PLATFORM_PROVIDER, type AccountItem, type Platform } from "@/lib/publish/types";
 import { useDialog } from "@/components/ui/DialogProvider";
+import { vnDateTime } from "@/lib/format/vn-time";
 import { Spinner } from "@/components/Spinner";
 import { ApiError, api } from "./api";
 import type { PublishData } from "./PublishView";
@@ -13,7 +14,11 @@ const HINT: Record<Platform, string> = {
   facebook: "Chỉ đăng được lên Fanpage (không đăng lên trang cá nhân). Tối đa 30 Reels mỗi 24 giờ cho mỗi Page.",
   youtube: "Video dọc ngắn sẽ được YouTube xếp vào Shorts. Khi app Cerno chưa được Google xác minh, video tải lên ở chế độ riêng tư.",
   tiktok: "Khi app Cerno chưa được TikTok duyệt, chỉ đăng được khi tài khoản TikTok để riêng tư và bài ở chế độ Chỉ mình tôi.",
+  linkedin: "Đăng video và ảnh lên trang LinkedIn cá nhân (chưa hỗ trợ trang công ty). LinkedIn chỉ cấp quyền 60 ngày: hết hạn thì bấm kết nối lại.",
 };
+
+/** Số ngày còn lại tới mốc phải kết nối lại (làm tròn lên). */
+const daysLeft = (iso: string) => Math.ceil((Date.parse(iso) - Date.now()) / 86400_000);
 
 /** Kết nối Fanpage / kênh YouTube / tài khoản TikTok để đăng bài, và bước chọn Page sau khi đăng nhập Facebook. */
 export function Accounts({ data, pick, onPicked }: { data: PublishData; pick: string | null; onPicked: () => void }) {
@@ -58,6 +63,7 @@ export function Accounts({ data, pick, onPicked }: { data: PublishData; pick: st
                     <li key={a.id} className={s.row}>
                       <span data-i18n-skip>{a.accountName ?? a.accountId}</span>
                       {a.status === "revoked" && <span className={s.dot} data-s="failed">Cần kết nối lại</span>}
+                      {a.status === "active" && a.reconnectBy && <ReconnectBy iso={a.reconnectBy} />}
                       <span className={s.spacer} />
                       <button className={`${s.link} ${s.danger}`} disabled={busy === a.id} onClick={() => disconnect(a)}>Ngắt</button>
                     </li>
@@ -66,7 +72,7 @@ export function Accounts({ data, pick, onPicked }: { data: PublishData; pick: st
               )}
               {ready ? (
                 <a className={`${s.btn} ${list.length ? "" : s.primary}`} href={start(p)}>
-                  {list.length ? (p === "facebook" ? "Kết nối thêm Page" : "Kết nối thêm tài khoản") : `Kết nối ${PLATFORM_LABEL[p]}`}
+                  {list.length ? (p === "facebook" ? "Kết nối thêm Page" : p === "linkedin" ? "Kết nối lại hoặc thêm tài khoản" : "Kết nối thêm tài khoản") : `Kết nối ${PLATFORM_LABEL[p]}`}
                 </a>
               ) : (
                 <button className={s.btn} disabled title="Chưa cấu hình trên máy chủ">Chưa bật trên máy chủ</button>
@@ -79,6 +85,18 @@ export function Accounts({ data, pick, onPicked }: { data: PublishData; pick: st
         <div className={`${s.notice} ${s.info}`}>Trong thời gian Cerno chờ TikTok và Google duyệt, bài đăng có thể ở chế độ riêng tư. Bạn tự đổi sang công khai trong app TikTok hoặc YouTube Studio.</div>
       )}
     </div>
+  );
+}
+
+/** Hạn quyền của nền tảng không tự làm mới (LinkedIn): còn ≤ 10 ngày thì nhắc, đã hết thì báo cần kết nối lại. */
+function ReconnectBy({ iso }: { iso: string }) {
+  const d = daysLeft(iso);
+  if (!Number.isFinite(d)) return null;
+  if (d <= 0) return <span className={s.dot} data-s="failed">Cần kết nối lại</span>;
+  return (
+    <span className={s.dot} data-s={d <= 10 ? "failed" : "draft"} title={vnDateTime(iso)}>
+      {d <= 10 ? `Hết hạn sau ${d} ngày, hãy kết nối lại` : `Hạn quyền còn ${d} ngày`}
+    </span>
   );
 }
 

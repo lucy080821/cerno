@@ -49,6 +49,11 @@ export interface OAuthProvider {
    * mà lưu tạm danh sách (mã hoá, 15 phút) để người dùng tick chọn tài khoản muốn kết nối.
    */
   listAccounts?(args: { tokens: TokenSet; env: Record<string, string | undefined>; f?: Fetch }): Promise<SubAccount[]>;
+  /**
+   * Nhà cung cấp thường KHÔNG cấp refresh token (LinkedIn: chỉ đối tác được duyệt mới có). Khi đó access token được lưu cả vào chỗ
+   * của refresh token (để thu hồi được khi ngắt), và lúc hết hạn `refresh` báo `revoked` để giao diện nhắc kết nối lại.
+   */
+  refreshless?: boolean;
   /** Thu hồi quyền ở phía nhà cung cấp (làm hết sức). */
   revoke?(args: { token: string; f?: Fetch }): Promise<void>;
 }

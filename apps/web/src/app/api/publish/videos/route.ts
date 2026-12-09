@@ -7,15 +7,16 @@ import type { Platform, PostStatus, VideoItem } from "@/lib/publish/types";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Thư viện video của workspace (mới nhất trước), kèm trạng thái đăng trên từng nền tảng và link ảnh thu nhỏ (1 giờ). */
+/** Thư viện video VÀ ảnh của workspace (giao diện tách hai thư viện theo `kind`) (mới nhất trước), kèm trạng thái đăng trên từng nền tảng và link ảnh thu nhỏ (1 giờ). */
 export async function GET(req: Request) {
   const auth = await guard(req);
   if (auth instanceof NextResponse) return auth;
   const COLS = "id, title, note, tags, status, size_bytes, duration_sec, width, height, thumbnail_path, created_at, social_posts(platform, status)";
   const run = (cols: string) =>
     auth.supabase.from("social_videos").select(cols).eq("workspace_id", auth.workspaceId).neq("status", "failed").order("created_at", { ascending: false }).limit(500);
-  // Chưa chạy migration 0037 thì cột analysis_status chưa có: đọc lại không có cột đó, thư viện vẫn dùng được.
-  let res = await run(`${COLS}, analysis_status`);
+  // Chưa chạy migration 0040 (kind) / 0037 (analysis_status): đọc lại với ít cột hơn, thư viện vẫn dùng được (mọi mục là video).
+  let res = await run(`${COLS}, analysis_status, kind`);
+  if (res.error?.code === "42703") res = await run(`${COLS}, analysis_status`);
   if (res.error?.code === "42703") res = await run(COLS);
   const { error } = res;
   const data = res.data as unknown as Record<string, unknown>[] | null;
@@ -24,6 +25,7 @@ export async function GET(req: Request) {
   const thumbs = await signedUrls(createAdminClient(), rows.map((r) => r.thumbnail_path as string | null).filter((p): p is string => !!p)).catch(() => new Map<string, string>());
   const videos: VideoItem[] = rows.map((r) => ({
     id: r.id as string,
+    kind: r.kind === "image" ? "image" : "video",
     title: (r.title as string) ?? "",
     note: (r.note as string) ?? "",
     tags: (r.tags as string[]) ?? [],
