@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { hasSpeech, MAX_AUDIO_BYTES, plainText } from "@/lib/publish/transcript";
+import { isJpeg, MAX_FRAME_BYTES, MAX_FRAMES } from "@/lib/publish/frames";
+import { hasSpeech, MAX_AUDIO_BYTES, plainText, type Transcript } from "@/lib/publish/transcript";
 import { PLATFORMS } from "@/lib/publish/types";
 import { CaptionError, loadUserKey, writeCaptions } from "@/lib/server/publish/caption-ai";
 import { guard, jsonError, missingTable } from "@/lib/server/publish/http";
 import { loadSttKey, SttError, transcribe, type SttLanguage } from "@/lib/server/publish/stt";
+import { describeFrames, supportsVision } from "@/lib/server/publish/vision";
 import { createRateLimiter } from "@/lib/server/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -18,24 +20,33 @@ const STALE_RUN_MS = 5 * 60_000;
 const Lang = z.enum(["auto", "vi", "en"]);
 
 /**
- * AI đọc video: trình duyệt tách ÂM THANH (WAV 16 kHz mono) và gửi lên đây, máy chủ chuyển cho dịch vụ nhận dạng giọng nói bằng key của
- * người dùng (ElevenLabs Scribe hoặc OpenAI whisper-1), lưu lời thoại, rồi nhờ AI (key viết caption của họ) soạn sẵn caption/mô tả/hook cho
- * cả 3 nền tảng. Âm thanh KHÔNG được lưu. Thiếu key AI viết caption thì vẫn có lời thoại (và phụ đề sau này).
+ * AI đọc video: trình duyệt tách ÂM THANH (WAV 16 kHz mono) và vài KHUNG HÌNH (JPEG nhỏ) rồi gửi lên đây. Máy chủ chuyển âm thanh cho dịch vụ
+ * nhận dạng giọng nói bằng key của người dùng (ElevenLabs Scribe hoặc OpenAI whisper-1) → lời thoại; chuyển khung hình cho AI xem hình (key viết
+ * caption của họ, nếu model xem được ảnh) → đoạn mô tả hình ảnh; rồi soạn sẵn caption/mô tả/hook cho cả 3 nền tảng. Âm thanh và khung hình
+ * KHÔNG được lưu (chỉ lưu lời thoại + đoạn mô tả bằng chữ). Có thể chỉ có âm thanh, chỉ có khung hình, hoặc cả hai.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = await guard(req, { write: true, limiter });
   if (auth instanceof NextResponse) return auth;
   const { id } = await params;
-  if (Number(req.headers.get("content-length") ?? 0) > MAX_AUDIO_BYTES + 64 * 1024) return jsonError("Âm thanh quá lớn (tối đa 25 MB, khoảng 10 phút).", 413);
+  if (Number(req.headers.get("content-length") ?? 0) > MAX_AUDIO_BYTES + MAX_FRAMES * MAX_FRAME_BYTES + 64 * 1024) return jsonError("Dữ liệu gửi lên quá lớn (âm thanh tối đa 25 MB, khoảng 10 phút).", 413);
   let form: FormData;
   try {
     form = await req.formData();
   } catch {
     return jsonError("Yêu cầu không hợp lệ", 400);
   }
-  const audio = form.get("audio");
-  if (!(audio instanceof Blob) || audio.size < 1000) return jsonError("Không có âm thanh để nhận dạng.", 400);
-  if (audio.size > MAX_AUDIO_BYTES) return jsonError("Âm thanh quá lớn (tối đa 25 MB, khoảng 10 phút).", 413);
+  const rawAudio = form.get("audio");
+  const audio = rawAudio instanceof Blob && rawAudio.size >= 1000 ? rawAudio : null;
+  if (audio && audio.size > MAX_AUDIO_BYTES) return jsonError("Âm thanh quá lớn (tối đa 25 MB, khoảng 10 phút).", 413);
+  // Khung hình: kiểm số lượng, dung lượng và chữ ký JPEG (không tin loại MIME do trình duyệt gửi); khung hỏng thì bỏ.
+  const frames: string[] = [];
+  for (const f of form.getAll("frame").slice(0, MAX_FRAMES)) {
+    if (!(f instanceof Blob) || f.size < 200 || f.size > MAX_FRAME_BYTES) continue;
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    if (isJpeg(bytes)) frames.push(Buffer.from(bytes).toString("base64"));
+  }
+  if (!audio && !frames.length) return jsonError("Không có âm thanh hay hình ảnh để phân tích.", 400);
   const lp = Lang.safeParse(form.get("language") ?? "vi");
   const language: SttLanguage = lp.success ? lp.data : "vi";
 
@@ -51,24 +62,63 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const started = video.analysis_started_at ? Date.parse(video.analysis_started_at as string) : 0;
   if (video.analysis_status === "running" && Date.now() - started < STALE_RUN_MS) return jsonError("Video này đang được phân tích, đợi một chút nhé.", 409);
 
-  const sttKey = await loadSttKey(admin, auth.user.id);
-  if (!sttKey) return jsonError("Chưa có key nhận dạng giọng nói. Vào thẻ Cài đặt AI để gắn key ElevenLabs (hoặc OpenAI).", 409, { needKey: "stt" });
+  const sttKey = audio ? await loadSttKey(admin, auth.user.id) : null;
+  const llm = await loadUserKey(admin, auth.user.id);
+  const canSee = frames.length > 0 && !!llm && supportsVision(llm);
+  // Không có gì để dùng: có âm thanh mà thiếu key nhận dạng giọng nói, và cũng không xem hình được.
+  if (!canSee && !sttKey) {
+    return audio
+      ? jsonError("Chưa có key nhận dạng giọng nói. Vào thẻ Cài đặt AI để gắn key ElevenLabs (hoặc OpenAI).", 409, { needKey: "stt" })
+      : jsonError("Chưa có API key AI xem được hình ảnh. Vào thẻ Cài đặt AI để gắn key Claude hoặc OpenAI.", 409, { needKey: "llm" });
+  }
 
-  const patch = (v: Record<string, unknown>) => admin.from("social_videos").update(v).eq("id", id);
+  // Cột visual_summary đến từ migration 0039: chưa chạy thì ghi lại không có cột đó (vẫn lưu lời thoại và bản nháp).
+  const patch = async (v: Record<string, unknown>) => {
+    const r = await admin.from("social_videos").update(v).eq("id", id);
+    if (r.error?.code === "42703" && "visual_summary" in v) {
+      const { visual_summary: _drop, ...rest } = v;
+      void _drop;
+      await admin.from("social_videos").update(rest).eq("id", id);
+    }
+  };
   await patch({ analysis_status: "running", analysis_error: null, analysis_started_at: new Date().toISOString() });
 
+  const notes: string[] = [];
   try {
-    const transcript = await transcribe(sttKey, audio, language);
-    if (!hasSpeech(plainText(transcript))) {
-      await patch({ analysis_status: "no_speech", transcript, ai_draft: null, analysis_error: null, analyzed_at: new Date().toISOString() });
-      return NextResponse.json({ status: "no_speech" });
+    // 1) Lời thoại (nếu có âm thanh + key). Lỗi nhận dạng chỉ làm hỏng cả lần phân tích khi không có hình để dùng thay.
+    let transcript: Transcript | null = null;
+    let speech = false;
+    if (audio && sttKey) {
+      try {
+        transcript = await transcribe(sttKey, audio, language);
+        speech = hasSpeech(plainText(transcript));
+      } catch (e) {
+        if (!canSee) throw e;
+        notes.push(e instanceof SttError ? e.message : "Chưa nhận dạng được lời thoại.");
+      }
+    } else if (audio) notes.push("Chưa có key nhận dạng giọng nói nên AI chỉ xem hình.");
+
+    // 2) Hình ảnh (nếu có khung hình và model xem được ảnh).
+    let visual: string | null = null;
+    if (canSee && llm) {
+      try {
+        visual = await describeFrames(llm, frames, { title: (video.title as string) ?? "", note: (video.note as string) ?? "" });
+      } catch (e) {
+        notes.push(e instanceof CaptionError ? e.message : "AI chưa xem được hình ảnh.");
+      }
+    } else if (frames.length && llm) notes.push("Model AI bạn gắn chưa xem được hình ảnh nên AI chỉ nghe lời thoại.");
+
+    if (!speech && !visual) {
+      // Không nghe được gì và không xem được gì.
+      await patch({ analysis_status: "no_speech", transcript, ai_draft: null, visual_summary: null, analysis_error: notes[0]?.slice(0, 300) ?? null, analyzed_at: new Date().toISOString() });
+      return NextResponse.json({ status: "no_speech", note: notes[0] ?? null });
     }
+
+    // 3) Soạn sẵn caption/mô tả/hook cho cả 3 nền tảng từ lời thoại + mô tả hình ảnh.
     let draft: { at: string; lang: "vi" | "en"; captions: unknown } | null = null;
-    let draftError: string | null = null;
-    const llm = await loadUserKey(admin, auth.user.id);
-    if (!llm) draftError = "Chưa có API key AI viết caption nên chỉ có lời thoại.";
+    if (!llm) notes.push("Chưa có API key AI viết caption nên chỉ có lời thoại.");
     else {
-      const lang: "vi" | "en" = transcript.language === "en" ? "en" : "vi";
+      const lang: "vi" | "en" = transcript?.language === "en" ? "en" : "vi";
       try {
         const captions = await writeCaptions(llm, {
           platforms: [...PLATFORMS],
@@ -76,15 +126,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           note: (video.note as string) ?? "",
           lang,
           tone: "",
-          transcript: plainText(transcript),
+          transcript: speech && transcript ? plainText(transcript) : undefined,
+          visual: visual ?? undefined,
         });
         draft = { at: new Date().toISOString(), lang, captions };
       } catch (e) {
-        draftError = e instanceof CaptionError ? e.message : "AI chưa viết được caption.";
+        notes.push(e instanceof CaptionError ? e.message : "AI chưa viết được caption.");
       }
     }
-    await patch({ analysis_status: "done", transcript, ai_draft: draft, analysis_error: draftError, analyzed_at: new Date().toISOString() });
-    return NextResponse.json({ status: "done", language: transcript.language, draft: draft?.captions ?? null, draftError });
+    const draftError = notes.length ? notes.join(" ").slice(0, 300) : null;
+    await patch({ analysis_status: "done", transcript, ai_draft: draft, visual_summary: visual, analysis_error: draftError, analyzed_at: new Date().toISOString() });
+    return NextResponse.json({ status: "done", language: transcript?.language, draft: draft?.captions ?? null, draftError, seen: !!visual, heard: speech });
   } catch (e) {
     const message = e instanceof SttError ? e.message : "Không phân tích được video, thử lại sau.";
     await patch({ analysis_status: "failed", analysis_error: message.slice(0, 300) });

@@ -39,6 +39,8 @@ export interface VideoAnalysis {
   error: string | null;
   language: string | null;
   transcript: string | null;
+  /** Mô tả hình ảnh do AI xem khung hình soạn ra. */
+  visual?: string | null;
   draft: DraftCaptions | null;
   /** Các câu của lời thoại có mốc thời gian: nền dựng phụ đề. */
   segments?: TSegment[];
@@ -54,6 +56,9 @@ export interface AnalyzeResult {
   language?: string;
   draft?: DraftCaptions | null;
   draftError?: string | null;
+  /** AI đã xem được hình / nghe được lời thoại trong lần phân tích này. */
+  seen?: boolean;
+  heard?: boolean;
 }
 
 const body = (v: unknown, method = "POST"): RequestInit => ({ method, body: JSON.stringify(v) });
@@ -75,10 +80,11 @@ export const api = {
   deleteSubtitled: (id: string) => call<{ ok: true }>(`/api/publish/videos/${id}/subtitled`, { method: "DELETE" }),
   aiPrefs: () => call<{ prefs: AiPrefs; migrationNeeded?: boolean }>("/api/publish/ai-prefs"),
   saveAiPrefs: (v: AiPrefs) => call<{ ok: true }>("/api/publish/ai-prefs", body(v, "PUT")),
-  /** Gửi âm thanh đã tách để nhận dạng + soạn caption. Dùng FormData nên không đi qua `call` (không đặt content-type JSON). */
-  analyzeVideo: async (id: string, audio: Blob, language: AiPrefs["language"]): Promise<AnalyzeResult> => {
+  /** Gửi âm thanh + khung hình đã tách để nhận dạng, xem hình và soạn caption. Dùng FormData nên không đi qua `call` (không đặt content-type JSON). */
+  analyzeVideo: async (id: string, audio: Blob | null, language: AiPrefs["language"], frames: Blob[] = []): Promise<AnalyzeResult> => {
     const form = new FormData();
-    form.append("audio", audio, "audio.wav");
+    if (audio) form.append("audio", audio, "audio.wav");
+    frames.forEach((f, i) => form.append("frame", f, `frame-${i}.jpg`));
     form.append("language", language);
     let res: Response;
     try {

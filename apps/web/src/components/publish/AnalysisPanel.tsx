@@ -16,6 +16,7 @@ export function AnalysisPanel({ video, onChanged }: { video: VideoItem; onChange
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [openVisual, setOpenVisual] = useState(false);
   const [subs, setSubs] = useState(false);
 
   const load = useCallback(async () => {
@@ -41,7 +42,7 @@ export function AnalysisPanel({ video, onChanged }: { video: VideoItem; onChange
 
   const status = busy ? "running" : a?.status ?? "none";
   const label =
-    status === "running" ? "Đang phân tích…" : status === "done" ? `Đã đọc lời thoại${a?.language ? ` (${a.language})` : ""}` : status === "no_speech" ? "Không có lời thoại" : status === "failed" ? "Phân tích lỗi" : "Chưa phân tích";
+    status === "running" ? "Đang phân tích…" : status === "done" ? (a?.transcript && a?.visual ? "Đã nghe lời thoại và xem hình" : a?.visual ? "Đã xem hình (không có lời thoại)" : `Đã đọc lời thoại${a?.language ? ` (${a.language})` : ""}`) : status === "no_speech" ? "Không nghe được lời thoại hay xem được hình" : status === "failed" ? "Phân tích lỗi" : "Chưa phân tích";
   return (
     <div className={s.ai}>
       <p className={s.aiHead}>AI đọc video</p>
@@ -55,6 +56,12 @@ export function AnalysisPanel({ video, onChanged }: { video: VideoItem; onChange
         <>
           <button className={s.textBtnSmall} onClick={() => setOpen((v) => !v)}>{open ? "Ẩn lời thoại" : "Xem lời thoại"}</button>
           {open && <p className={s.aiTranscript} data-i18n-skip>{a.transcript}</p>}
+        </>
+      )}
+      {a?.visual && (
+        <>
+          <button className={s.textBtnSmall} onClick={() => setOpenVisual((v) => !v)}>{openVisual ? "Ẩn mô tả hình ảnh" : "Xem mô tả hình ảnh"}</button>
+          {openVisual && <p className={s.aiTranscript} data-i18n-skip>{a.visual}</p>}
         </>
       )}
       <button className={s.textBtnSmall} onClick={() => setSubs(true)} disabled={busy}>Tạo phụ đề</button>

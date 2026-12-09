@@ -37,13 +37,16 @@ export async function POST(req: Request) {
   if (res.error?.code === "42703") res = await run("title, note");
   const video = res.data as unknown as { title?: string; note?: string; transcript?: unknown } | null;
   if (!video) return jsonError("Không tìm thấy video", 404);
+  const vis = await run("visual_summary");
+  const visual = vis.error ? undefined : ((vis.data as unknown as { visual_summary?: string | null } | null)?.visual_summary ?? undefined);
   const tr = parseTranscript(video.transcript);
   const info = {
     title: (video.title as string) ?? "",
     note: parsed.data.note ?? ((video.note as string) || ""),
     transcript: tr ? plainText(tr) : undefined,
+    visual,
   };
-  // AI không xem được hình: cần lời thoại hoặc mô tả. Thiếu cả hai thì báo ngay thay vì để AI điền khuôn mẫu.
+  // Cần lời thoại, mô tả hình ảnh (AI đã xem video) hoặc mô tả của người dùng. Thiếu cả ba thì báo ngay thay vì để AI điền khuôn mẫu.
   if (!hasEnoughInfo(info)) return jsonError(NEED_INFO_MESSAGE, 422, { needInfo: true });
   try {
     const captions = await writeCaptions(key, { platforms: parsed.data.platforms, ...info, lang: parsed.data.lang, tone: parsed.data.tone ?? "" });

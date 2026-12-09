@@ -1,20 +1,26 @@
 import { api, ApiError, type AiPrefs, type AnalyzeResult } from "@/components/publish/api";
 import { extractAudio, NoAudioError } from "./audio-extract";
+import { extractFrames } from "./frame-extract";
 
 /**
- * AI đọc video từ phía trình duyệt: tách âm thanh → gửi lên nhận dạng giọng nói + soạn caption. `source` là chính File vừa tải lên
- * (khỏi tải lại) hoặc video đã lưu (tải bằng link có chữ ký). Lỗi không có tiếng được báo bằng câu dễ hiểu.
+ * AI xem và nghe video từ phía trình duyệt: tách âm thanh + cắt vài khung hình → gửi lên nhận dạng giọng nói, xem hình và soạn caption.
+ * `source` là chính File vừa tải lên (khỏi tải lại) hoặc video đã lưu (tải bằng link có chữ ký). Video không có tiếng thì vẫn gửi khung
+ * hình (AI chỉ xem); không có cả hai thì báo bằng câu dễ hiểu.
  */
 export async function analyzeVideo(videoId: string, source: Blob | (() => Promise<Blob>), language: AiPrefs["language"]): Promise<AnalyzeResult> {
   const blob = typeof source === "function" ? await source() : source;
-  let wav: Blob;
-  try {
-    wav = (await extractAudio(blob)).wav;
-  } catch (e) {
-    if (e instanceof NoAudioError) throw new ApiError("Không đọc được âm thanh của video này (video không có tiếng hoặc định dạng không hỗ trợ).", 0);
-    throw e;
-  }
-  return api.analyzeVideo(videoId, wav, language);
+  const [audio, frames] = await Promise.all([
+    extractAudio(blob).then(
+      (r) => r.wav as Blob | null,
+      (e) => {
+        if (e instanceof NoAudioError) return null;
+        throw e;
+      },
+    ),
+    extractFrames(blob),
+  ]);
+  if (!audio && !frames.length) throw new ApiError("Không đọc được video này (không có tiếng và trình duyệt không cắt được hình).", 0);
+  return api.analyzeVideo(videoId, audio, language, frames);
 }
 
 /** Tải video đã lưu về làm nguồn cho analyzeVideo (link có chữ ký 1 giờ). */

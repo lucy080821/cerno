@@ -155,10 +155,12 @@ export default function PrivacyPage() {
           nếu bạn chọn in, một bản video có phụ đề trong kho lưu trữ của bạn; xóa video sẽ xóa cả bản này.
         </p>
         <p>
-          Nếu bạn dùng “AI đọc video” (bấm tay hoặc bật tự phân tích khi tải lên), trình duyệt của bạn tách phần âm thanh của video và gửi
-          riêng phần âm thanh đó (không gửi file video) qua máy chủ Cerno tới dịch vụ nhận dạng giọng nói bạn tự chọn bằng API key của chính
-          bạn (ElevenLabs hoặc OpenAI). Cerno không lưu âm thanh; chỉ lưu lời thoại nhận dạng được cùng bản nháp caption AI soạn sẵn cho video đó,
-          và bạn xóa chúng bằng cách xóa video. Lời thoại cũng được gửi cho nhà cung cấp AI viết caption bạn đã chọn ở đoạn trên.
+          Nếu bạn dùng “AI xem và nghe video” (bấm tay hoặc bật tự phân tích khi tải lên), trình duyệt của bạn tách phần âm thanh của video và
+          cắt vài khung hình nhỏ (không gửi file video). Âm thanh đi qua máy chủ Cerno tới dịch vụ nhận dạng giọng nói bạn tự chọn bằng API key
+          của chính bạn (ElevenLabs hoặc OpenAI); các khung hình đi qua máy chủ Cerno tới nhà cung cấp AI bạn đã chọn (Claude, OpenAI hoặc máy
+          chủ AI bạn tự gắn) để AI mô tả hình ảnh. Cerno không lưu âm thanh và không lưu khung hình; chỉ lưu lời thoại nhận dạng được, đoạn chữ
+          mô tả hình ảnh và bản nháp caption AI soạn sẵn cho video đó, và bạn xóa chúng bằng cách xóa video. Lời thoại và đoạn mô tả hình ảnh
+          cũng được gửi cho nhà cung cấp AI viết caption bạn đã chọn ở đoạn trên.
         </p>
         <p>
           Bạn ngắt kết nối tài khoản ở thẻ Tài khoản của trang Đăng bài, hoặc thu hồi quyền ở Facebook, Google, TikTok. Xóa video trong thư

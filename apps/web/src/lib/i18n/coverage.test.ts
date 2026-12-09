@@ -23,6 +23,7 @@ const IGNORE_FILES = [
   /api\/ai\//, // thông báo lỗi của API Hỏi AI
   /server\/billing\/reminder-mail\.ts$/, // email nhắc gia hạn: song ngữ sẵn trong mã (như thư báo cáo)
   /api\/chat\/route\.ts$/, // lời nhắc hệ thống gửi cho AI
+  /server\/publish\/vision\.ts$/, // lời nhắc xem khung hình gửi cho AI; thông báo lỗi dịch tay ở en/publish.ts
   /server\/publish\/caption-ai\.ts$/, // lời nhắc viết caption gửi cho AI; thông báo lỗi dịch tay ở en/publish.ts
   /ai-tools\.ts$/, // mô tả công cụ gửi cho AI
   /ai-context\.ts$/, // ngữ cảnh gửi cho AI

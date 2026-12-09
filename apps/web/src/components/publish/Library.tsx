@@ -199,11 +199,11 @@ export function Library({ data, onOpen, onGoAccounts }: { data: PublishData; onO
 
   /** AI đọc video ngay sau khi tải lên (chạy nền, không chặn tải video tiếp theo). Lỗi chỉ báo, video vẫn nằm trong thư viện. */
   async function autoAnalyze(videoId: string, file: File, key: string, language: "auto" | "vi" | "en") {
-    setUploads((u) => [...u, { key: `ai-${key}`, name: file.name, pct: 100, stage: "AI đang đọc lời thoại…" }]);
+    setUploads((u) => [...u, { key: `ai-${key}`, name: file.name, pct: 100, stage: "AI đang xem và nghe video…" }]);
     try {
       const r = await analyzeVideo(videoId, file, language);
       setUploads((u) => u.filter((x) => x.key !== `ai-${key}`));
-      if (r.status === "no_speech") setUploads((u) => [...u, { key: `ai-${key}`, name: file.name, pct: 100, error: "Video không có lời thoại nên AI chưa có gì để đọc.", warn: true }]);
+      if (r.status === "no_speech") setUploads((u) => [...u, { key: `ai-${key}`, name: file.name, pct: 100, error: "AI chưa nghe được lời thoại hay xem được hình của video này.", warn: true }]);
     } catch (e) {
       setUploads((u) => u.map((x) => (x.key === `ai-${key}` ? { ...x, stage: undefined, error: e instanceof ApiError ? e.message : "AI chưa đọc được video.", warn: true } : x)));
     }

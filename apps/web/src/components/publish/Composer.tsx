@@ -113,7 +113,7 @@ export function Composer({
   const analysisSettings = useAnalysisSettings();
   const [analysis, setAnalysis] = useState<VideoAnalysis | null>(null);
   const [hooks, setHooks] = useState<string[]>([]);
-  const hasTranscript = analysis?.status === "done" && !!analysis.transcript;
+  const hasTranscript = analysis?.status === "done" && (!!analysis.transcript || !!analysis.visual);
   const [prefilled, setPrefilled] = useState(false);
   /** Video đã có bản in phụ đề chưa (để cho chọn đăng bản đó). */
   const [hasSubtitled, setHasSubtitled] = useState(false);
@@ -303,7 +303,7 @@ export function Composer({
 
   async function ai() {
     setMsg(null);
-    // AI không xem được hình: cần lời thoại hoặc mô tả. Thiếu cả hai thì dẫn tới bước đọc lời thoại thay vì để AI điền khuôn mẫu.
+    // Cần lời thoại, hình ảnh AI đã xem hoặc mô tả của người dùng. Thiếu cả ba thì dẫn tới bước xem và nghe video thay vì để AI điền khuôn mẫu.
     if (!hasTranscript && !hasEnoughInfo({ note: aiNote })) {
       if (analysisSettings.hasKey) {
         await analyzeNow();
@@ -311,7 +311,7 @@ export function Composer({
       }
       const go = await dialog.confirm({
         title: "AI chưa có gì để đọc",
-        message: "Video chưa có lời thoại và bạn chưa mô tả nội dung, nên AI không thể viết hook và caption thật. Gắn key nhận dạng giọng nói để AI nghe video, hoặc nhập mô tả nội dung ở ô bên dưới.",
+        message: "AI chưa nghe hay xem video này và bạn chưa mô tả nội dung, nên AI không thể viết hook và caption thật. Gắn key AI (Claude hoặc OpenAI) để AI xem hình, key nhận dạng giọng nói để AI nghe lời thoại, hoặc nhập mô tả nội dung ở ô bên dưới.",
         confirmText: "Mở Cài đặt AI",
       });
       if (go) onGoTab("ai");
@@ -345,11 +345,11 @@ export function Composer({
         prefilledRef.current = false;
         setPrefilled(false);
         setAnalysis(r.analysis);
-        setMsg(r.analysis.status === "no_speech" ? { text: "Video không có lời thoại nên AI chưa có gì để đọc.", tone: "warn" } : r.analysis.draft ? { text: "AI đã đọc lời thoại và soạn sẵn caption. Hãy đọc lại và sửa trước khi đăng.", tone: "ok" } : { text: r.analysis.error ?? "Đã đọc lời thoại.", tone: "warn" });
+        setMsg(r.analysis.status === "no_speech" ? { text: r.analysis.error ?? "AI chưa nghe được lời thoại hay xem được hình của video này.", tone: "warn" } : r.analysis.draft ? { text: "AI đã xem và nghe video rồi soạn sẵn caption. Hãy đọc lại và sửa trước khi đăng.", tone: "ok" } : { text: r.analysis.error ?? "AI đã xem và nghe video.", tone: "warn" });
       }
     } catch (e) {
       if (e instanceof ApiError && e.body.needKey) {
-        const go = await dialog.confirm({ title: "Chưa có key nhận dạng giọng nói", message: e.message, confirmText: "Mở Cài đặt AI" });
+        const go = await dialog.confirm({ title: "Chưa có key AI cho bước này", message: e.message, confirmText: "Mở Cài đặt AI" });
         if (go) onGoTab("ai");
       } else setMsg({ text: e instanceof ApiError ? e.message : "AI chưa đọc được video.", tone: "err" });
     } finally {
@@ -409,11 +409,11 @@ export function Composer({
             <button className={s.btn} onClick={ai} disabled={!!busy}>{busy === "ai" ? <><Spinner size={12} inline />Đang viết…</> : "✨ AI viết caption"}</button>
             {!hasTranscript && (
               <>
-                <button className={s.btn} onClick={analyzeNow} disabled={!!busy}>{busy === "analyze" ? <><Spinner size={12} inline />Đang đọc video…</> : "🎧 AI đọc lời thoại của video"}</button>
-                {!hasEnoughInfo({ note: aiNote }) && <span className={`${s.small} ${s.muted}`}>AI viết hook và caption dựa trên lời thoại của video hoặc mô tả bạn nhập (AI không xem được hình). Chưa có cả hai thì AI chưa viết được.</span>}
+                <button className={s.btn} onClick={analyzeNow} disabled={!!busy}>{busy === "analyze" ? <><Spinner size={12} inline />Đang xem và nghe video…</> : "🎧 AI xem và nghe video"}</button>
+                {!hasEnoughInfo({ note: aiNote }) && <span className={`${s.small} ${s.muted}`}>AI viết hook và caption dựa trên lời thoại và hình ảnh của video (sau khi bấm nút trên) hoặc mô tả bạn nhập. Chưa có gì trong số đó thì AI chưa viết được.</span>}
               </>
             )}
-            {hasTranscript && <span className={`${s.small} ${s.muted}`}>AI đã đọc lời thoại của video này và dùng nó khi viết caption.</span>}
+            {hasTranscript && <span className={`${s.small} ${s.muted}`}>AI đã xem và nghe video này và dùng nó khi viết caption.</span>}
             {cover !== undefined && (
               <CoverPicker videoId={video.id} videoUrl={url} durationSec={video.durationSec} value={cover} onChange={setCover} disabled={!!busy || live.length === 0} />
             )}
