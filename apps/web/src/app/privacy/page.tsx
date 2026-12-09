@@ -138,10 +138,11 @@ export default function PrivacyPage() {
         </p>
         <p>
           Khi bạn kết nối Fanpage, kênh YouTube hoặc tài khoản TikTok, Cerno nhận quyền đăng video thay bạn: với Facebook là quyền quản lý
-          và đăng nội dung của các Page bạn chọn; với YouTube là quyền tải video lên và xem kênh; với TikTok là quyền đăng video, xem thông tin
-          cơ bản và danh sách video. Mã truy cập được mã hóa AES-256-GCM trước khi lưu. Sau khi đăng, Cerno đọc lượt xem, lượt thích và
-          bình luận của bài trong 30 ngày đầu để hiện ở trang Trạng thái. Với TikTok, Cerno chỉ đăng khi bạn đã đồng ý trên màn hình soạn
-          bài, và bạn tự chọn ai được xem video.
+          và đăng nội dung của các Page bạn chọn; với YouTube là quyền tải video lên và xem kênh; với TikTok là quyền đăng video và xem thông tin
+          cơ bản của tài khoản (tên, ảnh đại diện). Mã truy cập được mã hóa AES-256-GCM trước khi lưu. Với Facebook và YouTube, sau khi đăng,
+          Cerno đọc lượt xem, lượt thích và bình luận của bài trong 30 ngày đầu để hiện ở trang Trạng thái; với TikTok, Cerno không đọc
+          danh sách video hay số liệu của bài. Với TikTok, Cerno chỉ đăng khi bạn đã đồng ý trên màn hình soạn bài, và bạn tự chọn ai được
+          xem video.
         </p>
         <p>
           Nếu bạn bấm “AI viết caption”, Cerno gửi tên video và phần mô tả bạn nhập (không gửi file video) tới nhà cung cấp AI bạn tự chọn
@@ -243,7 +244,7 @@ export default function PrivacyPage() {
               <tr><td>Google hoặc Microsoft (nhận dạng giọng nói của trình duyệt)</td><td>Chuyển giọng nói thành chữ khi bạn bấm nút micro ở khung chat AI, tùy trình duyệt bạn dùng</td><td>Âm thanh bạn nói trong lúc micro bật. Dữ liệu đi thẳng từ trình duyệt của bạn tới dịch vụ đó, không qua máy chủ Cerno; xử lý theo chính sách riêng của nhà cung cấp trình duyệt</td></tr>
               <tr><td>ElevenLabs (hoặc OpenAI)</td><td>Nhận dạng giọng nói để AI đọc nội dung video, chỉ khi bạn tự gắn key và dùng tính năng</td><td>Phần âm thanh của video bạn chọn phân tích (không phải file video). Xử lý theo chính sách riêng của nhà cung cấp</td></tr>
               <tr><td>Meta (Facebook)</td><td>Đăng video Reels lên Fanpage bạn kết nối, đọc số liệu của bài đã đăng</td><td>Video, caption, hashtag, mã Page và quyền bạn cấp. Meta xử lý theo chính sách riêng của họ: <a href="https://www.facebook.com/privacy/policy" target="_blank" rel="noreferrer">facebook.com/privacy/policy</a></td></tr>
-              <tr><td>TikTok</td><td>Đăng video lên tài khoản TikTok bạn kết nối, đọc số liệu của bài đã đăng</td><td>Video, caption, lựa chọn quyền xem và tương tác, mã tài khoản. TikTok xử lý theo chính sách riêng của họ: <a href="https://www.tiktok.com/legal/privacy-policy" target="_blank" rel="noreferrer">tiktok.com/legal/privacy-policy</a></td></tr>
+              <tr><td>TikTok</td><td>Đăng video lên tài khoản TikTok bạn kết nối</td><td>Video, caption, lựa chọn quyền xem và tương tác, mã tài khoản. TikTok xử lý theo chính sách riêng của họ: <a href="https://www.tiktok.com/legal/privacy-policy" target="_blank" rel="noreferrer">tiktok.com/legal/privacy-policy</a></td></tr>
               <tr><td>Google (YouTube API Services, đăng video)</td><td>Tải video lên kênh YouTube bạn kết nối, đọc số liệu của video đã đăng</td><td>Video, tiêu đề, mô tả, thẻ, mã kênh. Theo <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">Điều khoản Dịch vụ của YouTube</a> và <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Chính sách quyền riêng tư của Google</a></td></tr>
               <tr><td>Nhà cung cấp AI do bạn chọn</td><td>Viết caption khi bạn bấm “AI viết caption”, bằng API key của chính bạn</td><td>Tên video và phần mô tả bạn nhập</td></tr>
               <tr><td>PayOS</td><td>Thanh toán gói Trả phí khi bạn bấm “Nâng cấp”</td><td>Số tiền, mã đơn và mã giao dịch. Số thẻ hoặc tài khoản ngân hàng bạn nhập ở trang của PayOS không đi qua Cerno và Cerno không lưu</td></tr>
