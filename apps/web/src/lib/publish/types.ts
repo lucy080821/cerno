@@ -31,9 +31,9 @@ export const PLATFORM_MEDIA: Record<Platform, MediaKind[]> = {
 /**
  * Nền tảng TẠM ẨN khỏi giao diện (chưa cài được app trên máy chủ). Mã đăng bài vẫn giữ nguyên;
  * bỏ khỏi danh sách này là hiện lại ở tab Tài khoản, màn soạn bài, thư viện, lịch.
- * LinkedIn ẩn từ 09/12/2026: chưa tạo được app LinkedIn (LinkedIn không cho xác minh số Việt Nam).
+ * LinkedIn từng ẩn 09/12/2026 (chưa có app); đã bật lại cùng ngày sau khi đặt khoá ở app_config.
  */
-export const HIDDEN_PLATFORMS: readonly Platform[] = ["linkedin"];
+export const HIDDEN_PLATFORMS: readonly Platform[] = [];
 export const VISIBLE_PLATFORMS: Platform[] = PLATFORMS.filter((p) => !HIDDEN_PLATFORMS.includes(p));
 export const platformsFor = (kind: MediaKind): Platform[] => VISIBLE_PLATFORMS.filter((p) => PLATFORM_MEDIA[p].includes(kind));
 /** Nhãn nền tảng theo loại nội dung: ảnh lên Facebook là bài ảnh, không phải Reels. */
