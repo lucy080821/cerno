@@ -8,8 +8,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
-  title: `${site.name} | Tạo dashboard từ Google Sheets, đặt chart tự do`,
-  description: site.description,
+  title: site.titles.vi,
+  description: site.descriptions.vi,
   applicationName: site.name,
   alternates: { canonical: "/" },
   keywords: ["tạo dashboard", "dashboard Google Sheets", "phần mềm làm dashboard", "báo cáo trực quan", "biểu đồ từ Google Sheets", "nhúng dashboard vào website", "công cụ BI"],
@@ -17,11 +17,11 @@ export const metadata: Metadata = {
     type: "website",
     locale: "vi_VN",
     siteName: site.name,
-    title: `${site.name} | Tạo dashboard từ Google Sheets`,
-    description: site.description,
+    title: site.titles.vi,
+    description: site.descriptions.vi,
     url: "/",
   },
-  twitter: { card: "summary_large_image", title: `${site.name} | Tạo dashboard từ Google Sheets`, description: site.description },
+  twitter: { card: "summary_large_image", title: site.titles.vi, description: site.descriptions.vi },
   robots: { index: true, follow: true },
 };
 

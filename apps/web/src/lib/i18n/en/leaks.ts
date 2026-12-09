@@ -110,8 +110,9 @@ export const EN_LEAKS: Dict = {
   "Việc cần làm cho website và SEO": "Website and SEO to-dos",
   "Việc nên làm: mất người theo dõi, tương tác giảm": "To-dos: lost followers, falling engagement",
   "Việc cải thiện: truy cập giảm, từ khóa đáng đẩy": "Improvements: falling traffic, keywords worth pushing",
-  "Kết nối Google Sheets hoặc file đơn hàng, thiết kế dashboard kéo-thả tự do, xem lãi từng đơn, nhận báo cáo và cảnh báo qua email, hỏi AI trên dữ liệu của bạn. Chia sẻ bằng link hoặc nhúng vào website.":
-    "Connect Google Sheets or order files, design free-form drag-and-drop dashboards, see profit per order, get reports and alerts by email and ask AI about your data. Share by link or embed into a website.",
+  "Kết nối Google Sheets hoặc file đơn hàng, thiết kế dashboard kéo-thả tự do, xem lãi từng đơn, nhận báo cáo và cảnh báo qua email hoặc Telegram, hỏi AI trên dữ liệu của bạn, lên lịch đăng video lên Facebook, YouTube và TikTok. Chia sẻ bằng link hoặc nhúng vào website.":
+    "Connect Google Sheets or order files, design free-form dashboards, see profit per order, get reports and alerts by email or Telegram, ask AI about your data, and schedule videos to Facebook, YouTube and TikTok. Share by link or embed in your website.",
+  "Cerno | Lãi từng đơn, dashboard, báo cáo, AI và đăng bài": "Cerno | Order profit, dashboards, reports, AI and posting",
   "Từ nhiều nguồn dữ liệu tới dashboard, insight và phân tích trong ba bước": "From many data sources to dashboards, insights and analysis in three steps",
   "Kết nối nhiều nguồn dữ liệu": "Connect many data sources",
   "Đăng nhập bằng Google rồi nối Google Sheets, tải file Excel/CSV (đơn hàng, báo cáo quảng cáo, GA4, Search Console) hoặc kết nối kênh YouTube. Cerno tự nhận diện cột số, ngày, chữ, kể cả số kiểu Việt Nam (1.234,5) và ngày dd/mm/yyyy.":

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { DomTranslator } from "@/lib/i18n/dom";
 import { translateToEnglish } from "@/lib/i18n";
+import { applyHead } from "@/lib/i18n/head";
 import { readAccountLang, saveAccountLang } from "@/lib/i18n/account";
 import { readSavedLang, useLang, writeSavedLang } from "@/lib/i18n/store";
 
@@ -44,6 +45,11 @@ export function I18nRoot() {
   useEffect(() => {
     document.documentElement.lang = lang;
     tx.current?.setLang(lang);
+    // Tiêu đề tab và mô tả mặc định theo ngôn ngữ; Next có thể vẽ lại <head> khi chuyển trang nên theo dõi để áp lại.
+    applyHead(lang);
+    const obs = new MutationObserver(() => applyHead(lang));
+    obs.observe(document.head, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["content"] });
+    return () => obs.disconnect();
   }, [lang]);
 
   return null;

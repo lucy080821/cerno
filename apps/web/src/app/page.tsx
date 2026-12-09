@@ -20,7 +20,7 @@ import { MAX_DASHBOARDS_PER_WORKSPACE, MAX_SOURCES_PER_WORKSPACE, PLAN_LIMITS, P
 import s from "./landing.module.css";
 
 export const metadata: Metadata = {
-  title: `${site.name} | Lãi thật từng đơn Shopee, TikTok Shop`,
+  title: site.titles.vi,
   description:
     "Cerno tính lãi thật của từng đơn hàng Shopee, TikTok Shop và các kênh khác: trừ phí sàn, giá vốn, quảng cáo, đơn hoàn hủy. Thử đổi giá bán trước khi đổi thật, nhận báo cáo và cảnh báo qua email, Telegram. Dùng thử miễn phí.",
   alternates: { canonical: "/" },
