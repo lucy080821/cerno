@@ -14,6 +14,7 @@ import { ImageEditor } from "./ImageEditor";
 import { useAnalysisSettings } from "./use-analysis-settings";
 import type { PublishData } from "./PublishView";
 import { VideoDetail } from "./VideoDetail";
+import { Pager } from "./Pager";
 import { PlatformIcon } from "./PlatformIcon";
 import s from "./library.module.css";
 
@@ -483,20 +484,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
           </div>
         )}
         {grid}
-        {pages > 1 && (
-          <nav className={s.pager} aria-label="Trang">
-            <button onClick={() => setPage(at - 1)} disabled={at === 0} aria-label="Trang trước">‹</button>
-            {Array.from({ length: pages }, (_, i) => i)
-              .filter((i) => i === 0 || i === pages - 1 || Math.abs(i - at) <= 1)
-              .map((i, k, arr) => (
-                <span key={i} className={s.pagerGroup}>
-                  {k > 0 && i - arr[k - 1]! > 1 && <span className={s.gap}>…</span>}
-                  <button aria-current={i === at ? "page" : undefined} onClick={() => setPage(i)}>{i + 1}</button>
-                </span>
-              ))}
-            <button onClick={() => setPage(at + 1)} disabled={at >= pages - 1} aria-label="Trang sau">›</button>
-          </nav>
-        )}
+        <Pager at={at} pages={pages} onPage={setPage} />
       </div>
       {current && (
         <VideoDetail

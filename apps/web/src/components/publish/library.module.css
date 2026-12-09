@@ -199,17 +199,6 @@
 .listTitle { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .listMeta { font-size: 12px; color: var(--text-3); text-align: right; }
 
-/* Phân trang */
-.pager { display: flex; justify-content: center; align-items: center; gap: 4px; padding: 8px 0 4px; }
-.pagerGroup { display: inline-flex; gap: 4px; align-items: center; }
-.pager button {
-  min-width: 34px; height: 34px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--edge); background: var(--card-bg);
-  font: inherit; font-size: 13px; color: var(--text-2); cursor: pointer;
-}
-.pager button[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: #fff; }
-.pager button:disabled { opacity: 0.4; cursor: default; }
-.gap { color: var(--text-3); padding: 0 2px; }
-
 /* Bảng chi tiết bên phải */
 .panel {
   flex: none; width: 360px; position: sticky; top: 68px; max-height: calc(100vh - 84px); display: flex; flex-direction: column;

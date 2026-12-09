@@ -8,6 +8,10 @@ import { ApiError, api } from "./api";
 import s from "./publish.module.css";
 import c from "./calendar.module.css";
 import { PlatformIcon } from "./PlatformIcon";
+import { Pager } from "./Pager";
+
+/** Số bài mỗi trang của bảng Trạng thái và số liệu. */
+const PAGE_SIZE = 20;
 
 const fmt = (n: number | undefined) => (n === undefined ? "—" : n.toLocaleString("vi-VN"));
 const when = (iso: string | null) => (iso ? isoToVnLocal(iso).replace("T", " ") : "—");
@@ -19,6 +23,7 @@ export function PostsTable({ version, onOpen, onChanged }: { version: number; on
   const [platform, setPlatform] = useState<Platform | "">("");
   const [status, setStatus] = useState<PostStatus | "">("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -33,6 +38,11 @@ export function PostsTable({ version, onOpen, onChanged }: { version: number; on
     () => (posts ?? []).filter((p) => (!platform || p.platform === platform) && (!status || p.status === status)),
     [posts, platform, status],
   );
+  const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+  const at = Math.min(page, pages - 1);
+  const pageItems = shown.slice(at * PAGE_SIZE, at * PAGE_SIZE + PAGE_SIZE);
+  useEffect(() => setPage(0), [platform, status]);
+  // Tổng tính trên mọi bài khớp bộ lọc (không chỉ trang đang xem).
   const totals = useMemo(() => {
     const t = { views: 0, likes: 0, comments: 0 };
     for (const p of shown) {
@@ -112,7 +122,7 @@ export function PostsTable({ version, onOpen, onChanged }: { version: number; on
               </tr>
             </thead>
             <tbody>
-              {shown.map((p) => (
+              {pageItems.map((p) => (
                 <tr key={p.id}>
                   <td>
                     <button className={s.link} onClick={() => onOpen(p.videoId)} data-i18n-skip>{p.videoTitle || "(chưa đặt tên)"}</button>
@@ -145,6 +155,12 @@ export function PostsTable({ version, onOpen, onChanged }: { version: number; on
             </tbody>
           </table>
         </div>
+      )}
+      <Pager at={at} pages={pages} onPage={setPage} />
+      {pages > 1 && (
+        <p className={`${s.small} ${s.muted}`} style={{ textAlign: "center", margin: "2px 0 0" }}>
+          {`Bài ${at * PAGE_SIZE + 1}–${Math.min(shown.length, (at + 1) * PAGE_SIZE)} trên ${shown.length}`}
+        </p>
       )}
       <p className={`${s.small} ${s.muted}`} style={{ marginTop: 8 }}>Số liệu tự cập nhật khoảng mỗi 6 giờ trong 30 ngày đầu sau khi đăng.</p>
     </div>
