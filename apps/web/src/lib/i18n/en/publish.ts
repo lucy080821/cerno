@@ -712,6 +712,7 @@ export const EN_PUBLISH: Dict = {
   "Kết nối Facebook, TikTok, LinkedIn": "Connect Facebook, TikTok, LinkedIn",
   "Kết nối Facebook, YouTube, TikTok, LinkedIn": "Connect Facebook, YouTube, TikTok, LinkedIn",
   "Không tìm thấy tài khoản để đăng (Fanpage, kênh YouTube, tài khoản TikTok hoặc LinkedIn).": "No account found to post to (Facebook Page, YouTube channel, TikTok or LinkedIn account).",
+  "Tải video hoặc ảnh, viết caption riêng cho từng nền tảng, rồi đăng ngay cùng lúc lên Facebook, YouTube và TikTok hoặc hẹn giờ.": "Upload videos or images, write a caption for each platform, then post to Facebook, YouTube and TikTok at once or schedule them.",
   "Tải video hoặc ảnh, viết caption riêng cho từng nền tảng, rồi đăng ngay cùng lúc lên Facebook, YouTube, TikTok và LinkedIn hoặc hẹn giờ.": "Upload videos or images, write a caption for each platform, then post to Facebook, YouTube, TikTok and LinkedIn at once or schedule them.",
   "Chi tiết ảnh": "Image details",
   "Quyền đăng bài LinkedIn đã hết hạn (LinkedIn chỉ cho 60 ngày). Hãy kết nối lại LinkedIn.": "LinkedIn posting access has expired (LinkedIn only allows 60 days). Please reconnect LinkedIn.",
