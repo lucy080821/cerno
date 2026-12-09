@@ -119,7 +119,7 @@ export function Sidebar({ vertical = null }: { vertical?: VerticalId | null }) {
       <div className={styles.card}>
         <div className={styles.head}>
           <Link href="/account" className={styles.shop} title={sb?.shop}>
-            <span className={styles.shopLogo}><LogoMark size={36} /></span>
+            <span className={styles.shopLogo}>{sb ? <ShopAvatar url={sb.avatar} initials={initialsOf(sb.userName || sb.shop)} /> : <LogoMark size={36} />}</span>
             <span className={styles.shopText}>
               {sb ? (
                 <>
