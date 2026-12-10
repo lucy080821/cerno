@@ -1,11 +1,15 @@
 import { graphBase, graphVersion } from "@/lib/oauth/facebook";
-import { composeCaption } from "../types";
+import { composeCaption, postFormat } from "../types";
 import { count, networkFail, readJsonSafe, type Fetch, type PublishResult, type Publisher } from "./types";
 
 /**
  * Facebook Reels Publishing API (đăng lên Fanpage): `upload_phase=start` → Facebook tự tải file từ link có chữ ký (`file_url`, máy chủ
  * Cerno không phải truyền byte) → `upload_phase=finish` với `video_state=PUBLISHED` → theo dõi `status` cho tới khi xong.
  * Giới hạn: 30 Reels qua API mỗi 24 giờ cho mỗi Page. Tài khoản kết nối là Page: `accountId` = page id, token = Page token.
+ *
+ * VIDEO DÀI (khung ngang, hoặc dài hơn `FB_REEL_MAX_SEC` mà Reels API không nhận; `postFormat`): đăng thành video thường của Page qua
+ * `POST /{page-id}/videos` với `file_url` (Facebook tự tải file), `publish_ref = v:<video id>` để phân biệt với Reel (mã trần).
+ * CHƯA kiểm với Page thật.
  */
 interface GraphError {
   error?: { message?: string; code?: number; error_subcode?: number; is_transient?: boolean };
@@ -50,11 +54,82 @@ export function reelState(videoId: string, json: ReelStatus | null): PublishResu
   return { state: "processing", publishRef: videoId };
 }
 
+/** `publish_ref` → mã video + có phải video dài (video thường của Page) không. Reel lưu mã trần (bài cũ giữ nguyên). */
+export function fbRef(ref: string | null | undefined): { id: string; long: boolean } | null {
+  if (!ref) return null;
+  return ref.startsWith("v:") ? { id: ref.slice(2), long: true } : { id: ref, long: false };
+}
+
+export const fbVideoUrl = (id: string) => `https://www.facebook.com/watch/?v=${encodeURIComponent(id)}`;
+
+/** Trạng thái video DÀI của Page → kết quả (hàm thuần). */
+export function longVideoState(videoId: string, json: ReelStatus | null): PublishResult {
+  const ref = `v:${videoId}`;
+  const s = json?.status;
+  const errs = [s?.processing_phase?.error?.message, s?.publishing_phase?.error?.message].filter(Boolean);
+  if (s?.video_status === "error" || errs.length)
+    return { state: "failed", retryable: false, message: `Facebook không xử lý được video${errs[0] ? `: ${String(errs[0]).slice(0, 200)}` : "."}`, publishRef: ref };
+  if (s?.publishing_phase?.publish_status === "scheduled") return { state: "processing", publishRef: ref };
+  if (s?.publishing_phase?.status === "complete" || s?.publishing_phase?.publish_status === "published" || s?.video_status === "ready") {
+    const link = json?.permalink_url;
+    const url = link ? (link.startsWith("http") ? link : `https://www.facebook.com${link.startsWith("/") ? "" : "/"}${link}`) : fbVideoUrl(videoId);
+    return { state: "published", remoteId: videoId, url, publishRef: ref };
+  }
+  return { state: "processing", publishRef: ref };
+}
+
+/** Video dài lên Page: một lần gọi `/{page}/videos` với `file_url`; Facebook tự tải và xử lý. */
+async function publishLong(args: { caption: string; hashtags: string[]; title: string; base: string; pageId: string; url: string; accessToken: string; scheduleAt?: number | null; f: Fetch }): Promise<PublishResult> {
+  const { base, pageId, accessToken, scheduleAt, f } = args;
+  const params = new URLSearchParams({
+    file_url: args.url,
+    description: composeCaption(args.caption, args.hashtags).slice(0, 5000),
+    access_token: accessToken,
+  });
+  if (args.title.trim()) params.set("title", args.title.trim().slice(0, 255));
+  // Hẹn giờ: video chưa công khai, Facebook tự đăng vào mốc này (giây Unix).
+  if (scheduleAt) {
+    params.set("published", "false");
+    params.set("scheduled_publish_time", String(Math.floor(scheduleAt / 1000)));
+  } else params.set("published", "true");
+  try {
+    const res = await f(`${base}/${encodeURIComponent(pageId)}/videos`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: params,
+      signal: AbortSignal.timeout(120_000),
+    });
+    const json = await readJsonSafe<{ id?: string } & GraphError>(res);
+    if (!res.ok || !json?.id) return fbFailure(res.status, json);
+    return { state: "processing", publishRef: `v:${json.id}` };
+  } catch {
+    return networkFail("Facebook");
+  }
+}
+
 export const facebookPublisher: Publisher = {
   platform: "facebook",
   async publish({ post, video, file, accessToken, accountId, env, cover, scheduleAt, f = fetch }) {
     if (!accountId) return { state: "failed", retryable: false, message: "Chưa chọn Fanpage." };
     if (video.kind === "image") return publishPhoto(post.caption, post.hashtags, graphBase(env), accountId, file, accessToken, f);
+    if (postFormat("facebook", { durationSec: video.duration_sec, width: video.width ?? null, height: video.height ?? null }) === "long") {
+      let url: string;
+      try {
+        url = await file.signedUrl();
+      } catch {
+        return { state: "failed", retryable: true, message: "Không tạo được link tải video cho Facebook, sẽ thử lại." };
+      }
+      const r = await publishLong({ caption: post.caption, hashtags: post.hashtags, title: post.title || "", base: graphBase(env), pageId: accountId, url, accessToken, scheduleAt, f });
+      if (r.state !== "processing") return r;
+      const id = r.publishRef.slice(2);
+      let coverNote: string | null = null;
+      if (cover) {
+        const bytes = await cover().catch(() => null);
+        coverNote = bytes ? await setFacebookThumbnail(graphBase(env), id, bytes, accessToken, f) : "Không đọc được ảnh bìa đã chọn, Facebook dùng ảnh tự động.";
+      }
+      if (scheduleAt) return { state: "scheduled", remoteId: id, url: fbVideoUrl(id), publishRef: r.publishRef, notice: coverNote };
+      return coverNote ? { ...r, notice: coverNote } : r;
+    }
     const reels = `${graphBase(env)}/${encodeURIComponent(accountId)}/video_reels`;
     let videoId: string;
     try {
@@ -95,8 +170,19 @@ export const facebookPublisher: Publisher = {
     return coverNote && r.state === "processing" ? { ...r, notice: coverNote } : r;
   },
   async checkStatus({ post, accessToken, accountId, env, f = fetch }) {
-    const videoId = post.publish_ref;
-    if (!videoId) return { state: "failed", retryable: false, message: "Thiếu mã video Facebook." };
+    const ref = fbRef(post.publish_ref);
+    if (!ref) return { state: "failed", retryable: false, message: "Thiếu mã video Facebook." };
+    const videoId = ref.id;
+    if (ref.long) {
+      try {
+        const res = await f(`${graphBase(env)}/${encodeURIComponent(videoId)}?fields=status,permalink_url&access_token=${encodeURIComponent(accessToken)}`, { signal: AbortSignal.timeout(15_000) });
+        const json = await readJsonSafe<ReelStatus & GraphError>(res);
+        if (!res.ok) return fbFailure(res.status, json, post.publish_ref);
+        return longVideoState(videoId, json);
+      } catch {
+        return { state: "processing", publishRef: post.publish_ref! };
+      }
+    }
     try {
       const res = await f(`${graphBase(env)}/${encodeURIComponent(videoId)}?fields=status,permalink_url&access_token=${encodeURIComponent(accessToken)}`, { signal: AbortSignal.timeout(15_000) });
       const json = await readJsonSafe<ReelStatus & GraphError>(res);
@@ -120,7 +206,7 @@ export const facebookPublisher: Publisher = {
   },
   async reschedule({ ref, at, accessToken, env, f = fetch }) {
     try {
-      const res = await f(`${graphBase(env)}/${encodeURIComponent(ref)}`, {
+      const res = await f(`${graphBase(env)}/${encodeURIComponent(fbRef(ref)?.id ?? ref)}`, {
         method: "POST",
         headers: { "content-type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({ scheduled_publish_time: String(Math.floor(at / 1000)), access_token: accessToken }),
@@ -135,14 +221,14 @@ export const facebookPublisher: Publisher = {
   },
   async remove({ ref, accessToken, env, f = fetch }) {
     try {
-      const res = await f(`${graphBase(env)}/${encodeURIComponent(ref)}?access_token=${encodeURIComponent(accessToken)}`, { method: "DELETE", signal: AbortSignal.timeout(30_000) });
+      const res = await f(`${graphBase(env)}/${encodeURIComponent(fbRef(ref)?.id ?? ref)}?access_token=${encodeURIComponent(accessToken)}`, { method: "DELETE", signal: AbortSignal.timeout(30_000) });
       const json = await readJsonSafe<{ success?: boolean } & GraphError>(res);
       // Đã bị xoá trước đó (100/404) cũng coi là xong.
       if ((res.ok && json?.success !== false) || res.status === 404 || json?.error?.code === 100) return null;
     } catch {
       /* ghi chú bên dưới */
     }
-    return "Không xoá được Reel đã hẹn trên Facebook. Hãy xoá trong Meta Business Suite để bài không tự đăng.";
+    return "Không xoá được video đã hẹn trên Facebook. Hãy xoá trong Meta Business Suite để bài không tự đăng.";
   },
   async fetchStats({ posts, accessToken, env, f = fetch }) {
     const out = new Map<string, { views?: number; likes?: number; comments?: number; shares?: number }>();
@@ -163,10 +249,12 @@ export const facebookPublisher: Publisher = {
         }
         continue;
       }
+      // Video dài (video thường của Page) dùng chỉ số lượt xem khác Reel.
+      const metric = fbRef(p.publish_ref)?.long ? "total_video_views" : "blue_reels_play_count";
       try {
         // CHƯA kiểm với Page thật: tên metric của Reels có thể đổi theo phiên bản Graph API.
         const res = await f(
-          `${graphBase(env)}/${encodeURIComponent(p.remote_id)}?fields=likes.summary(true).limit(0),comments.summary(true).limit(0),video_insights.metric(blue_reels_play_count)&access_token=${encodeURIComponent(accessToken)}`,
+          `${graphBase(env)}/${encodeURIComponent(p.remote_id)}?fields=likes.summary(true).limit(0),comments.summary(true).limit(0),video_insights.metric(${metric})&access_token=${encodeURIComponent(accessToken)}`,
           { signal: AbortSignal.timeout(15_000) },
         );
         if (!res.ok) continue;
@@ -175,7 +263,7 @@ export const facebookPublisher: Publisher = {
           comments?: { summary?: { total_count?: number } };
           video_insights?: { data?: { name?: string; values?: { value?: number }[] }[] };
         }>(res);
-        const plays = j?.video_insights?.data?.find((d) => d.name === "blue_reels_play_count")?.values?.[0]?.value;
+        const plays = j?.video_insights?.data?.find((d) => d.name === metric)?.values?.[0]?.value;
         out.set(p.remote_id, { views: count(plays), likes: count(j?.likes?.summary?.total_count), comments: count(j?.comments?.summary?.total_count) });
       } catch {
         /* lượt sau thử lại */

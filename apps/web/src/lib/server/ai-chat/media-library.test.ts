@@ -29,9 +29,9 @@ describe("công cụ media_library", () => {
     expect(r.videos).toEqual({ total: 3, ready: 3, not_posted_anywhere: 2 });
     expect(r.posts_total).toBe(3);
     expect(r.posts_by_status).toEqual({ "Đã đăng": 1, "Đã hẹn giờ": 1, Lỗi: 1 });
-    expect(r.next_scheduled[0]).toMatchObject({ platform: "Facebook Reels", scheduled_at: "2026-12-10 20:30" }); // giờ Việt Nam
+    expect(r.next_scheduled[0]).toMatchObject({ platform: "Facebook", scheduled_at: "2026-12-10 20:30" }); // giờ Việt Nam
     expect(r.failed[0].error).toBe("Video quá dài");
-    expect(r.posts_by_platform["YouTube Shorts"]).toMatchObject({ views: 1000, posts_with_stats: 1 });
+    expect(r.posts_by_platform["YouTube"]).toMatchObject({ views: 1000, posts_with_stats: 1 });
     expect(r.oldest_unposted_videos.map((v: { title: string }) => v.title)).toEqual(["Review ấm đun", "Chưa đăng gì"]); // cũ nhất trước
   });
   it("video chưa đăng và lọc theo từ khoá không dấu", async () => {

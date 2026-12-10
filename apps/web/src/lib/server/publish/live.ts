@@ -5,6 +5,7 @@ import { facebookPublisher } from "@/lib/publish/publishers/facebook";
 import { tiktokPublisher } from "@/lib/publish/publishers/tiktok";
 import { youtubePublisher } from "@/lib/publish/publishers/youtube";
 import { linkedinPublisher } from "@/lib/publish/publishers/linkedin";
+import { instagramPublisher } from "@/lib/publish/publishers/instagram";
 import { mediaSecret, mediaUrl } from "@/lib/publish/media-token";
 import type { PostRow, VideoRow, VideoSource } from "@/lib/publish/publishers/types";
 import type { RunDeps } from "@/lib/publish/run-due";
@@ -13,13 +14,13 @@ import { COVER_MAX_BYTES } from "@/lib/publish/types";
 import { isMultipart } from "@/lib/publish/parts";
 import { readCover, storedReader } from "./storage";
 
-export const PUBLISHERS = { facebook: facebookPublisher, youtube: youtubePublisher, tiktok: tiktokPublisher, linkedin: linkedinPublisher };
+export const PUBLISHERS = { facebook: facebookPublisher, youtube: youtubePublisher, tiktok: tiktokPublisher, instagram: instagramPublisher, linkedin: linkedinPublisher };
 
 const POST_COLS =
   "id, workspace_id, video_id, platform, connection_id, title, caption, hashtags, options, consent_at, scheduled_at, status, publish_ref, remote_id, remote_url, attempts, created_at, published_at, stats_at";
 
 /**
- * Nguồn file: link có chữ ký 1 giờ (Facebook tự tải) + đọc theo khoảng byte (YouTube/TikTok/LinkedIn gửi từng đoạn).
+ * Nguồn file: link có chữ ký 1 giờ (Facebook, Instagram tự tải) + đọc theo khoảng byte (YouTube/TikTok/LinkedIn gửi từng đoạn).
  * Video lưu nhiều phần (`lib/publish/parts.ts`) không có một link Storage duy nhất: link cho Facebook là proxy trên tên miền Cerno.
  */
 export function storageSource(admin: SupabaseClient, video: VideoRow, opts: { subtitled?: boolean } = {}): VideoSource | null {
@@ -65,7 +66,7 @@ export function liveRunDeps(admin: SupabaseClient = createAdminClient(), opts: {
       return (data ?? []) as PostRow[];
     },
     async video(id) {
-      const base = "id, title, storage_path, size_bytes, mime, duration_sec";
+      const base = "id, title, storage_path, size_bytes, mime, duration_sec, width, height";
       let res = await admin.from("social_videos").select(`${base}, subtitled_path, subtitled_size, kind`).eq("id", id).maybeSingle();
       // Chưa chạy migration 0040 (kind) hoặc 0038 (phụ đề): đọc lại với ít cột hơn.
       if (res.error?.code === "42703") res = await admin.from("social_videos").select(`${base}, subtitled_path, subtitled_size`).eq("id", id).maybeSingle();

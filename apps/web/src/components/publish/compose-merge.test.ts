@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mergeCaptions, type Draft } from "./Composer";
 
 const empty = (title = ""): Draft => ({ enabled: true, connectionId: null, title, caption: "", hashtags: "", options: { tags: [] }, consent: false, time: "" });
-const drafts = (ytTitle = "") => ({ facebook: empty(), youtube: empty(ytTitle), tiktok: empty(), linkedin: empty() });
+const drafts = (ytTitle = "") => ({ facebook: empty(), youtube: empty(ytTitle), tiktok: empty(), instagram: empty(), linkedin: empty() });
 const draft = {
   hooks: ["Hook"],
   youtube: { title: "Tiêu đề AI", description: "Mô tả AI", tags: ["a", "b"] },

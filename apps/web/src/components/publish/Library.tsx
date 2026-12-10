@@ -64,7 +64,7 @@ export function PlatformRow({ video, size = 14 }: { video: VideoItem; size?: num
       {platformsFor(kind).map((p) => {
         const post = video.posts.find((x) => x.platform === p && x.status !== "canceled");
         return (
-          <span key={p} className={s.pfMini} data-on={post ? (post.status === "published" ? "2" : "1") : "0"} title={platformLabel(p, kind)}>
+          <span key={p} className={s.pfMini} data-on={post ? (post.status === "published" ? "2" : "1") : "0"} title={platformLabel(p, kind, video)}>
             <PlatformIcon platform={p} size={size} />
           </span>
         );

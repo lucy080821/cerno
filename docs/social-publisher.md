@@ -324,3 +324,27 @@ type PublishResult =
 video lưu ở Supabase Storage (50 MB/file ở gói miễn phí của Supabase), máy chủ AI tự host chỉ nhận `https://`,
 Facebook có bước chọn Page sau khi đăng nhập, giới hạn kết nối OAuth nâng lên 20/workspace (migration 0036).
 CHƯA chạy migration 0036 trên Supabase thật và CHƯA thử với app Meta/Google/TikTok thật.
+
+## 12. Instagram + video dài (12/2026; cần migration `0041_instagram.sql`, CHƯA thử với app Meta/tài khoản thật)
+
+### 12.1 Video ngắn hay dài (tự nhận diện, không cần người dùng chọn)
+- `videoFormat` / `postFormat` (`lib/publish/types.ts`, có test `publishers/instagram-long.test.ts`): dọc/vuông ≤ 3 phút = ngắn, dài hơn hoặc khung ngang = dài (cùng quy tắc với nhãn Short/Video dài của thư viện).
+- YouTube: cùng API, chỉ khác link xem (`/shorts/<id>` hay `/watch?v=<id>`).
+- Facebook: Reels API chỉ nhận video dọc ≤ `FB_REEL_MAX_SEC` (90 giây). Video dài/khung ngang đăng thành video thường của Page qua `POST /{page}/videos` (`file_url`, hẹn giờ bằng `published=false` + `scheduled_publish_time`), `publish_ref = v:<id>` (Reel giữ mã trần), số liệu dùng `total_video_views`.
+- Instagram: mọi video là Reels (3 giây – 15 phút).
+- Nhãn trên giao diện: `platformLabel(p, kind, video)` → "YouTube Shorts" / "Video YouTube", "Facebook Reels" / "Video Facebook", "Instagram Reels". `PLATFORM_LABEL` nay chỉ là tên nền tảng.
+
+### 12.2 Instagram (provider `instagram`, `lib/oauth/instagram.ts` + `lib/publish/publishers/instagram.ts`)
+- "Instagram API with Instagram Login": tài khoản Instagram CHUYÊN NGHIỆP (Doanh nghiệp/Nhà sáng tạo), KHÔNG cần Fanpage. Quyền `instagram_business_basic,instagram_business_content_publish`.
+- Token: mã → token ngắn (POST `api.instagram.com/oauth/access_token`) → token dài hạn 60 ngày (`ig_exchange_token`). Lưu token dài hạn ở chỗ refresh token, hạn access 7 ngày nên lần dùng kế tiếp tự gia hạn (`ig_refresh_token`). 60 ngày không đăng gì thì phải kết nối lại.
+- Đăng: `POST /{ig-user-id}/media` (REELS + `video_url`, hoặc `image_url`) → hỏi `status_code` → `media_publish` → `permalink`. `publish_ref`: `c:<container>` (đang xử lý) / `m:<media>` (đã đăng). Container `EXPIRED` → `PublishResult.restart` xoá `publish_ref` để tải lại. Không có hẹn giờ qua API (Cerno tự đăng). Số liệu: thích + bình luận (lượt xem cần quyền insights, chưa xin).
+- Biến cấu hình (đặt ở `app_config`): `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET` (Instagram app ID/secret, KHÁC `META_APP_ID`), tuỳ chọn `INSTAGRAM_GRAPH_VERSION`.
+
+### 12.3 Cài đặt app Meta cho Instagram (việc phải làm bên ngoài)
+1. developers.facebook.com → app Meta của Cerno (hoặc tạo app loại Business) → Add use case / Add product **Instagram** → **API setup with Instagram business login**.
+2. Ở mục "Set up Instagram business login" → **Business login settings**: thêm OAuth redirect URI `https://cerno.cloud/api/oauth/instagram/callback`, bấm Save.
+3. Chép **Instagram app ID** và **Instagram app secret** (ở đầu trang API setup), chạy trong SQL Editor của Supabase:
+   `insert into public.app_config (key, value) values ('INSTAGRAM_APP_ID', '...'), ('INSTAGRAM_APP_SECRET', '...') on conflict (key) do update set value = excluded.value, updated_at = now();`
+4. Chạy migration `0041_instagram.sql` trên Supabase "dashboard".
+5. Khi app còn ở chế độ Development: chỉ tài khoản Instagram được thêm vào **App roles → Roles → Instagram Testers** (và đã chấp nhận lời mời trong Instagram: Cài đặt → Website và ứng dụng → Lời mời của người kiểm thử) mới kết nối được. Muốn mở cho mọi người: **App Review** xin `instagram_business_basic` + `instagram_business_content_publish` (quay video luồng kết nối + đăng bài), xác minh doanh nghiệp, chuyển app sang Live.
+6. Instagram tải file từ link có chữ ký của Supabase Storage (hoặc proxy `/api/publish/media/` cho video nhiều phần), nên `NEXT_PUBLIC_SITE_URL` phải là https.

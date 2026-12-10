@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { publishHref, publishTabOf, type PublishTab } from "@/lib/shell/nav";
 import type { AccountItem, Platform, VideoItem } from "@/lib/publish/types";
-import { VISIBLE_PLATFORMS } from "@/lib/publish/types";
+import { PLATFORM_NAME, VISIBLE_PLATFORMS } from "@/lib/publish/types";
 import { api, ApiError } from "./api";
 import { Library } from "./Library";
 import { Composer } from "./Composer";
@@ -45,7 +45,7 @@ export function PublishView() {
   const setTab = useCallback((t: PublishTab) => router.push(publishHref(t)), [router]);
   const [videos, setVideos] = useState<VideoItem[] | null>(null);
   const [accounts, setAccounts] = useState<AccountItem[]>([]);
-  const [configured, setConfigured] = useState<Record<Platform, boolean>>({ facebook: false, youtube: false, tiktok: false, linkedin: false });
+  const [configured, setConfigured] = useState<Record<Platform, boolean>>({ facebook: false, youtube: false, tiktok: false, instagram: false, linkedin: false });
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ text: string; tone: "ok" | "err" } | null>(null);
   const [pick, setPick] = useState<string | null>(null);
@@ -93,9 +93,8 @@ export function PublishView() {
           <div>
             <div className={s.title}>Đăng bài</div>
             <p className={s.lead}>
-              {VISIBLE_PLATFORMS.includes("linkedin")
-                ? "Tải video hoặc ảnh, viết caption riêng cho từng nền tảng, rồi đăng ngay cùng lúc lên Facebook, YouTube, TikTok và LinkedIn hoặc hẹn giờ."
-                : "Tải video hoặc ảnh, viết caption riêng cho từng nền tảng, rồi đăng ngay cùng lúc lên Facebook, YouTube và TikTok hoặc hẹn giờ."}
+              Tải video (ngắn hoặc dài) hoặc ảnh, viết caption riêng cho từng nền tảng, rồi đăng ngay cùng lúc hoặc hẹn giờ lên{" "}
+              <span data-i18n-skip>{VISIBLE_PLATFORMS.map((p) => PLATFORM_NAME[p]).join(", ")}</span>.
             </p>
           </div>
         </div>

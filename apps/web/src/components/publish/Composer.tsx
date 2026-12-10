@@ -27,6 +27,9 @@ import {
   type PostItem,
   type TiktokPrivacy,
   type VideoItem,
+  IG_VIDEO_MAX_SEC,
+  IG_VIDEO_MIN_SEC,
+  postFormat,
 } from "@/lib/publish/types";
 import type { CreatorInfo } from "@/lib/publish/publishers/tiktok";
 import { useDialog } from "@/components/ui/DialogProvider";
@@ -94,6 +97,7 @@ export function mergeCaptions(
   }
   if (c.tiktok && canWrite("tiktok") && (!onlyEmpty || !n.tiktok.caption)) n.tiktok = { ...n.tiktok, caption: c.tiktok.caption };
   if (c.facebook && canWrite("facebook") && (!onlyEmpty || !n.facebook.caption)) n.facebook = { ...n.facebook, caption: c.facebook.caption };
+  if (c.instagram && canWrite("instagram") && (!onlyEmpty || !n.instagram.caption)) n.instagram = { ...n.instagram, caption: c.instagram.caption };
   if (c.linkedin && canWrite("linkedin") && (!onlyEmpty || !n.linkedin.caption)) n.linkedin = { ...n.linkedin, caption: c.linkedin.caption };
   return n;
 }
@@ -127,7 +131,8 @@ export function Composer({
   const isImage = kind === "image";
   /** Nền tảng nhận loại nội dung này (ảnh: không có YouTube). */
   const plats = platformsFor(kind);
-  const label = (p: Platform) => platformLabel(p, kind);
+  /** Nhãn theo dạng thật sẽ đăng: video ngắn → Reels/Shorts, video dài → video thường (tự nhận diện từ thời lượng + khung hình). */
+  const label = (p: Platform) => platformLabel(p, kind, video);
   const lang = useLang((st) => st.lang);
   const [url, setUrl] = useState<string | null>(null);
   const [posts, setPosts] = useState<PostItem[] | null>(null);
@@ -135,6 +140,7 @@ export function Composer({
     facebook: emptyDraft("facebook", accounts),
     youtube: { ...emptyDraft("youtube", accounts), title: video.title.slice(0, LIMITS.youtubeTitle) },
     tiktok: emptyDraft("tiktok", accounts),
+    instagram: emptyDraft("instagram", accounts),
     linkedin: emptyDraft("linkedin", accounts),
   }));
   const [active, setActive] = useState<Platform>("facebook");
@@ -440,7 +446,9 @@ export function Composer({
           : LIMITS.tiktokCaption
         : active === "linkedin"
           ? LIMITS.linkedinCaption
-          : LIMITS.facebookCaption;
+          : active === "instagram"
+            ? LIMITS.instagramCaption
+            : LIMITS.facebookCaption;
 
   return (
     <div className={s.overlay} role="dialog" aria-modal="true" aria-label="Soạn bài" onClick={(e) => e.target === e.currentTarget && !busy && onClose()}>
@@ -523,7 +531,7 @@ export function Composer({
                 {d.enabled && (
                   <>
                     <div className={s.field}>
-                      <label className={s.label} htmlFor="acc">{active === "facebook" ? "Fanpage" : active === "youtube" ? "Kênh YouTube" : active === "linkedin" ? "Tài khoản LinkedIn" : "Tài khoản TikTok"}</label>
+                      <label className={s.label} htmlFor="acc">{active === "facebook" ? "Fanpage" : active === "youtube" ? "Kênh YouTube" : active === "linkedin" ? "Tài khoản LinkedIn" : active === "instagram" ? "Tài khoản Instagram" : "Tài khoản TikTok"}</label>
                       {accs.length === 0 ? (
                         <div className={`${s.notice} ${s.warn}`}>
                           Chưa kết nối tài khoản {PLATFORM_LABEL[active]}. <button className={s.link} onClick={() => onGoTab("accounts")}>Kết nối</button>
@@ -541,6 +549,7 @@ export function Composer({
                       )}
                     </div>
                     {active === "tiktok" && <TiktokCreator creator={creator} />}
+                    {!isImage && <FormatNote platform={active} video={video} />}
                     {active === "linkedin" && liExpiring && (
                       <div className={`${s.notice} ${s.warn}`}>Quyền LinkedIn của tài khoản này hết hạn trước giờ đăng. Hãy kết nối lại LinkedIn ở tab Tài khoản, không thì bài sẽ không đăng được.</div>
                     )}
@@ -851,4 +860,28 @@ function TiktokOptionsForm({
       <span className={`${s.small} ${s.muted}`}>{image ? "Sau khi gửi, TikTok cần vài phút để xử lý trước khi bài xuất hiện trên hồ sơ." : "Sau khi gửi, TikTok cần vài phút để xử lý trước khi video xuất hiện trên hồ sơ."}</span>
     </div>
   );
+}
+
+/** Ghi chú video ngắn/dài cho nền tảng đang soạn: Cerno tự chọn Reels/Shorts hay video thường theo thời lượng + khung hình. */
+function FormatNote({ platform, video }: { platform: Platform; video: VideoItem }) {
+  const fmt = postFormat(platform, video);
+  const min = video.durationSec !== null ? Math.round(video.durationSec / 60) : null;
+  if (platform === "instagram") {
+    if (video.durationSec !== null && (video.durationSec < IG_VIDEO_MIN_SEC || video.durationSec > IG_VIDEO_MAX_SEC + 0.5))
+      return <div className={`${s.notice} ${s.warn}`}>Instagram chỉ nhận video từ 3 giây tới 15 phút. Video này sẽ không đăng được lên Instagram.</div>;
+    return <div className={`${s.small} ${s.muted}`}>Mọi video lên Instagram đều được đăng thành Reels (tối đa 15 phút).</div>;
+  }
+  if (platform === "facebook")
+    return fmt === "long" ? (
+      <div className={`${s.small} ${s.muted}`}>Video dài{min ? ` (~${min} phút)` : ""} hoặc khung ngang: Cerno đăng thành video thường của Page (Reels chỉ nhận video dọc tối đa 90 giây).</div>
+    ) : (
+      <div className={`${s.small} ${s.muted}`}>Video dọc ngắn: Cerno đăng thành Reels.</div>
+    );
+  if (platform === "youtube")
+    return fmt === "long" ? (
+      <div className={`${s.small} ${s.muted}`}>Video dài{min ? ` (~${min} phút)` : ""} hoặc khung ngang: đăng thành video thường trên kênh.</div>
+    ) : (
+      <div className={`${s.small} ${s.muted}`}>Video dọc tối đa 3 phút: YouTube tự xếp vào Shorts.</div>
+    );
+  return null;
 }

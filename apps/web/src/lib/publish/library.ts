@@ -1,4 +1,4 @@
-import type { PostStatus, VideoItem } from "./types";
+import { videoFormat, type PostStatus, type VideoFormat, type VideoItem } from "./types";
 
 /**
  * Logic thuần của Thư viện video kiểu "bộ sưu tập ảnh in": trạng thái tổng của một video, gom video cùng thẻ thành chồng,
@@ -203,17 +203,7 @@ export function cleanTagColors(raw: unknown): TagColorMap {
   return out;
 }
 
-/** Ngưỡng thời lượng của video ngắn: YouTube nhận Shorts tới 3 phút (từ 10/2024), TikTok/Reels cũng thường dưới mức này. */
-export const SHORT_MAX_SEC = 180;
-export type VideoKind = "short" | "long";
-
-/**
- * Tự nhận diện video ngắn (Short/Reel) hay video dài: dài hơn 3 phút HOẶC khung ngang (rộng > cao) là video dài,
- * còn lại (dọc hoặc vuông, ≤ 3 phút) là Short. Chưa rõ thời lượng thì xét theo khung; chưa rõ cả hai thì coi là Short
- * vì thư viện này chủ yếu dành cho Reels/Shorts/TikTok.
- */
-export function videoKind(v: Pick<VideoItem, "durationSec" | "width" | "height">): VideoKind {
-  if (v.durationSec !== null && v.durationSec > SHORT_MAX_SEC + 0.5) return "long";
-  if (v.width && v.height && v.width > v.height) return "long";
-  return "short";
-}
+/** Video ngắn (Short/Reel) hay video dài: dùng chung quy tắc với bộ đăng bài (`videoFormat` ở types.ts). */
+export { SHORT_MAX_SEC } from "./types";
+export type VideoKind = VideoFormat;
+export const videoKind = (v: Pick<VideoItem, "durationSec" | "width" | "height">): VideoKind => videoFormat(v);

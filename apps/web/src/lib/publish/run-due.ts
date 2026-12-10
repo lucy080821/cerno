@@ -152,7 +152,7 @@ export function nativePatch(r: PublishResult, platform: Platform, attempts: numb
 const isRevoked = (e: unknown) => !!e && typeof e === "object" && (e as { code?: string }).code === "revoked";
 const errMessage = (e: unknown, platform: Platform) =>
   isRevoked(e) ? `Kết nối ${PLATFORM_NAME[platform]} đã bị thu hồi, hãy kết nối lại.` : `Không lấy được quyền truy cập ${PLATFORM_NAME[platform]}, sẽ thử lại.`;
-const PLATFORM_NAME: Record<Platform, string> = { facebook: "Facebook", youtube: "YouTube", tiktok: "TikTok", linkedin: "LinkedIn" };
+const PLATFORM_NAME: Record<Platform, string> = { facebook: "Facebook", youtube: "YouTube", tiktok: "TikTok", instagram: "Instagram", linkedin: "LinkedIn" };
 
 /** Tên tài khoản dùng dựng link (TikTok lưu username vào options lúc soạn bài). */
 const linkAccount = (post: PostRow, conn: Connection): string =>
@@ -187,7 +187,7 @@ export async function publishOne(post: PostRow, deps: RunDeps, opts: { scheduleA
     const patch = patchFor(r, post.attempts, now);
     if (r.state === "published") patch.published_at = iso(publishedAtOf(post, now));
     // Nền tảng xác nhận lần đăng đó đã hỏng hẳn: bỏ mã phiên để lần "Thử lại" sau tải lên từ đầu (không còn nguy cơ đăng trùng).
-    if (r.state === "failed" && !r.retryable) patch.publish_ref = null;
+    if (r.state === "failed" && (!r.retryable || r.restart)) patch.publish_ref = null;
     await deps.save(post.id, patch);
     return r;
   }

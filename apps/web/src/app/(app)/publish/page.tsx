@@ -6,7 +6,7 @@ import { AppShell } from "../AppShell";
 
 export const dynamic = "force-dynamic";
 
-/** Đăng bài lên Facebook Reels, YouTube Shorts, TikTok: chỉ có ở subdomain social (host khác 404, như /insights). */
+/** Đăng bài lên Facebook, YouTube, TikTok, Instagram, LinkedIn (video ngắn lẫn dài, ảnh): chỉ có ở subdomain social (host khác 404, như /insights). */
 export default async function PublishPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

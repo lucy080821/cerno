@@ -37,6 +37,9 @@ export interface VideoRow {
   size_bytes: number | null;
   mime: string | null;
   duration_sec: number | null;
+  /** Khung hình (để biết video ngắn hay dài: Reels/Shorts hay video thường). Thiếu = chưa rõ. */
+  width?: number | null;
+  height?: number | null;
   /** Bản đã in phụ đề (nếu có); bài chọn `options.useSubtitled` thì đăng bản này. */
   subtitled_path?: string | null;
   subtitled_size?: number | null;
@@ -72,6 +75,8 @@ export type PublishResult =
       retryAt?: number;
       /** Đã tạo được phiên trên nền tảng: ghi lại để không upload lại. */
       publishRef?: string | null;
+      /** Nền tảng xác nhận phiên cũ đã bỏ (vd container Instagram hết hạn, chưa đăng): xoá `publish_ref` để lần thử lại tải lên từ đầu. */
+      restart?: boolean;
     };
 
 export interface PublishArgs {

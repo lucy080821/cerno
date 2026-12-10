@@ -424,4 +424,5 @@ export const EN_APPS: Dict = {
   "Lịch đăng 7 ngày tới của tôi còn trống ngày nào?": "Which days in my next 7 days of schedule are still empty?",
   "Tôi đã đăng bao nhiêu bài trong 30 ngày qua, mỗi nền tảng bao nhiêu?": "How many posts did I publish in the last 30 days, and how many on each platform?",
   "Gợi ý kế hoạch đăng các video chưa đăng trong tuần tới.": "Suggest a plan for posting my unposted videos next week.",
+  "Tải video (ngắn hoặc dài) một lần, viết caption, chọn giờ rồi Cerno đăng lên Facebook, YouTube, TikTok, Instagram và LinkedIn giúp bạn.": "Upload a video (short or long) once, write the caption and pick a time, and Cerno posts it to Facebook, YouTube, TikTok, Instagram and LinkedIn for you.",
 };

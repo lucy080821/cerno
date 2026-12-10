@@ -1,6 +1,6 @@
 import type { NavIconName } from "@/components/shell/NavIcon";
 import { isPublishOnly, type VerticalId } from "@/lib/verticals/registry";
-import { VISIBLE_PLATFORMS } from "@/lib/publish/types";
+import { PLATFORM_NAME, VISIBLE_PLATFORMS } from "@/lib/publish/types";
 
 /** Mục điều hướng của thanh bên (dùng chung giữ chỗ khi đang tải và bản thật). */
 export type BadgeKey = "todos" | "alertsFiring";
@@ -98,7 +98,7 @@ export function navFor(vertical: VerticalId | null): NavEntry[] {
 /** Dòng phụ dưới tên trong thẻ đầu thanh bên: bán hàng hiện các kênh có đơn, các subdomain khác nói về dữ liệu của chính nó. */
 export function verticalSubtitle(vertical: VerticalId, sources: number): string {
   if (vertical === "ad") return sources > 0 ? `${sources} nguồn báo cáo quảng cáo` : "Chưa tải báo cáo quảng cáo";
-  if (isPublishOnly(vertical)) return VISIBLE_PLATFORMS.includes("linkedin") ? "Facebook · YouTube · TikTok · LinkedIn" : "Facebook · YouTube · TikTok";
+  if (isPublishOnly(vertical)) return VISIBLE_PLATFORMS.map((p) => PLATFORM_NAME[p]).join(" · ");
   if (vertical === "social") return sources > 0 ? `${sources} nguồn dữ liệu kênh` : "Chưa có dữ liệu kênh";
   if (vertical === "digital") return sources > 0 ? `${sources} nguồn dữ liệu website` : "Chưa có dữ liệu website";
   return "";

@@ -1,9 +1,9 @@
-import { YoutubeOptions, composeCaption } from "../types";
+import { YoutubeOptions, composeCaption, postFormat } from "../types";
 import { count, joinNotice, networkFail, readJsonSafe, type Fetch, type PostRow, type PublishResult, type Publisher } from "./types";
 
 /**
  * YouTube Data API v3, tải lên kiểu resumable (`videos.insert`, 1.600 đơn vị hạn mức/lần): mở phiên kèm thông tin video → PUT từng đoạn
- * 8 MB (`Content-Range`) → nhận id video. Shorts = video dọc ngắn; YouTube tự xếp vào Shorts, không cần cờ riêng.
+ * 8 MB (`Content-Range`) → nhận id video. Shorts = video dọc ngắn; YouTube tự xếp vào Shorts, không cần cờ riêng. Video dài dùng cùng API.
  * Project Google chưa xác minh: video bị ép riêng tư dù chọn công khai (ghi chú `notice`, không coi là lỗi).
  */
 const UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status";
@@ -50,7 +50,10 @@ export function ytMetadata(post: PostRow, scheduleAt?: number | null) {
   };
 }
 
-const shortsUrl = (id: string) => `https://www.youtube.com/shorts/${id}`;
+/** Link xem video: video ngắn (Shorts) mở ở /shorts, video dài ở /watch. */
+export const youtubeUrl = (id: string, format: "short" | "long" = "short") =>
+  format === "long" ? `https://www.youtube.com/watch?v=${id}` : `https://www.youtube.com/shorts/${id}`;
+const shortsUrl = (id: string) => youtubeUrl(id);
 
 /** Lỗi khi sửa/xoá video đã hẹn → câu ghi chú (null = được). Thiếu quyền `youtube.force-ssl` (kết nối cũ) thì YouTube trả 403. */
 function remoteError(status: number, kind: "reschedule" | "remove"): string | null {
@@ -66,16 +69,16 @@ function remoteError(status: number, kind: "reschedule" | "remove"): string | nu
 }
 
 /** Trạng thái video đã hẹn (hàm thuần): đã công khai → published; còn riêng tư chờ giờ → processing. */
-export function ytScheduledState(videoId: string, item: { status?: { privacyStatus?: string; publishAt?: string } } | null, now = Date.now()): PublishResult {
+export function ytScheduledState(videoId: string, item: { status?: { privacyStatus?: string; publishAt?: string } } | null, now = Date.now(), url = shortsUrl(videoId)): PublishResult {
   if (!item) return { state: "failed", retryable: false, message: "Video đã hẹn giờ không còn trên YouTube (có thể đã bị xoá trong YouTube Studio)." };
   const privacy = item.status?.privacyStatus;
-  if (privacy === "public" || privacy === "unlisted") return { state: "published", remoteId: videoId, url: shortsUrl(videoId), publishRef: videoId, notice: null };
+  if (privacy === "public" || privacy === "unlisted") return { state: "published", remoteId: videoId, url, publishRef: videoId, notice: null };
   const at = item.status?.publishAt ? Date.parse(item.status.publishAt) : NaN;
   if (Number.isFinite(at) && at > now - 3 * 3600_000) return { state: "processing", publishRef: videoId };
   return {
     state: "published",
     remoteId: videoId,
-    url: shortsUrl(videoId),
+    url,
     publishRef: videoId,
     notice: "Video vẫn đang ở chế độ riêng tư trên YouTube (giờ hẹn đã bị bỏ). Bạn có thể công khai trong YouTube Studio.",
   };
@@ -191,6 +194,9 @@ export async function addToYoutubePlaylist(videoId: string, playlistId: string, 
 export const youtubePublisher: Publisher = {
   platform: "youtube",
   async publish({ post, video, file, accessToken, cover, scheduleAt, f = fetch }) {
+    // Video dọc ≤ 3 phút YouTube tự xếp vào Shorts; video dài/khung ngang là video thường (cùng một API, chỉ khác link xem).
+    const format = postFormat("youtube", { durationSec: video.duration_sec, width: video.width ?? null, height: video.height ?? null });
+    const watchUrl = (id: string) => youtubeUrl(id, format);
     if (video.kind === "image") return { state: "failed", retryable: false, message: "YouTube không nhận đăng ảnh qua API." };
     const meta = ytMetadata(post, scheduleAt);
     if (!meta.snippet.title.trim()) return { state: "failed", retryable: false, message: "YouTube cần tiêu đề." };
@@ -253,7 +259,7 @@ export const youtubePublisher: Publisher = {
           return {
             state: "scheduled",
             remoteId: video.id,
-            url: shortsUrl(video.id),
+            url: watchUrl(video.id),
             publishRef: video.id,
             notice: joinNotice(
               // App chưa được Google xác minh: YouTube khoá video ở chế độ riêng tư và bỏ giờ hẹn.
@@ -267,7 +273,7 @@ export const youtubePublisher: Publisher = {
         return {
           state: "published",
           remoteId: video.id,
-          url: shortsUrl(video.id),
+          url: watchUrl(video.id),
           notice: joinNotice(
             forcedPrivate ? "YouTube để video ở chế độ riêng tư vì app chưa được Google xác minh. Bạn có thể đổi sang công khai trong YouTube Studio." : null,
             coverNote,
@@ -293,7 +299,7 @@ export const youtubePublisher: Publisher = {
         return r.state === "failed" ? { ...r, retryable: true, publishRef: id } : r;
       }
       const json = await readJsonSafe<{ items?: { status?: { privacyStatus?: string; publishAt?: string } }[] }>(res);
-      return ytScheduledState(id, json?.items?.[0] ?? null);
+      return ytScheduledState(id, json?.items?.[0] ?? null, Date.now(), post.remote_url?.startsWith("https://www.youtube.com/") ? post.remote_url : shortsUrl(id));
     } catch {
       return { state: "processing", publishRef: id };
     }

@@ -157,7 +157,7 @@ export const MEDIA_LIBRARY_DEF: ToolDef = {
   function: {
     name: "media_library",
     description:
-      "Đọc THƯ VIỆN VIDEO và các BÀI ĐĂNG của người dùng (tính năng Đăng bài lên Facebook Reels, YouTube Shorts, TikTok): có bao nhiêu video, video nào chưa đăng, bài nào đã hẹn giờ và lúc nào, bài nào đã đăng, bài nào lỗi và vì sao, lượt xem/thích/bình luận từng bài. " +
+      "Đọc THƯ VIỆN VIDEO và các BÀI ĐĂNG của người dùng (tính năng Đăng bài lên Facebook, YouTube, TikTok, Instagram, LinkedIn; video ngắn lẫn video dài): có bao nhiêu video, video nào chưa đăng, bài nào đã hẹn giờ và lúc nào, bài nào đã đăng, bài nào lỗi và vì sao, lượt xem/thích/bình luận từng bài. " +
       "view=summary (mặc định) = tổng quan: số video, số bài theo trạng thái và nền tảng, lịch sắp đăng, bài đăng gần đây, bài lỗi, video chưa đăng. view=videos = danh sách video (lọc theo từ khoá, not_posted, ngày tải lên). view=posts = danh sách bài (lọc theo platform, status, ngày, từ khoá; sắp xếp theo mới nhất, views_desc, engagement_desc). " +
       "GỌI CÔNG CỤ NÀY TRƯỚC khi trả lời mọi câu hỏi về video, lịch đăng, trạng thái hoặc kết quả bài đăng.",
     parameters: {

@@ -33,6 +33,7 @@ export interface DraftCaptions {
   youtube?: { title: string; description: string; tags: string[] };
   tiktok?: { caption: string };
   facebook?: { caption: string };
+  instagram?: { caption: string };
   linkedin?: { caption: string };
 }
 export interface VideoAnalysis {

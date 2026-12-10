@@ -1,6 +1,7 @@
 import { facebookPages } from "./facebook";
 import { googleYoutube } from "./google";
 import { googleYoutubePublish } from "./google-publish";
+import { instagram } from "./instagram";
 import { linkedin } from "./linkedin";
 import { tiktok } from "./tiktok";
 import { tiktokShop } from "./tiktok-shop";
@@ -13,6 +14,7 @@ const PROVIDERS: Record<string, OAuthProvider> = {
   [googleYoutubePublish.id]: googleYoutubePublish,
   [facebookPages.id]: facebookPages,
   [tiktok.id]: tiktok,
+  [instagram.id]: instagram,
   [linkedin.id]: linkedin,
 };
 

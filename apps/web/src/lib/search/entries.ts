@@ -98,7 +98,7 @@ const VERTICAL_PAGE: Record<NonEcom, Record<string, { hint: string; keywords: st
     sharing: { hint: "Chia sẻ link, nhúng, mời khách xem", keywords: "chia se nhung embed link moi khach hang" },
   },
   social: {
-    publish: { hint: "Đăng video lên Facebook Reels, YouTube Shorts, TikTok cùng lúc hoặc hẹn giờ", keywords: "dang bai len lich hen gio reels shorts tiktok youtube facebook video caption dang video thu vien video publish schedule" },
+    publish: { hint: "Đăng video lên Facebook, YouTube, TikTok, Instagram, LinkedIn cùng lúc hoặc hẹn giờ", keywords: "dang bai len lich hen gio reels shorts tiktok youtube facebook instagram linkedin video dai video caption dang video thu vien video publish schedule" },
     home: { hint: "Xu hướng, nội dung hiệu quả, nên đăng khi nào", keywords: "trang chu home tong quan phan tich kenh insight xu huong noi dung hieu qua gio dang ngay dang tang truong video tot nhat so sanh nen tang" },
     sources: { hint: "Kết nối YouTube Analytics, tải số liệu Facebook, TikTok", keywords: "kenh so lieu nguon du lieu youtube facebook tiktok instagram ket noi tai file" },
     todos: { hint: "Việc nên làm: mất người theo dõi, tương tác giảm", keywords: "viec can lam todo cho kenh nguoi theo doi tuong tac giam tiep can dang bai goi y" },

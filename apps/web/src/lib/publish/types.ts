@@ -4,17 +4,52 @@ import { z } from "zod";
  * Kiểu dùng chung (trình duyệt + máy chủ) của tính năng Đăng bài (subdomain social): nền tảng, trạng thái, tuỳ chọn riêng
  * từng nền tảng và schema kiểm dữ liệu gửi lên API. Không import gì của máy chủ.
  */
-export const PLATFORMS = ["facebook", "youtube", "tiktok", "linkedin"] as const;
+export const PLATFORMS = ["facebook", "youtube", "tiktok", "instagram", "linkedin"] as const;
 export type Platform = (typeof PLATFORMS)[number];
 
+/** Tên nền tảng (tên riêng, không dịch). Video ngắn hay dài thì xem `platformLabel`. */
 export const PLATFORM_LABEL: Record<Platform, string> = {
-  facebook: "Facebook Reels",
-  youtube: "YouTube Shorts",
+  facebook: "Facebook",
+  youtube: "YouTube",
   tiktok: "TikTok",
+  instagram: "Instagram",
   linkedin: "LinkedIn",
 };
 /** Tên ngắn của nền tảng (tên riêng, không dịch). */
-export const PLATFORM_NAME: Record<Platform, string> = { facebook: "Facebook", youtube: "YouTube", tiktok: "TikTok", linkedin: "LinkedIn" };
+export const PLATFORM_NAME: Record<Platform, string> = PLATFORM_LABEL;
+
+/**
+ * Video ngắn (Short/Reel) hay video dài, tự nhận diện từ thời lượng + khung hình đã lưu lúc tải lên (không cần người dùng chọn):
+ * dài hơn 3 phút HOẶC khung ngang (rộng > cao) là video dài; còn lại (dọc/vuông, ≤ 3 phút; chưa rõ thì coi là ngắn) là video ngắn.
+ */
+export const SHORT_MAX_SEC = 180;
+export type VideoFormat = "short" | "long";
+export interface VideoShape {
+  durationSec: number | null;
+  width: number | null;
+  height: number | null;
+}
+export function videoFormat(v: VideoShape): VideoFormat {
+  if (v.durationSec !== null && v.durationSec > SHORT_MAX_SEC + 0.5) return "long";
+  if (v.width && v.height && v.width > v.height) return "long";
+  return "short";
+}
+/**
+ * Facebook Reels Publishing API chỉ nhận video 3–90 giây, khung dọc: video dọc dài hơn (dù vẫn là "Short" với YouTube) được đăng
+ * thành video thường của Page. Kiểm lại với tài liệu Meta khi họ nới giới hạn Reels.
+ */
+export const FB_REEL_MAX_SEC = 90;
+/** Instagram: MỌI video đăng qua API đều là Reels, dài 3 giây – 15 phút. */
+export const IG_VIDEO_MIN_SEC = 3;
+export const IG_VIDEO_MAX_SEC = 15 * 60;
+
+/** Video này lên nền tảng dưới dạng ngắn (Reels/Shorts) hay video thường. TikTok, LinkedIn không phân biệt. */
+export function postFormat(p: Platform, v: VideoShape): VideoFormat {
+  if (p === "instagram") return "short";
+  const f = videoFormat(v);
+  if (p === "facebook" && f === "short" && v.durationSec !== null && v.durationSec > FB_REEL_MAX_SEC + 0.5) return "long";
+  return f;
+}
 
 /**
  * Loại nội dung trong thư viện: video hoặc ảnh (cùng bảng `social_videos`, cột `kind`, migration 0040). Mỗi nền tảng nhận loại nào:
@@ -26,6 +61,7 @@ export const PLATFORM_MEDIA: Record<Platform, MediaKind[]> = {
   facebook: ["video", "image"],
   youtube: ["video"],
   tiktok: ["video", "image"],
+  instagram: ["video", "image"],
   linkedin: ["video", "image"],
 };
 /**
@@ -36,14 +72,23 @@ export const PLATFORM_MEDIA: Record<Platform, MediaKind[]> = {
 export const HIDDEN_PLATFORMS: readonly Platform[] = [];
 export const VISIBLE_PLATFORMS: Platform[] = PLATFORMS.filter((p) => !HIDDEN_PLATFORMS.includes(p));
 export const platformsFor = (kind: MediaKind): Platform[] => VISIBLE_PLATFORMS.filter((p) => PLATFORM_MEDIA[p].includes(kind));
-/** Nhãn nền tảng theo loại nội dung: ảnh lên Facebook là bài ảnh, không phải Reels. */
-export const platformLabel = (p: Platform, kind: MediaKind = "video"): string => (kind === "image" ? PLATFORM_NAME[p] : PLATFORM_LABEL[p]);
+const SHORT_LABEL: Partial<Record<Platform, string>> = { facebook: "Facebook Reels", youtube: "YouTube Shorts", instagram: "Instagram Reels" };
+const LONG_LABEL: Partial<Record<Platform, string>> = { facebook: "Video Facebook", youtube: "Video YouTube", instagram: "Instagram Reels" };
+/**
+ * Nhãn nền tảng theo nội dung: ảnh = tên nền tảng; video có `shape` thì theo dạng thật sẽ đăng (Reels/Shorts hay video thường);
+ * video chưa rõ (vd ô lọc) thì chỉ tên nền tảng.
+ */
+export function platformLabel(p: Platform, kind: MediaKind = "video", shape?: VideoShape | null): string {
+  if (kind === "image" || !shape) return PLATFORM_NAME[p];
+  return (postFormat(p, shape) === "short" ? SHORT_LABEL[p] : LONG_LABEL[p]) ?? PLATFORM_NAME[p];
+}
 
 /** Nhà cung cấp OAuth tương ứng với mỗi nền tảng (oauth_connections.provider). */
 export const PLATFORM_PROVIDER: Record<Platform, string> = {
   facebook: "facebook_pages",
   youtube: "google_youtube_publish",
   tiktok: "tiktok",
+  instagram: "instagram",
   linkedin: "linkedin",
 };
 export const providerPlatform = (provider: string): Platform | null =>
@@ -93,7 +138,7 @@ export const isPlatformScheduled = (p: { status: PostStatus; remoteUrl: string |
 
 /** Nhãn trạng thái hiển thị, phân biệt "Cerno sẽ đăng" với "đã hẹn trên nền tảng". */
 export const postStatusLabel = (p: { status: PostStatus; remoteUrl: string | null; platform: Platform }): string =>
-  isPlatformScheduled(p) ? `Đã hẹn trên ${PLATFORM_LABEL[p.platform].split(" ")[0]}` : STATUS_LABEL[p.status];
+  isPlatformScheduled(p) ? `Đã hẹn trên ${PLATFORM_NAME[p.platform]}` : STATUS_LABEL[p.status];
 
 /** Giới hạn nội dung (kiểm lại với tài liệu mới nhất của từng nền tảng). */
 export const LIMITS = {
@@ -101,6 +146,8 @@ export const LIMITS = {
   youtubeDescription: 5000,
   tiktokCaption: 2200,
   facebookCaption: 2200,
+  /** Instagram: caption tối đa 2.200 ký tự, tối đa 30 hashtag. */
+  instagramCaption: 2200,
   /** Posts API của LinkedIn: commentary tối đa 3.000 ký tự. */
   linkedinCaption: 3000,
   /** Bài ảnh TikTok: tiêu đề tối đa 90 ký tự, mô tả tối đa 4.000. */
@@ -227,6 +274,7 @@ export const PostDraft = z
     if (opt && !opt.safeParse(d.options).success) ctx.addIssue({ code: "custom", message: "Tuỳ chọn không hợp lệ", path: ["options"] });
     if (d.platform === "tiktok" && d.caption.length > LIMITS.tiktokCaption) ctx.addIssue({ code: "custom", message: "Caption quá dài", path: ["caption"] });
     if (d.platform === "facebook" && d.caption.length > LIMITS.facebookCaption) ctx.addIssue({ code: "custom", message: "Caption quá dài", path: ["caption"] });
+    if (d.platform === "instagram" && d.caption.length > LIMITS.instagramCaption) ctx.addIssue({ code: "custom", message: "Caption quá dài", path: ["caption"] });
     if (d.platform === "linkedin" && d.caption.length > LIMITS.linkedinCaption) ctx.addIssue({ code: "custom", message: "Caption quá dài", path: ["caption"] });
   });
 export type PostDraft = z.infer<typeof PostDraft>;

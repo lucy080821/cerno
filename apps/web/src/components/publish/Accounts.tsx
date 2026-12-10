@@ -8,34 +8,58 @@ import { Spinner } from "@/components/Spinner";
 import { ApiError, api } from "./api";
 import type { PublishData } from "./PublishView";
 import s from "./publish.module.css";
+import a from "./accounts.module.css";
 import { PlatformIcon } from "./PlatformIcon";
 
+/** Nền tảng nhận những dạng nội dung nào (video ngắn/dài do Cerno tự nhận diện lúc đăng). */
+const FORMATS: Record<Platform, string> = {
+  facebook: "Reels · Video dài · Ảnh",
+  youtube: "Shorts · Video dài",
+  tiktok: "Video · Ảnh",
+  instagram: "Reels · Ảnh",
+  linkedin: "Video · Ảnh",
+};
+
 const HINT: Record<Platform, string> = {
-  facebook: "Chỉ đăng được lên Fanpage (không đăng lên trang cá nhân). Tối đa 30 Reels mỗi 24 giờ cho mỗi Page.",
-  youtube: "Video dọc ngắn sẽ được YouTube xếp vào Shorts. Khi app Cerno chưa được Google xác minh, video tải lên ở chế độ riêng tư.",
+  facebook: "Đăng lên Fanpage (không đăng lên trang cá nhân). Video dọc ngắn thành Reels (tối đa 30 Reels mỗi 24 giờ cho mỗi Page), video dài hoặc khung ngang thành video thường của Page.",
+  youtube: "Video dọc tối đa 3 phút được YouTube xếp vào Shorts, video dài hoặc khung ngang thành video thường. Khi app Cerno chưa được Google xác minh, video tải lên ở chế độ riêng tư.",
   tiktok: "Khi app Cerno chưa được TikTok duyệt, chỉ đăng được khi tài khoản TikTok để riêng tư và bài ở chế độ Chỉ mình tôi.",
+  instagram: "Đăng Reels (video 3 giây tới 15 phút) và ảnh lên tài khoản Instagram chuyên nghiệp (Doanh nghiệp hoặc Nhà sáng tạo). Không cần Fanpage Facebook.",
   linkedin: "Đăng video và ảnh lên trang LinkedIn cá nhân (chưa hỗ trợ trang công ty). LinkedIn chỉ cấp quyền 60 ngày: hết hạn thì bấm kết nối lại.",
 };
 
+/** Câu chữ theo loại tài khoản của nền tảng (Fanpage, kênh, tài khoản), viết trọn câu để dịch được. */
+const unitOf = (p: Platform) => (p === "facebook" ? "page" : p === "youtube" ? "channel" : "account");
+const COUNT = { page: (n: number) => `${n} Fanpage`, channel: (n: number) => `${n} kênh`, account: (n: number) => `${n} tài khoản` };
+const CONNECTED = { page: (n: number) => `Đã kết nối ${n} Fanpage`, channel: (n: number) => `Đã kết nối ${n} kênh`, account: (n: number) => `Đã kết nối ${n} tài khoản` };
+const EMPTY = { page: "Chưa kết nối Fanpage nào.", channel: "Chưa kết nối kênh nào.", account: "Chưa kết nối tài khoản nào." };
+const ADD_TITLE = { page: "Thêm Fanpage", channel: "Thêm kênh", account: "Thêm tài khoản" };
+
 /** Số ngày còn lại tới mốc phải kết nối lại (làm tròn lên). */
 const daysLeft = (iso: string) => Math.ceil((Date.parse(iso) - Date.now()) / 86400_000);
+const startUrl = (p: Platform) => `/api/oauth/${PLATFORM_PROVIDER[p]}/start?return=/publish`;
+const initial = (name: string) => (name.replace(/^@/, "").trim()[0] ?? "?").toUpperCase();
 
-/** Kết nối Fanpage / kênh YouTube / tài khoản TikTok để đăng bài, và bước chọn Page sau khi đăng nhập Facebook. */
+/**
+ * Tab Tài khoản: mỗi nền tảng một thẻ lớn (2 thẻ mỗi hàng) liệt kê tài khoản đã kết nối; nút "Thêm kết nối" ở đầu trang mở hộp chọn
+ * nền tảng; mỗi thẻ cũng có nút thêm riêng. Sau khi đăng nhập Facebook thì có bước chọn Page.
+ */
 export function Accounts({ data, pick, onPicked }: { data: PublishData; pick: string | null; onPicked: () => void }) {
   const dialog = useDialog();
   const [busy, setBusy] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
 
-  async function disconnect(a: AccountItem) {
+  async function disconnect(acc: AccountItem) {
     const ok = await dialog.confirm({
       title: "Ngắt kết nối tài khoản?",
-      message: `Cerno sẽ không đăng được lên "${a.accountName ?? a.accountId}" nữa. Bài đã hẹn giờ trên tài khoản này sẽ báo lỗi. Bài đã đăng không bị ảnh hưởng.`,
+      message: `Cerno sẽ không đăng được lên "${acc.accountName ?? acc.accountId}" nữa. Bài đã hẹn giờ trên tài khoản này sẽ báo lỗi. Bài đã đăng không bị ảnh hưởng.`,
       confirmText: "Ngắt kết nối",
       tone: "danger",
     });
     if (!ok) return;
-    setBusy(a.id);
+    setBusy(acc.id);
     try {
-      await api.disconnect(a.id);
+      await api.disconnect(acc.id);
       await data.reload();
     } catch (e) {
       await dialog.alert({ title: "Không ngắt được", message: e instanceof ApiError ? e.message : "Thử lại sau." });
@@ -44,46 +68,150 @@ export function Accounts({ data, pick, onPicked }: { data: PublishData; pick: st
     }
   }
 
-  const start = (p: Platform) => `/api/oauth/${PLATFORM_PROVIDER[p]}/start?return=/publish`;
+  const total = data.accounts.length;
+  const platformsUsed = new Set(data.accounts.map((x) => x.platform)).size;
 
   return (
-    <div className={s.form}>
+    <div className={a.wrap}>
       {pick && <PagePicker id={pick} onDone={async () => { onPicked(); await data.reload(); }} />}
-      <div className={s.accounts}>
-        {VISIBLE_PLATFORMS.map((p) => {
-          const list = data.accounts.filter((a) => a.platform === p);
-          const ready = data.configured[p];
-          return (
-            <div key={p} className={s.acc}>
-              <strong className={s.platformCell}><PlatformIcon platform={p} size={18} />{PLATFORM_LABEL[p]}</strong>
-              <span className={`${s.small} ${s.muted}`}>{HINT[p]}</span>
-              {list.length > 0 && (
-                <ul className={s.accList}>
-                  {list.map((a) => (
-                    <li key={a.id} className={s.row}>
-                      <span data-i18n-skip>{a.accountName ?? a.accountId}</span>
-                      {a.status === "revoked" && <span className={s.dot} data-s="failed">Cần kết nối lại</span>}
-                      {a.status === "active" && a.reconnectBy && <ReconnectBy iso={a.reconnectBy} />}
-                      <span className={s.spacer} />
-                      <button className={`${s.link} ${s.danger}`} disabled={busy === a.id} onClick={() => disconnect(a)}>Ngắt</button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {ready ? (
-                <a className={`${s.btn} ${list.length ? "" : s.primary}`} href={start(p)}>
-                  {list.length ? (p === "facebook" ? "Kết nối thêm Page" : p === "linkedin" ? "Kết nối lại hoặc thêm tài khoản" : "Kết nối thêm tài khoản") : `Kết nối ${PLATFORM_LABEL[p]}`}
-                </a>
-              ) : (
-                <button className={s.btn} disabled title="Chưa cấu hình trên máy chủ">Chưa bật trên máy chủ</button>
-              )}
-            </div>
-          );
-        })}
+      <div className={a.toolbar}>
+        <div>
+          <h2 className={a.h2}>Tài khoản đã kết nối</h2>
+          <p className={a.sub}>
+            {total ? `${total} tài khoản trên ${platformsUsed} nền tảng. Cerno đăng bài bằng các tài khoản này.` : "Chưa kết nối tài khoản nào. Kết nối ít nhất một nền tảng để bắt đầu đăng bài."}
+          </p>
+        </div>
+        <button className={a.addBtn} onClick={() => setAdding(true)}>
+          <span aria-hidden>＋</span> Thêm kết nối
+        </button>
       </div>
-      {data.accounts.some((a) => a.platform === "tiktok" || a.platform === "youtube") && (
+
+      <div className={a.grid}>
+        {VISIBLE_PLATFORMS.map((p) => (
+          <PlatformCard key={p} platform={p} accounts={data.accounts.filter((x) => x.platform === p)} ready={data.configured[p]} busy={busy} onDisconnect={disconnect} />
+        ))}
+      </div>
+
+      {data.accounts.some((x) => x.platform === "tiktok" || x.platform === "youtube") && (
         <div className={`${s.notice} ${s.info}`}>Trong thời gian Cerno chờ TikTok và Google duyệt, bài đăng có thể ở chế độ riêng tư. Bạn tự đổi sang công khai trong app TikTok hoặc YouTube Studio.</div>
       )}
+      {adding && <AddConnection data={data} onClose={() => setAdding(false)} />}
+    </div>
+  );
+}
+
+function PlatformCard({ platform: p, accounts, ready, busy, onDisconnect }: { platform: Platform; accounts: AccountItem[]; ready: boolean; busy: string | null; onDisconnect: (x: AccountItem) => void }) {
+  const has = accounts.length > 0;
+  return (
+    <section className={a.card} data-p={p}>
+      <header className={a.cardHead}>
+        <span className={a.logo}><PlatformIcon platform={p} size={26} /></span>
+        <div className={a.cardTitle}>
+          <strong>{PLATFORM_LABEL[p]}</strong>
+          <span className={a.formats}>{FORMATS[p]}</span>
+        </div>
+        {has && <span className={a.count}>{COUNT[unitOf(p)](accounts.length)}</span>}
+        {ready ? (
+          <a className={a.cardAdd} href={startUrl(p)} title={p === "linkedin" ? "Kết nối lại hoặc thêm tài khoản" : ADD_TITLE[unitOf(p)]}>
+            ＋ <span>{p === "linkedin" && has ? "Kết nối lại" : "Thêm"}</span>
+          </a>
+        ) : (
+          <span className={a.off} title="Chưa cấu hình trên máy chủ">Chưa bật</span>
+        )}
+      </header>
+      <p className={a.hint}>{HINT[p]}</p>
+      {has ? (
+        <ul className={a.list}>
+          {accounts.map((x) => (
+            <li key={x.id} className={a.item}>
+              <span className={a.avatar} aria-hidden data-i18n-skip>{initial(x.accountName ?? x.accountId)}</span>
+              <div className={a.itemMain}>
+                <span className={a.name} data-i18n-skip>{x.accountName ?? x.accountId}</span>
+                <span className={a.state}>
+                  {x.status === "revoked" ? <span className={s.dot} data-s="failed">Cần kết nối lại</span> : x.reconnectBy ? <ReconnectBy iso={x.reconnectBy} /> : <span className={s.dot} data-s="published">Đang hoạt động</span>}
+                </span>
+                {x.status === "revoked" && x.lastError && <span className={a.err} data-i18n-skip>{x.lastError}</span>}
+              </div>
+              {x.status === "revoked" && ready && <a className={a.ghost} href={startUrl(p)}>Kết nối lại</a>}
+              <button className={a.ghostDanger} disabled={busy === x.id} onClick={() => onDisconnect(x)}>{busy === x.id ? "Đang ngắt…" : "Ngắt kết nối"}</button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className={a.empty}>
+          <span>{EMPTY[unitOf(p)]}</span>
+          {ready ? (
+            <a className={a.connect} href={startUrl(p)}>Kết nối {PLATFORM_LABEL[p]}</a>
+          ) : (
+            <span className={a.off}>Chưa bật trên máy chủ</span>
+          )}
+        </div>
+      )}
+      {p === "instagram" && <InstagramSteps />}
+    </section>
+  );
+}
+
+/** Hướng dẫn ngắn cho người dùng trước khi kết nối Instagram (tài khoản phải là tài khoản chuyên nghiệp). */
+export function InstagramSteps({ open = false }: { open?: boolean }) {
+  return (
+    <details className={a.guide} open={open}>
+      <summary>Cách kết nối Instagram</summary>
+      <ol>
+        <li>Trong app Instagram: Cài đặt → Loại tài khoản và công cụ → <b>Chuyển sang tài khoản chuyên nghiệp</b> (chọn Nhà sáng tạo hoặc Doanh nghiệp). Miễn phí, không cần Fanpage.</li>
+        <li>Bấm <b>Kết nối Instagram</b>, đăng nhập ĐÚNG tài khoản muốn đăng bài rồi bấm Cho phép.</li>
+        <li>Xong: tài khoản hiện ở đây. Video tối đa 15 phút được đăng thành Reels, ảnh thành bài ảnh. Instagram cho tối đa 100 bài mỗi 24 giờ.</li>
+        <li>Quyền tự gia hạn mỗi lần Cerno đăng bài. Nếu 60 ngày liền không đăng gì, Instagram sẽ yêu cầu kết nối lại.</li>
+      </ol>
+    </details>
+  );
+}
+
+/** Hộp "Thêm kết nối": chọn nền tảng rồi chuyển sang trang đăng nhập của nền tảng đó. */
+function AddConnection({ data, onClose }: { data: PublishData; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className={s.overlay} role="dialog" aria-modal="true" aria-label="Thêm kết nối" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className={a.modal}>
+        <div className={a.modalHead}>
+          <div>
+            <h3 className={a.h3}>Thêm kết nối</h3>
+            <p className={a.sub}>Chọn nền tảng muốn kết nối. Bạn sẽ được chuyển sang trang đăng nhập của nền tảng đó để cấp quyền đăng bài.</p>
+          </div>
+          <button className={a.close} onClick={onClose} aria-label="Đóng">✕</button>
+        </div>
+        <div className={a.pickGrid}>
+          {VISIBLE_PLATFORMS.map((p) => {
+            const n = data.accounts.filter((x) => x.platform === p).length;
+            const ready = data.configured[p];
+            const body = (
+              <>
+                <span className={a.logo}><PlatformIcon platform={p} size={26} /></span>
+                <span className={a.pickText}>
+                  <strong>{PLATFORM_LABEL[p]}</strong>
+                  <span className={a.formats}>{FORMATS[p]}</span>
+                  <span className={a.pickState}>{!ready ? "Chưa bật trên máy chủ" : n ? CONNECTED[unitOf(p)](n) : "Chưa kết nối"}</span>
+                </span>
+                {ready && <span className={a.arrow} aria-hidden>→</span>}
+              </>
+            );
+            return ready ? (
+              <a key={p} className={a.pick} href={startUrl(p)}>{body}</a>
+            ) : (
+              <div key={p} className={a.pick} aria-disabled="true">{body}</div>
+            );
+          })}
+        </div>
+        {VISIBLE_PLATFORMS.includes("instagram") && (
+          <div className={a.modalFoot}>
+            <InstagramSteps />
+          </div>
+        )}
+      </div>
     </div>
   );
 }
