@@ -7,6 +7,7 @@ import { creatorInfo } from "@/lib/publish/publishers/tiktok";
 import { listYoutubeCategories, listYoutubePlaylists } from "@/lib/publish/publishers/youtube";
 import { YT_MANAGE } from "@/lib/oauth/google-publish";
 import { guard, jsonError } from "@/lib/server/publish/http";
+import { forgetAvatar } from "@/lib/server/publish/avatar";
 import { ensureRuntimeConfig } from "@/lib/server/runtime-config";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -106,5 +107,6 @@ export async function DELETE(req: Request) {
   const { data: c } = await admin.from("oauth_connections").select("provider").eq("id", id).eq("workspace_id", auth.workspaceId).maybeSingle();
   if (!c || !PROVIDERS.includes(c.provider as string)) return jsonError("Không tìm thấy tài khoản", 404);
   await deleteConnection(admin, auth.workspaceId, id);
+  forgetAvatar(id);
   return NextResponse.json({ ok: true });
 }

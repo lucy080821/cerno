@@ -124,7 +124,7 @@ function PlatformCard({ platform: p, accounts, ready, busy, onDisconnect }: { pl
         <ul className={a.list}>
           {accounts.map((x) => (
             <li key={x.id} className={a.item}>
-              <span className={a.avatar} aria-hidden data-i18n-skip>{initial(x.accountName ?? x.accountId)}</span>
+              <Avatar id={x.id} name={x.accountName ?? x.accountId} />
               <div className={a.itemMain}>
                 <span className={a.name} data-i18n-skip>{x.accountName ?? x.accountId}</span>
                 <span className={a.state}>
@@ -287,5 +287,17 @@ function PagePicker({ id, onDone }: { id: string; onDone: () => Promise<void> })
         </div>
       )}
     </div>
+  );
+}
+
+/** Ảnh đại diện thật lấy từ nền tảng (qua máy chủ Cerno); chưa tải xong hoặc không có ảnh thì hiện chữ cái đầu. */
+function Avatar({ id, name }: { id: string; name: string }) {
+  const [ok, setOk] = useState(true);
+  return (
+    <span className={a.avatar} aria-hidden data-i18n-skip>
+      {initial(name)}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {ok && <img className={a.avatarImg} src={`/api/publish/accounts/${id}/avatar`} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setOk(false)} />}
+    </span>
   );
 }
