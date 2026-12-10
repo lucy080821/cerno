@@ -172,6 +172,20 @@ export function coverOf(options: Record<string, unknown> | null | undefined): Po
   return r.success && (r.data.path || r.data.timeMs !== undefined) ? r.data : null;
 }
 
+/**
+ * Ảnh bìa người dùng đã chọn cho MỘT video (để hiện ở thư viện thay cho khung hình tự động): lấy ảnh `cover.path` của bài
+ * theo thứ tự YouTube → Facebook → LinkedIn → TikTok, bỏ bài đã huỷ. Chỉ nhận đường dẫn nằm trong thư mục `covers/` của đúng workspace.
+ */
+export function libraryCoverPath(posts: { platform: string; status: string; options?: Record<string, unknown> | null }[], workspaceId: string): string | null {
+  const order = ["youtube", "facebook", "linkedin", "tiktok"];
+  const ranked = posts.filter((p) => p.status !== "canceled").sort((a, b) => order.indexOf(a.platform) - order.indexOf(b.platform));
+  for (const p of ranked) {
+    const path = coverOf(p.options)?.path;
+    if (path && path.startsWith(`${workspaceId}/covers/`) && !path.includes("..")) return path;
+  }
+  return null;
+}
+
 /** Danh mục YouTube hay dùng (id theo vùng VN/US). */
 export const YT_CATEGORIES: [string, string][] = [
   ["1", "Phim và hoạt hình"],
