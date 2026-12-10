@@ -767,4 +767,8 @@ export const EN_PUBLISH: Dict = {
   "{0} không nhận đăng ảnh qua API": "{0} does not accept image posts via the API",
   "{0} không nhận đăng video qua API": "{0} does not accept video posts via the API",
   "Chọn ai được xem ảnh trên TikTok": "Choose who can see the image on TikTok",
+  "Vui lòng đợi…": "Please wait…",
+  "Đang đăng bài lên các nền tảng. Đừng đóng cửa sổ này.": "Publishing to the platforms. Please don't close this window.",
+  "Đang lưu lịch đăng. Đừng đóng cửa sổ này.": "Saving the schedule. Please don't close this window.",
+  "Đang lưu bản nháp. Đừng đóng cửa sổ này.": "Saving the draft. Please don't close this window.",
 };

@@ -619,13 +619,22 @@ export function Composer({
           {sameTime && <input type="datetime-local" className={s.input} value={time} onChange={(e) => setTime(e.target.value)} aria-label="Giờ đăng (giờ Việt Nam)" />}
           <span className={`${s.small} ${s.muted}`}>Giờ Việt Nam</span>
           <span className={s.spacer} />
-          <button className={s.btn} onClick={() => save("draft")} disabled={!!busy}>{busy === "draft" ? "Đang lưu…" : "Lưu nháp"}</button>
-          <button className={s.btn} onClick={() => save("schedule")} disabled={!!busy || live.length === 0}>{busy === "schedule" ? "Đang lưu…" : "Lên lịch"}</button>
+          <button className={s.btn} onClick={() => save("draft")} disabled={!!busy}>{busy === "draft" ? <><Spinner size={12} inline />Đang lưu…</> : "Lưu nháp"}</button>
+          <button className={s.btn} onClick={() => save("schedule")} disabled={!!busy || live.length === 0}>{busy === "schedule" ? <><Spinner size={12} inline />Đang lưu…</> : "Lên lịch"}</button>
           <button className={`${s.btn} ${s.primary}`} onClick={() => save("now")} disabled={!!busy || live.length === 0}>
             {busy === "now" ? <><Spinner size={12} inline />Đang đăng…</> : live.length === plats.length && plats.length > 1 ? "Đăng lên tất cả ngay" : `Đăng ngay (${live.length})`}
           </button>
         </div>
       </div>
+      {(busy === "draft" || busy === "schedule" || busy === "now") && (
+        <div className={s.waitLayer} role="status" aria-live="polite">
+          <div className={s.waitCard}>
+            <Spinner size={28} />
+            <strong>Vui lòng đợi…</strong>
+            <span className={`${s.small} ${s.muted}`}>{busy === "now" ? "Đang đăng bài lên các nền tảng. Đừng đóng cửa sổ này." : busy === "schedule" ? "Đang lưu lịch đăng. Đừng đóng cửa sổ này." : "Đang lưu bản nháp. Đừng đóng cửa sổ này."}</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
