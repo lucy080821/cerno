@@ -116,7 +116,7 @@ Dashboard/
    ├─ migrations/0024_dashboard_revisions.sql ✅ lịch sử phiên bản dashboard (`dashboard_revisions`, nút "Lịch sử" ở TopBar editor)
    ├─ migrations/0028_report_vertical.sql ✅ subdomain đặt báo cáo định kỳ theo workspace (cột `report_subscriptions.vertical`)
    ├─ migrations/0027_todo_actions.sql ✅ việc đã làm + đo kết quả trước/sau (`todo_actions`, tab "Đã làm" ở trang Việc cần làm)
-   ├─ migrations/0041_instagram.sql   ✅ Instagram (Reels + ảnh) cho Đăng bài: social_posts.platform nhận thêm instagram (CHƯA chạy trên Supabase thật, chạy SAU 0040)
+   ├─ migrations/0041_instagram.sql   ✅ Instagram (Reels + ảnh) cho Đăng bài: social_posts.platform nhận thêm instagram (ĐÃ chạy trên Supabase "dashboard" 10/12/2026)
    ├─ migrations/0040_linkedin_images.sql ✅ LinkedIn + thư viện ảnh (cột `social_videos.kind`, nền tảng `linkedin`; ĐÃ chạy trên Supabase "dashboard" 09/12/2026)
    ├─ migrations/0038_video_subtitles.sql ✅ phụ đề video (dòng phụ đề + bản in phụ đề; CHƯA chạy trên Supabase thật, chạy SAU 0037)
    ├─ migrations/0036_social_publisher.sql ✅ Đăng bài 3 nền tảng (video, bài đăng, key AI của người dùng, bucket `social-videos`, nâng giới hạn kết nối OAuth lên 20; CHƯA chạy trên Supabase thật)
