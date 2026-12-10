@@ -1,7 +1,7 @@
 "use client";
 
 import { SUB_FONT, toAss, type SubLine, type SubStyle } from "./subtitles";
-import { MAX_VIDEO_BYTES } from "@/lib/limits";
+import { MAX_STORAGE_OBJECT_BYTES } from "@/lib/limits";
 
 /**
  * In phụ đề thẳng vào video bằng ffmpeg.wasm (bản một luồng: không cần SharedArrayBuffer nên chạy ở mọi trang).
@@ -123,7 +123,7 @@ export async function burnSubtitles(input: BurnInput): Promise<Blob> {
     if (!data.byteLength) throw new BurnError("Không in được phụ đề vào video này.");
     // Sao chép ra bộ nhớ của trang (dữ liệu gốc thuộc worker).
     const blob = new Blob([new Uint8Array(data)], { type: "video/mp4" });
-    if (blob.size > MAX_VIDEO_BYTES) throw new BurnError(`Bản có phụ đề nặng ${(blob.size / 1024 / 1024).toFixed(0)} MB, vượt ${MAX_VIDEO_BYTES / 1024 / 1024} MB. Hãy in lại ở chế độ Nhanh.`);
+    if (blob.size > MAX_STORAGE_OBJECT_BYTES) throw new BurnError(`Bản có phụ đề nặng ${(blob.size / 1024 / 1024).toFixed(0)} MB, vượt ${MAX_STORAGE_OBJECT_BYTES / 1024 / 1024} MB. Hãy in lại ở chế độ Nhanh.`);
     input.onProgress?.(100);
     return blob;
   } catch (e) {

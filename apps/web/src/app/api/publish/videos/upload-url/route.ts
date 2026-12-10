@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { MAX_IMAGE_BYTES, MAX_SOCIAL_IMAGES, MAX_SOCIAL_VIDEOS, MAX_VIDEO_BYTES } from "@/lib/limits";
+import { STORAGE_PART_BYTES, partCount, partObjects, withParts } from "@/lib/publish/parts";
 import { guard, jsonError, missingTable, MIGRATION_MSG, readJson } from "@/lib/server/publish/http";
 import { ALLOWED_VIDEO_MIME, imagePath, thumbPath, VIDEO_BUCKET, videoPath } from "@/lib/server/publish/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
   const ext = image ? (mime === "image/jpeg" ? "jpg" : null) : ALLOWED_VIDEO_MIME[mime];
   if (!ext) return jsonError(image ? "Ảnh phải ở dạng JPEG." : "Chỉ nhận video MP4, MOV hoặc WebM.", 400);
   if (image && size > MAX_IMAGE_BYTES) return jsonError(`Ảnh lớn hơn ${MAX_IMAGE_BYTES / 1024 / 1024} MB.`, 413);
-  if (!image && size > MAX_VIDEO_BYTES) return jsonError(`Video lớn hơn ${MAX_VIDEO_BYTES / 1024 / 1024} MB.`, 413);
+  if (!image && size > MAX_VIDEO_BYTES) return jsonError(`Video lớn hơn ${MAX_VIDEO_BYTES / 1024 / 1024 / 1024} GB.`, 413);
 
   const admin = createAdminClient();
   let countQ = admin.from("social_videos").select("id", { count: "exact", head: true }).eq("workspace_id", auth.workspaceId);
@@ -51,7 +52,8 @@ export async function POST(req: Request) {
     return jsonError(image ? `Đã đạt giới hạn ${max} ảnh. Xoá bớt ảnh cũ để tải thêm.` : `Đã đạt giới hạn ${max} video. Xoá bớt video cũ để tải thêm.`, 403);
 
   const id = randomUUID();
-  const path = image ? imagePath(auth.workspaceId, id, randomBytes(4).toString("hex")) : videoPath(auth.workspaceId, id, ext);
+  // Video lớn hơn một phần được lưu thành nhiều object (gói Free của Supabase chặn 50 MB/file, xem lib/publish/parts.ts).
+  const path = image ? imagePath(auth.workspaceId, id, randomBytes(4).toString("hex")) : withParts(videoPath(auth.workspaceId, id, ext), partCount(size));
   const thumb = thumbPath(auth.workspaceId, id);
   const name = (title?.trim() || filename.replace(/\.[^.]+$/, "")).slice(0, 200);
   const { error } = await admin.from("social_videos").insert({
@@ -66,10 +68,12 @@ export async function POST(req: Request) {
   });
   if (error) return jsonError("Không tạo được mục mới", 500);
   const bucket = admin.storage.from(VIDEO_BUCKET);
-  const [v, t] = await Promise.all([bucket.createSignedUploadUrl(path), bucket.createSignedUploadUrl(thumb)]);
-  if (v.error || !v.data) {
+  const [parts, t] = await Promise.all([Promise.all(partObjects(path).map((p) => bucket.createSignedUploadUrl(p))), bucket.createSignedUploadUrl(thumb)]);
+  if (parts.some((v) => v.error || !v.data)) {
     await admin.from("social_videos").delete().eq("id", id);
     return jsonError("Không tạo được link tải lên. Kiểm tra bucket social-videos đã được tạo (migration 0036).", 500);
   }
-  return NextResponse.json({ videoId: id, upload: v.data.signedUrl, thumbUpload: t.data?.signedUrl ?? null });
+  const uploads = parts.map((v) => v.data!.signedUrl);
+  // `upload` giữ cho file đơn (ảnh, video nhỏ); video nhiều phần gửi lần lượt từng đoạn `partBytes` vào `uploads`.
+  return NextResponse.json({ videoId: id, upload: uploads[0], uploads, partBytes: STORAGE_PART_BYTES, thumbUpload: t.data?.signedUrl ?? null });
 }

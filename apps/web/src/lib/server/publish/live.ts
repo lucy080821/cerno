@@ -10,44 +10,45 @@ import type { PostRow, VideoRow, VideoSource } from "@/lib/publish/publishers/ty
 import type { RunDeps } from "@/lib/publish/run-due";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { COVER_MAX_BYTES } from "@/lib/publish/types";
-import { VIDEO_BUCKET, readCover } from "./storage";
+import { isMultipart } from "@/lib/publish/parts";
+import { readCover, storedReader } from "./storage";
 
 export const PUBLISHERS = { facebook: facebookPublisher, youtube: youtubePublisher, tiktok: tiktokPublisher, linkedin: linkedinPublisher };
 
 const POST_COLS =
   "id, workspace_id, video_id, platform, connection_id, title, caption, hashtags, options, consent_at, scheduled_at, status, publish_ref, remote_id, remote_url, attempts, created_at, published_at, stats_at";
 
-/** Nguồn file: link có chữ ký 1 giờ (Facebook tự tải) + đọc theo khoảng byte (YouTube/TikTok gửi từng đoạn). */
+/**
+ * Nguồn file: link có chữ ký 1 giờ (Facebook tự tải) + đọc theo khoảng byte (YouTube/TikTok/LinkedIn gửi từng đoạn).
+ * Video lưu nhiều phần (`lib/publish/parts.ts`) không có một link Storage duy nhất: link cho Facebook là proxy trên tên miền Cerno.
+ */
 export function storageSource(admin: SupabaseClient, video: VideoRow, opts: { subtitled?: boolean } = {}): VideoSource | null {
   const path = opts.subtitled ? video.subtitled_path : video.storage_path;
   const bytes = opts.subtitled ? video.subtitled_size : video.size_bytes;
   if (!path || !bytes) return null;
-  let cached: { url: string; at: number } | null = null;
-  const url = async () => {
-    if (cached && Date.now() - cached.at < 30 * 60_000) return cached.url;
-    const { data, error } = await admin.storage.from(VIDEO_BUCKET).createSignedUrl(path, 3600);
-    if (error || !data) throw new Error("Không tạo được link video");
-    cached = { url: data.signedUrl, at: Date.now() };
-    return cached.url;
+  const size = Number(bytes);
+  const reader = storedReader(admin, path, size);
+  const multi = isMultipart(path);
+  const proxy = () => {
+    try {
+      return mediaUrl(process.env.NEXT_PUBLIC_SITE_URL, path, mediaSecret(), Date.now(), multi ? size : undefined);
+    } catch {
+      return null;
+    }
   };
   return {
-    size: Number(bytes),
+    size,
     mime: opts.subtitled ? "video/mp4" : video.mime ?? (video.kind === "image" ? "image/jpeg" : "video/mp4"),
-    signedUrl: url,
+    async signedUrl() {
+      if (!multi) return reader.signedUrl();
+      const url = proxy();
+      if (!url) throw new Error("Video lớn cần NEXT_PUBLIC_SITE_URL (https) để nền tảng tải file về");
+      return url;
+    },
     async publicUrl() {
-      try {
-        return mediaUrl(process.env.NEXT_PUBLIC_SITE_URL, path, mediaSecret());
-      } catch {
-        return null;
-      }
+      return proxy();
     },
-    async read(start, end) {
-      const res = await fetch(await url(), { headers: { range: `bytes=${start}-${end - 1}` }, signal: AbortSignal.timeout(120_000) });
-      if (!res.ok) throw new Error("Không đọc được video");
-      const buf = new Uint8Array(await res.arrayBuffer());
-      // Máy chủ không hỗ trợ Range (trả cả file): tự cắt.
-      return res.status === 206 ? buf : buf.slice(start, end);
-    },
+    read: (start, end) => reader.read(start, end),
   };
 }
 

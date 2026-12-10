@@ -3,7 +3,7 @@ import { z } from "zod";
 import { parseSubtitleDoc } from "@/lib/publish/subtitles";
 import { parseTranscript, plainText, type TSegment } from "@/lib/publish/transcript";
 import { guard, jsonError, readJson } from "@/lib/server/publish/http";
-import { removeObjects, removeVideoCovers, signedUrl, subtitledPath, thumbPath } from "@/lib/server/publish/storage";
+import { removeObjects, removeVideoCovers, signedUrl, subtitledPath, thumbPath, videoViewUrl } from "@/lib/server/publish/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -18,17 +18,17 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (auth instanceof NextResponse) return auth;
   const { id } = await params;
   const run = (cols: string) => auth.supabase.from("social_videos").select(cols).eq("id", id).eq("workspace_id", auth.workspaceId).maybeSingle();
-  const A = "storage_path, analysis_status, analysis_error, transcript, ai_draft";
+  const A = "storage_path, size_bytes, analysis_status, analysis_error, transcript, ai_draft";
   let res = await run(`${A}, subtitles, subtitled_path, subtitled_size, subtitled_at`);
   if (res.error?.code === "42703") res = await run(A);
-  if (res.error?.code === "42703") res = await run("storage_path");
+  if (res.error?.code === "42703") res = await run("storage_path, size_bytes");
   const row = res.data as unknown as Record<string, unknown> | null;
   if (!row) return jsonError("Không tìm thấy video", 404);
   // Mô tả hình ảnh AI soạn (migration 0039): đọc riêng để thiếu cột không làm hỏng phần còn lại.
   const vis = await run("visual_summary");
   const visual = vis.error ? null : (((vis.data as unknown as { visual_summary?: string | null } | null)?.visual_summary) ?? null);
   const admin = createAdminClient();
-  const url = await signedUrl(admin, row.storage_path as string | null);
+  const url = await videoViewUrl(admin, row.storage_path as string | null, row.size_bytes as number | null);
   const subPath = (row.subtitled_path as string | null | undefined) ?? null;
   const subUrl = await signedUrl(admin, subPath);
   const tr = parseTranscript(row.transcript);

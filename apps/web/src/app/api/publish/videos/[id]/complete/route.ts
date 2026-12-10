@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES } from "@/lib/limits";
 import { guard, jsonError, readJson } from "@/lib/server/publish/http";
-import { headBytes, objectSize, removeObjects, thumbPath } from "@/lib/server/publish/storage";
+import { headBytes, objectSize, removeObjects, storedSize, thumbPath } from "@/lib/server/publish/storage";
 import { isJpeg } from "@/lib/publish/frames";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -31,7 +31,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (res.error?.code === "42703") res = await admin.from("social_videos").select("id, storage_path, status").eq("id", id).eq("workspace_id", auth.workspaceId).maybeSingle();
   const row = res.data as { id: string; storage_path: string | null; status: string; kind?: string } | null;
   if (!row?.storage_path) return jsonError("Không tìm thấy video", 404);
-  const size = await objectSize(admin, row.storage_path as string);
+  const size = row.kind === "image" ? await objectSize(admin, row.storage_path) : await storedSize(admin, row.storage_path);
   if (size === null) {
     await admin.from("social_videos").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", id);
     return jsonError("Chưa thấy file video trên máy chủ, hãy tải lại.", 400);

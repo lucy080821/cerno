@@ -123,10 +123,12 @@ export const PLANNED_PAID = {
 export const REVISIONS_FREE = { auto: 20, named: 20 } as const;
 
 /**
- * Đăng bài (subdomain social, migration 0036). Dung lượng mỗi video khớp `file_size_limit` của bucket `social-videos`
- * (50 MB = giới hạn gói Free của Supabase); lên gói Pro thì nâng cả hai. Số video khớp trigger `limit_social_videos`.
+ * Đăng bài (subdomain social, migration 0036). Mỗi OBJECT trên Storage ≤ `MAX_STORAGE_OBJECT_BYTES` (50 MB = `file_size_limit` của bucket
+ * `social-videos`, cũng là giới hạn cứng của gói Free Supabase); video lớn hơn được tải thành nhiều phần 45 MB (`lib/publish/parts.ts`),
+ * nên một video tối đa `MAX_VIDEO_BYTES`. Lưu ý gói Free chỉ có 1 GB dung lượng Storage cho cả dự án. Số video khớp trigger `limit_social_videos`.
  */
-export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+export const MAX_STORAGE_OBJECT_BYTES = 50 * 1024 * 1024;
+export const MAX_VIDEO_BYTES = 1024 * 1024 * 1024;
 export const MAX_SOCIAL_VIDEOS = 500;
 /** Thư viện ảnh của trang Đăng bài: tối đa 500 ảnh/workspace (đếm riêng với video, migration 0040), mỗi ảnh JPEG ≤ 10 MB. */
 export const MAX_SOCIAL_IMAGES = 500;

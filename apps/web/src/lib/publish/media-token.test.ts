@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MEDIA_TTL_MS, createMediaToken, mediaSecret, mediaUrl, verifyMediaToken } from "./media-token";
+import { MEDIA_TTL_MS, createMediaToken, mediaSecret, mediaUrl, verifyMedia, verifyMediaToken } from "./media-token";
 
 const secret = mediaSecret({ TOKEN_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64") });
 const path = "11111111-1111-1111-1111-111111111111/22222222-2222-2222-2222-222222222222-0a1b2c3d.jpg";
@@ -32,5 +32,16 @@ describe("link proxy ảnh có chữ ký", () => {
   });
   it("khoá sai độ dài → lỗi", () => {
     expect(() => mediaSecret({ TOKEN_ENCRYPTION_KEY: "abc" })).toThrow();
+  });
+  it("video nhiều phần: mã mang dung lượng, sửa dung lượng thì hỏng chữ ký", () => {
+    const vp = "11111111-1111-1111-1111-111111111111/22222222-2222-2222-2222-222222222222.mp4#p3";
+    const t = createMediaToken(vp, secret, 0, 123456);
+    expect(verifyMedia(t, secret, 0)).toEqual({ path: vp, size: 123456 });
+    expect(() => createMediaToken(vp, secret, 0)).toThrow();
+    expect(() => createMediaToken(vp.replace("#p3", ""), secret, 0, 10)).toThrow();
+    const [, sig] = t.split(".");
+    const forged = Buffer.from(JSON.stringify({ p: vp, x: 9e12, s: 999999999 })).toString("base64url");
+    expect(verifyMedia(`${forged}.${sig}`, secret, 0)).toBeNull();
+    expect(verifyMedia(createMediaToken(path, secret, 0), secret, 0)).toEqual({ path, size: null });
   });
 });

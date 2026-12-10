@@ -1,5 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { createMediaToken, mediaSecret } from "@/lib/publish/media-token";
+import { partObjects, partSlices, splitStored, validPartSizes } from "@/lib/publish/parts";
 
 /** Bucket riêng tư chứa video (migration 0036). Đường dẫn luôn bắt đầu bằng workspace id để policy kiểm được quyền. */
 export const VIDEO_BUCKET = "social-videos";
@@ -67,8 +69,9 @@ export async function objectSize(admin: SupabaseClient, path: string): Promise<n
   return Number.isFinite(size) ? size : 0;
 }
 
+/** Xoá object; đường dẫn video nhiều phần (`…#pN`) được mở thành mọi phần của nó. */
 export async function removeObjects(admin: SupabaseClient, paths: (string | null | undefined)[]): Promise<void> {
-  const list = paths.filter((p): p is string => !!p);
+  const list = paths.filter((p): p is string => !!p).flatMap(partObjects);
   if (list.length) await admin.storage.from(VIDEO_BUCKET).remove(list);
 }
 
@@ -95,6 +98,116 @@ export async function headBytes(admin: SupabaseClient, path: string, n = 16): Pr
     const res = await fetch(url, { headers: { range: `bytes=0-${n - 1}` }, signal: AbortSignal.timeout(15_000) });
     if (!res.ok) return null;
     return new Uint8Array(await res.arrayBuffer()).slice(0, n);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Tổng dung lượng của video đã tải lên (một file hoặc nhiều phần). null = thiếu file, hoặc các phần sai quy ước
+ * (mọi phần trừ phần cuối phải dài đúng STORAGE_PART_BYTES để đọc theo khoảng byte được).
+ */
+export async function storedSize(admin: SupabaseClient, stored: string): Promise<number | null> {
+  const objs = partObjects(stored);
+  if (objs.length === 1) return objectSize(admin, objs[0] as string);
+  const { path } = splitStored(stored);
+  const slash = path.lastIndexOf("/");
+  const dir = path.slice(0, slash);
+  const base = path.slice(slash + 1);
+  const { data, error } = await admin.storage.from(VIDEO_BUCKET).list(dir, { search: `${base}.part`, limit: 1000 });
+  if (error) return null;
+  const byName = new Map((data ?? []).map((o) => [o.name, Number((o.metadata as { size?: number } | null)?.size)]));
+  const sizes = objs.map((o) => {
+    const n = byName.get(o.slice(slash + 1));
+    return n !== undefined && Number.isFinite(n) ? n : null;
+  });
+  if (!validPartSizes(sizes)) return null;
+  return (sizes as number[]).reduce((a, b) => a + b, 0);
+}
+
+/**
+ * Đọc video lưu ở Storage theo khoảng byte, ghép qua các phần. Link có chữ ký của từng phần được nhớ 30 phút.
+ */
+export function storedReader(admin: SupabaseClient, stored: string, size: number) {
+  const objs = partObjects(stored);
+  const cache = new Map<number, { url: string; at: number }>();
+  const urlOf = async (i: number) => {
+    const c = cache.get(i);
+    if (c && Date.now() - c.at < 30 * 60_000) return c.url;
+    const { data, error } = await admin.storage.from(VIDEO_BUCKET).createSignedUrl(objs[i] as string, 3600);
+    if (error || !data) throw new Error("Không tạo được link video");
+    cache.set(i, { url: data.signedUrl, at: Date.now() });
+    return data.signedUrl;
+  };
+  const fetchSlice = async (i: number, from: number, to: number, signal?: AbortSignal) => {
+    const res = await fetch(await urlOf(i), { headers: { range: `bytes=${from}-${to - 1}` }, signal: signal ?? AbortSignal.timeout(120_000) });
+    if (!res.ok) throw new Error("Không đọc được video");
+    return res;
+  };
+  const slices = (start: number, end: number) =>
+    objs.length === 1 ? (start < end ? [{ index: 0, from: Math.max(0, start), to: Math.min(size, end) }] : []) : partSlices(size, start, end);
+  return {
+    /** Link có chữ ký của file (chỉ có nghĩa với file đơn). */
+    signedUrl: () => urlOf(0),
+    /** Byte [start, endExclusive). */
+    async read(start: number, end: number): Promise<Uint8Array> {
+      const bufs: Uint8Array[] = [];
+      for (const s of slices(start, end)) {
+        const res = await fetchSlice(s.index, s.from, s.to);
+        const buf = new Uint8Array(await res.arrayBuffer());
+        // Máy chủ không hỗ trợ Range (trả cả file): tự cắt.
+        bufs.push(res.status === 206 ? buf : buf.slice(s.from, s.to));
+      }
+      if (bufs.length === 1) return bufs[0] as Uint8Array;
+      const out = new Uint8Array(bufs.reduce((n, b) => n + b.length, 0));
+      let o = 0;
+      for (const b of bufs) {
+        out.set(b, o);
+        o += b.length;
+      }
+      return out;
+    },
+    /** Luồng byte [start, endExclusive) (proxy phát video), huỷ được bằng `signal`. */
+    stream(start: number, end: number, signal: AbortSignal): ReadableStream<Uint8Array> {
+      const list = slices(start, end);
+      let k = 0;
+      let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+      return new ReadableStream<Uint8Array>({
+        async pull(ctrl) {
+          for (;;) {
+            if (!reader) {
+              const s = list[k++];
+              if (!s) return ctrl.close();
+              const res = await fetchSlice(s.index, s.from, s.to, signal);
+              if (res.status !== 206 || !res.body) throw new Error("Không đọc được video");
+              reader = res.body.getReader();
+            }
+            const { done, value } = await reader.read();
+            if (done) {
+              reader = null;
+              continue;
+            }
+            ctrl.enqueue(value);
+            return;
+          }
+        },
+        async cancel() {
+          await reader?.cancel().catch(() => undefined);
+        },
+      });
+    },
+  };
+}
+
+/**
+ * Link để trình duyệt phát video: file đơn = link có chữ ký của Storage; nhiều phần = link proxy của Cerno (tương đối, cùng tên miền).
+ */
+export async function videoViewUrl(admin: SupabaseClient, stored: string | null | undefined, size: number | null | undefined): Promise<string | null> {
+  if (!stored) return null;
+  if (partObjects(stored).length === 1) return signedUrl(admin, stored);
+  if (!size) return null;
+  try {
+    return `/api/publish/media/${createMediaToken(stored, mediaSecret(), Date.now(), Number(size))}`;
   } catch {
     return null;
   }

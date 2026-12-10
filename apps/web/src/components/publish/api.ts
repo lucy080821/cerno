@@ -218,11 +218,28 @@ async function putThumb(url: string | null, thumb: Blob | null): Promise<boolean
 /** Tải một video: xin link → gửi file (+ ảnh thu nhỏ) → báo máy chủ hoàn tất. */
 export async function uploadVideo(file: File, onProgress: (pct: number) => void): Promise<string> {
   const meta = await probeVideo(file);
-  const r = await call<{ videoId: string; upload: string; thumbUpload: string | null }>(
+  const mime = file.type || "video/mp4";
+  const r = await call<{ videoId: string; upload: string; uploads?: string[]; partBytes?: number; thumbUpload: string | null }>(
     "/api/publish/videos/upload-url",
-    body({ filename: file.name, size: file.size, mime: file.type || "video/mp4" }),
+    body({ filename: file.name, size: file.size, mime }),
   );
-  await putSigned(r.upload, file, onProgress);
+  const uploads = r.uploads?.length ? r.uploads : [r.upload];
+  if (uploads.length === 1) {
+    await putSigned(uploads[0] as string, file, onProgress);
+  } else {
+    // Video lớn: gửi lần lượt từng phần (Supabase gói Free chặn 50 MB/file), mỗi phần thử lại một lần khi lỗi mạng.
+    const step = r.partBytes ?? Math.ceil(file.size / uploads.length);
+    for (let i = 0; i < uploads.length; i++) {
+      const start = i * step;
+      const part = file.slice(start, Math.min(file.size, start + step), mime);
+      const report = (pct: number) => onProgress(Math.round(((start + (part.size * pct) / 100) / file.size) * 100));
+      try {
+        await putSigned(uploads[i] as string, part, report);
+      } catch {
+        await putSigned(uploads[i] as string, part, report);
+      }
+    }
+  }
   let thumb = false;
   if (meta.thumb && r.thumbUpload) {
     try {

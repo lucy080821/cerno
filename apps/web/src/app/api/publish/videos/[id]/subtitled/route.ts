@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { MAX_VIDEO_BYTES } from "@/lib/limits";
+import { MAX_STORAGE_OBJECT_BYTES } from "@/lib/limits";
 import { guard, jsonError } from "@/lib/server/publish/http";
 import { objectSize, removeObjects, subtitledPath, VIDEO_BUCKET } from "@/lib/server/publish/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -39,9 +39,9 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   const path = subtitledPath(auth.workspaceId, id);
   const size = await objectSize(admin, path);
   if (!size) return jsonError("Chưa thấy file video có phụ đề trên máy chủ, hãy thử lại.", 400);
-  if (size > MAX_VIDEO_BYTES) {
+  if (size > MAX_STORAGE_OBJECT_BYTES) {
     await removeObjects(admin, [path]);
-    return jsonError(`Bản có phụ đề lớn hơn ${MAX_VIDEO_BYTES / 1024 / 1024} MB. Hãy in lại ở chất lượng nhẹ hơn.`, 413);
+    return jsonError(`Bản có phụ đề lớn hơn ${MAX_STORAGE_OBJECT_BYTES / 1024 / 1024} MB. Hãy in lại ở chất lượng nhẹ hơn.`, 413);
   }
   const now = new Date().toISOString();
   const { error } = await admin.from("social_videos").update({ subtitled_path: path, subtitled_size: size, subtitled_at: now, updated_at: now }).eq("id", id);

@@ -191,7 +191,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
         continue;
       }
       if (file.size > MAX_VIDEO_BYTES) {
-        setUploads((u) => [...u, { key, name: file.name, pct: 0, error: `Video lớn hơn ${MAX_VIDEO_BYTES / 1024 / 1024} MB.` }]);
+        setUploads((u) => [...u, { key, name: file.name, pct: 0, error: `Video lớn hơn ${MAX_VIDEO_BYTES / 1024 / 1024 / 1024} GB.` }]);
         continue;
       }
       setUploads((u) => [...u, { key, name: file.name, pct: 0 }]);
@@ -338,7 +338,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
       <button className={s.emptyDrop} onClick={() => input.current?.click()}>
         <span className={s.emptyIcon} aria-hidden>+</span>
         <b>{isImage ? "Thả ảnh đầu tiên vào đây" : "Thả video đầu tiên vào đây"}</b>
-        <span>{isImage ? "JPG, PNG, WebP, HEIC · sửa ảnh ngay trên Cerno" : `MP4, MOV, WebM · tối đa ${MAX_VIDEO_BYTES / 1024 / 1024} MB`}</span>
+        <span>{isImage ? "JPG, PNG, WebP, HEIC · sửa ảnh ngay trên Cerno" : `MP4, MOV, WebM · tối đa ${MAX_VIDEO_BYTES / 1024 / 1024 / 1024} GB`}</span>
       </button>
     );
   else if (shown.length === 0) grid = <p className={s.empty}>{isImage ? "Không có ảnh nào khớp bộ lọc." : "Không có video nào khớp bộ lọc."}</p>;
