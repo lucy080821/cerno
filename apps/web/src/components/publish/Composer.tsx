@@ -35,6 +35,7 @@ import { useLang } from "@/lib/i18n/store";
 import { analyzeVideo, fetchSavedVideo } from "@/lib/publish/analyze-client";
 import { analyzeImage } from "@/lib/publish/image-upload";
 import { hasEnoughInfo, hasPlaceholder } from "@/lib/publish/placeholder";
+import { previewRatio } from "@/lib/publish/library";
 import { ApiError, api, type DraftCaptions, type VideoAnalysis, type YoutubeInfo } from "./api";
 import { CoverPicker } from "./CoverPicker";
 import { useAnalysisSettings } from "./use-analysis-settings";
@@ -120,6 +121,9 @@ export function Composer({
 }) {
   const dialog = useDialog();
   const kind: MediaKind = video.kind ?? "video";
+  /** Tỉ lệ khung xem trước: theo kích thước đã lưu, rồi chỉnh lại theo kích thước thật khi trình duyệt đọc xong file (video cũ chưa lưu kích thước). */
+  const [ratio, setRatio] = useState(() => previewRatio(video.width, video.height));
+  const fitRatio = (w: number, h: number) => { if (w && h) setRatio(previewRatio(w, h)); };
   const isImage = kind === "image";
   /** Nền tảng nhận loại nội dung này (ảnh: không có YouTube). */
   const plats = platformsFor(kind);
@@ -453,8 +457,10 @@ export function Composer({
         <div className={s.modalBody}>
           <div className={s.form}>
             {isImage ? (
-              url ? <img className={s.preview} src={url} alt="" style={{ objectFit: "contain", background: "#eef0f6" }} /> : <div className={`${s.preview} ${s.thumbEmpty}`}>🖼</div>
-            ) : url ? <video className={s.preview} src={`${url}#t=${previewAt}`} poster={poster} controls playsInline preload="metadata" /> : <div className={`${s.preview} ${s.thumbEmpty}`}>▶</div>}
+              url ? <img className={s.preview} src={url} alt="" style={{ aspectRatio: ratio, objectFit: "contain", background: "#eef0f6" }} onLoad={(e) => fitRatio(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} /> : <div className={`${s.preview} ${s.thumbEmpty}`} style={{ aspectRatio: ratio }}>🖼</div>
+            ) : url ? (
+              <video className={s.preview} style={{ aspectRatio: ratio }} src={`${url}#t=${previewAt}`} poster={poster} controls playsInline preload="metadata" onLoadedMetadata={(e) => fitRatio(e.currentTarget.videoWidth, e.currentTarget.videoHeight)} />
+            ) : <div className={`${s.preview} ${s.thumbEmpty}`} style={{ aspectRatio: ratio }}>▶</div>}
             <div className={s.field}>
               <label className={s.label} htmlFor="ai-note">{isImage ? "Mô tả cho AI (nội dung ảnh, sản phẩm, lời kêu gọi)" : "Mô tả cho AI (nội dung video, sản phẩm, lời kêu gọi)"}</label>
               <textarea id="ai-note" className={s.textarea} value={aiNote} maxLength={2000} onChange={(e) => setAiNote(e.target.value)} placeholder="Ví dụ: hướng dẫn phối đồ áo thun trắng, giảm 20% tới chủ nhật" />
@@ -478,7 +484,7 @@ export function Composer({
             )}
             {hasTranscript && <span className={`${s.small} ${s.muted}`}>{isImage ? "AI đã xem ảnh này và dùng nó khi viết caption." : "AI đã xem và nghe video này và dùng nó khi viết caption."}</span>}
             {!isImage && cover !== undefined && (
-              <CoverPicker videoId={video.id} videoUrl={url} durationSec={video.durationSec} value={cover} onChange={setCover} disabled={!!busy || live.length === 0} />
+              <CoverPicker videoId={video.id} videoUrl={url} durationSec={video.durationSec} ratio={ratio} value={cover} onChange={setCover} disabled={!!busy || live.length === 0} />
             )}
           </div>
           <div>

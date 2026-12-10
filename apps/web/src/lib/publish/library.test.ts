@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aspectLabel, fold, groupLibrary, matchesFilter, onPlatform, paletteOf, printSize, publishedCount, sortVideos, tagColor, tagCounts, timeAgo, videoKind, videoState } from "./library";
+import { aspectLabel, fold, groupLibrary, matchesFilter, onPlatform, paletteOf, previewRatio, printSize, publishedCount, sortVideos, tagColor, tagCounts, timeAgo, videoKind, videoState } from "./library";
 import type { VideoItem } from "./types";
 
 const vid = (id: string, tags: string[] = [], posts: VideoItem["posts"] = [], extra: Partial<VideoItem> = {}): VideoItem => ({
@@ -132,5 +132,17 @@ describe("videoKind", () => {
     expect(k(181, 1080, 1920)).toBe("long");
     expect(k(30, 1920, 1080)).toBe("long");
     expect(k(null, 1920, 1080)).toBe("long");
+  });
+});
+
+describe("previewRatio", () => {
+  it("theo kích thước thật, kẹp trong 9:16 … 16:9, mặc định dọc", () => {
+    expect(previewRatio(1920, 1080)).toBeCloseTo(16 / 9);
+    expect(previewRatio(1080, 1920)).toBeCloseTo(9 / 16);
+    expect(previewRatio(1080, 1080)).toBe(1);
+    expect(previewRatio(3000, 1000)).toBeCloseTo(16 / 9);
+    expect(previewRatio(500, 2000)).toBeCloseTo(9 / 16);
+    expect(previewRatio(null, null)).toBeCloseTo(9 / 16);
+    expect(previewRatio(0, 1080)).toBeCloseTo(9 / 16);
   });
 });

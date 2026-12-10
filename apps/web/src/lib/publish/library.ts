@@ -71,6 +71,15 @@ export function printSize(width: number | null, height: number | null, long: num
   return r >= 1 ? { w: long, h: Math.round(long / r) } : { w: Math.round(long * r), h: long };
 }
 
+/**
+ * Tỉ lệ (rộng / cao) cho khung xem trước video/ảnh: theo kích thước thật của file để video ngang không bị nhét vào khung dọc
+ * (thừa hai dải đen). Kẹp trong 9:16 … 16:9 để khung không quá cao hay quá dẹt; chưa rõ kích thước thì coi là video dọc 9:16.
+ */
+export function previewRatio(width: number | null | undefined, height: number | null | undefined): number {
+  if (!width || !height || width <= 0 || height <= 0) return 9 / 16;
+  return Math.min(Math.max(width / height, 9 / 16), 16 / 9);
+}
+
 /** Tỉ lệ khung hình dễ đọc: 9:16, 16:9, 1:1, 4:5... (gần đúng trong 2%), không khớp thì trả null. */
 export function aspectLabel(width: number | null, height: number | null): string | null {
   if (!width || !height) return null;

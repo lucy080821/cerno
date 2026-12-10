@@ -24,6 +24,7 @@ export function CoverPicker({
   videoId,
   videoUrl,
   durationSec,
+  ratio = 9 / 16,
   value,
   onChange,
   disabled,
@@ -31,6 +32,8 @@ export function CoverPicker({
   videoId: string;
   videoUrl: string | null;
   durationSec: number | null;
+  /** Tỉ lệ rộng / cao của video (khung chọn khung hình và ảnh bìa theo đúng tỉ lệ này). */
+  ratio?: number;
   value: PostCover | null;
   onChange: (c: PostCover | null) => void;
   disabled?: boolean;
@@ -157,9 +160,9 @@ export function CoverPicker({
       {mode === "frame" && (
         <>
           {videoUrl ? (
-            <video ref={frameRef} className={s.coverFrame} src={videoUrl} crossOrigin="anonymous" muted playsInline preload="auto" />
+            <video ref={frameRef} className={s.coverFrame} style={{ aspectRatio: ratio }} src={videoUrl} crossOrigin="anonymous" muted playsInline preload="auto" />
           ) : (
-            <div className={`${s.coverFrame} ${s.thumbEmpty}`}>▶</div>
+            <div className={`${s.coverFrame} ${s.thumbEmpty}`} style={{ aspectRatio: ratio }}>▶</div>
           )}
           <input
             className={s.range}
@@ -194,7 +197,7 @@ export function CoverPicker({
 
       {mode !== "auto" && value && (
         <div className={s.coverRow}>
-          {preview ? <img className={s.coverImg} src={preview} alt="Ảnh bìa đã chọn" /> : <div className={`${s.coverImg} ${s.thumbEmpty}`}>▶</div>}
+          {preview ? <img className={s.coverImg} style={{ aspectRatio: ratio, width: ratio > 1 ? 128 : 72 }} src={preview} alt="Ảnh bìa đã chọn" /> : <div className={`${s.coverImg} ${s.thumbEmpty}`} style={{ aspectRatio: ratio, width: ratio > 1 ? 128 : 72 }}>▶</div>}
           <div className={s.form} style={{ gap: 4 }}>
             <span className={s.small}>
               <strong>Đã chọn ảnh bìa</strong>
