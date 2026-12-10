@@ -34,7 +34,7 @@
   color: transparent;
   caret-color: var(--text, #14162b);
 }
-.area::selection { background: rgba(109, 94, 252, 0.25); }
+.area::selection { background: rgba(59, 130, 246, 0.25); }
 .area:focus { outline: none; }
 .area::placeholder { color: rgba(20, 22, 43, 0.4); }
 .tag { color: #1d6fe8; font-weight: 600; }

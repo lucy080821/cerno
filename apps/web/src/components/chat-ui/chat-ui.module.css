@@ -5,8 +5,16 @@
  */
 .cu {
   --cu-violet: #6d5efc;
+  --cu-rgb: 109, 94, 252;
   --cu-teal: #19c3b1;
   --cu-grad: linear-gradient(135deg, #6d5efc, #19c3b1);
+}
+
+/* Subdomain chỉ có Đăng bài: màu nhấn xanh. */
+:global([data-accent="blue"]) .cu {
+  --cu-violet: #3b82f6;
+  --cu-rgb: 59, 130, 246;
+  --cu-grad: linear-gradient(135deg, #3b82f6, #2563eb);
 }
 
 .cu[data-tone="dark"] {
@@ -40,8 +48,8 @@
 }
 
 .composer:focus-within {
-  border-color: rgba(109, 94, 252, 0.7);
-  box-shadow: 0 0 0 3px rgba(109, 94, 252, 0.18);
+  border-color: rgba(var(--cu-rgb), 0.7);
+  box-shadow: 0 0 0 3px rgba(var(--cu-rgb), 0.18);
 }
 
 .composer[data-listening="1"] {
@@ -140,7 +148,7 @@
   background: var(--cu-grad);
   color: #fff;
   cursor: pointer;
-  box-shadow: 0 2px 10px rgba(109, 94, 252, 0.35);
+  box-shadow: 0 2px 10px rgba(var(--cu-rgb), 0.35);
 }
 
 .send:disabled {
@@ -257,7 +265,7 @@
 }
 
 .popItem:hover {
-  background: rgba(109, 94, 252, 0.22);
+  background: rgba(var(--cu-rgb), 0.22);
 }
 
 .popBackdrop {
@@ -289,9 +297,9 @@
 }
 
 .chip:hover:not(:disabled) {
-  border-color: rgba(109, 94, 252, 0.8);
+  border-color: rgba(var(--cu-rgb), 0.8);
   color: var(--cu-text);
-  background: rgba(109, 94, 252, 0.14);
+  background: rgba(var(--cu-rgb), 0.14);
 }
 
 .chip:disabled {

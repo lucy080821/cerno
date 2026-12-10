@@ -127,3 +127,13 @@ html[lang="en"] [data-vi-only] { display: none; }
 [data-vertical="ad"] { --brand-a: #2563eb; --violet: #2563eb; --brand-gradient: linear-gradient(135deg, #2563eb, var(--brand-b)); }
 [data-vertical="social"] { --brand-a: #db2777; --violet: #db2777; --brand-gradient: linear-gradient(135deg, #db2777, var(--brand-b)); }
 [data-vertical="digital"] { --brand-a: #0891b2; --violet: #0891b2; --brand-gradient: linear-gradient(135deg, #0891b2, var(--brand-b)); }
+
+/* Màu nhấn XANH cho subdomain chỉ có Đăng bài (ShellFrame gắn data-accent="blue"). Đặt ở :root bằng :has để cả hộp thoại
+   (DialogProvider nằm ngoài khung) và khung chat cũng đổi theo. Logo vẫn giữ màu thương hiệu (vẽ bằng BRAND, không dùng biến này). */
+:root:has([data-accent="blue"]),
+[data-accent="blue"] {
+  --brand-a: #3b82f6;
+  --violet: #3b82f6;
+  --brand-gradient: linear-gradient(135deg, #3b82f6, #2563eb);
+  --bar-accent-rgb: 59, 130, 246;
+}

@@ -87,7 +87,7 @@
 }
 
 .searchInput:focus {
-  outline: 2px solid rgba(109, 94, 252, 0.55);
+  outline: 2px solid rgba(var(--bar-accent-rgb, 109, 94, 252), 0.55);
   background: var(--bar-field-focus);
   border-color: var(--brand-a);
 }
@@ -150,7 +150,7 @@
 }
 
 .resOn {
-  background: rgba(109, 94, 252, 0.1);
+  background: rgba(var(--bar-accent-rgb, 109, 94, 252), 0.1);
 }
 
 .resIcon {

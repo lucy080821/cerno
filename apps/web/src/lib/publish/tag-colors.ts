@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { create } from "zustand";
-import { MAX_TAG_COLORS, cleanTagColors, tagColor, type TagColorMap } from "./library";
+import { MAX_TAG_COLORS, cleanTagColors, tagColor, type TagColorMap, type TagColorValue } from "./library";
 
 /**
  * Màu thẻ người dùng chọn ở thư viện Đăng bài. Lưu ở trình duyệt (localStorage, hiện ngay) và ở TÀI KHOẢN
@@ -57,8 +57,8 @@ export function ensureTagColors() {
   })();
 }
 
-/** Đặt màu cho một thẻ (`null` = về màu mặc định). */
-export async function setTagColor(tag: string, index: number | null): Promise<void> {
+/** Đặt màu cho một thẻ: số thứ tự trong bảng màu, màu tự chọn `#rrggbb`, hoặc `null` = về màu mặc định. */
+export async function setTagColor(tag: string, index: TagColorValue | null): Promise<void> {
   const cur = useTagColorStore.getState().map;
   const next: TagColorMap = Object.assign(Object.create(null), cur);
   if (index === null) delete next[tag];

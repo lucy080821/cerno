@@ -10,7 +10,7 @@
 }
 .modal {
   --ink: #14162b;
-  --violet: #6d5efc;
+  --violet: #3b82f6;
   --teal: #19c3b1;
   --line: rgba(20, 22, 43, 0.12);
   --muted: #5d6782;
@@ -151,7 +151,7 @@
 }
 .tabs button[aria-selected="true"],
 .chips button[aria-pressed="true"] {
-  background: rgba(109, 94, 252, 0.1);
+  background: rgba(59, 130, 246, 0.1);
   border-color: var(--violet);
   color: var(--violet);
   font-weight: 600;

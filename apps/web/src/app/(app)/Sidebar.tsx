@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/Logo";
 import { NavIcon } from "@/components/shell/NavIcon";
 import { activeKey, navFor, verticalSubtitle } from "@/lib/shell/nav";
@@ -12,8 +12,9 @@ import { pendingCount, useDoneTodos } from "@/lib/profit/todos-done";
 import { useShell } from "@/lib/shell/store";
 import { useSidebarData } from "@/lib/shell/use-sidebar";
 import { useLibraryStore, ensureLibrary } from "@/components/publish/library-store";
-import { tagCounts } from "@/lib/publish/library";
-import { useTagColor } from "@/lib/publish/tag-colors";
+import { defaultTagColorIndex, tagCounts } from "@/lib/publish/library";
+import { setTagColor, useTagColor, useTagColorStore } from "@/lib/publish/tag-colors";
+import { Swatches } from "@/components/publish/TagPicker";
 import { MAX_SOCIAL_VIDEOS } from "@/lib/limits";
 import styles from "./shell.module.css";
 
@@ -41,7 +42,21 @@ function ShopAvatar({ url, initials }: { url: string | null; initials: string })
 function PublishTags({ current, images }: { current: string; images: boolean }) {
   const all = useLibraryStore((s) => s.videos);
   const tagColor = useTagColor();
+  const colorMap = useTagColorStore((st) => st.map);
+  const [paint, setPaint] = useState<string | null>(null);
+  const popRef = useRef<HTMLDivElement>(null);
   useEffect(() => ensureLibrary(), []);
+  useEffect(() => {
+    if (!paint) return;
+    const down = (e: MouseEvent) => { if (popRef.current && !popRef.current.contains(e.target as Node)) setPaint(null); };
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setPaint(null);
+    document.addEventListener("mousedown", down);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("mousedown", down);
+      document.removeEventListener("keydown", key);
+    };
+  }, [paint]);
   const videos = all ? all.filter((v) => (v.kind === "image") === images) : null;
   const tags = videos ? tagCounts(videos).slice(0, 6) : [];
   return (
@@ -49,11 +64,27 @@ function PublishTags({ current, images }: { current: string; images: boolean }) 
       <div className={styles.tagHead}>Thẻ</div>
       {videos && tags.length === 0 && <div className={styles.tagNone}>{images ? "Chưa có thẻ. Thêm thẻ ở chi tiết ảnh." : "Chưa có thẻ. Thêm thẻ ở chi tiết video."}</div>}
       {tags.map((t) => (
-        <Link key={t.tag} href={images ? `/publish?tab=images&tag=${encodeURIComponent(t.tag)}` : `/publish?tag=${encodeURIComponent(t.tag)}`} className={`${styles.tagItem} ${current === t.tag ? styles.tagOn : ""}`} title={t.tag}>
-          <span className={styles.tagDot} style={{ background: tagColor(t.tag) }} aria-hidden />
-          <span className={styles.tagName} data-i18n-skip>{t.tag}</span>
-          <span className={styles.tagCount} data-i18n-skip>{t.count}</span>
-        </Link>
+        <div key={t.tag} className={styles.tagRow} ref={paint === t.tag ? popRef : undefined}>
+          <button
+            type="button"
+            className={styles.tagDotBtn}
+            onClick={() => setPaint(paint === t.tag ? null : t.tag)}
+            aria-label="Đổi màu thẻ"
+            title="Đổi màu thẻ"
+            aria-expanded={paint === t.tag}
+          >
+            <span className={styles.tagDot} style={{ background: tagColor(t.tag) }} aria-hidden />
+          </button>
+          <Link href={images ? `/publish?tab=images&tag=${encodeURIComponent(t.tag)}` : `/publish?tag=${encodeURIComponent(t.tag)}`} className={`${styles.tagItem} ${current === t.tag ? styles.tagOn : ""}`} title={t.tag}>
+            <span className={styles.tagName} data-i18n-skip>{t.tag}</span>
+            <span className={styles.tagCount} data-i18n-skip>{t.count}</span>
+          </Link>
+          {paint === t.tag && (
+            <div className={styles.tagPaint}>
+              <Swatches value={colorMap[t.tag] ?? defaultTagColorIndex(t.tag)} onPick={(v) => void setTagColor(t.tag, v)} />
+            </div>
+          )}
+        </div>
       ))}
     </>
   );

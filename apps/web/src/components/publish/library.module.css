@@ -5,8 +5,8 @@
  */
 .lib {
   --ink: #14162b;
-  --violet: #6d5efc;
-  --violet-soft: #efedff;
+  --violet: #3b82f6;
+  --violet-soft: #eff6ff;
   --teal: #19c3b1;
   --text-1: #1d2036;
   --text-2: #5d6782;
@@ -46,11 +46,11 @@
 .upload {
   display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 12px; padding: 9px 16px; cursor: pointer;
   background: var(--violet); color: #fff; font: inherit; font-size: 13.5px; font-weight: 600;
-  box-shadow: 0 6px 16px rgba(109, 94, 252, 0.28);
+  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.28);
 }
-.upload:hover { background: #5d4ef0; }
+.upload:hover { background: #2563eb; }
 
-.hint { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--violet-soft); color: #3b2fb8; font-size: 13px; }
+.hint { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--violet-soft); color: #1d4ed8; font-size: 13px; }
 .textBtn { border: 0; background: none; padding: 0; font: inherit; color: var(--violet); font-weight: 600; cursor: pointer; }
 
 /* Hàng công cụ: các ô chọn dạng nút + tìm kiếm + đổi kiểu xem. */
@@ -65,7 +65,7 @@
   border-right: 1.6px solid var(--text-3); border-bottom: 1.6px solid var(--text-3); transform: rotate(45deg);
 }
 .select select:hover { border-color: #cfd2e2; }
-.select select:focus-visible, .search:focus-visible { outline: 2px solid rgba(109, 94, 252, 0.45); outline-offset: 1px; }
+.select select:focus-visible, .search:focus-visible { outline: 2px solid rgba(59, 130, 246, 0.45); outline-offset: 1px; }
 .searchWrap {
   display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--edge); background: var(--card-bg); border-radius: 10px;
   padding: 0 10px; color: var(--text-3); min-width: 200px;
@@ -79,7 +79,7 @@
 .seg { display: inline-flex; border: 1px solid var(--edge); border-radius: 10px; background: var(--card-bg); padding: 2px; gap: 2px; }
 .seg button { border: 0; background: none; border-radius: 8px; padding: 5px 11px; font: inherit; font-size: 13px; color: var(--text-2); cursor: pointer; white-space: nowrap; }
 .seg button:hover { color: var(--text-1); }
-.seg button[aria-pressed="true"] { background: var(--violet-soft); color: #3f33c9; font-weight: 600; }
+.seg button[aria-pressed="true"] { background: var(--violet-soft); color: #1d4ed8; font-weight: 600; }
 
 .tagBar { display: flex; align-items: center; gap: 10px; }
 
@@ -112,7 +112,7 @@
   box-shadow: 0 1px 2px rgba(20, 22, 43, 0.04);
 }
 .card:hover { box-shadow: 0 10px 26px rgba(20, 22, 43, 0.09); transform: translateY(-1px); }
-.card[data-on="true"] { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(109, 94, 252, 0.16); }
+.card[data-on="true"] { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16); }
 .cardMain { border: 0; padding: 8px 8px 0; background: none; cursor: pointer; display: block; }
 .cardBody { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; min-width: 0; }
 .cardTitle {
@@ -137,7 +137,7 @@
 /* Nhãn Short / Video dài ở góc dưới phải ảnh bìa. */
 .kind {
   position: absolute; right: 8px; bottom: 8px; padding: 2px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 700;
-  letter-spacing: 0.02em; color: #fff; background: rgba(109, 94, 252, 0.88);
+  letter-spacing: 0.02em; color: #fff; background: rgba(59, 130, 246, 0.88);
 }
 .kind[data-k="long"] { background: rgba(20, 22, 43, 0.72); }
 .listThumb .kind { display: none; }
@@ -190,7 +190,7 @@
 /* Danh sách */
 .list { display: grid; gap: 8px; }
 .listRow { position: relative; display: flex; align-items: center; background: var(--card-bg); border: 1px solid var(--edge); border-radius: 14px; }
-.listRow[data-on="true"] { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(109, 94, 252, 0.14); }
+.listRow[data-on="true"] { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14); }
 .listRow .menuWrap { position: static; margin-right: 10px; }
 .listRow .menu { right: 10px; top: auto; }
 .listMain { flex: 1; min-width: 0; display: grid; grid-template-columns: 96px minmax(0, 1fr) auto auto 150px; align-items: center; gap: 16px; border: 0; background: none; padding: 8px 12px 8px 8px; font: inherit; text-align: left; cursor: pointer; color: inherit; }
@@ -211,7 +211,7 @@
   width: 32px; height: 32px; border-radius: 10px; border: 1px solid var(--edge); background: #fff; display: grid; place-items: center;
   color: var(--text-2); cursor: pointer; text-decoration: none;
 }
-.iconBtn:hover { color: var(--violet); border-color: #cfcaff; }
+.iconBtn:hover { color: var(--violet); border-color: #bfdbfe; }
 .player {
   position: relative; margin: 0 12px; aspect-ratio: 16 / 10; border-radius: 14px; overflow: hidden; background: #1b1e36;
   display: grid; place-items: center; flex: none;
@@ -248,7 +248,7 @@
 .primaryBtn {
   flex: 1; border: 0; border-radius: 12px; padding: 10px 14px; background: var(--violet); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
 }
-.primaryBtn:hover { background: #5d4ef0; }
+.primaryBtn:hover { background: #2563eb; }
 .dangerBtn { width: 42px; border-radius: 12px; border: 1px solid var(--edge); background: #fff; color: #c62f3a; display: grid; place-items: center; cursor: pointer; }
 .dangerBtn:hover { border-color: #f3b4b9; background: #fff5f5; }
 
@@ -265,7 +265,7 @@
 
 .overlay {
   position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; border-radius: 18px; pointer-events: none;
-  background: rgba(239, 237, 255, 0.88); border: 2px dashed var(--violet); color: #3b2fb8; font-size: 16px; font-weight: 700;
+  background: rgba(239, 237, 255, 0.88); border: 2px dashed var(--violet); color: #1d4ed8; font-size: 16px; font-weight: 700;
 }
 
 /* Màn hẹp: bảng chi tiết thành ngăn trượt phủ lên. */
@@ -304,3 +304,7 @@
 .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
 .swatch { width: 20px; height: 20px; border-radius: 50%; border: 0; padding: 0; background: var(--c); cursor: pointer; box-shadow: inset 0 0 0 1px rgba(20, 22, 43, 0.08); }
 .swatch[aria-checked="true"] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--c); }
+.swatchCustom { position: relative; display: inline-grid; place-items: center; overflow: hidden; background: var(--c); color: var(--text-3); font-size: 13px; line-height: 1; box-shadow: inset 0 0 0 1px #cfd2e2; }
+.swatchCustom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; border: 0; padding: 0; }
+.swatchCustom[aria-checked="true"] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--c); }
+.swatchOk { border: 0; background: none; padding: 0 2px; font: inherit; font-size: 12px; font-weight: 600; color: var(--violet); cursor: pointer; }

@@ -672,9 +672,9 @@
  * tím nhạt. Màu nhấn trả về tím logo Cerno (subdomain social mặc định đổi --brand-a sang hồng).
  */
 .frame[data-tone="light"] {
-  --brand-a: #6d5efc;
-  --violet: #6d5efc;
-  --brand-gradient: linear-gradient(135deg, #6d5efc, #19c3b1);
+  --brand-a: #3b82f6;
+  --violet: #3b82f6;
+  --brand-gradient: linear-gradient(135deg, #3b82f6, #19c3b1);
   --bg: #f2f3f8;
   --surface: #fdfdff;
   --bar-bg: #fdfdff;
@@ -711,8 +711,8 @@
 }
 
 .frame[data-tone="light"] .iconBtn:hover {
-  color: #6d5efc;
-  border-color: #cfcaff;
+  color: #3b82f6;
+  border-color: #bfdbfe;
 }
 
 .frame[data-tone="light"] .find {
@@ -740,14 +740,14 @@
 
 .frame[data-tone="light"] .on,
 .frame[data-tone="light"] .on:hover {
-  background: #efedff;
+  background: #eff6ff;
   border-color: transparent;
-  color: #3f33c9;
+  color: #1d4ed8;
   box-shadow: none;
 }
 
 .frame[data-tone="light"] .on .icon {
-  color: #6d5efc;
+  color: #3b82f6;
 }
 
 .frame[data-tone="light"] .user,
@@ -756,13 +756,13 @@
 }
 
 .frame[data-tone="light"] .user:hover {
-  border-color: #cfcaff;
+  border-color: #bfdbfe;
 }
 
 .frame[data-tone="light"] .item:focus-visible,
 .frame[data-tone="light"] .find:focus-visible,
 .frame[data-tone="light"] .user:focus-visible {
-  outline-color: #6d5efc;
+  outline-color: #3b82f6;
 }
 
 /* Khối Thẻ và Dung lượng ở thanh bên của Đăng bài. */
@@ -856,3 +856,12 @@
     display: none;
   }
 }
+
+/* Đổi màu thẻ ngay ở thanh bên: bấm chấm màu. */
+.tagRow { position: relative; display: flex; align-items: center; }
+.tagRow .tagItem { flex: 1; min-width: 0; padding-left: 4px; }
+.tagDotBtn { display: grid; place-items: center; width: 24px; height: 24px; margin-left: 4px; border: 0; border-radius: 8px; background: none; cursor: pointer; flex: none; }
+.tagDotBtn:hover { background: rgba(20, 22, 43, 0.06); }
+.tagDotBtn:hover .tagDot { transform: scale(1.35); }
+.tagDot { transition: transform 0.12s; }
+.tagPaint { position: absolute; left: 6px; right: 6px; top: calc(100% + 2px); z-index: 20; padding: 10px; border-radius: 12px; background: #fff; border: 1px solid #e3e5ef; box-shadow: 0 14px 34px -18px rgba(20, 22, 43, 0.4); }

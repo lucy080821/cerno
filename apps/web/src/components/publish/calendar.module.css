@@ -1,9 +1,9 @@
 /* Lịch đăng: giao diện lịch tuần/tháng nền trắng, các bài là khối màu nhạt theo nền tảng (CalendarView.tsx).
    Màu nền tảng cố định (xanh Facebook, đỏ YouTube, teal TikTok) để nhận ra ngay; trạng thái hiện bằng viền/dấu nhỏ.
-   Màu thao tác lấy theo logo Cerno (tím #6d5efc), KHÔNG dùng --brand-a vì subdomain social đổi nó sang hồng. */
+   Màu thao tác lấy theo logo Cerno (xanh #3b82f6), KHÔNG dùng --brand-a vì subdomain social đổi nó sang hồng. */
 .cal {
   --c-ink: #14162b;
-  --c-violet: #6d5efc;
+  --c-violet: #3b82f6;
   --c-teal: #19c3b1;
   --c-line: #e7e8f1;
   --c-muted: #6b7390;
@@ -15,7 +15,7 @@
   flex-direction: column;
   gap: 18px;
   min-width: 0;
-  box-shadow: 0 1px 2px rgba(20, 22, 43, 0.03), 0 18px 44px -34px rgba(46, 36, 160, 0.3);
+  box-shadow: 0 1px 2px rgba(20, 22, 43, 0.03), 0 18px 44px -34px rgba(30, 64, 175, 0.3);
 }
 
 /* ----- Đầu: ngày đang chọn + điều hướng ----- */
@@ -289,7 +289,7 @@
   border-left: 1px solid var(--c-line);
   background: repeating-linear-gradient(to bottom, transparent 0 59px, var(--c-line) 59px 60px);
 }
-.dayCol[data-over="true"] { background-color: rgba(109, 94, 252, 0.06); }
+.dayCol[data-over="true"] { background-color: rgba(59, 130, 246, 0.06); }
 .dayCol .ev {
   position: absolute;
   height: 54px;
@@ -345,7 +345,7 @@
 }
 .cell:nth-child(7n + 14) { border-right: 0; }
 .cell[data-out="true"] { background: #fafbfd; color: #a3a9bf; }
-.cell[data-over="true"] { background: rgba(109, 94, 252, 0.06); }
+.cell[data-over="true"] { background: rgba(59, 130, 246, 0.06); }
 .num {
   align-self: flex-start;
   min-width: 24px;

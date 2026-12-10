@@ -22,7 +22,7 @@ export function ShellFrame({ children, vertical = null }: { children: ReactNode;
   const only = isPublishOnly(vertical);
   const fullChat = pathname === "/ai";
   return (
-    <div className={styles.frame} data-side={side} data-rail={rail ? "1" : "0"} data-chat={chat && !fullChat ? "1" : "0"} data-tone={only ? "light" : undefined}>
+    <div className={styles.frame} data-side={side} data-rail={rail ? "1" : "0"} data-chat={chat && !fullChat ? "1" : "0"} data-tone={only ? "light" : undefined} data-accent={only ? "blue" : undefined}>
       <GlobalBar hideChat={fullChat} vertical={vertical} home={vertical ? verticalById(vertical).entry : "/overview"} />
       <div className={styles.row}>
         <Suspense fallback={null}><Sidebar vertical={vertical} /></Suspense>

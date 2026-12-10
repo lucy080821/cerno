@@ -163,14 +163,17 @@ export function onPlatform(v: Pick<VideoItem, "posts">, platform: string): boole
  * Bảng màu thẻ (dịu, quanh màu logo). CHỈ THÊM VÀO CUỐI: màu người dùng chọn được lưu bằng số thứ tự trong bảng này.
  */
 export const TAG_COLORS = ["#6d5efc", "#19c3b1", "#f59e0b", "#ec4899", "#3b82f6", "#22c55e", "#a855f7", "#ef4444", "#64748b", "#0ea5e9"] as const;
-/** Màu người dùng chọn cho từng thẻ: tên thẻ → số thứ tự trong `TAG_COLORS`. */
-export type TagColorMap = Record<string, number>;
+/** Màu người dùng chọn cho từng thẻ: tên thẻ → số thứ tự trong `TAG_COLORS`, hoặc màu tự chọn dạng `#rrggbb`. */
+export type TagColorValue = number | string;
+export type TagColorMap = Record<string, TagColorValue>;
+const HEX_RE = /^#[0-9a-f]{6}$/;
 export const MAX_TAG_COLORS = 80;
 
 /** Màu của một thẻ: màu người dùng đã chọn, không có thì màu ổn định tính từ tên. */
 export function tagColor(tag: string, custom?: TagColorMap | null): string {
   const picked = custom?.[tag];
-  if (picked !== undefined && TAG_COLORS[picked]) return TAG_COLORS[picked];
+  if (typeof picked === "string" && HEX_RE.test(picked)) return picked;
+  if (typeof picked === "number" && TAG_COLORS[picked]) return TAG_COLORS[picked];
   return TAG_COLORS[defaultTagColorIndex(tag)]!;
 }
 
@@ -188,8 +191,13 @@ export function cleanTagColors(raw: unknown): TagColorMap {
   let n = 0;
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
     if (n >= MAX_TAG_COLORS) break;
-    if (!k || k.length > 40 || typeof v !== "number" || !Number.isInteger(v) || v < 0 || v >= TAG_COLORS.length) continue;
-    out[k] = v;
+    if (!k || k.length > 40) continue;
+    if (typeof v === "string") {
+      const hex = v.toLowerCase();
+      if (!HEX_RE.test(hex)) continue;
+      out[k] = hex;
+    } else if (typeof v === "number" && Number.isInteger(v) && v >= 0 && v < TAG_COLORS.length) out[k] = v;
+    else continue;
     n++;
   }
   return out;

@@ -785,4 +785,6 @@ export const EN_PUBLISH: Dict = {
   "Tạo thẻ mới": "Create a new tag",
   "Tạo và gắn thẻ": "Create and add tag",
   "Gõ tên để tạo thẻ mới và chọn màu cho nó.": "Type a name to create a new tag and pick its color.",
+  "Màu khác": "Custom color",
+  "Dùng màu này": "Use this color",
 };

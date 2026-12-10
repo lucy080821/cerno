@@ -155,6 +155,8 @@ describe("màu thẻ", () => {
   });
   it("cleanTagColors bỏ giá trị sai", () => {
     expect({ ...cleanTagColors({ a: 1, b: -1, c: 1.5, d: "2", e: 99, ["x".repeat(41)]: 2 }) }).toEqual({ a: 1 });
+    expect({ ...cleanTagColors({ a: "#ABCDEF", b: "red", c: "#12345" }) }).toEqual({ a: "#abcdef" });
+    expect(tagColor("x", { x: "#123456" })).toBe("#123456");
     expect({ ...cleanTagColors(null) }).toEqual({});
     expect({ ...cleanTagColors([1, 2]) }).toEqual({});
   });

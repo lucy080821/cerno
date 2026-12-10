@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { TAG_COLORS, defaultTagColorIndex, fold, tagCounts } from "@/lib/publish/library";
+import { TAG_COLORS, defaultTagColorIndex, fold, tagColor, tagCounts, type TagColorValue } from "@/lib/publish/library";
 import { setTagColor, useTagColor, useTagColorStore } from "@/lib/publish/tag-colors";
 import type { VideoItem } from "@/lib/publish/types";
 import { useLibraryStore } from "./library-store";
@@ -10,8 +10,10 @@ import s from "./library.module.css";
 const MAX_TAGS = 20;
 const clean = (x: string) => x.trim().replace(/^#+/, "").slice(0, 40);
 
-/** Hàng ô màu để chọn màu thẻ. */
-export function Swatches({ value, onPick }: { value: number; onPick: (i: number) => void }) {
+/** Hàng ô màu để chọn màu thẻ, cộng một ô "màu khác" mở bộ chọn màu bất kỳ của trình duyệt. */
+export function Swatches({ value, onPick }: { value: TagColorValue; onPick: (v: TagColorValue) => void }) {
+  const custom = typeof value === "string" ? value : null;
+  const [draft, setDraft] = useState<string | null>(null);
   return (
     <div className={s.swatches} role="radiogroup" aria-label="Màu thẻ">
       {TAG_COLORS.map((c, i) => (
@@ -26,6 +28,17 @@ export function Swatches({ value, onPick }: { value: number; onPick: (i: number)
           onClick={() => onPick(i)}
         />
       ))}
+      <label className={`${s.swatch} ${s.swatchCustom}`} title="Màu khác" aria-checked={!!custom} role="radio" style={{ "--c": draft ?? custom ?? "#ffffff" } as CSSProperties}>
+        <input
+          type="color"
+          value={draft ?? custom ?? "#3b82f6"}
+          aria-label="Màu khác"
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => { if (draft) { onPick(draft); setDraft(null); } }}
+        />
+        {!custom && !draft && <span aria-hidden>+</span>}
+      </label>
+      {draft && <button type="button" className={s.swatchOk} onClick={() => { onPick(draft); setDraft(null); }}>Dùng màu này</button>}
     </div>
   );
 }
@@ -41,7 +54,7 @@ export function TagPicker({ video, onSave, onTag }: { video: VideoItem; onSave: 
   const [open, setOpen] = useState(false);
   const [paint, setPaint] = useState<string | null>(null);
   const [name, setName] = useState("");
-  const [pick, setPick] = useState<number | null>(null);
+  const [pick, setPick] = useState<TagColorValue | null>(null);
   const [busy, setBusy] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
@@ -74,7 +87,7 @@ export function TagPicker({ video, onSave, onTag }: { video: VideoItem; onSave: 
     };
   }, [open, paint]);
 
-  async function add(tag: string, colorIndex?: number | null) {
+  async function add(tag: string, colorIndex?: TagColorValue | null) {
     if (!tag || video.tags.includes(tag) || full || busy) return;
     setBusy(true);
     try {
@@ -148,7 +161,7 @@ export function TagPicker({ video, onSave, onTag }: { video: VideoItem; onSave: 
             <>
               <div className={s.tagPopHead}>Tạo thẻ mới</div>
               <div className={s.tagNew}>
-                <span className={s.chip} style={{ "--c": TAG_COLORS[newIndex] } as CSSProperties} data-i18n-skip>{q}</span>
+                <span className={s.chip} style={{ "--c": tagColor(q, { [q]: newIndex }) } as CSSProperties} data-i18n-skip>{q}</span>
                 <Swatches value={newIndex} onPick={setPick} />
                 <button className={s.tagCreate} disabled={full || busy} onClick={() => void add(q, newIndex)}>Tạo và gắn thẻ</button>
               </div>
