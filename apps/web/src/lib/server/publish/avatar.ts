@@ -59,7 +59,7 @@ export async function avatarUrlFor(provider: string, accountId: string, token: s
       break;
     }
     case "instagram": {
-      const j = await getJson(`${igBase(env)}/me?fields=profile_picture_url&access_token=${t}`, f);
+      const j = await getJson(`${igBase(env)}/${encodeURIComponent(accountId)}?fields=profile_picture_url&access_token=${t}`, f);
       raw = pick(j, "profile_picture_url");
       break;
     }

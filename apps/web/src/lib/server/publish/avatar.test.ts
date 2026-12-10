@@ -35,7 +35,8 @@ describe("avatarUrlFor", () => {
   });
   it("Instagram, TikTok, LinkedIn", async () => {
     const ig = vi.fn(async () => json({ profile_picture_url: "https://scontent.cdninstagram.com/i.jpg" }));
-    expect(await avatarUrlFor("instagram", "1", "t", {}, ig as unknown as typeof fetch)).toContain("cdninstagram");
+    expect(await avatarUrlFor("instagram", "1784", "t", {}, ig as unknown as typeof fetch)).toContain("cdninstagram");
+    expect(String((ig.mock.calls[0] as unknown[])[0])).toContain("graph.facebook.com/v25.0/1784?fields=profile_picture_url");
     const tt = vi.fn(async () => json({ data: { user: { avatar_url: "https://p16-sign.tiktokcdn-eu.com/a" } } }));
     expect(await avatarUrlFor("tiktok", "1", "t", {}, tt as unknown as typeof fetch)).toContain("tiktokcdn-eu");
     const li = vi.fn(async () => json({ picture: "https://media.licdn.com/p" }));

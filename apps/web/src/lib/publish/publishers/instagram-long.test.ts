@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { igTokenError, igTokenSet, instagram, REFRESH_EVERY_MS } from "@/lib/oauth/instagram";
+import { IG_SCOPES, instagram, linkedInstagram } from "@/lib/oauth/instagram";
 import { platformLabel, postFormat, readinessErrors, videoFormat } from "../types";
 import { facebookPublisher, fbRef, longVideoState } from "./facebook";
 import { igFailure, igRef, instagramPublisher } from "./instagram";
@@ -107,33 +107,46 @@ describe("Facebook video dài", () => {
   });
 });
 
-describe("Instagram OAuth", () => {
-  it("token dài hạn: refresh token = chính token, hạn access tối đa 7 ngày", () => {
-    const t = igTokenSet({ access_token: "L", expires_in: 5184000 }, 1000, ["instagram_business_content_publish"]);
-    expect(t).toEqual({ accessToken: "L", refreshToken: "L", expiresAt: 1000 + REFRESH_EVERY_MS, scopes: ["instagram_business_content_publish"] });
-  });
-  it("lỗi lúc làm mới = thu hồi; lỗi khi đổi mã không phải thu hồi", () => {
-    expect(igTokenError({ error: { code: 190, message: "x" } }, 400, true).code).toBe("revoked");
-    expect(igTokenError({ error_type: "OAuthException", error_message: "bad code" }, 400, false).code).toBe("failed");
-  });
-  it("đổi mã → token ngắn → token dài hạn; đọc user_id + username", async () => {
-    const { f, calls } = fake((url) => {
-      if (url.startsWith("https://api.instagram.com/oauth/access_token")) return json({ access_token: "S", user_id: 123, permissions: ["instagram_business_basic", "instagram_business_content_publish"] });
-      if (url.includes("ig_exchange_token")) return json({ access_token: "L", token_type: "bearer", expires_in: 5184000 });
-      return json({ user_id: "17841400000000001", username: "cerno.test" });
-    });
-    const t = await instagram.exchange({ code: "abc#_", redirectUri: "https://cerno.cloud/api/oauth/instagram/callback", env: { INSTAGRAM_APP_ID: "1", INSTAGRAM_APP_SECRET: "s" }, f });
-    expect(t.accessToken).toBe("L");
-    expect(t.scopes).toContain("instagram_business_content_publish");
-    expect(body(calls[0]!).get("code")).toBe("abc");
-    const me = await instagram.identify!({ accessToken: "L", f });
-    expect(me).toEqual({ accountId: "17841400000000001", accountName: "@cerno.test" });
-  });
-  it("link cấp quyền xin đúng quyền đăng bài", () => {
-    const u = new URL(instagram.authorizeUrl({ redirectUri: "https://x/cb", state: "st", env: { INSTAGRAM_APP_ID: "42" } }));
-    expect(u.origin + u.pathname).toBe("https://www.instagram.com/oauth/authorize");
-    expect(u.searchParams.get("scope")).toBe("instagram_business_basic,instagram_business_content_publish");
+describe("Instagram OAuth (qua Facebook Login)", () => {
+  it("link cấp quyền: hộp đăng nhập Facebook, xin quyền Instagram + Page", () => {
+    const u = new URL(instagram.authorizeUrl({ redirectUri: "https://x/cb", state: "st", env: { META_APP_ID: "42" } }));
+    expect(u.origin + u.pathname).toBe("https://www.facebook.com/v25.0/dialog/oauth");
+    expect(u.searchParams.get("scope")).toBe(IG_SCOPES.join(","));
     expect(u.searchParams.get("client_id")).toBe("42");
+    const c = new URL(instagram.authorizeUrl({ redirectUri: "https://x/cb", state: "st", env: { META_APP_ID: "42", INSTAGRAM_LOGIN_CONFIG_ID: "777", META_LOGIN_CONFIG_ID: "888" } }));
+    expect(c.searchParams.get("config_id")).toBe("777");
+    expect(c.searchParams.get("scope")).toBeNull();
+  });
+  it("cấu hình dùng chung khoá app Meta", () => {
+    expect(instagram.configured({ META_APP_ID: "1", META_APP_SECRET: "s" })).toBe(true);
+    expect(instagram.configured({ INSTAGRAM_APP_ID: "1", INSTAGRAM_APP_SECRET: "s" })).toBe(false);
+  });
+  it("đọc tài khoản Instagram liên kết với từng Page", () => {
+    expect(linkedInstagram({ instagram_business_account: { id: "17841400000000001", username: "cerno.test" } })).toEqual({ id: "17841400000000001", name: "@cerno.test" });
+    expect(linkedInstagram({})).toBeNull();
+    expect(linkedInstagram({ instagram_business_account: { id: "x/y" } })).toBeNull();
+  });
+  it("listAccounts: mỗi tài khoản Instagram một kết nối, token = Page token; không có thì báo no_instagram", async () => {
+    const { f } = fake((url) => {
+      if (url.includes("/me/accounts")) return json({ data: [{ id: "P1", name: "Shop", access_token: "PT1", tasks: ["CREATE_CONTENT"] }, { id: "P2", name: "Khác", access_token: "PT2", tasks: ["MANAGE"] }] });
+      if (url.includes("/P1?fields=instagram_business_account")) return json({ instagram_business_account: { id: "17841400000000001", username: "cerno.test" } });
+      return json({ id: "P2" });
+    });
+    const tokens = { accessToken: "U", refreshToken: "x", expiresAt: 0, scopes: IG_SCOPES };
+    const list = await instagram.listAccounts!({ tokens, env, f });
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ accountId: "17841400000000001", accountName: "@cerno.test" });
+    expect(list[0]!.tokens.accessToken).toBe("PT1");
+    expect(JSON.parse(list[0]!.tokens.refreshToken!)).toEqual({ u: "U", p: "P1" });
+    const none = fake((url) => (url.includes("/me/accounts") ? json({ data: [{ id: "P2", access_token: "PT2" }] }) : json({ id: "P2" })));
+    await expect(instagram.listAccounts!({ tokens, env, f: none.f })).rejects.toMatchObject({ code: "no_instagram" });
+  });
+  it("làm mới: lấy lại Page token như Fanpage", async () => {
+    const { f, calls } = fake(() => json({ access_token: "NEW" }));
+    const t = await instagram.refresh({ refreshToken: JSON.stringify({ u: "U", p: "P1" }), env, f });
+    expect(t.accessToken).toBe("NEW");
+    expect(calls[0]!.url).toContain("/P1?fields=access_token");
+    await expect(instagram.refresh({ refreshToken: "old-ig-token", env, f })).rejects.toMatchObject({ code: "revoked" });
   });
 });
 
@@ -142,7 +155,7 @@ describe("Instagram đăng bài", () => {
     const { f, calls } = fake(() => json({ id: "C1" }));
     const r = await instagramPublisher.publish({ post: post({ options: { cover: { timeMs: 2500 } } }), video: short, accessToken: "t", accountId: "IG1", file: file(), env, f });
     expect(r).toEqual({ state: "processing", publishRef: "c:C1" });
-    expect(calls[0]!.url).toBe("https://graph.instagram.com/v25.0/IG1/media");
+    expect(calls[0]!.url).toBe("https://graph.facebook.com/v25.0/IG1/media");
     const b = body(calls[0]!);
     expect(b.get("media_type")).toBe("REELS");
     expect(b.get("video_url")).toBe("https://signed.example/v.mp4");

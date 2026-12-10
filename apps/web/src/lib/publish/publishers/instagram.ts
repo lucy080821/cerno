@@ -3,7 +3,8 @@ import { IG_VIDEO_MAX_SEC, IG_VIDEO_MIN_SEC, LIMITS, composeCaption, coverOf } f
 import { count, networkFail, readJsonSafe, type Fetch, type PostRow, type PublishResult, type Publisher } from "./types";
 
 /**
- * Instagram Content Publishing API (tài khoản chuyên nghiệp, đăng nhập bằng Instagram):
+ * Instagram Content Publishing API (tài khoản chuyên nghiệp liên kết Fanpage, đăng nhập bằng Facebook;
+ * gọi graph.facebook.com bằng Page token, `{ig-user-id}` = mã tài khoản Instagram):
  * 1. `POST /{ig-user-id}/media` tạo "container": video → `media_type=REELS` + `video_url`; ảnh → `image_url` (JPEG). Instagram tự tải
  *    file từ link (link có chữ ký của Storage hoặc proxy trên tên miền Cerno), máy chủ Cerno không truyền byte.
  * 2. Hỏi `status_code` của container tới khi `FINISHED` (video cần vài chục giây tới vài phút).

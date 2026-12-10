@@ -20,7 +20,7 @@ export interface AccountInfo {
 }
 
 /** `revoked`: người dùng đã thu hồi quyền / token hết hạn, phải kết nối lại. `denied`: người dùng bấm Từ chối. `failed`: lỗi khác. */
-export type OAuthErrorCode = "revoked" | "denied" | "failed" | "missing_scope" | "no_account" | "not_configured";
+export type OAuthErrorCode = "revoked" | "denied" | "failed" | "missing_scope" | "no_account" | "no_instagram" | "not_configured";
 
 export class OAuthError extends Error {
   /** Chi tiết cho nhật ký chẩn đoán (không hiện cho người dùng, không chứa token). */

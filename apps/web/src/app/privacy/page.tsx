@@ -146,7 +146,7 @@ export default function PrivacyPage() {
         <p>
           Khi bạn kết nối Fanpage, kênh YouTube, tài khoản TikTok, Instagram hoặc LinkedIn, Cerno nhận quyền đăng bài thay bạn: với Facebook là quyền quản lý
           và đăng nội dung của các Page bạn chọn; với YouTube là quyền tải video lên và xem kênh; với TikTok là quyền đăng video, ảnh và xem thông tin
-          cơ bản của tài khoản (tên, ảnh đại diện); với Instagram (tài khoản chuyên nghiệp) là quyền đăng Reels, ảnh và đọc tên người dùng, mã tài khoản, lượt thích và bình luận của bài Cerno đã đăng (để đăng, Instagram tải video hoặc ảnh từ một link tạm có hạn); với LinkedIn là quyền đăng bài lên trang cá nhân của bạn và đọc tên, ảnh đại diện, mã
+          cơ bản của tài khoản (tên, ảnh đại diện); với Instagram (tài khoản chuyên nghiệp liên kết với Fanpage, cấp quyền qua đăng nhập Facebook) là quyền xem các Page bạn chọn để tìm tài khoản Instagram liên kết, đăng Reels, ảnh và đọc tên người dùng, mã tài khoản, lượt thích và bình luận của bài Cerno đã đăng (để đăng, Instagram tải video hoặc ảnh từ một link tạm có hạn); với LinkedIn là quyền đăng bài lên trang cá nhân của bạn và đọc tên, ảnh đại diện, mã
           tài khoản (LinkedIn chỉ cấp quyền 60 ngày, hết hạn thì bạn kết nối lại; Cerno không đọc bài, mạng lưới hay tin nhắn LinkedIn của bạn). Mã truy cập được mã hóa AES-256-GCM trước khi lưu. Với Facebook và YouTube, sau khi đăng,
           Cerno đọc lượt xem, lượt thích và bình luận của bài trong 30 ngày đầu để hiện ở trang Trạng thái; với TikTok, Cerno không đọc
           danh sách video hay số liệu của bài. Với TikTok, Cerno chỉ đăng khi bạn đã đồng ý trên màn hình soạn bài, và bạn tự chọn ai được

@@ -19,6 +19,7 @@ const OAUTH_ERRORS: Record<string, string> = {
   denied: "Bạn đã từ chối cấp quyền nên chưa kết nối được.",
   missing_scope: "Thiếu quyền bắt buộc để đăng video. Hãy kết nối lại và giữ nguyên các quyền được tích.",
   no_account: "Không tìm thấy tài khoản để đăng (Fanpage, kênh YouTube, tài khoản TikTok hoặc LinkedIn).",
+  no_instagram: "Không tìm thấy tài khoản Instagram chuyên nghiệp nào liên kết với Fanpage bạn đã chọn. Hãy liên kết Instagram với Fanpage (trong Meta Business Suite hoặc cài đặt Fanpage) rồi kết nối lại.",
   not_configured: "Nền tảng này chưa được cấu hình trên máy chủ. Liên hệ quản trị.",
   session: "Phiên đăng nhập đã đổi trong lúc kết nối. Hãy thử lại.",
   state: "Yêu cầu kết nối đã hết hạn. Hãy thử lại.",

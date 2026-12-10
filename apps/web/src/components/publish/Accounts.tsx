@@ -24,7 +24,7 @@ const HINT: Record<Platform, string> = {
   facebook: "Đăng lên Fanpage (không đăng lên trang cá nhân). Video dọc ngắn thành Reels (tối đa 30 Reels mỗi 24 giờ cho mỗi Page), video dài hoặc khung ngang thành video thường của Page.",
   youtube: "Video dọc tối đa 3 phút được YouTube xếp vào Shorts, video dài hoặc khung ngang thành video thường. Khi app Cerno chưa được Google xác minh, video tải lên ở chế độ riêng tư.",
   tiktok: "Khi app Cerno chưa được TikTok duyệt, chỉ đăng được khi tài khoản TikTok để riêng tư và bài ở chế độ Chỉ mình tôi.",
-  instagram: "Đăng Reels (video 3 giây tới 15 phút) và ảnh lên tài khoản Instagram chuyên nghiệp (Doanh nghiệp hoặc Nhà sáng tạo). Không cần Fanpage Facebook.",
+  instagram: "Đăng Reels (video 3 giây tới 15 phút) và ảnh lên tài khoản Instagram chuyên nghiệp (Doanh nghiệp hoặc Nhà sáng tạo) đã liên kết với một Fanpage Facebook.",
   linkedin: "Đăng video và ảnh lên trang LinkedIn cá nhân (chưa hỗ trợ trang công ty). LinkedIn chỉ cấp quyền 60 ngày: hết hạn thì bấm kết nối lại.",
 };
 
@@ -158,10 +158,10 @@ export function InstagramSteps({ open = false }: { open?: boolean }) {
     <details className={a.guide} open={open}>
       <summary>Cách kết nối Instagram</summary>
       <ol>
-        <li>Trong app Instagram: Cài đặt → Loại tài khoản và công cụ → <b>Chuyển sang tài khoản chuyên nghiệp</b> (chọn Nhà sáng tạo hoặc Doanh nghiệp). Miễn phí, không cần Fanpage.</li>
-        <li>Bấm <b>Kết nối Instagram</b>, đăng nhập ĐÚNG tài khoản muốn đăng bài rồi bấm Cho phép.</li>
+        <li>Trong app Instagram: Cài đặt → Loại tài khoản và công cụ → <b>Chuyển sang tài khoản chuyên nghiệp</b> (chọn Nhà sáng tạo hoặc Doanh nghiệp). Miễn phí.</li>
+        <li>Liên kết tài khoản Instagram đó với một Fanpage Facebook bạn quản lý: trong Fanpage vào Cài đặt → Tài khoản được liên kết → Instagram (hoặc trong Meta Business Suite).</li>
+        <li>Bấm <b>Kết nối Instagram</b>, đăng nhập Facebook, chọn Fanpage đã liên kết và tài khoản Instagram rồi bấm Cho phép.</li>
         <li>Xong: tài khoản hiện ở đây. Video tối đa 15 phút được đăng thành Reels, ảnh thành bài ảnh. Instagram cho tối đa 100 bài mỗi 24 giờ.</li>
-        <li>Quyền tự gia hạn mỗi lần Cerno đăng bài. Nếu 60 ngày liền không đăng gì, Instagram sẽ yêu cầu kết nối lại.</li>
       </ol>
     </details>
   );
