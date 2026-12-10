@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MAX_VIDEO_BYTES } from "@/lib/limits";
 import { platformLabel, platformsFor, type MediaKind, type Platform, type VideoItem } from "@/lib/publish/types";
 import { IMAGE_ACCEPT, IMAGE_SOURCE_MAX, prepareImage } from "@/lib/publish/image-upload";
-import { fold, matchesFilter, onPlatform, sortVideos, tagColor, timeAgo, videoKind, videoState, type LibraryFilter, type VideoKind, type LibrarySort, type LibraryState } from "@/lib/publish/library";
+import { fold, matchesFilter, onPlatform, sortVideos, timeAgo, videoKind, videoState, type LibraryFilter, type VideoKind, type LibrarySort, type LibraryState } from "@/lib/publish/library";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
 import { analyzeVideo } from "@/lib/publish/analyze-client";
@@ -16,6 +16,7 @@ import type { PublishData } from "./PublishView";
 import { VideoDetail } from "./VideoDetail";
 import { Pager } from "./Pager";
 import { PlatformIcon } from "./PlatformIcon";
+import { useTagColor } from "@/lib/publish/tag-colors";
 import s from "./library.module.css";
 
 interface Upload {
@@ -154,6 +155,7 @@ const metaOf = (v: VideoItem) => [timeAgo(v.createdAt), fmtSize(v.sizeBytes)].fi
  */
 export function Library({ data, media = "video", onOpen, onGoAccounts }: { data: PublishData; media?: MediaKind; onOpen: (id: string) => void; onGoAccounts: () => void }) {
   const isImage = media === "image";
+  const tagColor = useTagColor();
   const plats = platformsFor(media);
   const dialog = useDialog();
   const router = useRouter();

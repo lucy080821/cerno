@@ -12,7 +12,8 @@ import { pendingCount, useDoneTodos } from "@/lib/profit/todos-done";
 import { useShell } from "@/lib/shell/store";
 import { useSidebarData } from "@/lib/shell/use-sidebar";
 import { useLibraryStore, ensureLibrary } from "@/components/publish/library-store";
-import { tagColor, tagCounts } from "@/lib/publish/library";
+import { tagCounts } from "@/lib/publish/library";
+import { useTagColor } from "@/lib/publish/tag-colors";
 import { MAX_SOCIAL_VIDEOS } from "@/lib/limits";
 import styles from "./shell.module.css";
 
@@ -39,6 +40,7 @@ function ShopAvatar({ url, initials }: { url: string | null; initials: string })
 /** Khối Thẻ ở thanh bên của Đăng bài: các thẻ của thư viện đang mở (video hoặc ảnh) kèm số mục, bấm để lọc (`?tag=`). */
 function PublishTags({ current, images }: { current: string; images: boolean }) {
   const all = useLibraryStore((s) => s.videos);
+  const tagColor = useTagColor();
   useEffect(() => ensureLibrary(), []);
   const videos = all ? all.filter((v) => (v.kind === "image") === images) : null;
   const tags = videos ? tagCounts(videos).slice(0, 6) : [];

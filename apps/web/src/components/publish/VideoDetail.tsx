@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import { PLATFORM_NAME, STATUS_LABEL, isPlatformScheduled, platformsFor, type PostItem, type VideoItem } from "@/lib/publish/types";
-import { aspectLabel, tagColor, videoKind, videoState } from "@/lib/publish/library";
+import { aspectLabel, videoKind, videoState } from "@/lib/publish/library";
 import { vnDateTime } from "@/lib/format/vn-time";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { AnalysisPanel } from "./AnalysisPanel";
@@ -10,6 +10,7 @@ import { ApiError, api } from "./api";
 import { KIND_LABEL, PlatformRow, StateChip, fmtDuration, fmtSize } from "./Library";
 import s from "./library.module.css";
 import { PlatformIcon } from "./PlatformIcon";
+import { TagPicker } from "./TagPicker";
 
 const fmtViews = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1).replace(".", ",")}tr` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(".", ",")}k` : String(n));
 /** dd/mm HH:mm (giờ VN) cho dòng nền tảng. */
@@ -66,23 +67,11 @@ export function VideoDetail({
 
   async function saveTags(tags: string[]) {
     try {
-      await api.updateVideo(video.id, { tags });
+      await api.updateVideo(video.id, { tags: tags.slice(0, 20) });
       await onChanged();
     } catch (e) {
       await dialog.alert({ title: "Không lưu được thẻ", message: e instanceof ApiError ? e.message : "Thử lại sau." });
     }
-  }
-
-  async function addTag() {
-    const t = await dialog.prompt({
-      title: "Thêm thẻ",
-      label: "Tên thẻ",
-      maxLength: 40,
-      validate: (x) => (!x.trim() ? "Hãy nhập tên thẻ" : video.tags.includes(x.trim().replace(/^#/, "")) ? "Video đã có thẻ này" : null),
-    });
-    const tag = t?.trim().replace(/^#/, "");
-    if (!tag) return;
-    await saveTags([...video.tags, tag].slice(0, 20));
   }
 
   const facts: [string, string][] = [
@@ -172,15 +161,7 @@ export function VideoDetail({
         </div>
 
         <h3 className={s.sec}>Thẻ</h3>
-        <div className={s.chips}>
-          {video.tags.map((t) => (
-            <span key={t} className={s.chip} style={{ "--c": tagColor(t) } as CSSProperties}>
-              <button className={s.chipLink} onClick={() => onTag(t)} title="Lọc theo thẻ này" data-i18n-skip>{t}</button>
-              <button className={s.chipX} onClick={() => void saveTags(video.tags.filter((x) => x !== t))} aria-label="Bỏ thẻ" title="Bỏ thẻ">×</button>
-            </span>
-          ))}
-          <button className={s.addTag} onClick={() => void addTag()}>+ Thêm thẻ</button>
-        </div>
+        <TagPicker video={video} onSave={saveTags} onTag={onTag} />
 
         {video.note && (
           <>

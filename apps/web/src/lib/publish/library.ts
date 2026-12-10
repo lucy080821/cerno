@@ -159,12 +159,40 @@ export function onPlatform(v: Pick<VideoItem, "posts">, platform: string): boole
   return !platform || v.posts.some((p) => p.platform === platform && p.status !== "canceled");
 }
 
-/** Màu ổn định cho một thẻ (chấm ở thanh bên và chip trên thẻ video), lấy từ bảng màu dịu quanh màu logo. */
-const TAG_COLORS = ["#6d5efc", "#19c3b1", "#f59e0b", "#ec4899", "#3b82f6", "#22c55e", "#a855f7", "#ef4444"];
-export function tagColor(tag: string): string {
+/**
+ * Bảng màu thẻ (dịu, quanh màu logo). CHỈ THÊM VÀO CUỐI: màu người dùng chọn được lưu bằng số thứ tự trong bảng này.
+ */
+export const TAG_COLORS = ["#6d5efc", "#19c3b1", "#f59e0b", "#ec4899", "#3b82f6", "#22c55e", "#a855f7", "#ef4444", "#64748b", "#0ea5e9"] as const;
+/** Màu người dùng chọn cho từng thẻ: tên thẻ → số thứ tự trong `TAG_COLORS`. */
+export type TagColorMap = Record<string, number>;
+export const MAX_TAG_COLORS = 80;
+
+/** Màu của một thẻ: màu người dùng đã chọn, không có thì màu ổn định tính từ tên. */
+export function tagColor(tag: string, custom?: TagColorMap | null): string {
+  const picked = custom?.[tag];
+  if (picked !== undefined && TAG_COLORS[picked]) return TAG_COLORS[picked];
+  return TAG_COLORS[defaultTagColorIndex(tag)]!;
+}
+
+/** Màu mặc định (khi chưa chọn) của một thẻ, chỉ trong 8 màu đầu để thẻ cũ giữ nguyên màu như trước. */
+export function defaultTagColorIndex(tag: string): number {
   let h = 0;
   for (const ch of tag) h = (h * 31 + ch.codePointAt(0)!) >>> 0;
-  return TAG_COLORS[h % TAG_COLORS.length]!;
+  return h % 8;
+}
+
+/** Làm sạch bảng màu đọc từ tài khoản/trình duyệt (người dùng tự sửa được): chỉ giữ tên ≤ 40 ký tự và số thứ tự hợp lệ, tối đa 80 thẻ. */
+export function cleanTagColors(raw: unknown): TagColorMap {
+  const out: TagColorMap = Object.create(null);
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  let n = 0;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (n >= MAX_TAG_COLORS) break;
+    if (!k || k.length > 40 || typeof v !== "number" || !Number.isInteger(v) || v < 0 || v >= TAG_COLORS.length) continue;
+    out[k] = v;
+    n++;
+  }
+  return out;
 }
 
 /** Ngưỡng thời lượng của video ngắn: YouTube nhận Shorts tới 3 phút (từ 10/2024), TikTok/Reels cũng thường dưới mức này. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aspectLabel, fold, groupLibrary, matchesFilter, onPlatform, paletteOf, previewRatio, printSize, publishedCount, sortVideos, tagColor, tagCounts, timeAgo, videoKind, videoState } from "./library";
+import { aspectLabel, fold, groupLibrary, matchesFilter, onPlatform, paletteOf, previewRatio, printSize, publishedCount, sortVideos, cleanTagColors, tagColor, TAG_COLORS, tagCounts, timeAgo, videoKind, videoState } from "./library";
 import type { VideoItem } from "./types";
 
 const vid = (id: string, tags: string[] = [], posts: VideoItem["posts"] = [], extra: Partial<VideoItem> = {}): VideoItem => ({
@@ -144,5 +144,18 @@ describe("previewRatio", () => {
     expect(previewRatio(500, 2000)).toBeCloseTo(9 / 16);
     expect(previewRatio(null, null)).toBeCloseTo(9 / 16);
     expect(previewRatio(0, 1080)).toBeCloseTo(9 / 16);
+  });
+});
+
+describe("màu thẻ", () => {
+  it("màu đã chọn thắng màu mặc định", () => {
+    expect(tagColor("Documentary", { Documentary: 9 })).toBe(TAG_COLORS[9]);
+    expect(tagColor("Documentary", {})).toBe(tagColor("Documentary"));
+    expect(tagColor("Documentary", { Documentary: 99 })).toBe(tagColor("Documentary"));
+  });
+  it("cleanTagColors bỏ giá trị sai", () => {
+    expect({ ...cleanTagColors({ a: 1, b: -1, c: 1.5, d: "2", e: 99, ["x".repeat(41)]: 2 }) }).toEqual({ a: 1 });
+    expect({ ...cleanTagColors(null) }).toEqual({});
+    expect({ ...cleanTagColors([1, 2]) }).toEqual({});
   });
 });
