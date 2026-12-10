@@ -14,7 +14,7 @@ import { OAuthError, type Fetch, type OAuthProvider, type SubAccount, type Token
  * Redirect URL: https://<tên miền chính>/api/oauth/instagram/callback (khai báo ở Facebook Login → Valid OAuth Redirect URIs).
  * CHƯA thử với app Meta thật, chỉ test với phản hồi giả.
  */
-export const IG_SCOPES = ["instagram_basic", "instagram_content_publish", "pages_show_list", "pages_read_engagement"];
+export const IG_SCOPES = ["instagram_basic", "instagram_content_publish", "pages_show_list", "pages_read_engagement", "business_management"];
 
 /** Gọi API Instagram qua Graph của Facebook (cùng phiên bản `META_GRAPH_VERSION`). */
 export const igBase = (env: Record<string, string | undefined>) => graphBase(env);
