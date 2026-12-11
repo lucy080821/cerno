@@ -637,3 +637,28 @@
   .radarSweep { animation: none; }
   .cta, .ctaArrow { transition: none; }
 }
+
+/* Minh hoạ app media: thư viện, dòng thời gian sửa nhanh. Giữ cùng tông với các khung khác (mực, tím, ngọc). */
+.libGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.libTile {
+  position: relative; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden;
+  background: linear-gradient(140deg, #6d5efc 0%, #19c3b1 100%);
+  display: flex; align-items: flex-end; padding: 8px;
+}
+.libTile[data-i="1"] { background: linear-gradient(140deg, #14162b 0%, #6d5efc 100%); }
+.libTile[data-i="2"] { background: linear-gradient(140deg, #19c3b1 0%, #14162b 100%); }
+.libTile small { color: #fff; font-size: 0.74rem; font-weight: 600; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); }
+.tlTrack { position: relative; height: 44px; margin-top: 10px; border-radius: 10px; background: #eef0f6; }
+.tlClip {
+  position: absolute; top: 4px; bottom: 4px; border-radius: 7px;
+  background: linear-gradient(90deg, #6d5efc, #5a4ef0); box-shadow: inset 0 0 0 2px #fff;
+}
+.tlClip:nth-of-type(2n) { background: linear-gradient(90deg, #4a3dd6, #6d5efc); }
+.tlPlayhead { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #ff3366; border-radius: 2px; }
+.tlLane { position: relative; height: 24px; margin-top: 6px; }
+.tlB, .tlT {
+  position: absolute; top: 0; bottom: 0; border-radius: 6px; font-size: 0.72rem; font-weight: 600;
+  display: flex; align-items: center; padding: 0 8px; white-space: nowrap; overflow: hidden; color: #fff;
+}
+.tlB { background: #19c3b1; }
+.tlT { background: #d97706; }

@@ -11,6 +11,7 @@ import { Spinner } from "@/components/Spinner";
 import { analyzeVideo } from "@/lib/publish/analyze-client";
 import { ApiError, api, uploadImage, uploadVideo } from "./api";
 import { ImageEditor } from "./ImageEditor";
+import { VideoEditor } from "./VideoEditor";
 import { useAnalysisSettings } from "./use-analysis-settings";
 import type { PublishData } from "./PublishView";
 import { VideoDetail } from "./VideoDetail";
@@ -176,6 +177,8 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
   const [detail, setDetail] = useState<string | null>(null);
   /** Trình sửa ảnh đang mở: ảnh đã lưu hoặc file vừa chọn. */
   const [editing, setEditing] = useState<{ video: VideoItem } | { file: File } | null>(null);
+  /** Video vừa chọn đang mở trong trình sửa nhanh (tải lên sau khi sửa hoặc bỏ qua). */
+  const [editVideo, setEditVideo] = useState<File | null>(null);
 
   const setTag = (t: string) => {
     const next = new URLSearchParams(params.toString());
@@ -186,25 +189,34 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
 
   async function addFiles(files: FileList | File[]) {
     if (isImage) return addImages(files);
-    for (const file of Array.from(files)) {
-      const key = `${file.name}-${file.size}-${Date.now()}`;
-      if (!ACCEPT.includes(file.type)) {
-        setUploads((u) => [...u, { key, name: file.name, pct: 0, error: "Chỉ nhận video MP4, MOV hoặc WebM." }]);
-        continue;
-      }
-      if (file.size > MAX_VIDEO_BYTES) {
-        setUploads((u) => [...u, { key, name: file.name, pct: 0, error: `Video lớn hơn ${MAX_VIDEO_BYTES / 1024 / 1024 / 1024} GB.` }]);
-        continue;
-      }
-      setUploads((u) => [...u, { key, name: file.name, pct: 0 }]);
-      try {
-        const videoId = await uploadVideo(file, (pct) => setUploads((u) => u.map((x) => (x.key === key ? { ...x, pct } : x))));
-        setUploads((u) => u.filter((x) => x.key !== key));
-        await data.reload();
-        if (analysis.auto && analysis.hasKey) void autoAnalyze(videoId, file, key, analysis.language);
-      } catch (e) {
-        setUploads((u) => u.map((x) => (x.key === key ? { ...x, error: e instanceof ApiError ? e.message : "Tải lên thất bại." } : x)));
-      }
+    const list = Array.from(files);
+    // Chọn đúng MỘT video hợp lệ: mở trình sửa nhanh trước (có nút bỏ qua để tải bản gốc).
+    if (list.length === 1 && ACCEPT.includes(list[0]!.type) && list[0]!.size <= MAX_VIDEO_BYTES) {
+      setEditVideo(list[0]!);
+      return;
+    }
+    for (const file of list) await uploadOne(file);
+  }
+
+  /** Tải MỘT video lên thư viện (sau khi đã chọn có sửa hay không). */
+  async function uploadOne(file: File) {
+    const key = `${file.name}-${file.size}-${Date.now()}`;
+    if (!ACCEPT.includes(file.type)) {
+      setUploads((u) => [...u, { key, name: file.name, pct: 0, error: "Chỉ nhận video MP4, MOV hoặc WebM." }]);
+      return;
+    }
+    if (file.size > MAX_VIDEO_BYTES) {
+      setUploads((u) => [...u, { key, name: file.name, pct: 0, error: `Video lớn hơn ${MAX_VIDEO_BYTES / 1024 / 1024 / 1024} GB.` }]);
+      return;
+    }
+    setUploads((u) => [...u, { key, name: file.name, pct: 0 }]);
+    try {
+      const videoId = await uploadVideo(file, (pct) => setUploads((u) => u.map((x) => (x.key === key ? { ...x, pct } : x))));
+      setUploads((u) => u.filter((x) => x.key !== key));
+      await data.reload();
+      if (analysis.auto && analysis.hasKey) void autoAnalyze(videoId, file, key, analysis.language);
+    } catch (e) {
+      setUploads((u) => u.map((x) => (x.key === key ? { ...x, error: e instanceof ApiError ? e.message : "Tải lên thất bại." } : x)));
     }
   }
 
@@ -508,6 +520,21 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
           onSaved={async (id) => {
             await data.reload();
             setDetail(id);
+          }}
+        />
+      )}
+      {editVideo && (
+        <VideoEditor
+          file={editVideo}
+          onClose={() => setEditVideo(null)}
+          onSkip={() => {
+            const f = editVideo;
+            setEditVideo(null);
+            void uploadOne(f);
+          }}
+          onDone={(out) => {
+            setEditVideo(null);
+            void uploadOne(out);
           }}
         />
       )}

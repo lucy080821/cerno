@@ -25,7 +25,8 @@ interface Loaded {
 }
 let loading: Promise<Loaded> | null = null;
 
-async function load(onStage: (s: string) => void): Promise<Loaded> {
+/** Nạp ffmpeg.wasm (dùng chung với trình sửa video nhanh: lib/publish/video-render.ts). */
+export async function load(onStage: (s: string) => void): Promise<Loaded> {
   if (!loading) {
     loading = (async () => {
       onStage("Đang tải bộ xử lý video (lần đầu mất khoảng một phút)…");
@@ -52,9 +53,9 @@ export function outputSize(w: number, h: number, quality: BurnQuality): { w: num
   return { w: even(w), h: even(h) };
 }
 
-const FONTS = ["NotoSans-Regular.ttf", "NotoSans-Bold.ttf"];
+export const FONTS = ["NotoSans-Regular.ttf", "NotoSans-Bold.ttf"];
 
-async function fetchBuf(url: string): Promise<Uint8Array> {
+export async function fetchBuf(url: string): Promise<Uint8Array> {
   const res = await fetch(url);
   if (!res.ok) throw new BurnError("Không tải được font chữ cho phụ đề.");
   return new Uint8Array(await res.arrayBuffer());
@@ -74,7 +75,7 @@ export interface BurnInput {
 }
 
 /** Hủy giữa chừng: dừng hẳn ffmpeg (lần sau nạp lại). */
-async function abort() {
+export async function abort() {
   const l = await loading?.catch(() => null);
   l?.ffmpeg.terminate();
   loading = null;

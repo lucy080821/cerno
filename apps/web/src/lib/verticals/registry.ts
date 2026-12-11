@@ -42,6 +42,19 @@ export const isPublishOnly = (v: VerticalId | null | undefined): boolean => !!v 
 /** Trang (đường dẫn đầu tiên) subdomain publish-only còn cho vào; còn lại chuyển về `entry`. */
 export const PUBLISH_ONLY_PATHS = ["/publish", "/ai", "/apps", "/account"] as const;
 
+/**
+ * Cerno là APP QUẢN LÝ MEDIA (12/2026): mọi host (tên miền gốc và mọi subdomain) chạy như subdomain social ở chế độ chỉ Đăng bài.
+ * Các tính năng lãi từng đơn, dashboard, phân tích... bị ẩn (mã vẫn còn). Trang `/` của mọi host là trang giới thiệu app media (app/page.tsx).
+ * Muốn bật lại các ứng dụng cũ: đặt `MEDIA_APP = false` (mỗi host lại theo vertical của nó như trước).
+ */
+export const MEDIA_APP = true;
+/** Vertical dùng cho giao diện/quyền truy cập: ở chế độ app media luôn là "social", không thì đúng vertical của host. */
+export const appVertical = (hostVertical: VerticalId | null): VerticalId | null => (MEDIA_APP ? "social" : hostVertical);
+/** Trang đầu khi đã đăng nhập ở chế độ app media. */
+export const MEDIA_ENTRY = "/publish";
+/** Đường dẫn còn mở ở chế độ app media (không có bảng chọn ứng dụng). */
+export const MEDIA_PATHS = ["/publish", "/ai", "/account"] as const;
+
 const IDS = new Set<string>(VERTICALS.map((v) => v.id));
 
 export function isVerticalId(v: unknown): v is VerticalId {

@@ -5,7 +5,7 @@ import { TOKEN_RE } from "@/lib/embed/token";
 import { safeNext } from "@/lib/auth/next";
 import { currentOrigin, publicOrigin } from "@/lib/auth/public-origin";
 import { hostOnlyExpiry, sharedCookieOptions } from "@/lib/supabase/cookie-options";
-import { PUBLISH_ONLY_PATHS, configuredRootDomain, isPublishOnly, verticalById, verticalFromHost } from "@/lib/verticals/registry";
+import { MEDIA_APP, MEDIA_ENTRY, MEDIA_PATHS, PUBLISH_ONLY_PATHS, appVertical, configuredRootDomain, isPublishOnly, verticalById, verticalFromHost } from "@/lib/verticals/registry";
 
 /**
  * Làm mới phiên Supabase ở mỗi request và chặn trang cần đăng nhập.
@@ -56,12 +56,20 @@ export async function middleware(request: NextRequest) {
 
   // Vertical theo host. Luôn đặt lại header (kể cả xoá) để trình duyệt không giả mạo được `x-vertical`.
   const host = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() || request.headers.get("host");
-  const vertical = verticalFromHost(host, configuredRootDomain(), process.env.VERTICAL);
-  if (vertical) request.headers.set("x-vertical", vertical);
+  const hostVertical = verticalFromHost(host, configuredRootDomain(), process.env.VERTICAL);
+  // Chế độ app media (MEDIA_APP): mọi host chạy như subdomain social chỉ còn Đăng bài + Hỏi AI về media.
+  const appV = appVertical(hostVertical);
+  if (appV) request.headers.set("x-vertical", appV);
   else request.headers.delete("x-vertical");
+  const pathNow = request.nextUrl.pathname;
+  if (MEDIA_APP && isProtected(pathNow) && !MEDIA_PATHS.some((p) => pathNow === p || pathNow.startsWith(`${p}/`))) {
+    return NextResponse.redirect(new URL(MEDIA_ENTRY, currentOrigin(request)));
+  }
+  // Từ đây `vertical` = subdomain thật của host (trang giới thiệu, đăng nhập...).
+  const vertical = hostVertical;
   // Subdomain đang chỉ còn một tính năng (social: Đăng bài): mọi trang cần đăng nhập khác chuyển về trang đầu của nó, nên các trang đã ẩn
   // khỏi menu cũng không mở được bằng cách gõ đường dẫn. (Route /api không đi qua middleware; trang công khai /privacy... không đổi.)
-  if (isPublishOnly(vertical) && isProtected(request.nextUrl.pathname) && !PUBLISH_ONLY_PATHS.some((p) => request.nextUrl.pathname === p || request.nextUrl.pathname.startsWith(`${p}/`))) {
+  if (!MEDIA_APP && isPublishOnly(vertical) && isProtected(request.nextUrl.pathname) && !PUBLISH_ONLY_PATHS.some((p) => request.nextUrl.pathname === p || request.nextUrl.pathname.startsWith(`${p}/`))) {
     return NextResponse.redirect(new URL(verticalById(vertical!).entry, currentOrigin(request)));
   }
   const shared = sharedCookieOptions(host);
@@ -74,7 +82,7 @@ export async function middleware(request: NextRequest) {
   const next = () => {
     if (!vertical || request.nextUrl.pathname !== "/") return NextResponse.next({ request });
     const to = request.nextUrl.clone();
-    to.pathname = soon ? `/vertical/${vertical}` : "/landing-dynamic";
+    to.pathname = soon && !MEDIA_APP ? `/vertical/${vertical}` : "/landing-dynamic";
     return NextResponse.rewrite(to, { request });
   };
   // Chưa cấu hình Supabase: trang chủ vẫn chạy, trang cần đăng nhập thì chuyển về /login báo thiếu cấu hình.
@@ -121,6 +129,7 @@ export async function middleware(request: NextRequest) {
   // (ecom → /overview, ad/social/digital → /insights, đều có thanh bên); còn lại vào bảng chọn ứng dụng. (/apps không bị chuyển ngược
   // về đây nên không có vòng lặp.)
   if (user && (path === "/login" || path === "/")) {
+    if (MEDIA_APP) return NextResponse.redirect(new URL(MEDIA_ENTRY, currentOrigin(request)));
     const v = vertical ? verticalById(vertical) : null;
     if (v && path === "/") return NextResponse.redirect(new URL(v.entry, currentOrigin(request)));
     return NextResponse.redirect(new URL("/apps", publicOrigin(request)));

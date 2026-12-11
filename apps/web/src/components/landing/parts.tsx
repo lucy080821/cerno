@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PlatformIcon } from "@/components/publish/PlatformIcon";
 import p from "./parts.module.css";
 
 /**
- * Các mảnh giao diện của trang giới thiệu, dựng theo bộ mẫu thiết kế: nhãn nhỏ kiểu mono, nút tối có ô mũi tên,
+ * Các mảnh giao diện của trang giới thiệu app quản lý media, dựng theo bộ mẫu thiết kế: nhãn nhỏ kiểu mono, nút tối có ô mũi tên,
  * vòng cung các biểu tượng xoay quanh, ô "bento" và các khung minh hoạ giao diện.
  * Toàn bộ là server component, không cần JS ở trình duyệt (hiệu ứng chỉ bằng CSS).
  * Số liệu trong khung minh hoạ là ví dụ, không phải số của người dùng.
@@ -82,26 +83,26 @@ export function Cta({
 }
 
 // ---------------------------------------------------------------------------------------------
-// Hero: vòng cung các nguồn dữ liệu xoay quanh
+// Hero: vòng cung các nền tảng và công cụ quanh một video
 
-type OrbitItem = { key: string; node: ReactNode; wide?: boolean };
+type OrbitItem = { key: string; node: ReactNode };
 
 const ORBIT: OrbitItem[] = [
-  { key: "shopee", wide: true, node: <img src="/img/channels/shopee.webp" alt="Shopee" width={376} height={128} loading="lazy" decoding="async" draggable={false} /> },
-  { key: "sheet", node: <span className={p.glyphTeal}><IconSheet /></span> },
-  { key: "mail", node: <span className={p.glyphViolet}><IconMail /></span> },
-  { key: "tiktok", wide: true, node: <img src="/img/channels/tiktok-shop.webp" alt="TikTok Shop" width={616} height={110} loading="lazy" decoding="async" draggable={false} /> },
+  { key: "fb", node: <span className={p.glyphViolet}><PlatformIcon platform="facebook" size={22} /></span> },
+  { key: "sheet", node: <span className={p.glyphTeal}><IconFile /></span> },
+  { key: "yt", node: <span className={p.glyphCoral}><PlatformIcon platform="youtube" size={22} /></span> },
+  { key: "tt", node: <span className={p.glyphInk}><PlatformIcon platform="tiktok" size={22} /></span> },
   { key: "file", node: <span className={p.glyphInk}><IconFile /></span> },
   { key: "send", node: <span className={p.glyphTeal}><IconSend /></span> },
-  { key: "chart", node: <span className={p.glyphViolet}><IconChart /></span> },
-  { key: "box", node: <span className={p.glyphCoral}><IconBox /></span> },
-  { key: "alert", node: <span className={p.glyphInk}><IconAlert /></span> },
+  { key: "ig", node: <span className={p.glyphCoral}><PlatformIcon platform="instagram" size={22} /></span> },
+  { key: "mail", node: <span className={p.glyphViolet}><IconMail /></span> },
+  { key: "li", node: <span className={p.glyphViolet}><PlatformIcon platform="linkedin" size={22} /></span> },
   { key: "db", node: <span className={p.glyphTeal}><IconDatabase /></span> },
-  { key: "sheet2", node: <span className={p.glyphViolet}><IconSheet /></span> },
-  { key: "file2", node: <span className={p.glyphCoral}><IconFile /></span> },
+  { key: "alert", node: <span className={p.glyphInk}><IconAlert /></span> },
+  { key: "chart", node: <span className={p.glyphCoral}><IconChart /></span> },
 ];
 
-/** Hai vòng cung mờ và các biểu tượng nguồn dữ liệu / kênh gửi tin chạy dọc cung. Chỉ phần nửa trên được thấy. */
+/** Hai vòng cung mờ và các biểu tượng nền tảng / công cụ chạy dọc cung. Chỉ phần nửa trên được thấy. */
 export function Orbit() {
   const step = 360 / ORBIT.length;
   return (
@@ -112,7 +113,7 @@ export function Orbit() {
       <div className={p.spin}>
         {ORBIT.map((it, i) => (
           <div key={it.key} className={p.slot} style={{ ["--a" as string]: `${i * step}deg` }}>
-            <div className={`${p.token} ${it.wide ? p.tokenWide : ""}`}>{it.node}</div>
+            <div className={p.token}>{it.node}</div>
           </div>
         ))}
       </div>
@@ -120,28 +121,28 @@ export function Orbit() {
   );
 }
 
-/** Hai thẻ nổi và hai ô biểu tượng ở góc hero: số liệu của shop mẫu (cùng nguồn với công cụ thử đổi giá bên dưới). */
-export function HeroFloats({ orders, profit, margin, tone }: { orders: string; profit: string; margin: string; tone: "good" | "bad" }) {
+/** Hai thẻ nổi ở góc hero: một video mẫu đăng lên nhiều nền tảng (minh hoạ, không phải số của người dùng). */
+export function HeroFloats() {
   return (
     <>
       <div className={`${p.float} ${p.floatLeft}`}>
         <div className={p.floatTop}>
-          <span className={p.dots}><img src="/img/channels/shopee.webp" alt="" width={376} height={128} loading="lazy" decoding="async" /></span>
-          <span className={p.floatTag}>Shop mẫu</span>
+          <span className={p.dots}><PlatformIcon platform="facebook" size={18} /><PlatformIcon platform="youtube" size={18} /><PlatformIcon platform="tiktok" size={18} /></span>
+          <span className={p.floatTag}>Video mẫu</span>
         </div>
-        <b>{`${orders} đơn`}</b>
-        <small>Shopee và TikTok Shop · 30 ngày</small>
+        <b>Đăng cùng lúc 3 nền tảng</b>
+        <small>Mỗi nền tảng một caption riêng</small>
       </div>
       <div className={`${p.float} ${p.floatRight}`}>
-        <small>Lãi cả shop trong 30 ngày</small>
+        <small>Lịch đăng tuần này</small>
         <div className={p.floatRow}>
-          <b data-tone={tone} data-i18n-skip>{profit}</b>
-          <span className={p.floatBadge}><IconShield size={14} /></span>
+          <b>9 bài</b>
+          <span className={p.floatBadge}><IconSend size={14} /></span>
         </div>
-        <small>{`Biên lãi ${margin}`}</small>
+        <small>Hẹn giờ theo giờ Việt Nam</small>
       </div>
       <div className={`${p.corner} ${p.cornerLeft}`} aria-hidden><IconFile size={22} /></div>
-      <div className={`${p.corner} ${p.cornerRight}`} aria-hidden><IconDatabase size={22} /></div>
+      <div className={`${p.corner} ${p.cornerRight}`} aria-hidden><IconSpark size={22} /></div>
     </>
   );
 }
@@ -149,22 +150,22 @@ export function HeroFloats({ orders, profit, margin, tone }: { orders: string; p
 // ---------------------------------------------------------------------------------------------
 // Khung minh hoạ cho từng bước (hàng xen kẽ)
 
-export function MockImport() {
+export function MockUpload() {
   return (
     <div className={p.mock}>
       <div className={p.mockHead}>
-        <b>Tải file đơn hàng</b>
-        <span className={p.pill}>Shopee</span>
+        <b>Thư viện video</b>
+        <span className={p.pill}>Tải lên</span>
       </div>
       <div className={p.drop}>
         <span className={p.dropIcon}><IconFile size={22} /></span>
         <div>
-          <b>don-hang-thang-11.xlsx</b>
-          <small>Đã nhận ra các cột cần để tính lãi</small>
+          <b>buoi-sang-cafe.mp4</b>
+          <small>Đọc được thời lượng, kích thước và ảnh bìa</small>
         </div>
       </div>
       <ul className={p.checks}>
-        {["Ngày đặt", "Mã đơn", "SKU", "Doanh thu", "Phí sàn"].map((c) => (
+        {["Thời lượng 0:42", "1080 × 1920", "Ảnh bìa tự động", "Đã lưu riêng tư"].map((c) => (
           <li key={c}><span className={p.tick}><IconCheck size={12} /></span>{c}</li>
         ))}
       </ul>
@@ -172,53 +173,56 @@ export function MockImport() {
   );
 }
 
-export function MockCosts() {
-  const rows: Array<[string, string, boolean]> = [
-    ["AO-001", "82.000đ", false],
-    ["AO-001-DEN", "82.000đ", true],
-    ["AO-001-TRANG", "82.000đ", true],
-    ["QD-210", "140.000đ", false],
-  ];
+export function MockEditor() {
+  const clips: Array<[string, string]> = [["0%", "38%"], ["38%", "24%"], ["62%", "38%"]];
   return (
     <div className={p.mock}>
       <div className={p.mockHead}>
-        <b>Sản phẩm và giá vốn</b>
-        <span className={p.pillTeal}>Dán từ Excel</span>
+        <b>Sửa nhanh</b>
+        <span className={p.pillTeal}>Tuỳ chọn</span>
       </div>
-      <table className={p.miniTable}>
-        <thead><tr><th>SKU</th><th>Giá vốn</th></tr></thead>
-        <tbody>
-          {rows.map(([sku, cost, inherited]) => (
-            <tr key={sku}>
-              <td data-i18n-skip>{sku}</td>
-              <td data-inherited={inherited} data-i18n-skip>{cost}{inherited && <em>Theo mã gốc</em>}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className={p.tlTrack}>
+        {clips.map(([l, w], i) => (
+          <span key={i} className={p.tlClip} style={{ left: l, width: w }} />
+        ))}
+        <span className={p.tlPlayhead} style={{ left: "44%" }} />
+      </div>
+      <div className={p.tlLane}>
+        <span className={p.tlB} style={{ left: "12%", width: "22%" }}>B-roll · coffee</span>
+      </div>
+      <div className={p.tlLane}>
+        <span className={p.tlT} style={{ left: "30%", width: "34%" }}>Giảm 20% hôm nay</span>
+      </div>
+      <ul className={p.checks}>
+        {["Cắt và ghép", "Xoá khoảng lặng", "Chèn chữ", "B-roll từ Pixabay"].map((c) => (
+          <li key={c}><span className={p.tick}><IconCheck size={12} /></span>{c}</li>
+        ))}
+      </ul>
     </div>
   );
 }
 
-export function MockSlip() {
-  const lines: Array<[string, string, "plus" | "minus"]> = [
-    ["Giá bán", "189.000đ", "plus"],
-    ["Phí sàn", "−33.800đ", "minus"],
-    ["Giá vốn", "−82.000đ", "minus"],
-    ["Quảng cáo", "−21.000đ", "minus"],
+export function MockPublish() {
+  const rows: Array<{ p: "facebook" | "youtube" | "tiktok"; when: string; state: string; tone: "good" | "wait" }> = [
+    { p: "facebook", when: "Hôm nay 19:00", state: "Đã hẹn", tone: "wait" },
+    { p: "youtube", when: "Hôm nay 19:00", state: "Đã hẹn", tone: "wait" },
+    { p: "tiktok", when: "Đã đăng 19:00", state: "Xong", tone: "good" },
   ];
   return (
     <div className={p.mock}>
       <div className={p.mockHead}>
-        <b>Lãi của một đơn</b>
-        <span className={p.pill}>Ví dụ minh hoạ</span>
+        <b>Đăng bài</b>
+        <span className={p.pill}>Một video</span>
       </div>
-      <dl className={p.slip}>
-        {lines.map(([k, v, t]) => (
-          <div key={k}><dt>{k}</dt><dd data-t={t} data-i18n-skip>{v}</dd></div>
+      <ul className={p.checks}>
+        {rows.map((r) => (
+          <li key={r.p}>
+            <span className={p.tick}><PlatformIcon platform={r.p} size={12} /></span>
+            <span style={{ flex: 1 }}>{r.when}</span>
+            <small data-tone={r.tone}>{r.state}</small>
+          </li>
         ))}
-        <div className={p.slipTotal}><dt>Lãi</dt><dd data-i18n-skip>+52.200đ</dd></div>
-      </dl>
+      </ul>
     </div>
   );
 }
@@ -226,104 +230,79 @@ export function MockSlip() {
 // ---------------------------------------------------------------------------------------------
 // Bento: bốn ô minh hoạ
 
-export function VizWaterfall() {
-  const bars = [
-    { x: 24, y: 24, h: 150, c: "ink", label: "Doanh thu" },
-    { x: 118, y: 24, h: 32, c: "coral", label: "Phí sàn" },
-    { x: 212, y: 56, h: 62, c: "coral", label: "Giá vốn" },
-    { x: 306, y: 118, h: 26, c: "coral", label: "Quảng cáo" },
-    { x: 400, y: 144, h: 30, c: "teal", label: "Lãi" },
-  ];
+export function VizLibrary() {
+  const tiles = ["Cà phê sáng", "Ra mắt sản phẩm", "Hướng dẫn 60s", "Cảm ơn khách"];
   return (
-    <svg className={p.vizSvg} viewBox="0 0 480 220" role="img" aria-label="Từ doanh thu tới lãi qua từng khoản phí">
-      <defs>
-        <linearGradient id="wf-ink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#6d5efc" /><stop offset="1" stopColor="#14162b" /></linearGradient>
-        <linearGradient id="wf-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#4fe0cf" /><stop offset="1" stopColor="#19c3b1" /></linearGradient>
-        <linearGradient id="wf-coral" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffb4a8" /><stop offset="1" stopColor="#f58a7a" /></linearGradient>
-      </defs>
-      <path d="M0 174.5h480" stroke="rgba(20,22,43,.1)" />
-      {bars.slice(0, -1).map((b, i) => {
-        const next = bars[i + 1]!;
-        const y = i === 0 ? b.y : b.y + b.h;
-        return <path key={b.label} d={`M${b.x + 58} ${y}H${next.x}`} stroke="rgba(20,22,43,.22)" strokeDasharray="3 4" />;
-      })}
-      {bars.map((b) => (
-        <g key={b.label}>
-          <rect x={b.x} y={b.y} width="58" height={b.h} rx="9" fill={`url(#wf-${b.c})`} />
-          <text x={b.x + 29} y="198" textAnchor="middle" fontSize="12" fill="#565f7a">{b.label}</text>
-        </g>
-      ))}
-    </svg>
+    <div className={p.vizOrders}>
+      <div className={p.segHead}>
+        <b>Thư viện</b>
+        <div className={p.seg}><span data-on>Video</span><span>Ảnh</span><span>Short</span></div>
+        <span className={p.segIcon}><IconSheet size={18} /></span>
+      </div>
+      <div className={p.libGrid}>
+        {tiles.map((t, i) => (
+          <div key={t} className={p.libTile} data-i={i}><small>{t}</small></div>
+        ))}
+      </div>
+    </div>
   );
 }
 
-export function VizOrders() {
-  const rows: Array<{ id: string; name: string; amount: string; status: string; tone: "good" | "bad" }> = [
-    { id: "№26110482", name: "Áo thun basic · Shopee", amount: "+18.500đ", status: "Lãi", tone: "good" },
-    { id: "№26110483", name: "Bình giữ nhiệt · TikTok Shop", amount: "−6.200đ", status: "Lỗ", tone: "bad" },
+export function VizCalendar() {
+  const rows: Array<{ id: string; name: string; when: string; p: "facebook" | "youtube" | "tiktok" }> = [
+    { id: "19:00 · T2", name: "Cà phê sáng", when: "Facebook", p: "facebook" },
+    { id: "20:30 · T4", name: "Hướng dẫn 60s", when: "YouTube", p: "youtube" },
   ];
   return (
     <div className={p.vizOrders}>
       <div className={p.segHead}>
-        <b>Đơn hàng</b>
-        <div className={p.seg}><span data-on>Tất cả</span><span>Lỗ</span><span>Lãi mỏng</span></div>
-        <span className={p.segIcon}><IconBox size={18} /></span>
+        <b>Lịch đăng</b>
+        <div className={p.seg}><span data-on>Tuần</span><span>Tháng</span></div>
+        <span className={p.segIcon}><IconSend size={18} /></span>
       </div>
       {rows.map((r) => (
         <div key={r.id} className={p.orderRow}>
-          <span className={p.orderIcon}><IconBox size={20} /></span>
-          <div className={p.orderMain}><b data-i18n-skip>{r.id}</b><small data-i18n-skip>{r.name}</small></div>
-          <div className={p.orderEnd}><b data-i18n-skip>{r.amount}</b><small data-tone={r.tone}>{r.status}</small></div>
+          <span className={p.orderIcon}><PlatformIcon platform={r.p} size={18} /></span>
+          <div className={p.orderMain}><b>{r.name}</b><small>{r.when}</small></div>
+          <div className={p.orderEnd}><b>{r.id}</b><small data-tone="good">Đã hẹn</small></div>
         </div>
       ))}
     </div>
   );
 }
 
-export function VizAlert() {
+export function VizBroll() {
   return (
     <div className={p.vizAlert}>
-      <div className={p.notifyStack}>
-        <div className={p.notifyGhost} />
-        <div className={p.notify}>
-          <span className={p.notifyIcon}><IconAlert size={20} /></span>
-          <div>
-            <small><i /> Mới</small>
-            <b>Sản phẩm đang lỗ</b>
-            <small>Hôm nay</small>
-          </div>
-        </div>
-      </div>
       <div className={p.radar}>
         <span className={p.radarSweep} />
-        <span className={p.radarCore}><IconAlert size={26} /></span>
-        <span className={`${p.radarDot} ${p.dotA}`}><IconBox size={16} /></span>
-        <span className={`${p.radarDot} ${p.dotB}`}><IconBox size={16} /></span>
-        <span className={`${p.radarDot} ${p.dotC}`}><IconBox size={14} /></span>
+        <span className={p.radarCore}><IconSpark size={26} /></span>
+        <span className={`${p.radarDot} ${p.dotA}`}><IconFile size={16} /></span>
+        <span className={`${p.radarDot} ${p.dotB}`}><IconFile size={16} /></span>
+        <span className={`${p.radarDot} ${p.dotC}`}><IconFile size={14} /></span>
       </div>
     </div>
   );
 }
 
-export function VizTrend() {
+export function VizInsight() {
   return (
     <div className={p.vizTrend}>
       <div className={p.segHead}>
-        <b>Lãi theo ngày</b>
-        <div className={p.seg}><span data-on>Ngày</span><span>Tuần</span><span>Tháng</span></div>
+        <b>Lượt xem 7 ngày</b>
+        <div className={p.seg}><span data-on>Video</span><span>Kênh</span></div>
         <span className={p.segIcon}><IconChart size={18} /></span>
       </div>
       <div className={p.chartArea}>
         <svg viewBox="0 0 640 240" preserveAspectRatio="none" aria-hidden>
           <defs>
-            <linearGradient id="tr-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#19c3b1" stopOpacity=".28" /><stop offset="1" stopColor="#19c3b1" stopOpacity="0" /></linearGradient>
+            <linearGradient id="tr-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#6d5efc" stopOpacity=".26" /><stop offset="1" stopColor="#6d5efc" stopOpacity="0" /></linearGradient>
           </defs>
           {[90, 190, 290, 390, 490, 590].map((x) => <path key={x} d={`M${x} 0V240`} stroke="rgba(20,22,43,.07)" strokeDasharray="3 5" />)}
-          <path d="M0 150C60 142 90 190 130 196C170 202 190 110 240 80C290 50 320 96 360 140C400 184 420 150 470 130C520 110 560 100 640 120" fill="none" stroke="rgba(20,22,43,.22)" strokeWidth="2.4" />
-          <path d="M0 120C50 112 70 168 120 176C170 184 200 70 262 38C324 6 350 100 392 148C434 196 470 188 520 150C570 112 600 92 640 116V240H0Z" fill="url(#tr-fill)" />
-          <path d="M0 120C50 112 70 168 120 176C170 184 200 70 262 38C324 6 350 100 392 148C434 196 470 188 520 150C570 112 600 92 640 116" fill="none" stroke="#19c3b1" strokeWidth="2.8" strokeLinecap="round" />
+          <path d="M0 170C60 160 90 180 130 150C170 120 190 130 240 100C290 70 320 110 360 80C400 50 420 70 470 40C520 14 560 30 640 20V240H0Z" fill="url(#tr-fill)" />
+          <path d="M0 170C60 160 90 180 130 150C170 120 190 130 240 100C290 70 320 110 360 80C400 50 420 70 470 40C520 14 560 30 640 20" fill="none" stroke="#6d5efc" strokeWidth="2.8" strokeLinecap="round" />
         </svg>
-        <div className={p.tip}><i /><span><small data-i18n-skip>16/11</small><b>+1,2 triệu</b></span></div>
+        <div className={p.tip}><i /><span><small data-i18n-skip>Hôm qua</small><b>+12%</b></span></div>
         <div className={p.axis} aria-hidden data-i18n-skip>{["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map((d) => <span key={d}>{d}</span>)}</div>
       </div>
     </div>

@@ -1,0 +1,581 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useDialog } from "@/components/ui/DialogProvider";
+import { Spinner } from "@/components/Spinner";
+import { EditError, decodeMono, renderProject, videoMeta } from "@/lib/publish/video-render";
+import {
+  TEXT_COLORS, MAX_TEXT_CHARS, activeAt, addBroll, addText, appendSource, clipLen, clipStarts, emptyProject, fmtTime, isUntouched, locate,
+  moveClip, newId, patchText, projectDuration, removeBroll, removeClip, removeRanges, removeText, silentRanges, splitAt,
+  type EditProject, type EditSource, type TextPos, type TextSize,
+} from "@/lib/publish/video-edit";
+import s from "./video-editor.module.css";
+
+/** Một nguồn đang dùng trong trình sửa: file gốc (hoặc video ghép thêm, B-roll) cùng URL xem trước. */
+type SrcView = EditSource & { blob: Blob; url: string };
+type Panel = "tools" | "text" | "broll";
+const MAIN = "src0";
+const HISTORY_MAX = 50;
+
+const POS: [TextPos, string][] = [["top", "Trên"], ["middle", "Giữa"], ["bottom", "Dưới"]];
+const SIZE: [TextSize, string][] = [["s", "Nhỏ"], ["m", "Vừa"], ["l", "Lớn"]];
+
+/**
+ * Trình sửa video nhanh, mở ngay sau khi chọn một video để tải lên (người dùng có thể bỏ qua và tải bản gốc).
+ * Cắt/ghép, xoá khoảng lặng, chèn chữ, B-roll từ Pixabay. Mọi thao tác ghi vào một dự án (lib/publish/video-edit.ts)
+ * và chỉ xuất ra file khi bấm "Xuất và tải lên". Toàn bộ xử lý chạy trong trình duyệt.
+ */
+export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onSkip: () => void; onDone: (out: File) => void; onClose: () => void }) {
+  const dialog = useDialog();
+  const [media, setMedia] = useState<Record<string, SrcView>>({});
+  const [project, setProject] = useState<EditProject | null>(null);
+  const [history, setHistory] = useState<EditProject[]>([]);
+  const [t, setT] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [selClip, setSelClip] = useState<string | null>(null);
+  const [selText, setSelText] = useState<string | null>(null);
+  const [selBroll, setSelBroll] = useState<string | null>(null);
+  const [panel, setPanel] = useState<Panel>("tools");
+  const [busy, setBusy] = useState<{ label: string; pct?: number } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  const [hits, setHits] = useState<Array<{ id: number; thumb: string; file: string; duration: number; page: string }>>([]);
+  const [searching, setSearching] = useState(false);
+  const [quality, setQuality] = useState<"fast" | "keep">("fast");
+  const videos = useRef<Record<string, HTMLVideoElement | null>>({});
+  const brollEl = useRef<HTMLVideoElement | null>(null);
+  const counter = useRef(0);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  // Nạp file gốc: thời lượng, kích thước rồi dự án trống.
+  useEffect(() => {
+    let alive = true;
+    const url = URL.createObjectURL(file);
+    (async () => {
+      const meta = await videoMeta(file);
+      if (!alive) return;
+      if (!meta) {
+        setErr("Trình duyệt không mở được video này. Bạn có thể tải bản gốc.");
+        return;
+      }
+      const src: SrcView = { id: MAIN, file: "in0.mp4", name: file.name, duration: meta.duration, width: meta.width, height: meta.height, kind: "video", blob: file, url };
+      setMedia({ [MAIN]: src });
+      setProject(emptyProject(src));
+    })();
+    return () => {
+      alive = false;
+      URL.revokeObjectURL(url);
+    };
+  }, [file]);
+
+  // Ghi vào dự án: lưu bản cũ để hoàn tác.
+  const commit = (fn: (p: EditProject) => EditProject) => {
+    if (!project) return;
+    const next = fn(project);
+    if (next === project) return;
+    setHistory((h) => [...h.slice(-(HISTORY_MAX - 1)), project]);
+    setProject(next);
+  };
+  const undo = () => {
+    const last = history[history.length - 1];
+    if (!last) return;
+    setHistory(history.slice(0, -1));
+    setProject(last);
+    setPlaying(false);
+  };
+
+  const starts = useMemo(() => (project ? clipStarts(project.clips) : []), [project]);
+  const total = project ? projectDuration(project) : 0;
+  const pct = (sec: number) => (total > 0 ? `${(sec / total) * 100}%` : "0%");
+  const loc = project ? locate(project.clips, t) : null;
+  const activeSrc = loc?.clip.src ?? MAIN;
+  const shownText = project ? activeAt(project.texts, t) : [];
+  const shownBroll = project ? activeAt(project.broll, t) : [];
+  const edited = project && media[MAIN] ? !isUntouched(project, media[MAIN]!) : false;
+
+  // Đặt đầu hình của nguồn đang hiện ở đúng thời điểm `t` khi không phát.
+  useEffect(() => {
+    if (!project || playing || !loc) return;
+    const el = videos.current[loc.clip.src];
+    if (el && Math.abs(el.currentTime - loc.srcTime) > 0.02) el.currentTime = loc.srcTime;
+    for (const [id, v] of Object.entries(videos.current)) if (id !== loc.clip.src && v) v.pause();
+  }, [t, project, playing, loc]);
+
+  // Video B-roll đang phủ: đặt đúng đoạn của nó.
+  useEffect(() => {
+    const b = project ? activeAt(project.broll, t)[0] : undefined;
+    const el = brollEl.current;
+    if (!b || !el) return;
+    const want = b.srcIn + (t - b.at);
+    if (Math.abs(el.currentTime - want) > 0.2) el.currentTime = want;
+  }, [t, project]);
+
+  // Phát: đi qua từng đoạn của dải chính; hết đoạn thì dừng.
+  const idxRef = useRef(0);
+  useEffect(() => {
+    if (!playing || !project) return;
+    let raf = 0;
+    const clips = project.clips;
+    const st = clipStarts(clips);
+    const tick = () => {
+      const c = clips[idxRef.current];
+      const el = c ? videos.current[c.src] : null;
+      if (!c || !el) return setPlaying(false);
+      if (el.currentTime >= c.out - 0.04) {
+        const nextIdx = idxRef.current + 1;
+        if (nextIdx >= clips.length) {
+          el.pause();
+          setT(projectDuration({ clips }));
+          return setPlaying(false);
+        }
+        idxRef.current = nextIdx;
+        const nc = clips[nextIdx]!;
+        const ne = videos.current[nc.src];
+        if (ne && ne !== el) el.pause();
+        if (ne) {
+          ne.currentTime = nc.in;
+          void ne.play().catch(() => undefined);
+        }
+      } else {
+        setT(st[idxRef.current]! + (el.currentTime - c.in));
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, project]);
+
+  // Đổi dự án khi đang phát thì dừng để khỏi lệch đoạn.
+  useEffect(() => {
+    setPlaying(false);
+  }, [project?.clips.length]);
+
+  const togglePlay = () => {
+    if (!project) return;
+    if (playing) {
+      for (const v of Object.values(videos.current)) v?.pause();
+      return setPlaying(false);
+    }
+    const start = t >= total - 0.05 ? 0 : t;
+    setT(start);
+    const l = locate(project.clips, start);
+    if (!l) return;
+    idxRef.current = l.index;
+    const el = videos.current[l.clip.src];
+    if (!el) return;
+    for (const [id, v] of Object.entries(videos.current)) if (id !== l.clip.src) v?.pause();
+    el.currentTime = l.srcTime;
+    void el.play().catch(() => undefined);
+    setPlaying(true);
+  };
+
+  const seekFromX = (clientX: number, rect: DOMRect) => {
+    if (!project || total <= 0) return;
+    const f = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    setPlaying(false);
+    setT(Math.min(total, f * total));
+  };
+
+  // Phím tắt: Space phát/dừng, Ctrl/⌘+Z hoàn tác, Delete xoá mục đang chọn.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        togglePlay();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        undo();
+      } else if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  // ---- thao tác ----------------------------------------------------------------------------
+  const cutHere = () => {
+    setPlaying(false);
+    const before = project?.clips.length ?? 0;
+    commit((p) => splitAt(p, t));
+    if (project && project.clips.length === before) setNotice("Không cắt được ở đây (quá sát mép đoạn).");
+  };
+
+  const removeSelectedClip = () => {
+    const id = selClip ?? loc?.clip.id ?? null;
+    if (!project || !id) return;
+    if (project.clips.length <= 1) return setNotice("Phải còn ít nhất một đoạn.");
+    commit((p) => removeClip(p, id));
+    setSelClip(null);
+  };
+
+  async function cutSilence() {
+    if (!project || !media[MAIN]) return;
+    setBusy({ label: "Đang tìm khoảng lặng…" });
+    try {
+      const dec = await decodeMono(media[MAIN]!.blob, 8000);
+      if (!dec) return setNotice("Không đọc được âm thanh của video này, không xoá được khoảng lặng.");
+      const ranges = silentRanges(dec.samples, dec.rate, { minSilence: 0.5, pad: 0.12, sensitivity: 0.5 });
+      if (!ranges.length) return setNotice("Không thấy khoảng lặng đủ dài để xoá.");
+      commit((p) => removeRanges(p, MAIN, ranges));
+      setNotice(`Đã xoá ${ranges.length} khoảng lặng.`);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function addClipFile(f: File) {
+    setBusy({ label: "Đang đọc video ghép thêm…" });
+    try {
+      const meta = await videoMeta(f);
+      if (!meta) return setNotice("Không mở được video đó.");
+      const id = `s${++counter.current}${newId("")}`;
+      const src: SrcView = { id, file: `in${id}.mp4`, name: f.name, duration: meta.duration, width: meta.width, height: meta.height, kind: "video", blob: f, url: URL.createObjectURL(f) };
+      setMedia((m) => ({ ...m, [id]: src }));
+      commit((p) => appendSource(p, src));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const addTextHere = () => {
+    if (!project) return;
+    const { project: next, id } = addText(project, t);
+    if (!id) return setNotice("Đã đủ số lớp chữ.");
+    commit(() => next);
+    setSelText(id);
+    setPanel("text");
+  };
+
+  async function searchBroll(e?: FormEvent) {
+    e?.preventDefault();
+    const term = q.trim();
+    if (!term) return;
+    setSearching(true);
+    try {
+      const res = await fetch(`/api/publish/pixabay?q=${encodeURIComponent(term)}&lang=vi&orientation=all`);
+      const json = (await res.json().catch(() => ({}))) as { hits?: Array<{ id: number; thumb: string; file: string; duration: number; pageUrl: string }>; error?: string };
+      if (!res.ok) return setNotice(json.error ?? "Không tìm được B-roll.");
+      setHits((json.hits ?? []).map((h) => ({ id: h.id, thumb: h.thumb, file: h.file, duration: h.duration, page: h.pageUrl })));
+      if (!json.hits?.length) setNotice("Không có B-roll cho từ khoá này. Thử từ khoá tiếng Anh.");
+    } catch {
+      setNotice("Không kết nối được tới máy chủ tìm B-roll.");
+    } finally {
+      setSearching(false);
+    }
+  }
+
+  async function addBrollHit(h: { id: number; file: string }) {
+    if (!project) return;
+    setBusy({ label: "Đang tải B-roll từ Pixabay…" });
+    try {
+      const res = await fetch(`/api/publish/pixabay/file?u=${encodeURIComponent(h.file)}`);
+      if (!res.ok) return setNotice("Không tải được B-roll này, thử video khác.");
+      const blob = await res.blob();
+      const meta = await videoMeta(blob);
+      if (!meta) return setNotice("Không mở được B-roll này.");
+      const id = `b${++counter.current}${newId("")}`;
+      const src: SrcView = { id, file: `br${id}.mp4`, name: `Pixabay ${h.id}`, duration: meta.duration, width: meta.width, height: meta.height, kind: "broll", blob, url: URL.createObjectURL(blob) };
+      setMedia((m) => ({ ...m, [id]: src }));
+      const r = addBroll(project, src, t, 4);
+      if (!r.id) return setNotice("Đã đủ số B-roll.");
+      commit(() => r.project);
+      setSelBroll(r.id);
+      setPanel("broll");
+    } catch {
+      setNotice("Không tải được B-roll, thử lại.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function exportAndDone() {
+    if (!project) return;
+    setPlaying(false);
+    const ctrl = new AbortController();
+    setBusy({ label: "Đang xuất video…", pct: 0 });
+    try {
+      const blob = await renderProject({
+        project,
+        sources: media,
+        quality,
+        signal: ctrl.signal,
+        onStage: (label) => setBusy((b) => ({ label, pct: b?.pct })),
+        onProgress: (p) => setBusy((b) => ({ label: b?.label ?? "Đang xuất video…", pct: p })),
+      });
+      const name = `${media[MAIN]?.name.replace(/\.[^.]+$/, "") || "video"}-sua.mp4`;
+      onDone(new File([blob], name, { type: "video/mp4" }));
+    } catch (e) {
+      setBusy(null);
+      await dialog.alert({ title: "Không xuất được video", message: e instanceof EditError ? e.message : "Thử lại sau." });
+    }
+  }
+
+  const selectedText = project?.texts.find((x) => x.id === (selText ?? "")) ?? null;
+  const selectedBroll = project?.broll.find((x) => x.id === (selBroll ?? "")) ?? null;
+  const brollSrc = selectedBroll ? media[selectedBroll.src] : undefined;
+
+  if (err) {
+    return (
+      <div className={s.overlay} role="dialog" aria-modal="true">
+        <div className={s.modal} style={{ height: "auto", maxWidth: 460 }}>
+          <div className={s.head}><h2>Sửa video nhanh</h2><span className={s.spacer} /><button className={s.close} onClick={onClose} aria-label="Đóng">×</button></div>
+          <div style={{ padding: 16 }}>
+            <p className={s.err}>{err}</p>
+            <div className={s.foot}><span className={s.spacer} /><button className={s.primary} onClick={onSkip}>Tải bản gốc</button></div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={s.overlay} role="dialog" aria-modal="true" aria-label="Sửa video nhanh">
+      <div className={s.modal}>
+        <div className={s.head}>
+          <h2>Sửa video nhanh</h2>
+          <small>{file.name}</small>
+          <span className={s.spacer} />
+          <button className={s.ghost} onClick={onSkip} disabled={!!busy}>Bỏ qua, tải bản gốc</button>
+          <button className={s.primary} onClick={() => void exportAndDone()} disabled={!project || !!busy || !edited}>Xuất và tải lên</button>
+          <button className={s.close} onClick={onClose} aria-label="Đóng">×</button>
+        </div>
+        {notice && <div className={s.notice} role="status" onClick={() => setNotice(null)}>{notice}</div>}
+
+        <div className={s.body}>
+          <div className={s.main}>
+            <div className={s.wrap} style={{ flex: 1 }}>
+              <div className={s.stage}>
+                <div className={s.screen} style={project ? { aspectRatio: `${media[MAIN]?.width || 16} / ${media[MAIN]?.height || 9}`, maxHeight: "100%" } : undefined}>
+                  {Object.values(media).filter((m) => m.kind === "video").map((m) => (
+                    <video
+                      key={m.id}
+                      ref={(el) => {
+                        videos.current[m.id] = el;
+                      }}
+                      src={m.url}
+                      muted={false}
+                      playsInline
+                      preload="auto"
+                      style={{ display: m.id === activeSrc ? "block" : "none" }}
+                    />
+                  ))}
+                  {shownBroll.map((b) => (
+                    <video key={b.id} ref={brollEl} className={s.broll} src={media[b.src]?.url} muted playsInline style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+                  ))}
+                  <div className={s.textLayer}>
+                    {shownText.map((x) => (
+                      <div key={x.id} className={s.text} data-pos={x.pos} data-box={x.box} data-on={selText === x.id} style={{ color: x.color, fontWeight: x.bold ? 700 : 400, fontSize: x.size === "s" ? "3.2cqh" : x.size === "l" ? "6cqh" : "4.4cqh" }}>
+                        <span>{x.text}</span>
+                      </div>
+                    ))}
+                  </div>
+                  {busy && (
+                    <div className={s.progress}>
+                      <div>
+                        {busy.pct === undefined ? <Spinner size={30} label={busy.label} /> : <><b>{busy.label}</b><div className={s.bar}><span style={{ width: `${busy.pct}%` }} /></div><small>{busy.pct}%</small></>}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className={s.tools}>
+              <button className={`${s.tool} ${s.play}`} onClick={togglePlay} disabled={!project} aria-label={playing ? "Dừng" : "Phát"}>{playing ? "❚❚" : "▶"}</button>
+              <span className={s.time}>{fmtTime(t)} / {fmtTime(total)}</span>
+              <span className={s.sep} />
+              <button className={s.tool} onClick={cutHere} disabled={!project}>✂ Cắt tại vạch</button>
+              <button className={s.tool} onClick={removeSelectedClip} disabled={!project || project.clips.length <= 1}>Xoá đoạn</button>
+              <button className={s.tool} onClick={() => project && selClip && commit((p) => moveClip(p, selClip, -1))} disabled={!project || !selClip}>←</button>
+              <button className={s.tool} onClick={() => project && selClip && commit((p) => moveClip(p, selClip, 1))} disabled={!project || !selClip}>→</button>
+              <span className={s.sep} />
+              <button className={s.tool} onClick={undo} disabled={!history.length}>↶ Hoàn tác</button>
+              <select className={s.select} value={quality} onChange={(e) => setQuality(e.target.value as "fast" | "keep")} aria-label="Chất lượng xuất">
+                <option value="fast">Xuất nhanh (720p)</option>
+                <option value="keep">Giữ độ phân giải</option>
+              </select>
+            </div>
+
+            <div className={s.timeline}>
+              <div className={s.tracks}>
+                <div className={s.ruler} onClick={(e) => seekFromX(e.clientX, e.currentTarget.getBoundingClientRect())}>
+                  {total > 0 && [0, 0.25, 0.5, 0.75].map((f) => <span key={f} style={{ left: pct(total * f) }}>{fmtTime(total * f, false)}</span>)}
+                </div>
+                <div className={s.track} data-kind="clip" onClick={(e) => seekFromX(e.clientX, e.currentTarget.getBoundingClientRect())}>
+                  {project?.clips.map((c, i) => {
+                    const src = media[c.src];
+                    return (
+                      <div
+                        key={c.id}
+                        className={s.block}
+                        data-kind="clip"
+                        data-alt={i % 2 === 1}
+                        data-src={c.src === MAIN ? "main" : "other"}
+                        data-on={selClip === c.id}
+                        style={{ left: pct(starts[i]!), width: pct(clipLen(c)) }}
+                        title={src?.name}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelClip(c.id);
+                          setPanel("tools");
+                          seekFromX(e.clientX, (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect());
+                        }}
+                      >
+                        {i + 1} · {fmtTime(clipLen(c), false)}
+                      </div>
+                    );
+                  })}
+                  {total > 0 && <div className={s.playhead} style={{ left: pct(t) }} />}
+                </div>
+                <div className={s.track} data-kind="broll" onClick={(e) => seekFromX(e.clientX, e.currentTarget.getBoundingClientRect())}>
+                  <span className={s.trackLabel}>B-roll</span>
+                  {project?.broll.map((b) => (
+                    <div key={b.id} className={s.block} data-kind="broll" data-on={selBroll === b.id} style={{ left: pct(b.at), width: pct(b.dur) }} onClick={(e) => { e.stopPropagation(); setSelBroll(b.id); setPanel("broll"); }}>
+                      {media[b.src]?.name ?? "B-roll"}
+                    </div>
+                  ))}
+                  {total > 0 && <div className={s.playhead} style={{ left: pct(t) }} />}
+                </div>
+                <div className={s.track} data-kind="text" onClick={(e) => seekFromX(e.clientX, e.currentTarget.getBoundingClientRect())}>
+                  <span className={s.trackLabel}>Chữ</span>
+                  {project?.texts.map((x) => (
+                    <div key={x.id} className={s.block} data-kind="text" data-on={selText === x.id} style={{ left: pct(x.at), width: pct(x.dur) }} onClick={(e) => { e.stopPropagation(); setSelText(x.id); setPanel("text"); }}>
+                      {x.text}
+                    </div>
+                  ))}
+                  {total > 0 && <div className={s.playhead} style={{ left: pct(t) }} />}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside className={s.side}>
+            <div className={s.tabs} role="tablist">
+              {([["tools", "Công cụ"], ["text", "Chữ"], ["broll", "B-roll"]] as [Panel, string][]).map(([k, label]) => (
+                <button key={k} role="tab" aria-selected={panel === k} onClick={() => setPanel(k)}>{label}</button>
+              ))}
+            </div>
+
+            {panel === "tools" && (
+              <div className={s.pane}>
+                <span className={s.label}>Cắt và ghép</span>
+                <p className={s.hint}>Đặt vạch đỏ bằng cách bấm dòng thời gian, rồi cắt. Bấm một đoạn để chọn, Space để phát hoặc dừng.</p>
+                <button className={s.btn} onClick={cutHere} disabled={!project}>✂ Cắt tại vạch</button>
+                <input ref={fileRef} type="file" accept="video/mp4,video/quicktime,video/webm" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void addClipFile(f); }} />
+                <button className={s.btn} onClick={() => fileRef.current?.click()} disabled={!project}>＋ Ghép thêm video</button>
+                <span className={s.label}>Làm sạch</span>
+                <button className={s.btn} onClick={() => void cutSilence()} disabled={!project}>Xoá khoảng lặng</button>
+                <p className={s.hint}>Tìm các chỗ im lặng dài hơn nửa giây và bỏ đi, chừa một chút đệm hai bên để lời nói không bị cụt.</p>
+                <span className={s.label}>Chèn</span>
+                <button className={s.btn} onClick={addTextHere} disabled={!project}>T Thêm chữ tại vạch</button>
+                <button className={s.btn} onClick={() => setPanel("broll")} disabled={!project}>▦ Tìm B-roll</button>
+                <span className={s.label}>Xuất</span>
+                <p className={s.hint}>Có thể bỏ qua hết các bước này: bấm &ldquo;Bỏ qua, tải bản gốc&rdquo; để tải video nguyên bản.</p>
+              </div>
+            )}
+
+            {panel === "text" && (
+              <div className={s.pane}>
+                {!selectedText ? (
+                  <>
+                    <p className={s.hint}>Chọn một chữ trên dòng &ldquo;Chữ&rdquo;, hoặc thêm chữ mới tại vạch hiện tại.</p>
+                    <button className={s.btn} onClick={addTextHere} disabled={!project}>T Thêm chữ tại vạch</button>
+                  </>
+                ) : (
+                  <TextForm
+                    key={selectedText.id}
+                    item={selectedText}
+                    total={total}
+                    onChange={(patch) => commit((p) => patchText(p, selectedText.id, patch))}
+                    onDelete={() => { commit((p) => removeText(p, selectedText.id)); setSelText(null); }}
+                  />
+                )}
+              </div>
+            )}
+
+            {panel === "broll" && (
+              <div className={s.pane}>
+                <form className={s.search} onSubmit={(e) => void searchBroll(e)}>
+                  <input className={s.input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm: coffee, city, sea…" maxLength={100} aria-label="Tìm B-roll" />
+                  <button className={s.btn} type="submit" disabled={searching || !q.trim()}>{searching ? "…" : "Tìm"}</button>
+                </form>
+                {selectedBroll && brollSrc && (
+                  <div className={s.field}>
+                    <span>Đang chọn: {brollSrc.name}</span>
+                    <div className={s.row}>
+                      <label className={s.field}>Bắt đầu (giây)
+                        <input className={s.input} type="number" min={0} step={0.1} value={selectedBroll.at} onChange={(e) => commit((p) => ({ ...p, broll: p.broll.map((b) => (b.id === selectedBroll.id ? { ...b, at: Math.max(0, Number(e.target.value) || 0) } : b)) }))} />
+                      </label>
+                      <label className={s.field}>Độ dài (giây)
+                        <input className={s.input} type="number" min={0.15} step={0.1} value={selectedBroll.dur} onChange={(e) => commit((p) => ({ ...p, broll: p.broll.map((b) => (b.id === selectedBroll.id ? { ...b, dur: Math.max(0.15, Number(e.target.value) || 0.15) } : b)) }))} />
+                      </label>
+                    </div>
+                    <button className={s.danger} onClick={() => { commit((p) => removeBroll(p, selectedBroll.id)); setSelBroll(null); }}>Bỏ B-roll này</button>
+                  </div>
+                )}
+                <div className={s.results}>
+                  {hits.map((h) => (
+                    <button key={h.id} className={s.hit} data-busy={!!busy} onClick={() => void addBrollHit(h)} disabled={!project || !!busy} title="Thêm vào vạch hiện tại">
+                      {h.thumb && <img src={h.thumb} alt="" loading="lazy" />}
+                      <span className={s.dur}>{Math.round(h.duration)}s</span>
+                      <span className={s.add}>+ Thêm</span>
+                    </button>
+                  ))}
+                </div>
+                {hits.length > 0 && <span className={s.credit}>Video từ <a href="https://pixabay.com" target="_blank" rel="noreferrer">Pixabay</a>, dùng miễn phí theo giấy phép của Pixabay.</span>}
+              </div>
+            )}
+          </aside>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+function TextForm({
+  item, total, onChange, onDelete,
+}: {
+  item: { id: string; text: string; at: number; dur: number; pos: TextPos; size: TextSize; color: string; box: boolean; bold: boolean };
+  total: number;
+  onChange: (patch: Partial<Omit<typeof item, "id">>) => void;
+  onDelete: () => void;
+}) {
+  const [draft, setDraft] = useState(item.text);
+  useEffect(() => setDraft(item.text), [item.text]);
+  return (
+    <>
+      <span className={s.label}>Nội dung</span>
+      <textarea className={s.input} value={draft} maxLength={MAX_TEXT_CHARS} onChange={(e) => setDraft(e.target.value)} onBlur={() => draft !== item.text && onChange({ text: draft })} />
+      <div className={s.row}>
+        <label className={s.field}>Bắt đầu (giây)
+          <input className={s.input} type="number" min={0} max={Math.max(0, total - 0.15)} step={0.1} value={item.at} onChange={(e) => onChange({ at: Math.max(0, Number(e.target.value) || 0) })} />
+        </label>
+        <label className={s.field}>Hiện trong (giây)
+          <input className={s.input} type="number" min={0.15} step={0.1} value={item.dur} onChange={(e) => onChange({ dur: Math.max(0.15, Number(e.target.value) || 0.15) })} />
+        </label>
+      </div>
+      <span className={s.label}>Vị trí</span>
+      <div className={s.chips}>
+        {POS.map(([k, label]) => <button key={k} aria-pressed={item.pos === k} onClick={() => onChange({ pos: k })}>{label}</button>)}
+      </div>
+      <span className={s.label}>Cỡ chữ</span>
+      <div className={s.chips}>
+        {SIZE.map(([k, label]) => <button key={k} aria-pressed={item.size === k} onClick={() => onChange({ size: k })}>{label}</button>)}
+      </div>
+      <span className={s.label}>Màu</span>
+      <div className={s.colors}>
+        {TEXT_COLORS.map((c) => (
+          <button key={c} className={s.color} style={{ background: c }} aria-label={c} aria-pressed={item.color === c} onClick={() => onChange({ color: c })} />
+        ))}
+      </div>
+      <label className={s.check}><input type="checkbox" checked={item.bold} onChange={(e) => onChange({ bold: e.target.checked })} /> Chữ đậm</label>
+      <label className={s.check}><input type="checkbox" checked={item.box} onChange={(e) => onChange({ box: e.target.checked })} /> Nền mờ phía sau chữ</label>
+      <button className={s.danger} onClick={onDelete}>Xoá chữ này</button>
+    </>
+  );
+}
