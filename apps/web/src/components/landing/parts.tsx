@@ -89,19 +89,11 @@ type OrbitItem = { key: string; node: ReactNode };
 
 const ORBIT: OrbitItem[] = [
   { key: "fb", node: <span className={p.glyphViolet}><PlatformIcon platform="facebook" size={22} /></span> },
-  { key: "sheet", node: <span className={p.glyphTeal}><IconFile /></span> },
   { key: "yt", node: <span className={p.glyphCoral}><PlatformIcon platform="youtube" size={22} /></span> },
   { key: "tt", node: <span className={p.glyphInk}><PlatformIcon platform="tiktok" size={22} /></span> },
-  { key: "file", node: <span className={p.glyphInk}><IconFile /></span> },
-  { key: "send", node: <span className={p.glyphTeal}><IconSend /></span> },
   { key: "ig", node: <span className={p.glyphCoral}><PlatformIcon platform="instagram" size={22} /></span> },
-  { key: "mail", node: <span className={p.glyphViolet}><IconMail /></span> },
   { key: "li", node: <span className={p.glyphViolet}><PlatformIcon platform="linkedin" size={22} /></span> },
-  { key: "db", node: <span className={p.glyphTeal}><IconDatabase /></span> },
-  { key: "alert", node: <span className={p.glyphInk}><IconAlert /></span> },
-  { key: "chart", node: <span className={p.glyphCoral}><IconChart /></span> },
 ];
-
 /** Hai vòng cung mờ và các biểu tượng nền tảng / công cụ chạy dọc cung. Chỉ phần nửa trên được thấy. */
 export function Orbit() {
   const step = 360 / ORBIT.length;
@@ -141,8 +133,6 @@ export function HeroFloats() {
         </div>
         <small>Hẹn giờ theo giờ Việt Nam</small>
       </div>
-      <div className={`${p.corner} ${p.cornerLeft}`} aria-hidden><IconFile size={22} /></div>
-      <div className={`${p.corner} ${p.cornerRight}`} aria-hidden><IconSpark size={22} /></div>
     </>
   );
 }

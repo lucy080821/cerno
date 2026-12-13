@@ -14,6 +14,7 @@ import s from "./video-editor.module.css";
 /** Một nguồn đang dùng trong trình sửa: file gốc (hoặc video ghép thêm, B-roll) cùng URL xem trước. */
 type SrcView = EditSource & { blob: Blob; url: string };
 type Panel = "tools" | "text" | "broll";
+const RAIL: [Panel, string, string][] = [["tools", "✂", "Cắt & ghép"], ["text", "T", "Chữ"], ["broll", "▦", "B-roll"]];
 const MAIN = "src0";
 const HISTORY_MAX = 50;
 
@@ -33,6 +34,13 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
   const [media, setMedia] = useState<Record<string, SrcView>>({});
   const [project, setProject] = useState<EditProject | null>(null);
   const [history, setHistory] = useState<EditProject[]>([]);
+  const [future, setFuture] = useState<EditProject[]>([]);
+  const [zoom, setZoom] = useState(1);
+  const [loop, setLoop] = useState(false);
+  const loopRef = useRef(false);
+  useEffect(() => {
+    loopRef.current = loop;
+  }, [loop]);
   const [t, setT] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [selClip, setSelClip] = useState<string | null>(null);
@@ -78,13 +86,23 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
     const next = fn(project);
     if (next === project) return;
     setHistory((h) => [...h.slice(-(HISTORY_MAX - 1)), project]);
+    setFuture([]);
     setProject(next);
   };
   const undo = () => {
     const last = history[history.length - 1];
-    if (!last) return;
+    if (!last || !project) return;
     setHistory(history.slice(0, -1));
+    setFuture((f) => [...f, project]);
     setProject(last);
+    setPlaying(false);
+  };
+  const redo = () => {
+    const next = future[future.length - 1];
+    if (!next || !project) return;
+    setFuture(future.slice(0, -1));
+    setHistory((h) => [...h, project]);
+    setProject(next);
     setPlaying(false);
   };
 
@@ -127,6 +145,20 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
       if (!c || !el) return setPlaying(false);
       if (el.currentTime >= c.out - 0.04) {
         const nextIdx = idxRef.current + 1;
+        if (nextIdx >= clips.length && loopRef.current) {
+          // Lặp lại: quay về đầu dải rồi tiếp tục phát.
+          el.pause();
+          idxRef.current = 0;
+          const first = clips[0]!;
+          const fe = videos.current[first.src];
+          setT(0);
+          if (fe) {
+            fe.currentTime = first.in;
+            void fe.play().catch(() => undefined);
+          }
+          raf = requestAnimationFrame(tick);
+          return;
+        }
         if (nextIdx >= clips.length) {
           el.pause();
           setT(projectDuration({ clips }));
@@ -188,6 +220,12 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
       if (e.code === "Space") {
         e.preventDefault();
         togglePlay();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && e.shiftKey) {
+        e.preventDefault();
+        redo();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        redo();
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         undo();
@@ -342,6 +380,10 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
           <h2>Sửa video</h2>
           <small>{file.name}</small>
           <span className={s.spacer} />
+          <div className={s.histGroup}>
+            <button className={s.iconBtn} onClick={undo} disabled={!history.length} aria-label="Hoàn tác" title="Hoàn tác (Ctrl+Z)">↶</button>
+            <button className={s.iconBtn} onClick={redo} disabled={!future.length} aria-label="Làm lại" title="Làm lại (Ctrl+Shift+Z)">↷</button>
+          </div>
           {canSkip && <button className={s.ghost} onClick={onSkip} disabled={!!busy}>Bỏ qua, tải bản gốc</button>}
           <button className={s.primary} onClick={() => void exportAndDone()} disabled={!project || !!busy || !edited}>Xuất và tải lên</button>
           <button className={s.close} onClick={onClose} aria-label="Đóng">×</button>
@@ -349,6 +391,18 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
         {notice && <div className={s.notice} role="status" onClick={() => setNotice(null)}>{notice}</div>}
 
         <div className={s.body}>
+          <nav className={s.rail} aria-label="Công cụ sửa">
+            {RAIL.map(([k, glyph, label]) => (
+              <button key={k} className={s.railBtn} aria-pressed={panel === k} onClick={() => setPanel(k)}>
+                <span className={s.glyph} aria-hidden>{glyph}</span>
+                {label}
+              </button>
+            ))}
+            <button className={s.railBtn} onClick={() => fileRef.current?.click()} disabled={!project}>
+              <span className={s.glyph} aria-hidden>＋</span>
+              Ghép video
+            </button>
+          </nav>
           <div className={s.main}>
             <div className={s.wrap} style={{ flex: 1 }}>
               <div className={s.stage}>
@@ -396,7 +450,13 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
               <button className={s.tool} onClick={() => project && selClip && commit((p) => moveClip(p, selClip, -1))} disabled={!project || !selClip}>←</button>
               <button className={s.tool} onClick={() => project && selClip && commit((p) => moveClip(p, selClip, 1))} disabled={!project || !selClip}>→</button>
               <span className={s.sep} />
-              <button className={s.tool} onClick={undo} disabled={!history.length}>↶ Hoàn tác</button>
+              <button className={s.tool} aria-pressed={loop} onClick={() => setLoop((v) => !v)} title="Lặp lại khi hết video">↻ Lặp</button>
+              <span className={s.spacer} />
+              <div className={s.zoom} role="group" aria-label="Thu phóng dòng thời gian">
+                <button className={s.iconBtn} onClick={() => setZoom((z) => Math.max(1, Number((z / 1.5).toFixed(2))))} disabled={zoom <= 1} aria-label="Thu nhỏ dòng thời gian">−</button>
+                <button className={s.tool} onClick={() => setZoom(1)} disabled={zoom === 1}>Vừa khung</button>
+                <button className={s.iconBtn} onClick={() => setZoom((z) => Math.min(6, Number((z * 1.5).toFixed(2))))} disabled={zoom >= 6} aria-label="Phóng to dòng thời gian">+</button>
+              </div>
               <select className={s.select} value={quality} onChange={(e) => setQuality(e.target.value as "fast" | "keep")} aria-label="Chất lượng xuất">
                 <option value="fast">Xuất nhanh (720p)</option>
                 <option value="keep">Giữ độ phân giải</option>
@@ -404,7 +464,7 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
             </div>
 
             <div className={s.timeline}>
-              <div className={s.tracks}>
+              <div className={s.tracks} style={{ width: `${zoom * 100}%` }}>
                 <div className={s.ruler} onClick={(e) => seekFromX(e.clientX, e.currentTarget.getBoundingClientRect())}>
                   {total > 0 && [0, 0.25, 0.5, 0.75].map((f) => <span key={f} style={{ left: pct(total * f) }}>{fmtTime(total * f, false)}</span>)}
                 </div>
@@ -457,11 +517,6 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
           </div>
 
           <aside className={s.side}>
-            <div className={s.tabs} role="tablist">
-              {([["tools", "Công cụ"], ["text", "Chữ"], ["broll", "B-roll"]] as [Panel, string][]).map(([k, label]) => (
-                <button key={k} role="tab" aria-selected={panel === k} onClick={() => setPanel(k)}>{label}</button>
-              ))}
-            </div>
 
             {panel === "tools" && (
               <div className={s.pane}>
