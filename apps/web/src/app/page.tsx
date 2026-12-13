@@ -5,6 +5,8 @@ import "@fontsource/be-vietnam-pro/500.css";
 import "@fontsource/be-vietnam-pro/600.css";
 import "@fontsource/be-vietnam-pro/700.css";
 import "@fontsource/be-vietnam-pro/800.css";
+import "@fontsource/noto-serif-display/latin-400.css";
+import "@fontsource/noto-serif-display/vietnamese-400.css";
 import { LangSwitch } from "@/components/i18n/LangSwitch";
 import { Brand } from "@/components/Brand";
 import { PlatformIcon } from "@/components/publish/PlatformIcon";
