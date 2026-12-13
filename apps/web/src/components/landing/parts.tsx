@@ -231,7 +231,13 @@ export function MockPublish() {
 // Bento: bốn ô minh hoạ
 
 export function VizLibrary() {
-  const tiles = ["Cà phê sáng", "Ra mắt sản phẩm", "Hướng dẫn 60s", "Cảm ơn khách"];
+  /** Ảnh minh hoạ (SVG, public/img/landing): đại diện cho video mẫu, không phải ảnh chụp thật. */
+  const tiles = [
+    { t: "Cà phê sáng", src: "/img/landing/coffee.svg" },
+    { t: "Ra mắt sản phẩm", src: "/img/landing/product.svg" },
+    { t: "Hướng dẫn 60s", src: "/img/landing/guide.svg" },
+    { t: "Cảm ơn khách", src: "/img/landing/thanks.svg" },
+  ];
   return (
     <div className={p.vizOrders}>
       <div className={p.segHead}>
@@ -240,8 +246,11 @@ export function VizLibrary() {
         <span className={p.segIcon}><IconSheet size={18} /></span>
       </div>
       <div className={p.libGrid}>
-        {tiles.map((t, i) => (
-          <div key={t} className={p.libTile} data-i={i}><small>{t}</small></div>
+        {tiles.map((tile) => (
+          <div key={tile.t} className={p.libTile}>
+            <img src={tile.src} alt="" loading="lazy" draggable={false} />
+            <small>{tile.t}</small>
+          </div>
         ))}
       </div>
     </div>

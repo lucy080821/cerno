@@ -554,4 +554,7 @@ export const EN_LANDING: Dict = {
   "Sản phẩm đang lỗ": "Products losing money",
   "+1,2 triệu": "+1.2M",
   "Có trong gói Trả phí": "Included in the Paid plan",
+  "Video gọn hơn trước khi đăng": "Cleaner videos before you post",
+  "Cắt đoạn thừa, xoá khoảng lặng và thêm chữ ngay trong Cerno, không cần phần mềm dựng phim. Không cần sửa thì bấm bỏ qua.": "Cut extra footage, remove silence and add text right in Cerno, no editing software needed. Skip it if you don't need edits.",
+  "Bắt đầu trong hai bước": "Start in two steps",
 };

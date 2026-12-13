@@ -11,7 +11,7 @@ import { LangSwitch } from "@/components/i18n/LangSwitch";
 import { Brand } from "@/components/Brand";
 import { PlatformIcon } from "@/components/publish/PlatformIcon";
 import {
-  BentoCard, Cta, Eyebrow, FeatureRow, HeroFloats, IconDatabase, IconShield, IconTrash, MockEditor, MockPublish, MockUpload, Orbit,
+  BentoCard, Cta, Eyebrow, FeatureRow, HeroFloats, IconDatabase, IconShield, IconTrash, MockPublish, Orbit,
   VizBroll, VizCalendar, VizInsight, VizLibrary,
 } from "@/components/landing/parts";
 import { site } from "@/lib/site";
@@ -33,22 +33,11 @@ const GB = Math.round(MAX_VIDEO_BYTES / 1024 / 1024 / 1024);
 // ---------------------------------------------------------------------------------------------
 // Nội dung. Chỉ nói điều app đang làm được; con số giới hạn lấy từ hằng số thật.
 
-/** Quy trình từ một video tới bài đăng (cùng cấu trúc với bảng công thức cũ: nhãn, dấu, mô tả). */
-const FLOW: Array<{ op: string; term: string; from: string }> = [
-  { op: "", term: "Tải video lên", from: "Kéo thả vào thư viện. Cerno đọc thời lượng, kích thước và tạo ảnh bìa tự động." },
-  { op: "+", term: "Sửa nhanh", from: "Tuỳ chọn: cắt, ghép, xoá khoảng lặng, thêm chữ, B-roll từ Pixabay. Có nút bỏ qua để tải bản gốc." },
-  { op: "+", term: "Caption", from: "AI viết riêng cho từng nền tảng từ lời thoại và mô tả của bạn, dùng khóa AI của chính bạn." },
-  { op: "=", term: "Đăng", from: "Đăng ngay hoặc hẹn giờ theo giờ Việt Nam, rồi theo dõi trạng thái từng nơi trong lịch." },
-];
-
+/** Hai bước đầu: lợi ích trước, thao tác sau. */
 const STEPS = [
   {
-    title: "Tải video lên",
-    body: "Kéo thả video vào thư viện, mỗi file tới 1 GB. Cerno đọc thời lượng, kích thước và tạo ảnh bìa, video dài hay Short đều đăng được.",
-  },
-  {
-    title: "Sửa nhanh hoặc bỏ qua",
-    body: "Ngay sau khi chọn video, bạn có thể cắt, ghép thêm clip, xoá khoảng lặng, chèn chữ và tìm B-roll miễn phí trên Pixabay. Không cần sửa thì bấm bỏ qua.",
+    title: "Video gọn hơn trước khi đăng",
+    body: "Cắt đoạn thừa, xoá khoảng lặng và thêm chữ ngay trong Cerno, không cần phần mềm dựng phim. Không cần sửa thì bấm bỏ qua.",
   },
   {
     title: "Viết caption và đăng",
@@ -122,7 +111,6 @@ const PLATFORM_CHIPS: Array<{ name: string; p?: "facebook" | "youtube" | "tiktok
   { name: "TikTok", p: "tiktok" },
   { name: "Instagram", p: "instagram" },
   { name: "LinkedIn", p: "linkedin" },
-  { name: "Pixabay" },
 ];
 
 const STATS: Array<{ n: string; label: string; note: string }> = [
@@ -167,9 +155,9 @@ export default function HomePage() {
   const bento = BENTO_PAGES.map((name) => PAGES.find((pg) => pg.name === name)!);
   const morePages = PAGES.filter((pg) => !BENTO_PAGES.includes(pg.name));
   const vizs = [<VizLibrary key="l" />, <VizCalendar key="c" />, <VizBroll key="b" />, <VizInsight key="i" />];
-  const mocks = [<MockUpload key="u" />, <MockEditor key="e" />, <MockPublish key="p" />];
+  /** Ảnh minh hoạ (SVG) cho bước sửa; bước đăng dùng mô phỏng lịch đăng. */
+  const mocks = [<img key="e" className={s.illus} src="/img/landing/edit.svg" alt="" loading="lazy" />, <MockPublish key="p" />];
   const rowCta: Array<{ label: string; href: string }> = [
-    { label: "Mở thư viện", href: START },
     { label: "Xem cách sửa nhanh", href: "#tinh-nang" },
     { label: "Xem lịch đăng", href: START },
   ];
@@ -193,7 +181,6 @@ export default function HomePage() {
             <Brand size={28} tone="strong" />
           </Link>
           <div className={s.navLinks}>
-            <a href="#cach-dang">Cách đăng</a>
             <a href="#tinh-nang">Tính năng</a>
             <a href="#bang-gia">Bảng giá</a>
             <a href="#hoi-dap">Hỏi đáp</a>
@@ -214,7 +201,7 @@ export default function HomePage() {
             </p>
             <div className={s.ctas}>
               <Cta href={START}>Tải video lên</Cta>
-              <Cta href="#cach-dang" tone="ghost">Xem cách làm</Cta>
+              <Cta href="#bat-dau" tone="ghost">Xem cách làm</Cta>
             </div>
           </div>
           <HeroFloats />
@@ -249,29 +236,10 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className={s.section} id="cach-dang" aria-labelledby="h-flow">
-          <div className={s.head}>
-            <Eyebrow>Quy trình</Eyebrow>
-            <h2 className={s.h2} id="h-flow">Từ một video tới bài đăng trên mọi nền tảng</h2>
-            <p className={s.lead}>Mỗi bước đều có thể bỏ qua. Chỉ bước đăng là bắt buộc.</p>
-          </div>
-          <div className={s.formulaCard}>
-            <ol className={s.formula}>
-              {FLOW.map((f) => (
-                <li key={f.term} className={f.op === "=" ? s.termResult : s.term}>
-                  <span className={s.op} aria-hidden={f.op === ""}>{f.op}</span>
-                  <b>{f.term}</b>
-                  <p>{f.from}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
         <section className={s.section} id="bat-dau" aria-labelledby="h-steps">
           <div className={s.head}>
             <Eyebrow>Bắt đầu</Eyebrow>
-            <h2 className={s.h2} id="h-steps">Bắt đầu trong ba bước</h2>
+            <h2 className={s.h2} id="h-steps">Bắt đầu trong hai bước</h2>
             <p className={s.lead}>Không cài đặt. Mở trình duyệt, đăng nhập bằng Google hoặc mã gửi qua email.</p>
           </div>
           <div className={s.rows}>
@@ -410,7 +378,6 @@ export default function HomePage() {
           <nav aria-label="Sản phẩm">
             <h3>Sản phẩm</h3>
             <ul>
-              <li><a href="#cach-dang">Cách đăng</a></li>
               <li><a href="#tinh-nang">Tính năng</a></li>
               <li><a href="#bang-gia">Bảng giá</a></li>
               <li><a href="#hoi-dap">Hỏi đáp</a></li>

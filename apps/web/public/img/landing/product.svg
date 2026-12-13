@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="spot" cx="0.5" cy="0.35" r="0.6"><stop offset="0" stop-color="#6d5efc" stop-opacity="0.9"/><stop offset="1" stop-color="#14162b" stop-opacity="1"/></radialGradient>
+  </defs>
+  <rect width="320" height="200" fill="#14162b"/>
+  <rect width="320" height="200" fill="url(#spot)"/>
+  <ellipse cx="160" cy="158" rx="104" ry="14" fill="#000" opacity="0.35"/>
+  <path d="M104 92 L160 66 L216 92 L216 146 L160 172 L104 146 Z" fill="#19c3b1"/>
+  <path d="M104 92 L160 118 L216 92" fill="none" stroke="#14162b" stroke-width="3" opacity="0.4"/>
+  <path d="M160 118 L160 172" stroke="#14162b" stroke-width="3" opacity="0.4"/>
+  <path d="M104 92 L160 66 L216 92 L160 118 Z" fill="#7af0e0"/>
+  <rect x="140" y="96" width="40" height="18" rx="3" fill="#ffffff"/>
+  <path d="M250 40 L254 52 L266 56 L254 60 L250 72 L246 60 L234 56 L246 52 Z" fill="#fff6dc"/>
+  <path d="M68 60 L70 66 L76 68 L70 70 L68 76 L66 70 L60 68 L66 66 Z" fill="#fff6dc" opacity="0.7"/>
+</svg>

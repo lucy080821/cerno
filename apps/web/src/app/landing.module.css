@@ -877,3 +877,12 @@
     transition: none;
   }
 }
+
+/* Ảnh minh hoạ thay cho mô phỏng (bước sửa video). */
+.illus {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 20px;
+  border: 1px solid var(--rule);
+}
