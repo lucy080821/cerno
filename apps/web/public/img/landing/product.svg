@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice">
   <defs>
-    <radialGradient id="spot" cx="0.5" cy="0.35" r="0.6"><stop offset="0" stop-color="#6d5efc" stop-opacity="0.9"/><stop offset="1" stop-color="#14162b" stop-opacity="1"/></radialGradient>
+    <radialGradient id="spot" cx="0.5" cy="0.35" r="0.6"><stop offset="0" stop-color="#2563eb" stop-opacity="0.9"/><stop offset="1" stop-color="#14162b" stop-opacity="1"/></radialGradient>
   </defs>
   <rect width="320" height="200" fill="#14162b"/>
   <rect width="320" height="200" fill="url(#spot)"/>
