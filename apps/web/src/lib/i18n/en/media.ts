@@ -42,9 +42,24 @@ export const EN_MEDIA: Dict = {
   "Video của bạn ở riêng": "Your videos stay private",
   "Video lưu trong kho riêng tư. Chỉ bạn thấy trong Cerno; nền tảng chỉ nhận video khi bạn đăng.":
     "Videos are stored in a private library. Only you see them in Cerno; platforms receive a video only when you publish it.",
-  "Khóa AI là của bạn": "Your AI key, your data",
-  "Caption và phụ đề dùng khóa AI bạn tự gắn. Chỉ khi bạn bấm dùng AI, lời thoại và vài khung hình mới được gửi đi.":
-    "Captions and subtitles use the AI key you add yourself. Speech and a few frames are sent only when you tap to use AI.",
+  "AI chỉ chạy khi bạn bấm": "AI runs only when you click",
+  "Caption dùng khóa AI bạn tự gắn. Nhận dạng lời thoại có thể dùng dịch vụ chung của Cerno. Lời thoại và vài khung hình chỉ được gửi đi khi bạn bấm dùng AI.":
+    "Captions use the AI key you add yourself. Speech recognition may use Cerno's shared service. Speech and a few frames are sent only when you click to use AI.",
+  "Trợ lý AI": "AI assistant",
+  "AI nghe, xem và viết cùng bạn": "AI listens, watches and writes with you",
+  "Chỉ chạy khi bạn bật hoặc bấm dùng AI. Không dùng thì video không được gửi đi.":
+    "Runs only when you turn it on or click to use it. If you don't use it, no video is sent.",
+  "Viết caption": "Write captions",
+  "Caption riêng cho từng nền tảng, từ chính lời thoại": "A caption for each platform, from the video's own speech",
+  "AI nghe lời thoại và xem vài khung hình, rồi gợi ý tiêu đề, mô tả và câu mở đầu. Bạn sửa rồi mới đăng.":
+    "AI listens to the speech and watches a few frames, then suggests a title, description and opening line. You edit before anything is posted.",
+  "Xem các câu hỏi về AI": "See the AI questions",
+  "Phụ đề in vào video": "Subtitles burned into the video",
+  "Sửa từng dòng, chỉnh cỡ, màu và vị trí chữ, rồi in vào video. Video gốc vẫn được giữ nguyên.":
+    "Edit each line, adjust the size, colour and position of the text, then burn it in. The original video is kept.",
+  "Khung hình được AI xem": "Frames AI looks at",
+  "AI xem vài khung hình để hiểu hành động và chữ hiện trên màn hình. Khung hình không được lưu.":
+    "AI looks at a few frames to understand the action and the on-screen text. The frames are not stored.",
   "Xóa video hoặc cả tài khoản ngay trong ứng dụng. Xóa video không gỡ bài đã đăng trên nền tảng.":
     "Delete a video or your whole account in the app. Deleting a video does not remove posts already published on a platform.",
   "Thư viện ảnh với trình sửa cơ bản: cắt, chỉnh màu, bộ lọc, chữ": "Image library with a basic editor: crop, colour, filters, text",

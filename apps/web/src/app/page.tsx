@@ -58,7 +58,7 @@ const PAGES: Array<{ name: string; body: string }> = [
 
 const TRUST = [
   { title: "Video của bạn ở riêng", body: "Video lưu trong kho riêng tư. Chỉ bạn thấy trong Cerno; nền tảng chỉ nhận video khi bạn đăng." },
-  { title: "Khóa AI là của bạn", body: "Caption và phụ đề dùng khóa AI bạn tự gắn. Chỉ khi bạn bấm dùng AI, lời thoại và vài khung hình mới được gửi đi." },
+  { title: "AI chỉ chạy khi bạn bấm", body: "Caption dùng khóa AI bạn tự gắn. Nhận dạng lời thoại có thể dùng dịch vụ chung của Cerno. Lời thoại và vài khung hình chỉ được gửi đi khi bạn bấm dùng AI." },
   { title: "Xóa khi bạn muốn", body: "Xóa video hoặc cả tài khoản ngay trong ứng dụng. Xóa video không gỡ bài đã đăng trên nền tảng." },
 ];
 
@@ -257,6 +257,35 @@ export default function HomePage() {
               </FeatureRow>
             ))}
           </div>
+        </section>
+
+        <section className={s.section} id="ai" aria-labelledby="h-ai">
+          <div className={s.head}>
+            <Eyebrow>Trợ lý AI</Eyebrow>
+            <h2 className={s.h2} id="h-ai">AI nghe, xem và viết cùng bạn</h2>
+            <p className={s.lead}>Chỉ chạy khi bạn bật hoặc bấm dùng AI. Không dùng thì video không được gửi đi.</p>
+          </div>
+          <div className={s.rows}>
+            <FeatureRow
+              eyebrow="Viết caption"
+              title="Caption riêng cho từng nền tảng, từ chính lời thoại"
+              body="AI nghe lời thoại và xem vài khung hình, rồi gợi ý tiêu đề, mô tả và câu mở đầu. Bạn sửa rồi mới đăng."
+              cta="Xem các câu hỏi về AI"
+              href="#hoi-dap"
+            >
+              <VizInsight />
+            </FeatureRow>
+          </div>
+          <dl className={s.pagesMore}>
+            <div>
+              <dt>Phụ đề in vào video</dt>
+              <dd>Sửa từng dòng, chỉnh cỡ, màu và vị trí chữ, rồi in vào video. Video gốc vẫn được giữ nguyên.</dd>
+            </div>
+            <div>
+              <dt>Khung hình được AI xem</dt>
+              <dd>AI xem vài khung hình để hiểu hành động và chữ hiện trên màn hình. Khung hình không được lưu.</dd>
+            </div>
+          </dl>
         </section>
 
         <section className={s.section} id="tinh-nang" aria-labelledby="h-pages">
