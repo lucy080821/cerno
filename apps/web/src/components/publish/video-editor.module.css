@@ -298,9 +298,11 @@
 .timeline {
   padding: 8px 12px 12px;
   background: #fff;
+  flex: 0 0 auto;
+}
+.tlScroll {
   overflow-x: auto;
   overflow-y: hidden;
-  flex: 0 0 auto;
 }
 .tracks {
   position: relative;
@@ -767,4 +769,94 @@ textarea.input {
 .listItem[data-on="true"] {
   border-color: var(--violet);
   background: rgba(37, 99, 235, 0.08);
+}
+
+/* Zoom dòng thời gian */
+.zoomRange {
+  width: 110px;
+  accent-color: var(--violet);
+}
+
+/* Nút chuyển cảnh nằm giữa hai đoạn trên dòng Video */
+.transMark {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--violet);
+  background: #fff;
+  color: var(--violet);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.transMark[data-on="true"] {
+  background: var(--violet);
+  color: #fff;
+}
+
+/* Chữ nghệ thuật: xem trước (khi xuất, ASS dựng tương ứng) */
+.text[data-art="outline"] > span,
+.artSample[data-art="outline"] {
+  -webkit-text-stroke: 0.09em #000;
+  paint-order: stroke fill;
+  text-shadow: none;
+}
+.text[data-art="shadow"] > span,
+.artSample[data-art="shadow"] {
+  text-shadow: 0.08em 0.08em 0 rgba(0, 0, 0, 0.85);
+}
+.text[data-art="neon"] > span,
+.artSample[data-art="neon"] {
+  color: #fff;
+  text-shadow: 0 0 0.12em var(--art), 0 0 0.3em var(--art), 0 0 0.6em var(--art);
+}
+.text[data-art="title"] > span,
+.artSample[data-art="title"] {
+  -webkit-text-stroke: 0.07em #000;
+  paint-order: stroke fill;
+  text-shadow: 0.05em 0.05em 0 rgba(0, 0, 0, 0.7);
+  letter-spacing: 0.02em;
+}
+.text[data-art]:not([data-art="plain"]) > span {
+  background: none;
+}
+.text[data-on="true"][data-art]:not([data-art="plain"]) > span {
+  outline: 2px dashed var(--teal);
+  outline-offset: 3px;
+}
+.artGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.artCard {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #14162b;
+  padding: 12px 6px 8px;
+  cursor: pointer;
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  font: inherit;
+}
+.artCard:hover:not(:disabled) {
+  border-color: var(--violet);
+}
+.artCard small {
+  color: #cbd0e6;
+  font-size: 11px;
+}
+.artSample {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+  font-family: "Noto Sans", system-ui, sans-serif;
 }

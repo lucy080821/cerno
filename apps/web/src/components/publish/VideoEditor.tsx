@@ -1,20 +1,32 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
 import { EditError, decodeMono, renderProject, videoMeta } from "@/lib/publish/video-render";
 import {
-  TEXT_COLORS, MAX_TEXT_CHARS, activeAt, addAudio, addBroll, addImage, addText, appendSource, clipLen, clipStarts, emptyProject, fmtTime,
+  TEXT_COLORS, TEXT_ARTS, TRANSITIONS, MAX_TEXT_CHARS, MAX_TRANS, overlapInto, setTransition, activeAt, addAudio, addBroll, addImage, addText, appendSource, clipLen, clipStarts, emptyProject, fmtTime,
   flipClip, isUntouched, locate, moveClip, newId, patchAudio, patchImage, patchText, projectDuration, removeAudio, removeBroll, removeClip,
   removeImage, removeRanges, removeText, silentRanges, splitAt, turnClip,
-  type Clip, type EditProject, type EditSource, type TextPos, type TextSize,
+  type Clip, type EditProject, type EditSource, type TextArt, type TextPos, type TextSize,
 } from "@/lib/publish/video-edit";
 import s from "./video-editor.module.css";
 
 /** Một nguồn đang dùng trong trình sửa: file gốc (hoặc video ghép thêm, B-roll) cùng URL xem trước. */
 type SrcView = EditSource & { blob: Blob; url: string };
-type Panel = "tools" | "text" | "broll" | "image" | "audio";
+type Panel = "tools" | "text" | "broll" | "image" | "audio" | "trans";
+
+const ZOOM_MAX = 40;
+const textFont = (size: TextSize, art?: TextArt) => {
+  const base = size === "s" ? 3.2 : size === "l" ? 6 : size === "xl" ? 8 : 4.4;
+  return `${art === "title" ? base * 1.15 : base}cqh`;
+};
+const NICE_STEPS = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1200];
+/** Bước vạch chia của thước: càng phóng to càng dày, chọn bước "đẹp" gần nhất sao cho cỡ 6 vạch trên một màn hình. */
+export function rulerStep(total: number, zoom: number): number {
+  const want = total / (6 * Math.max(1, zoom));
+  return NICE_STEPS.find((n) => n >= want) ?? NICE_STEPS[NICE_STEPS.length - 1]!;
+}
 
 /** Icon nét mảnh cho thanh bên trái (đồng bộ với icon của landing). */
 const railSvg = (d: React.ReactNode) => (
@@ -27,10 +39,11 @@ const ICON_FILM = railSvg(<><rect x="3.5" y="5" width="17" height="14" rx="2.5" 
 const ICON_IMAGE = railSvg(<><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><circle cx="9" cy="10" r="1.8" /><path d="m4.5 17.5 4.8-4.6 3.4 3.1 2.4-2.2 4.4 3.7" /></>);
 const ICON_MUSIC = railSvg(<><path d="M9 18V6l10-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="16" r="2.5" /></>);
 const ICON_TEXT = railSvg(<><path d="M5 6.5V5h14v1.5M12 5v14M9 19h6" /></>);
+const ICON_TRANS = railSvg(<><rect x="3" y="6" width="9" height="12" rx="2" /><rect x="12" y="6" width="9" height="12" rx="2" /><path d="M9 12h6M13 9.5l2.5 2.5-2.5 2.5" /></>);
 const ICON_PLUS = railSvg(<path d="M12 5v14M5 12h14" />);
 
 /** Thanh biểu tượng bên trái, theo thứ tự các lớp trên dòng thời gian. */
-const RAIL: [Panel, React.ReactNode, string][] = [["tools", ICON_CUT, "Cắt & ghép"], ["broll", ICON_FILM, "B-roll"], ["image", ICON_IMAGE, "Ảnh"], ["audio", ICON_MUSIC, "Âm thanh"], ["text", ICON_TEXT, "Chữ"]];
+const RAIL: [Panel, React.ReactNode, string][] = [["tools", ICON_CUT, "Cắt & ghép"], ["broll", ICON_FILM, "B-roll"], ["image", ICON_IMAGE, "Ảnh"], ["audio", ICON_MUSIC, "Âm thanh"], ["text", ICON_TEXT, "Chữ"], ["trans", ICON_TRANS, "Chuyển cảnh"]];
 /** Mô tả từng lớp (icon + tên) ở cột bên trái của dòng thời gian. */
 const LANES: Array<{ kind: string; icon: string; label: string }> = [
   { kind: "clip", icon: "▣", label: "Video" },
@@ -56,7 +69,7 @@ const MAIN = "src0";
 const HISTORY_MAX = 50;
 
 const POS: [TextPos, string][] = [["top", "Trên"], ["middle", "Giữa"], ["bottom", "Dưới"]];
-const SIZE: [TextSize, string][] = [["s", "Nhỏ"], ["m", "Vừa"], ["l", "Lớn"]];
+const SIZE: [TextSize, string][] = [["s", "Nhỏ"], ["m", "Vừa"], ["l", "Lớn"], ["xl", "Rất lớn"]];
 
 /**
  * Trình sửa video. Dùng ở hai nơi: (1) ngay sau khi chọn video để tải lên (có `onSkip`: bỏ qua và tải bản gốc);
@@ -73,7 +86,21 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
   const [history, setHistory] = useState<EditProject[]>([]);
   const [future, setFuture] = useState<EditProject[]>([]);
   const [zoom, setZoom] = useState(1);
+  const tlRef = useRef<HTMLDivElement | null>(null);
+  /** Điểm cần giữ nguyên vị trí khi đổi mức zoom: tỉ lệ trên toàn dải và vị trí so với mép trái vùng nhìn. */
+  const anchorRef = useRef<{ frac: number; off: number } | null>(null);
+  const zoomTo = (next: number, clientX?: number) => {
+    const z = Math.max(1, Math.min(ZOOM_MAX, Number(next.toFixed(2))));
+    const el = tlRef.current;
+    if (el && z !== zoom) {
+      const rect = el.getBoundingClientRect();
+      const off = clientX != null ? clientX - rect.left : rect.width / 2;
+      anchorRef.current = { frac: (el.scrollLeft + off) / Math.max(1, el.scrollWidth), off };
+    }
+    setZoom(z);
+  };
   const [loop, setLoop] = useState(false);
+  const [transDur, setTransDur] = useState(0.6);
   const loopRef = useRef(false);
   useEffect(() => {
     loopRef.current = loop;
@@ -179,6 +206,41 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
     if (Math.abs(el.currentTime - want) > 0.2) el.currentTime = want;
   }, [t, project]);
 
+  // Sau khi đổi zoom: giữ điểm neo đứng yên trong vùng nhìn.
+  useLayoutEffect(() => {
+    const el = tlRef.current;
+    const a = anchorRef.current;
+    anchorRef.current = null;
+    if (el && a) el.scrollLeft = a.frac * el.scrollWidth - a.off;
+  }, [zoom]);
+
+  // Ctrl/⌘ + lăn chuột (hoặc chụm hai ngón trên bàn di chuột) để zoom quanh con trỏ.
+  const zoomRef = useRef(zoom);
+  useEffect(() => {
+    zoomRef.current = zoom;
+  }, [zoom]);
+  const zoomToRef = useRef(zoomTo);
+  zoomToRef.current = zoomTo;
+  useEffect(() => {
+    const el = tlRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      zoomToRef.current(zoomRef.current * Math.exp(-e.deltaY * 0.005), e.clientX);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [project !== null]);
+
+  // Đang phát khi đã zoom: kéo vùng nhìn theo vạch đỏ.
+  useEffect(() => {
+    const el = tlRef.current;
+    if (!el || !playing || zoom <= 1 || total <= 0) return;
+    const x = (t / total) * el.scrollWidth;
+    if (x < el.scrollLeft + 40 || x > el.scrollLeft + el.clientWidth - 40) el.scrollLeft = x - el.clientWidth * 0.3;
+  }, [t, playing, zoom, total]);
+
   // Phát: đi qua từng đoạn của dải chính; hết đoạn thì dừng.
   const idxRef = useRef(0);
   useEffect(() => {
@@ -190,7 +252,8 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
       const c = clips[idxRef.current];
       const el = c ? videos.current[c.src] : null;
       if (!c || !el) return setPlaying(false);
-      if (el.currentTime >= c.out - 0.04) {
+      const span = idxRef.current + 1 < clips.length ? st[idxRef.current + 1]! - st[idxRef.current]! : clipLen(c);
+      if (el.currentTime >= c.in + span - 0.04) {
         const nextIdx = idxRef.current + 1;
         if (nextIdx >= clips.length && loopRef.current) {
           // Lặp lại: quay về đầu dải rồi tiếp tục phát.
@@ -264,6 +327,15 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
     el.currentTime = l.srcTime;
     void el.play().catch(() => undefined);
     setPlaying(true);
+  };
+
+  /** Vị trí ngang (toạ độ màn hình) của vạch đỏ nếu đang nhìn thấy, để zoom quanh nó; không thì quanh giữa vùng nhìn. */
+  const playheadX = () => {
+    const el = tlRef.current;
+    if (!el || total <= 0) return undefined;
+    const x = el.getBoundingClientRect().left + (t / total) * el.scrollWidth - el.scrollLeft;
+    const r = el.getBoundingClientRect();
+    return x >= r.left && x <= r.right ? x : undefined;
   };
 
   const seekFromX = (clientX: number, rect: DOMRect) => {
@@ -397,9 +469,9 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
     }
   }
 
-  const addTextHere = () => {
+  const addTextHere = (art?: TextArt) => {
     if (!project) return;
-    const { project: next, id } = addText(project, t);
+    const { project: next, id } = addText(project, t, undefined, art);
     if (!id) return setNotice("Đã đủ số lớp chữ.");
     commit(() => next);
     setSelText(id);
@@ -470,6 +542,7 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
     }
   }
 
+  const selectedClip = project?.clips.find((c) => c.id === selClip) ?? null;
   const selectedText = project?.texts.find((x) => x.id === (selText ?? "")) ?? null;
   const selectedBroll = project?.broll.find((x) => x.id === (selBroll ?? "")) ?? null;
   const brollSrc = selectedBroll ? media[selectedBroll.src] : undefined;
@@ -543,7 +616,7 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
                   ))}
                   <div className={s.textLayer}>
                     {shownText.map((x) => (
-                      <div key={x.id} className={s.text} data-pos={x.pos} data-box={x.box} data-on={selText === x.id} style={{ color: x.color, fontWeight: x.bold ? 700 : 400, fontSize: x.size === "s" ? "3.2cqh" : x.size === "l" ? "6cqh" : "4.4cqh" }}>
+                      <div key={x.id} className={s.text} data-pos={x.pos} data-box={x.box} data-art={x.art ?? "plain"} data-on={selText === x.id} style={{ color: x.color, ["--art" as string]: x.color, fontWeight: x.bold ? 700 : 400, fontSize: textFont(x.size, x.art) }}>
                         <span>{x.text}</span>
                       </div>
                     ))}
@@ -587,16 +660,18 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
                 <button className={s.tool} aria-pressed={loop} onClick={() => setLoop((v) => !v)} title="Lặp lại khi hết video">↻ Lặp</button>
                 <span className={s.spacer} />
                 <div className={s.zoom} role="group" aria-label="Thu phóng dòng thời gian">
-                  <button className={s.iconBtn} onClick={() => setZoom((z) => Math.max(1, Number((z / 1.5).toFixed(2))))} disabled={zoom <= 1} aria-label="Thu nhỏ dòng thời gian">−</button>
-                  <button className={s.tool} onClick={() => setZoom(1)} disabled={zoom === 1}>Vừa khung</button>
-                  <button className={s.iconBtn} onClick={() => setZoom((z) => Math.min(6, Number((z * 1.5).toFixed(2))))} disabled={zoom >= 6} aria-label="Phóng to dòng thời gian">+</button>
+                  <button className={s.iconBtn} onClick={() => zoomTo(zoom / 1.5, playheadX())} disabled={zoom <= 1} aria-label="Thu nhỏ dòng thời gian">−</button>
+                  <input className={s.zoomRange} type="range" min={0} max={100} value={Math.round((Math.log(zoom) / Math.log(ZOOM_MAX)) * 100)} onChange={(e) => zoomTo(Math.exp((Number(e.target.value) / 100) * Math.log(ZOOM_MAX)), playheadX())} aria-label="Mức thu phóng" />
+                  <button className={s.tool} onClick={() => zoomTo(1)} disabled={zoom === 1}>Vừa khung</button>
+                  <button className={s.iconBtn} onClick={() => zoomTo(zoom * 1.5, playheadX())} disabled={zoom >= ZOOM_MAX} aria-label="Phóng to dòng thời gian">+</button>
                 </div>
               </div>
+              <div className={s.tlScroll} ref={tlRef}>
               <div className={s.tracks} style={{ width: `${zoom * 100}%` }}>
                 <div className={s.lane}>
                   <span className={s.laneGutter} />
                   <div className={s.ruler} onClick={(e) => seekFromX(e.clientX, e.currentTarget.getBoundingClientRect())}>
-                    {total > 0 && [0, 0.25, 0.5, 0.75].map((f) => <span key={f} style={{ left: pct(total * f) }}>{fmtTime(total * f, false)}</span>)}
+                    {total > 0 && Array.from({ length: Math.floor(total / rulerStep(total, zoom)) + 1 }, (_, k) => k * rulerStep(total, zoom)).filter((x) => x < total - rulerStep(total, zoom) * 0.35 || x === 0).map((x) => <span key={x} style={{ left: pct(x) }}>{fmtTime(x, false)}</span>)}
                   </div>
                 </div>
 
@@ -629,6 +704,25 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
                         </div>
                       );
                     })}
+                    {project?.clips.map((c, i) =>
+                      i === 0 ? null : (
+                        <button
+                          key={`tr-${c.id}`}
+                          className={s.transMark}
+                          data-on={!!c.trans && overlapInto(project.clips, i) > 0}
+                          style={{ left: pct(starts[i]! + (overlapInto(project.clips, i) || 0) / 2) }}
+                          title={c.trans ? `Chuyển cảnh: ${TRANSITIONS.find((x) => x.kind === c.trans!.kind)?.label ?? ""}` : "Thêm chuyển cảnh"}
+                          aria-label="Chuyển cảnh giữa hai đoạn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelClip(c.id);
+                            setPanel("trans");
+                          }}
+                        >
+                          {c.trans && overlapInto(project.clips, i) > 0 ? "⇄" : "+"}
+                        </button>
+                      ),
+                    )}
                     {total > 0 && <div className={s.playhead} style={{ left: pct(t) }} />}
                   </div>
                 </div>
@@ -685,6 +779,7 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
                   </div>
                 </div>
               </div>
+              </div>
             </div>
           </div>
 
@@ -701,7 +796,7 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
                 <button className={s.btn} onClick={() => void cutSilence()} disabled={!project}>Xoá khoảng lặng</button>
                 <p className={s.hint}>Tìm các chỗ im lặng dài hơn nửa giây và bỏ đi, chừa một chút đệm hai bên để lời nói không bị cụt.</p>
                 <span className={s.label}>Chèn</span>
-                <button className={s.btn} onClick={addTextHere} disabled={!project}>T Thêm chữ tại vạch</button>
+                <button className={s.btn} onClick={() => addTextHere()} disabled={!project}>T Thêm chữ tại vạch</button>
                 <button className={s.btn} onClick={() => setPanel("broll")} disabled={!project}>▦ Tìm B-roll</button>
                 <span className={s.label}>Xuất</span>
                 <p className={s.hint}>
@@ -716,8 +811,8 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
               <div className={s.pane}>
                 {!selectedText ? (
                   <>
-                    <p className={s.hint}>Chọn một chữ trên dòng &ldquo;Chữ&rdquo;, hoặc thêm chữ mới tại vạch hiện tại.</p>
-                    <button className={s.btn} onClick={addTextHere} disabled={!project}>T Thêm chữ tại vạch</button>
+                    <p className={s.hint}>Chọn một chữ trên dòng &ldquo;Chữ&rdquo; để sửa nội dung, hoặc thêm chữ mới tại vạch hiện tại.</p>
+                    <ArtGallery disabled={!project} onPick={(a) => addTextHere(a)} />
                   </>
                 ) : (
                   <TextForm
@@ -727,6 +822,33 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
                     onChange={(patch) => commit((p) => patchText(p, selectedText.id, patch))}
                     onDelete={() => { commit((p) => removeText(p, selectedText.id)); setSelText(null); }}
                   />
+                )}
+              </div>
+            )}
+
+            {panel === "trans" && (
+              <div className={s.pane}>
+                <span className={s.label}>Chuyển cảnh giữa hai đoạn</span>
+                {!project || project.clips.length < 2 ? (
+                  <p className={s.hint}>Cần ít nhất hai đoạn. Hãy cắt video bằng nút ✂ trước, rồi quay lại đây.</p>
+                ) : !selClip || project.clips[0]!.id === selClip ? (
+                  <p className={s.hint}>Bấm nút <b>+</b> ở chỗ hai đoạn nối nhau trên dòng Video, hoặc chọn một đoạn (không phải đoạn đầu) để đặt chuyển cảnh từ đoạn trước vào đoạn đó.</p>
+                ) : (
+                  <>
+                    <div className={s.chips}>
+                      {TRANSITIONS.map((x) => (
+                        <button key={x.kind} aria-pressed={(selectedClip?.trans?.kind ?? null) === x.kind} onClick={() => { commit((p) => setTransition(p, selClip, { kind: x.kind, dur: selectedClip?.trans?.dur ?? transDur })); }}>{x.label}</button>
+                      ))}
+                    </div>
+                    <label className={s.field}>Thời lượng: {(selectedClip?.trans?.dur ?? transDur).toFixed(1)} giây
+                      <input type="range" min={0.2} max={MAX_TRANS} step={0.1} value={selectedClip?.trans?.dur ?? transDur} onChange={(e) => { const d = Number(e.target.value); setTransDur(d); if (selectedClip?.trans) commit((p) => setTransition(p, selClip, { kind: selectedClip.trans!.kind, dur: d })); }} />
+                    </label>
+                    {selectedClip?.trans && overlapInto(project.clips, project.clips.findIndex((c) => c.id === selClip)) < selectedClip.trans.dur - 0.01 && (
+                      <p className={s.hint}>Thời lượng đã được rút ngắn vì đoạn quá ngắn (tối đa nửa đoạn ngắn hơn trong hai đoạn kề nhau).</p>
+                    )}
+                    <button className={s.danger} onClick={() => commit((p) => setTransition(p, selClip, null))} disabled={!selectedClip?.trans}>Bỏ chuyển cảnh</button>
+                    <p className={s.hint}>Hai đoạn chồng lên nhau trong lúc chuyển nên video ngắn đi đúng bằng thời lượng này. Xem trước chỉ hiện chỗ chuyển; hiệu ứng được dựng khi xuất video.</p>
+                  </>
                 )}
               </div>
             )}
@@ -838,7 +960,7 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
 function TextForm({
   item, total, onChange, onDelete,
 }: {
-  item: { id: string; text: string; at: number; dur: number; pos: TextPos; size: TextSize; color: string; box: boolean; bold: boolean };
+  item: { id: string; art?: TextArt; text: string; at: number; dur: number; pos: TextPos; size: TextSize; color: string; box: boolean; bold: boolean };
   total: number;
   onChange: (patch: Partial<Omit<typeof item, "id">>) => void;
   onDelete: () => void;
@@ -857,6 +979,10 @@ function TextForm({
           <input className={s.input} type="number" min={0.15} step={0.1} value={item.dur} onChange={(e) => onChange({ dur: Math.max(0.15, Number(e.target.value) || 0.15) })} />
         </label>
       </div>
+      <span className={s.label}>Kiểu chữ</span>
+      <div className={s.chips}>
+        {TEXT_ARTS.map((a) => <button key={a.art} aria-pressed={(item.art ?? "plain") === a.art} onClick={() => onChange(a.art === "plain" ? { art: undefined, box: true } : { art: a.art, box: false, bold: true })}>{a.label}</button>)}
+      </div>
       <span className={s.label}>Vị trí</span>
       <div className={s.chips}>
         {POS.map(([k, label]) => <button key={k} aria-pressed={item.pos === k} onClick={() => onChange({ pos: k })}>{label}</button>)}
@@ -874,6 +1000,23 @@ function TextForm({
       <label className={s.check}><input type="checkbox" checked={item.bold} onChange={(e) => onChange({ bold: e.target.checked })} /> Chữ đậm</label>
       <label className={s.check}><input type="checkbox" checked={item.box} onChange={(e) => onChange({ box: e.target.checked })} /> Nền mờ phía sau chữ</label>
       <button className={s.danger} onClick={onDelete}>Xoá chữ này</button>
+    </>
+  );
+}
+
+/** Bộ chữ nghệ thuật dựng sẵn: bấm một mẫu để thêm chữ tại vạch, rồi sửa nội dung ở ô bên dưới. */
+function ArtGallery({ disabled, onPick }: { disabled: boolean; onPick: (a: TextArt) => void }) {
+  return (
+    <>
+      <span className={s.label}>Chữ nghệ thuật</span>
+      <div className={s.artGrid}>
+        {TEXT_ARTS.map((a) => (
+          <button key={a.art} className={s.artCard} disabled={disabled} onClick={() => onPick(a.art)} title={`Thêm chữ “${a.label}” tại vạch`}>
+            <span className={s.artSample} data-art={a.art} style={{ color: a.color, ["--art" as string]: a.color }}>{a.sample}</span>
+            <small>{a.label}</small>
+          </button>
+        ))}
+      </div>
     </>
   );
 }

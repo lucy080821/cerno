@@ -20,11 +20,33 @@ export interface EditSource {
   kind: "video" | "broll" | "image" | "audio";
 }
 
+/** Kiểu chuyển cảnh giữa hai đoạn. Mỗi kiểu ứng với một transition của bộ lọc xfade của ffmpeg. */
+export type TransKind = "fade" | "fadeblack" | "fadewhite" | "slideleft" | "slideright" | "wipeleft" | "circleopen" | "zoomin";
+
+export const TRANSITIONS: Array<{ kind: TransKind; label: string }> = [
+  { kind: "fade", label: "Mờ dần" },
+  { kind: "fadeblack", label: "Qua màu đen" },
+  { kind: "fadewhite", label: "Qua màu trắng" },
+  { kind: "slideleft", label: "Trượt sang trái" },
+  { kind: "slideright", label: "Trượt sang phải" },
+  { kind: "wipeleft", label: "Quét sang trái" },
+  { kind: "circleopen", label: "Mở vòng tròn" },
+  { kind: "zoomin", label: "Phóng to" },
+];
+
+/** Chuyển cảnh VÀO một đoạn (từ đoạn đứng trước nó). Hai đoạn chồng lên nhau `dur` giây nên dải ngắn đi đúng bấy nhiêu. */
+export interface Transition {
+  kind: TransKind;
+  dur: number;
+}
+
 export interface Clip {
   id: string;
   src: string;
   in: number;
   out: number;
+  /** Chuyển cảnh từ đoạn trước vào đoạn này (đoạn đầu tiên không có). */
+  trans?: Transition;
   /** Lật ngang đoạn này. */
   flip?: boolean;
   /** Xoay đoạn này theo chiều kim đồng hồ (độ). */
@@ -60,10 +82,23 @@ export interface AudioItem {
 }
 
 export type TextPos = "top" | "middle" | "bottom";
-export type TextSize = "s" | "m" | "l";
+export type TextSize = "s" | "m" | "l" | "xl";
+
+/** Kiểu chữ nghệ thuật dựng sẵn. Bỏ trống hoặc "plain" = chữ thường (nền mờ tuỳ chọn). */
+export type TextArt = "plain" | "outline" | "shadow" | "neon" | "title";
+
+export const TEXT_ARTS: Array<{ art: TextArt; label: string; sample: string; color: string; size: TextSize; pos: TextPos }> = [
+  { art: "title", label: "Tiêu đề", sample: "Tiêu đề lớn", color: "#ffffff", size: "xl", pos: "middle" },
+  { art: "outline", label: "Viền chữ", sample: "Viền đậm", color: "#ffffff", size: "l", pos: "middle" },
+  { art: "shadow", label: "Đổ bóng", sample: "Đổ bóng", color: "#fde047", size: "l", pos: "middle" },
+  { art: "neon", label: "Neon", sample: "Neon", color: "#4ade80", size: "l", pos: "middle" },
+  { art: "plain", label: "Chữ thường", sample: "Chữ thường", color: "#ffffff", size: "m", pos: "bottom" },
+];
 
 export interface TextItem {
   id: string;
+  /** Kiểu chữ nghệ thuật (bỏ trống = chữ thường). */
+  art?: TextArt;
   text: string;
   at: number;
   dur: number;
@@ -89,6 +124,9 @@ export const MIN_CLIP = 0.15;
 export const MAX_TEXTS = 30;
 export const MAX_BROLL = 20;
 export const MAX_CLIPS = 300;
+/** Chuyển cảnh ngắn hơn mức này coi như không có; dài nhất là nửa đoạn ngắn hơn trong hai đoạn kề nhau. */
+export const MIN_TRANS = 0.1;
+export const MAX_TRANS = 2;
 export const MAX_IMAGES = 20;
 export const MAX_AUDIO = 10;
 export const MAX_TEXT_CHARS = 120;
@@ -102,33 +140,47 @@ export const newId = (p: string) => `${p}${Date.now().toString(36)}${(seq++).toS
 
 export const clipLen = (c: Clip) => Math.max(0, c.out - c.in);
 
-export function projectDuration(p: { clips: Clip[] }): number {
-  return r3(p.clips.reduce((s, c) => s + clipLen(c), 0));
+/** Phần chồng (giây) giữa đoạn `i` và đoạn trước nó do chuyển cảnh; 0 nếu không có chuyển cảnh hợp lệ. */
+export function overlapInto(clips: Clip[], i: number): number {
+  const c = clips[i];
+  const prev = clips[i - 1];
+  if (!c?.trans || !prev) return 0;
+  const d = Math.min(c.trans.dur, MAX_TRANS, clipLen(prev) / 2, clipLen(c) / 2);
+  return d >= MIN_TRANS ? r3(d) : 0;
 }
 
-/** Mốc bắt đầu của từng đoạn trên dải chính. */
+/** Mốc bắt đầu của từng đoạn trên dải chính (đã trừ phần chồng của chuyển cảnh). */
 export function clipStarts(clips: Clip[]): number[] {
   const out: number[] = [];
   let t = 0;
-  for (const c of clips) {
+  clips.forEach((c, i) => {
+    if (i > 0) t -= overlapInto(clips, i);
     out.push(r3(t));
     t += clipLen(c);
-  }
+  });
   return out;
 }
 
-/** Thời điểm `t` của dải chính rơi vào đoạn nào, và là giây nào của file nguồn. Quá cuối thì trả đoạn cuối. */
+export function projectDuration(p: { clips: Clip[] }): number {
+  if (!p.clips.length) return 0;
+  const st = clipStarts(p.clips);
+  return r3(st[st.length - 1]! + clipLen(p.clips[p.clips.length - 1]!));
+}
+
+/**
+ * Thời điểm `t` của dải chính rơi vào đoạn nào, và là giây nào của file nguồn. Quá cuối thì trả đoạn cuối.
+ * Trong vùng chồng của chuyển cảnh, đoạn SAU được tính từ đầu vùng (xem trước không hiện hiệu ứng, chỉ khi xuất).
+ */
 export function locate(clips: Clip[], t: number): { index: number; clip: Clip; start: number; srcTime: number } | null {
   if (!clips.length) return null;
-  let start = 0;
+  const st = clipStarts(clips);
   for (let i = 0; i < clips.length; i++) {
     const c = clips[i]!;
-    const len = clipLen(c);
-    if (t < start + len || i === clips.length - 1) {
-      const local = Math.min(Math.max(0, t - start), len);
-      return { index: i, clip: c, start: r3(start), srcTime: r3(c.in + local) };
+    const end = i + 1 < clips.length ? st[i + 1]! : st[i]! + clipLen(c);
+    if (t < end || i === clips.length - 1) {
+      const local = Math.min(Math.max(0, t - st[i]!), clipLen(c));
+      return { index: i, clip: c, start: st[i]!, srcTime: r3(c.in + local) };
     }
-    start += len;
   }
   return null;
 }
@@ -144,7 +196,7 @@ export function splitAt(p: EditProject, t: number): EditProject {
   const { clip, srcTime } = loc;
   if (srcTime - clip.in < MIN_CLIP || clip.out - srcTime < MIN_CLIP) return p;
   const a: Clip = { ...clip, id: newId("c"), out: srcTime };
-  const b: Clip = { ...clip, id: newId("c"), in: srcTime };
+  const b: Clip = { ...clip, id: newId("c"), in: srcTime, trans: undefined };
   const clips = [...p.clips];
   clips.splice(loc.index, 1, a, b);
   return { ...p, clips };
@@ -198,6 +250,15 @@ export function clampOverlays(p: EditProject): EditProject {
   };
 }
 
+/** Đặt (hoặc bỏ, khi `trans` null) chuyển cảnh vào một đoạn; đoạn đầu tiên không có chuyển cảnh vào. */
+export function setTransition(p: EditProject, id: string, trans: Transition | null): EditProject {
+  const i = p.clips.findIndex((c) => c.id === id);
+  if (i <= 0) return p;
+  const next = trans ? { kind: trans.kind, dur: r3(Math.max(MIN_TRANS, Math.min(MAX_TRANS, trans.dur))) } : undefined;
+  const clips = p.clips.map((c) => (c.id === id ? { ...c, trans: next } : c));
+  return clampOverlays({ ...p, clips });
+}
+
 /** Lật/xoay một đoạn. */
 export function flipClip(p: EditProject, id: string): EditProject {
   return { ...p, clips: p.clips.map((c) => (c.id === id ? { ...c, flip: !c.flip } : c)) };
@@ -248,12 +309,15 @@ export function patchAudio(p: EditProject, id: string, patch: Partial<Pick<Audio
 export const removeImage = (p: EditProject, id: string): EditProject => ({ ...p, images: (p.images ?? []).filter((x) => x.id !== id) });
 export const removeAudio = (p: EditProject, id: string): EditProject => ({ ...p, audio: (p.audio ?? []).filter((x) => x.id !== id) });
 
-export function addText(p: EditProject, at: number, text = "Nhập chữ"): { project: EditProject; id: string } {
+export function addText(p: EditProject, at: number, text = "Nhập chữ", art?: TextArt): { project: EditProject; id: string } {
   const total = projectDuration(p);
   const id = newId("t");
   if (p.texts.length >= MAX_TEXTS) return { project: p, id: "" };
   const start = Math.max(0, Math.min(at, total - MIN_CLIP));
-  const item: TextItem = { id, text, at: r3(start), dur: r3(Math.min(3, total - start)), pos: "bottom", size: "m", color: "#ffffff", box: true, bold: true };
+  const preset = art && art !== "plain" ? TEXT_ARTS.find((a) => a.art === art) : undefined;
+  const item: TextItem = preset
+    ? { id, text, art, at: r3(start), dur: r3(Math.min(3, total - start)), pos: preset.pos, size: preset.size, color: preset.color, box: false, bold: true }
+    : { id, text, at: r3(start), dur: r3(Math.min(3, total - start)), pos: "bottom", size: "m", color: "#ffffff", box: true, bold: true };
   return { project: { ...p, texts: [...p.texts, item] }, id };
 }
 
@@ -385,12 +449,15 @@ export function removeRanges(p: EditProject, srcId: string, ranges: Array<[numbe
       continue;
     }
     let cur = c.in;
+    const first = clips.length;
     for (const [a, b] of sorted) {
       if (b <= cur || a >= c.out) continue;
       if (a - cur >= MIN_CLIP) clips.push({ ...c, id: newId("c"), in: r3(cur), out: r3(a) });
       cur = Math.max(cur, b);
     }
     if (c.out - cur >= MIN_CLIP) clips.push({ ...c, id: newId("c"), in: r3(cur), out: r3(c.out) });
+    // Chuyển cảnh vào đoạn gốc chỉ còn ở mảnh đầu tiên.
+    for (let k = first + 1; k < clips.length; k++) clips[k] = { ...clips[k]!, trans: undefined };
   }
   if (!clips.length || clips.length > MAX_CLIPS) return p;
   return clampOverlays({ ...p, clips });
@@ -419,7 +486,7 @@ export function assColor(hex: string, alpha = 0): string {
 
 /** Cỡ chữ theo cạnh ngắn của khung (giống phụ đề): nhỏ 5,5%, vừa 7,5%, lớn 10%. */
 export function textPx(size: TextSize, w: number, h: number): number {
-  const k = size === "s" ? 0.055 : size === "l" ? 0.1 : 0.075;
+  const k = size === "s" ? 0.055 : size === "xl" ? 0.13 : size === "l" ? 0.1 : 0.075;
   return Math.max(12, Math.round(Math.min(w, h) * k));
 }
 
@@ -440,9 +507,23 @@ export function textsToAss(texts: TextItem[], w: number, h: number, font = EDIT_
     const back = t.box ? assColor("#000000", 0x60) : assColor("#000000", 0x80);
     const outlineColor = t.box ? assColor("#000000", 0x60) : assColor("#000000", 0);
     const margin = Math.round(h * 0.08);
+    const art = t.art && t.art !== "plain" ? t.art : null;
+    if (art) {
+      // Chữ nghệ thuật: không dùng khung nền, viền/bóng/phát sáng theo từng kiểu.
+      const big = art === "title" ? Math.round(px * 1.15) : px;
+      const o = art === "outline" ? Math.max(2, Math.round(px * 0.14)) : art === "title" ? Math.max(2, Math.round(px * 0.1)) : art === "neon" ? Math.max(2, Math.round(px * 0.07)) : 0;
+      const sh = art === "shadow" ? Math.max(2, Math.round(px * 0.1)) : art === "title" ? Math.max(1, Math.round(px * 0.06)) : 0;
+      const primary = art === "neon" ? assColor("#ffffff") : assColor(t.color);
+      const oc = art === "neon" ? assColor(t.color) : assColor("#000000");
+      const bc = art === "shadow" ? assColor("#000000", 0x40) : assColor("#000000", 0x60);
+      return `Style: T${i},${font},${big},${primary},${primary},${oc},${bc},-1,0,0,0,100,100,0,0,1,${o},${sh},${align[t.pos]},${Math.round(w * 0.06)},${Math.round(w * 0.06)},${margin},1`;
+    }
     return `Style: T${i},${font},${px},${assColor(t.color)},${assColor(t.color)},${outlineColor},${back},${t.bold ? -1 : 0},0,0,0,100,100,0,0,${border},${outline},0,${align[t.pos]},${Math.round(w * 0.06)},${Math.round(w * 0.06)},${margin},1`;
   });
-  const events = texts.map((t, i) => `Dialogue: 0,${assTime(t.at)},${assTime(t.at + t.dur)},T${i},,0,0,0,,${escAss(t.text).replace(/\n/g, "\\N")}`);
+  const events = texts.map((t, i) => {
+    const glow = t.art === "neon" ? `{\\blur${Math.max(2, Math.round(textPx(t.size, w, h) * 0.12))}}` : "";
+    return `Dialogue: 0,${assTime(t.at)},${assTime(t.at + t.dur)},T${i},,0,0,0,,${glow}${escAss(t.text).replace(/\n/g, "\\N")}`;
+  });
   return [
     "[Script Info]",
     "ScriptType: v4.00+",
@@ -510,7 +591,32 @@ export function buildFfmpegArgs(
     else graph.push(`anullsrc=channel_layout=stereo:sample_rate=44100,atrim=end=${sec(d)}[a${i}]`);
     pieces.push(`[v${i}][a${i}]`);
   });
-  graph.push(`${pieces.join("")}concat=n=${p.clips.length}:v=1:a=1[vc][ac]`);
+  const over = p.clips.map((_, i) => overlapInto(p.clips, i));
+  if (over.every((d) => d === 0)) {
+    graph.push(`${pieces.join("")}concat=n=${p.clips.length}:v=1:a=1[vc][ac]`);
+  } else {
+    // Có chuyển cảnh: nối từng đoạn một. Nối thẳng bằng concat, có chuyển cảnh thì xfade (hình) + acrossfade (tiếng).
+    let cv = "v0";
+    let ca = "a0";
+    let dur = clipLen(p.clips[0]!);
+    for (let i = 1; i < p.clips.length; i++) {
+      const c = p.clips[i]!;
+      const d = over[i]!;
+      const nv = `cv${i}`;
+      const na = `ca${i}`;
+      if (d > 0) {
+        graph.push(`[${cv}][v${i}]xfade=transition=${c.trans!.kind}:duration=${sec(d)}:offset=${sec(dur - d)}[${nv}]`);
+        graph.push(`[${ca}][a${i}]acrossfade=d=${sec(d)}[${na}]`);
+        dur += clipLen(c) - d;
+      } else {
+        graph.push(`[${cv}][${ca}][v${i}][a${i}]concat=n=2:v=1:a=1[${nv}][${na}]`);
+        dur += clipLen(c);
+      }
+      cv = nv;
+      ca = na;
+    }
+    graph.push(`[${cv}]null[vc]`, `[${ca}]anull[ac]`);
+  }
   let last = "vc";
   p.broll.forEach((b, j) => {
     const src = sources[b.src];
