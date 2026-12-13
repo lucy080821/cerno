@@ -83,7 +83,7 @@ if (Resvg && !failed) {
       title: { text: "Doanh thu theo tỉnh", textStyle: { fontFamily: "Noto Sans" } },
       xAxis: { type: "category", data: ["Hà Nội", "Đà Nẵng", "Cần Thơ", "Huế"] },
       yAxis: { type: "value" },
-      series: [{ type: "bar", data: [400, 120, 80, 200], itemStyle: { color: "#6d5efc" } }],
+      series: [{ type: "bar", data: [400, 120, 80, 200], itemStyle: { color: "#2563eb" } }],
     });
     const chartSvg = chart.renderToSVGString();
     chart.dispose();

@@ -26,14 +26,14 @@ const background = Buffer.from(`
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#060a14"/>
       <stop offset="0.55" stop-color="#0b1222"/>
-      <stop offset="1" stop-color="#1b1740"/>
+      <stop offset="1" stop-color="#12224a"/>
     </linearGradient>
     <radialGradient id="glow" cx="0.75" cy="0.5" r="0.6">
       <stop offset="0" stop-color="#19c3b1" stop-opacity="0.22"/>
       <stop offset="1" stop-color="#19c3b1" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="c" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#6d5efc"/>
+      <stop offset="0" stop-color="#2563eb"/>
       <stop offset="1" stop-color="#19c3b1"/>
     </linearGradient>
   </defs>
