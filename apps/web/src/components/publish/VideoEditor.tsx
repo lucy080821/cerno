@@ -5,16 +5,39 @@ import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
 import { EditError, decodeMono, renderProject, videoMeta } from "@/lib/publish/video-render";
 import {
-  TEXT_COLORS, MAX_TEXT_CHARS, activeAt, addBroll, addText, appendSource, clipLen, clipStarts, emptyProject, fmtTime, isUntouched, locate,
-  moveClip, newId, patchText, projectDuration, removeBroll, removeClip, removeRanges, removeText, silentRanges, splitAt,
-  type EditProject, type EditSource, type TextPos, type TextSize,
+  TEXT_COLORS, MAX_TEXT_CHARS, activeAt, addAudio, addBroll, addImage, addText, appendSource, clipLen, clipStarts, emptyProject, fmtTime,
+  flipClip, isUntouched, locate, moveClip, newId, patchAudio, patchImage, patchText, projectDuration, removeAudio, removeBroll, removeClip,
+  removeImage, removeRanges, removeText, silentRanges, splitAt, turnClip,
+  type Clip, type EditProject, type EditSource, type TextPos, type TextSize,
 } from "@/lib/publish/video-edit";
 import s from "./video-editor.module.css";
 
 /** Một nguồn đang dùng trong trình sửa: file gốc (hoặc video ghép thêm, B-roll) cùng URL xem trước. */
 type SrcView = EditSource & { blob: Blob; url: string };
-type Panel = "tools" | "text" | "broll";
-const RAIL: [Panel, string, string][] = [["tools", "✂", "Cắt & ghép"], ["text", "T", "Chữ"], ["broll", "▦", "B-roll"]];
+type Panel = "tools" | "text" | "broll" | "image" | "audio";
+/** Thanh biểu tượng bên trái, theo thứ tự các lớp trên dòng thời gian. */
+const RAIL: [Panel, string, string][] = [["tools", "✂", "Cắt & ghép"], ["broll", "▦", "B-roll"], ["image", "▧", "Ảnh"], ["audio", "♪", "Âm thanh"], ["text", "T", "Chữ"]];
+/** Mô tả từng lớp (icon + tên) ở cột bên trái của dòng thời gian. */
+const LANES: Array<{ kind: string; icon: string; label: string }> = [
+  { kind: "clip", icon: "▣", label: "Video" },
+  { kind: "broll", icon: "▦", label: "B-roll" },
+  { kind: "image", icon: "▧", label: "Ảnh" },
+  { kind: "audio", icon: "♪", label: "Âm thanh" },
+  { kind: "text", icon: "T", label: "Chữ" },
+];
+
+/** Biến đổi CSS của khung xem trước cho đoạn đang hiện (gần đúng với lệnh xuất: lật trước, xoay sau). */
+function viewTransform(c: Clip | undefined, ar: number): string | undefined {
+  if (!c || (!c.flip && !c.turn)) return undefined;
+  const parts: string[] = [];
+  const turn = c.turn ?? 0;
+  if (turn) {
+    parts.push(`rotate(${turn}deg)`);
+    if (turn === 90 || turn === 270) parts.push(`scale(${Math.min(ar, 1 / ar)})`);
+  }
+  if (c.flip) parts.push("scaleX(-1)");
+  return parts.join(" ");
+}
 const MAIN = "src0";
 const HISTORY_MAX = 50;
 
@@ -55,6 +78,11 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
   const [searching, setSearching] = useState(false);
   const [quality, setQuality] = useState<"fast" | "keep">("fast");
   const videos = useRef<Record<string, HTMLVideoElement | null>>({});
+  const audioEls = useRef<Record<string, HTMLAudioElement | null>>({});
+  const imgRef = useRef<HTMLInputElement | null>(null);
+  const audRef = useRef<HTMLInputElement | null>(null);
+  const [selImage, setSelImage] = useState<string | null>(null);
+  const [selAudio, setSelAudio] = useState<string | null>(null);
   const brollEl = useRef<HTMLVideoElement | null>(null);
   const counter = useRef(0);
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -114,6 +142,11 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
   const shownText = project ? activeAt(project.texts, t) : [];
   const shownBroll = project ? activeAt(project.broll, t) : [];
   const edited = project && media[MAIN] ? !isUntouched(project, media[MAIN]!) : false;
+  const ar = (media[MAIN]?.width || 16) / (media[MAIN]?.height || 9);
+  /** Đoạn được tác động bởi Lật/Xoay: đoạn đang chọn, không có thì đoạn đang phát. */
+  const target = selClip ?? loc?.clip.id ?? null;
+  const images = project?.images ?? [];
+  const audio = project?.audio ?? [];
 
   // Đặt đầu hình của nguồn đang hiện ở đúng thời điểm `t` khi không phát.
   useEffect(() => {
@@ -180,6 +213,20 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [playing, project]);
+
+  // Âm thanh thêm: phát đúng vị trí khi đang phát, dừng khi ra ngoài khoảng của nó hoặc khi dừng.
+  useEffect(() => {
+    for (const a of audio) {
+      const el = audioEls.current[a.id];
+      if (!el) continue;
+      const on = playing && t >= a.at && t < a.at + a.dur;
+      if (on) {
+        const want = a.srcIn + (t - a.at);
+        if (el.paused || Math.abs(el.currentTime - want) > 0.25) el.currentTime = want;
+        if (el.paused) void el.play().catch(() => undefined);
+      } else if (!el.paused) el.pause();
+    }
+  }, [t, playing, project]);
 
   // Đổi dự án khi đang phát thì dừng để khỏi lệch đoạn.
   useEffect(() => {
@@ -277,6 +324,60 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
       const src: SrcView = { id, file: `in${id}.mp4`, name: f.name, duration: meta.duration, width: meta.width, height: meta.height, kind: "video", blob: f, url: URL.createObjectURL(f) };
       setMedia((m) => ({ ...m, [id]: src }));
       commit((p) => appendSource(p, src));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function addImageFile(f: File) {
+    if (!project) return;
+    const url = URL.createObjectURL(f);
+    const dims = await new Promise<{ w: number; h: number } | null>((res) => {
+      const im = new Image();
+      im.onload = () => res({ w: im.naturalWidth, h: im.naturalHeight });
+      im.onerror = () => res(null);
+      im.src = url;
+    });
+    if (!dims) {
+      URL.revokeObjectURL(url);
+      return setNotice("Không mở được ảnh đó.");
+    }
+    const id = `m${++counter.current}${newId("")}`;
+    const ext = (f.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "jpg";
+    const src: SrcView = { id, file: `im${id}.${ext}`, name: f.name, duration: 0, width: dims.w, height: dims.h, kind: "image", blob: f, url };
+    setMedia((m) => ({ ...m, [id]: src }));
+    const r = addImage(project, src, t, 3);
+    if (!r.id) return setNotice("Đã đủ số ảnh trên dải.");
+    commit(() => r.project);
+    setSelImage(r.id);
+    setPanel("image");
+  }
+
+  async function addAudioFile(f: File) {
+    if (!project) return;
+    setBusy({ label: "Đang tải âm thanh…" });
+    try {
+      const url = URL.createObjectURL(f);
+      const dur = await new Promise<number | null>((res) => {
+        const a = document.createElement("audio");
+        a.preload = "metadata";
+        a.onloadedmetadata = () => res(Number.isFinite(a.duration) && a.duration > 0 ? a.duration : null);
+        a.onerror = () => res(null);
+        a.src = url;
+      });
+      if (!dur) {
+        URL.revokeObjectURL(url);
+        return setNotice("Không mở được file âm thanh đó.");
+      }
+      const id = `a${++counter.current}${newId("")}`;
+      const ext = (f.name.split(".").pop() || "mp3").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "mp3";
+      const src: SrcView = { id, file: `au${id}.${ext}`, name: f.name, duration: dur, width: 0, height: 0, kind: "audio", blob: f, url };
+      setMedia((m) => ({ ...m, [id]: src }));
+      const r = addAudio(project, src, t);
+      if (!r.id) return setNotice("Đã đủ số âm thanh trên dải.");
+      commit(() => r.project);
+      setSelAudio(r.id);
+      setPanel("audio");
     } finally {
       setBusy(null);
     }
@@ -406,7 +507,7 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
           <div className={s.main}>
             <div className={s.wrap} style={{ flex: 1 }}>
               <div className={s.stage}>
-                <div className={s.screen} style={{ "--ar": (media[MAIN]?.width || 16) / (media[MAIN]?.height || 9) } as CSSProperties}>
+                <div className={s.screen} style={{ "--ar": ar } as CSSProperties}>
                   {Object.values(media).filter((m) => m.kind === "video").map((m) => (
                     <video
                       key={m.id}
@@ -417,8 +518,11 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
                       muted={false}
                       playsInline
                       preload="auto"
-                      style={{ display: m.id === activeSrc ? "block" : "none" }}
+                      style={{ display: m.id === activeSrc ? "block" : "none", transform: m.id === activeSrc ? viewTransform(loc?.clip, ar) : undefined }}
                     />
+                  ))}
+                  {activeAt(images, t).map((im) => (
+                    <img key={im.id} src={media[im.src]?.url} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
                   ))}
                   {shownBroll.map((b) => (
                     <video key={b.id} ref={brollEl} className={s.broll} src={media[b.src]?.url} muted playsInline style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
@@ -430,6 +534,9 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
                       </div>
                     ))}
                   </div>
+                  {audio.map((a) => (
+                    <audio key={a.id} ref={(el) => { audioEls.current[a.id] = el; }} src={media[a.src]?.url} preload="auto" />
+                  ))}
                   {busy && (
                     <div className={s.progress}>
                       <div>
@@ -441,22 +548,18 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
               </div>
             </div>
 
-            <div className={s.tools}>
-              <button className={`${s.tool} ${s.play}`} onClick={togglePlay} disabled={!project} aria-label={playing ? "Dừng" : "Phát"}>{playing ? "❚❚" : "▶"}</button>
-              <span className={s.time}>{fmtTime(t)} / {fmtTime(total)}</span>
+            <div className={s.tools} role="toolbar" aria-label="Công cụ dòng thời gian">
+              <button className={s.tIcon} onClick={undo} disabled={!history.length} aria-label="Hoàn tác" title="Hoàn tác (Ctrl+Z)">↶</button>
+              <button className={s.tIcon} onClick={redo} disabled={!future.length} aria-label="Làm lại" title="Làm lại (Ctrl+Shift+Z)">↷</button>
               <span className={s.sep} />
-              <button className={s.tool} onClick={cutHere} disabled={!project}>✂ Cắt tại vạch</button>
-              <button className={s.tool} onClick={removeSelectedClip} disabled={!project || project.clips.length <= 1}>Xoá đoạn</button>
-              <button className={s.tool} onClick={() => project && selClip && commit((p) => moveClip(p, selClip, -1))} disabled={!project || !selClip}>←</button>
-              <button className={s.tool} onClick={() => project && selClip && commit((p) => moveClip(p, selClip, 1))} disabled={!project || !selClip}>→</button>
+              <button className={s.tIcon} onClick={cutHere} disabled={!project} aria-label="Tách tại vạch" title="Tách tại vạch">✂</button>
+              <button className={s.tIcon} onClick={removeSelectedClip} disabled={!project || project.clips.length <= 1} aria-label="Xoá đoạn" title="Xoá đoạn đang chọn">⌫</button>
               <span className={s.sep} />
-              <button className={s.tool} aria-pressed={loop} onClick={() => setLoop((v) => !v)} title="Lặp lại khi hết video">↻ Lặp</button>
+              <button className={s.tIcon} onClick={() => project && target && commit((p) => flipClip(p, target))} disabled={!project || !target} aria-label="Lật ngang" title="Lật ngang đoạn đang chọn">⇋</button>
+              <button className={s.tIcon} onClick={() => project && target && commit((p) => turnClip(p, target))} disabled={!project || !target} aria-label="Xoay 90 độ" title="Xoay 90° đoạn đang chọn">⟳</button>
+              <button className={s.tIcon} onClick={() => project && selClip && commit((p) => moveClip(p, selClip, -1))} disabled={!project || !selClip} aria-label="Chuyển đoạn sang trái" title="Chuyển đoạn sang trái">←</button>
+              <button className={s.tIcon} onClick={() => project && selClip && commit((p) => moveClip(p, selClip, 1))} disabled={!project || !selClip} aria-label="Chuyển đoạn sang phải" title="Chuyển đoạn sang phải">→</button>
               <span className={s.spacer} />
-              <div className={s.zoom} role="group" aria-label="Thu phóng dòng thời gian">
-                <button className={s.iconBtn} onClick={() => setZoom((z) => Math.max(1, Number((z / 1.5).toFixed(2))))} disabled={zoom <= 1} aria-label="Thu nhỏ dòng thời gian">−</button>
-                <button className={s.tool} onClick={() => setZoom(1)} disabled={zoom === 1}>Vừa khung</button>
-                <button className={s.iconBtn} onClick={() => setZoom((z) => Math.min(6, Number((z * 1.5).toFixed(2))))} disabled={zoom >= 6} aria-label="Phóng to dòng thời gian">+</button>
-              </div>
               <select className={s.select} value={quality} onChange={(e) => setQuality(e.target.value as "fast" | "keep")} aria-label="Chất lượng xuất">
                 <option value="fast">Xuất nhanh (720p)</option>
                 <option value="keep">Giữ độ phân giải</option>
@@ -464,53 +567,108 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
             </div>
 
             <div className={s.timeline}>
+              <div className={s.transport}>
+                <button className={`${s.tool} ${s.play}`} onClick={togglePlay} disabled={!project} aria-label={playing ? "Dừng" : "Phát"}>{playing ? "❚❚" : "▶"}</button>
+                <span className={s.time}>{fmtTime(t)} / {fmtTime(total)}</span>
+                <button className={s.tool} aria-pressed={loop} onClick={() => setLoop((v) => !v)} title="Lặp lại khi hết video">↻ Lặp</button>
+                <span className={s.spacer} />
+                <div className={s.zoom} role="group" aria-label="Thu phóng dòng thời gian">
+                  <button className={s.iconBtn} onClick={() => setZoom((z) => Math.max(1, Number((z / 1.5).toFixed(2))))} disabled={zoom <= 1} aria-label="Thu nhỏ dòng thời gian">−</button>
+                  <button className={s.tool} onClick={() => setZoom(1)} disabled={zoom === 1}>Vừa khung</button>
+                  <button className={s.iconBtn} onClick={() => setZoom((z) => Math.min(6, Number((z * 1.5).toFixed(2))))} disabled={zoom >= 6} aria-label="Phóng to dòng thời gian">+</button>
+                </div>
+              </div>
               <div className={s.tracks} style={{ width: `${zoom * 100}%` }}>
-                <div className={s.ruler} onClick={(e) => seekFromX(e.clientX, e.currentTarget.getBoundingClientRect())}>
-                  {total > 0 && [0, 0.25, 0.5, 0.75].map((f) => <span key={f} style={{ left: pct(total * f) }}>{fmtTime(total * f, false)}</span>)}
+                <div className={s.lane}>
+                  <span className={s.laneGutter} />
+                  <div className={s.ruler} onClick={(e) => seekFromX(e.clientX, e.currentTarget.getBoundingClientRect())}>
+                    {total > 0 && [0, 0.25, 0.5, 0.75].map((f) => <span key={f} style={{ left: pct(total * f) }}>{fmtTime(total * f, false)}</span>)}
+                  </div>
                 </div>
-                <div className={s.track} data-kind="clip" onClick={(e) => seekFromX(e.clientX, e.currentTarget.getBoundingClientRect())}>
-                  {project?.clips.map((c, i) => {
-                    const src = media[c.src];
-                    return (
-                      <div
-                        key={c.id}
-                        className={s.block}
-                        data-kind="clip"
-                        data-alt={i % 2 === 1}
-                        data-src={c.src === MAIN ? "main" : "other"}
-                        data-on={selClip === c.id}
-                        style={{ left: pct(starts[i]!), width: pct(clipLen(c)) }}
-                        title={src?.name}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelClip(c.id);
-                          setPanel("tools");
-                          seekFromX(e.clientX, (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect());
-                        }}
-                      >
-                        {i + 1} · {fmtTime(clipLen(c), false)}
+
+                {/* Lớp Video: các đoạn của dải chính. */}
+                <div className={s.lane}>
+                  <span className={s.laneHead}><i aria-hidden>{LANES[0]!.icon}</i>{LANES[0]!.label}</span>
+                  <div className={s.track} data-kind="clip" onClick={(e) => seekFromX(e.clientX, e.currentTarget.getBoundingClientRect())}>
+                    {project?.clips.map((c, i) => {
+                      const src = media[c.src];
+                      return (
+                        <div
+                          key={c.id}
+                          className={s.block}
+                          data-kind="clip"
+                          data-alt={i % 2 === 1}
+                          data-src={c.src === MAIN ? "main" : "other"}
+                          data-on={selClip === c.id}
+                          style={{ left: pct(starts[i]!), width: pct(clipLen(c)) }}
+                          title={src?.name}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelClip(c.id);
+                            setPanel("tools");
+                            seekFromX(e.clientX, (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect());
+                          }}
+                        >
+                          {c.flip && <span aria-hidden>⇋</span>}
+                          {c.turn ? <span aria-hidden>⟳{c.turn}</span> : null}
+                          {i + 1} · {fmtTime(clipLen(c), false)}
+                        </div>
+                      );
+                    })}
+                    {total > 0 && <div className={s.playhead} style={{ left: pct(t) }} />}
+                  </div>
+                </div>
+
+                {/* Lớp B-roll. */}
+                <div className={s.lane}>
+                  <span className={s.laneHead}><i aria-hidden>{LANES[1]!.icon}</i>{LANES[1]!.label}</span>
+                  <div className={s.track} data-kind="broll" onClick={(e) => seekFromX(e.clientX, e.currentTarget.getBoundingClientRect())}>
+                    {project?.broll.map((b) => (
+                      <div key={b.id} className={s.block} data-kind="broll" data-on={selBroll === b.id} style={{ left: pct(b.at), width: pct(b.dur) }} onClick={(e) => { e.stopPropagation(); setSelBroll(b.id); setPanel("broll"); }}>
+                        {media[b.src]?.name ?? "B-roll"}
                       </div>
-                    );
-                  })}
-                  {total > 0 && <div className={s.playhead} style={{ left: pct(t) }} />}
+                    ))}
+                    {total > 0 && <div className={s.playhead} style={{ left: pct(t) }} />}
+                  </div>
                 </div>
-                <div className={s.track} data-kind="broll" onClick={(e) => seekFromX(e.clientX, e.currentTarget.getBoundingClientRect())}>
-                  <span className={s.trackLabel}>B-roll</span>
-                  {project?.broll.map((b) => (
-                    <div key={b.id} className={s.block} data-kind="broll" data-on={selBroll === b.id} style={{ left: pct(b.at), width: pct(b.dur) }} onClick={(e) => { e.stopPropagation(); setSelBroll(b.id); setPanel("broll"); }}>
-                      {media[b.src]?.name ?? "B-roll"}
-                    </div>
-                  ))}
-                  {total > 0 && <div className={s.playhead} style={{ left: pct(t) }} />}
+
+                {/* Lớp Ảnh. */}
+                <div className={s.lane}>
+                  <span className={s.laneHead}><i aria-hidden>{LANES[2]!.icon}</i>{LANES[2]!.label}</span>
+                  <div className={s.track} data-kind="image" onClick={(e) => seekFromX(e.clientX, e.currentTarget.getBoundingClientRect())}>
+                    {images.map((im) => (
+                      <div key={im.id} className={s.block} data-kind="image" data-on={selImage === im.id} style={{ left: pct(im.at), width: pct(im.dur) }} onClick={(e) => { e.stopPropagation(); setSelImage(im.id); setPanel("image"); }}>
+                        {media[im.src]?.name ?? "Ảnh"}
+                      </div>
+                    ))}
+                    {total > 0 && <div className={s.playhead} style={{ left: pct(t) }} />}
+                  </div>
                 </div>
-                <div className={s.track} data-kind="text" onClick={(e) => seekFromX(e.clientX, e.currentTarget.getBoundingClientRect())}>
-                  <span className={s.trackLabel}>Chữ</span>
-                  {project?.texts.map((x) => (
-                    <div key={x.id} className={s.block} data-kind="text" data-on={selText === x.id} style={{ left: pct(x.at), width: pct(x.dur) }} onClick={(e) => { e.stopPropagation(); setSelText(x.id); setPanel("text"); }}>
-                      {x.text}
-                    </div>
-                  ))}
-                  {total > 0 && <div className={s.playhead} style={{ left: pct(t) }} />}
+
+                {/* Lớp Âm thanh. */}
+                <div className={s.lane}>
+                  <span className={s.laneHead}><i aria-hidden>{LANES[3]!.icon}</i>{LANES[3]!.label}</span>
+                  <div className={s.track} data-kind="audio" onClick={(e) => seekFromX(e.clientX, e.currentTarget.getBoundingClientRect())}>
+                    {audio.map((a) => (
+                      <div key={a.id} className={s.block} data-kind="audio" data-on={selAudio === a.id} style={{ left: pct(a.at), width: pct(a.dur) }} onClick={(e) => { e.stopPropagation(); setSelAudio(a.id); setPanel("audio"); }}>
+                        {media[a.src]?.name ?? "Âm thanh"}
+                      </div>
+                    ))}
+                    {total > 0 && <div className={s.playhead} style={{ left: pct(t) }} />}
+                  </div>
+                </div>
+
+                {/* Lớp Chữ. */}
+                <div className={s.lane}>
+                  <span className={s.laneHead}><i aria-hidden>{LANES[4]!.icon}</i>{LANES[4]!.label}</span>
+                  <div className={s.track} data-kind="text" onClick={(e) => seekFromX(e.clientX, e.currentTarget.getBoundingClientRect())}>
+                    {project?.texts.map((x) => (
+                      <div key={x.id} className={s.block} data-kind="text" data-on={selText === x.id} style={{ left: pct(x.at), width: pct(x.dur) }} onClick={(e) => { e.stopPropagation(); setSelText(x.id); setPanel("text"); }}>
+                        {x.text}
+                      </div>
+                    ))}
+                    {total > 0 && <div className={s.playhead} style={{ left: pct(t) }} />}
+                  </div>
                 </div>
               </div>
             </div>
@@ -589,6 +747,70 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
                   ))}
                 </div>
                 {hits.length > 0 && <span className={s.credit}>Video từ <a href="https://pixabay.com" target="_blank" rel="noreferrer">Pixabay</a>, dùng miễn phí theo giấy phép của Pixabay.</span>}
+              </div>
+            )}
+            {panel === "image" && (
+              <div className={s.pane}>
+                <span className={s.label}>Ảnh trên dải</span>
+                <p className={s.hint}>Ảnh tĩnh phủ kín khung trong một khoảng thời gian. Ảnh được thêm ở vạch hiện tại.</p>
+                <button className={s.btn} onClick={() => imgRef.current?.click()} disabled={!project || !!busy}>＋ Tải ảnh lên</button>
+                <input ref={imgRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void addImageFile(f); }} />
+                {images.length === 0 && <p className={s.hint}>Chưa có ảnh nào trên dải.</p>}
+                {images.map((im) => (
+                  <button key={im.id} className={s.listItem} data-on={selImage === im.id} onClick={() => setSelImage(im.id)}>
+                    {media[im.src]?.name ?? "Ảnh"}
+                  </button>
+                ))}
+                {(() => {
+                  const sel = images.find((x) => x.id === selImage);
+                  if (!sel || !project) return null;
+                  return (
+                    <>
+                      <div className={s.row}>
+                        <label className={s.field}>Bắt đầu (giây)
+                          <input className={s.input} type="number" min={0} step={0.1} value={sel.at} onChange={(e) => commit((p) => patchImage(p, sel.id, { at: Math.max(0, Number(e.target.value) || 0) }))} />
+                        </label>
+                        <label className={s.field}>Hiện trong (giây)
+                          <input className={s.input} type="number" min={0.15} step={0.1} value={sel.dur} onChange={(e) => commit((p) => patchImage(p, sel.id, { dur: Math.max(0.15, Number(e.target.value) || 0.15) }))} />
+                        </label>
+                      </div>
+                      <button className={s.danger} onClick={() => { commit((p) => removeImage(p, sel.id)); setSelImage(null); }}>Bỏ ảnh này</button>
+                    </>
+                  );
+                })()}
+              </div>
+            )}
+
+            {panel === "audio" && (
+              <div className={s.pane}>
+                <span className={s.label}>Âm thanh thêm</span>
+                <p className={s.hint}>Trộn thêm vào tiếng của video (nhạc nền, hiệu ứng). Tiếng gốc của video vẫn giữ nguyên.</p>
+                <button className={s.btn} onClick={() => audRef.current?.click()} disabled={!project || !!busy}>＋ Tải âm thanh lên</button>
+                <input ref={audRef} type="file" accept="audio/mpeg,audio/mp4,audio/wav,audio/x-wav,audio/ogg,audio/webm,audio/aac" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void addAudioFile(f); }} />
+                {audio.length === 0 && <p className={s.hint}>Chưa có âm thanh nào trên dải.</p>}
+                {audio.map((a) => (
+                  <button key={a.id} className={s.listItem} data-on={selAudio === a.id} onClick={() => setSelAudio(a.id)}>
+                    {media[a.src]?.name ?? "Âm thanh"}
+                  </button>
+                ))}
+                {(() => {
+                  const sel = audio.find((x) => x.id === selAudio);
+                  if (!sel || !project) return null;
+                  const srcDur = media[sel.src]?.duration ?? sel.dur;
+                  return (
+                    <>
+                      <div className={s.row}>
+                        <label className={s.field}>Bắt đầu (giây)
+                          <input className={s.input} type="number" min={0} step={0.1} value={sel.at} onChange={(e) => commit((p) => patchAudio(p, sel.id, { at: Math.max(0, Number(e.target.value) || 0) }, srcDur))} />
+                        </label>
+                        <label className={s.field}>Độ dài (giây)
+                          <input className={s.input} type="number" min={0.15} step={0.1} value={sel.dur} onChange={(e) => commit((p) => patchAudio(p, sel.id, { dur: Math.max(0.15, Number(e.target.value) || 0.15) }, srcDur))} />
+                        </label>
+                      </div>
+                      <button className={s.danger} onClick={() => { commit((p) => removeAudio(p, sel.id)); setSelAudio(null); }}>Bỏ âm thanh này</button>
+                    </>
+                  );
+                })()}
               </div>
             )}
           </aside>

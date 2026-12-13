@@ -17,7 +17,7 @@ export interface EditSource {
   height: number;
   /** Có luồng âm thanh không (đọc lúc xuất). Không biết = coi như không có. */
   hasAudio?: boolean;
-  kind: "video" | "broll";
+  kind: "video" | "broll" | "image" | "audio";
 }
 
 export interface Clip {
@@ -25,6 +25,10 @@ export interface Clip {
   src: string;
   in: number;
   out: number;
+  /** Lật ngang đoạn này. */
+  flip?: boolean;
+  /** Xoay đoạn này theo chiều kim đồng hồ (độ). */
+  turn?: 0 | 90 | 180 | 270;
 }
 
 export interface Broll {
@@ -34,6 +38,24 @@ export interface Broll {
   at: number;
   dur: number;
   /** Bắt đầu lấy từ giây nào của file B-roll. */
+  srcIn: number;
+}
+
+/** Ảnh tĩnh phủ kín khung trong một khoảng của dải chính (lớp Ảnh). */
+export interface ImageItem {
+  id: string;
+  src: string;
+  at: number;
+  dur: number;
+}
+
+/** Âm thanh thêm vào (lớp Âm thanh): trộn với tiếng của dải chính, không thay thế nó. */
+export interface AudioItem {
+  id: string;
+  src: string;
+  at: number;
+  dur: number;
+  /** Bắt đầu lấy từ giây nào của file âm thanh. */
   srcIn: number;
 }
 
@@ -57,6 +79,9 @@ export interface EditProject {
   clips: Clip[];
   broll: Broll[];
   texts: TextItem[];
+  /** Có thể thiếu ở dự án cũ: coi như rỗng. */
+  images?: ImageItem[];
+  audio?: AudioItem[];
 }
 
 /** Đoạn ngắn nhất giữ lại khi cắt/xoá khoảng lặng (giây). */
@@ -64,6 +89,8 @@ export const MIN_CLIP = 0.15;
 export const MAX_TEXTS = 30;
 export const MAX_BROLL = 20;
 export const MAX_CLIPS = 300;
+export const MAX_IMAGES = 20;
+export const MAX_AUDIO = 10;
 export const MAX_TEXT_CHARS = 120;
 export const TEXT_COLORS = ["#ffffff", "#ffd60a", "#19c3b1", "#6d5efc", "#ff4d6d", "#14162b"];
 
@@ -107,7 +134,7 @@ export function locate(clips: Clip[], t: number): { index: number; clip: Clip; s
 }
 
 export function emptyProject(src: EditSource): EditProject {
-  return { clips: [{ id: newId("c"), src: src.id, in: 0, out: r3(src.duration) }], broll: [], texts: [] };
+  return { clips: [{ id: newId("c"), src: src.id, in: 0, out: r3(src.duration) }], broll: [], texts: [], images: [], audio: [] };
 }
 
 /** Cắt đoạn đang chứa thời điểm `t` thành hai. Không cắt nếu một bên ngắn hơn MIN_CLIP. */
@@ -166,8 +193,60 @@ export function clampOverlays(p: EditProject): EditProject {
     ...p,
     broll: p.broll.map(fit).filter((x): x is Broll => !!x && x.dur >= MIN_CLIP),
     texts: p.texts.map(fit).filter((x): x is TextItem => !!x && x.dur >= MIN_CLIP),
+    images: (p.images ?? []).map(fit).filter((x): x is ImageItem => !!x && x.dur >= MIN_CLIP),
+    audio: (p.audio ?? []).map(fit).filter((x): x is AudioItem => !!x && x.dur >= MIN_CLIP),
   };
 }
+
+/** Lật/xoay một đoạn. */
+export function flipClip(p: EditProject, id: string): EditProject {
+  return { ...p, clips: p.clips.map((c) => (c.id === id ? { ...c, flip: !c.flip } : c)) };
+}
+export function turnClip(p: EditProject, id: string): EditProject {
+  return { ...p, clips: p.clips.map((c) => (c.id === id ? { ...c, turn: (((c.turn ?? 0) + 90) % 360) as 0 | 90 | 180 | 270 } : c)) };
+}
+
+/** Thêm ảnh tĩnh vào vạch hiện tại (lớp Ảnh). */
+export function addImage(p: EditProject, src: EditSource, at: number, want = 3): { project: EditProject; id: string } {
+  const total = projectDuration(p);
+  const images = p.images ?? [];
+  if (images.length >= MAX_IMAGES || total < MIN_CLIP) return { project: p, id: "" };
+  const start = Math.max(0, Math.min(at, total - MIN_CLIP));
+  const id = newId("i");
+  const item: ImageItem = { id, src: src.id, at: r3(start), dur: r3(Math.max(MIN_CLIP, Math.min(want, total - start))) };
+  return { project: { ...p, images: [...images, item] }, id };
+}
+
+/** Thêm âm thanh vào vạch hiện tại (lớp Âm thanh), dài tối đa bằng file. */
+export function addAudio(p: EditProject, src: EditSource, at: number): { project: EditProject; id: string } {
+  const total = projectDuration(p);
+  const audio = p.audio ?? [];
+  if (audio.length >= MAX_AUDIO || total < MIN_CLIP) return { project: p, id: "" };
+  const start = Math.max(0, Math.min(at, total - MIN_CLIP));
+  const id = newId("a");
+  const dur = Math.max(MIN_CLIP, Math.min(src.duration, total - start));
+  return { project: { ...p, audio: [...audio, { id, src: src.id, at: r3(start), dur: r3(dur), srcIn: 0 }] }, id };
+}
+
+export function patchImage(p: EditProject, id: string, patch: Partial<Pick<ImageItem, "at" | "dur">>): EditProject {
+  return clampOverlays({ ...p, images: (p.images ?? []).map((x) => (x.id === id ? { ...x, ...patch } : x)) });
+}
+
+export function patchAudio(p: EditProject, id: string, patch: Partial<Pick<AudioItem, "at" | "dur" | "srcIn">>, srcDuration: number): EditProject {
+  return clampOverlays({
+    ...p,
+    audio: (p.audio ?? []).map((x) => {
+      if (x.id !== id) return x;
+      const n = { ...x, ...patch };
+      n.srcIn = Math.max(0, Math.min(n.srcIn, Math.max(0, srcDuration - MIN_CLIP)));
+      n.dur = Math.max(MIN_CLIP, Math.min(n.dur, srcDuration - n.srcIn));
+      return n;
+    }),
+  });
+}
+
+export const removeImage = (p: EditProject, id: string): EditProject => ({ ...p, images: (p.images ?? []).filter((x) => x.id !== id) });
+export const removeAudio = (p: EditProject, id: string): EditProject => ({ ...p, audio: (p.audio ?? []).filter((x) => x.id !== id) });
 
 export function addText(p: EditProject, at: number, text = "Nhập chữ"): { project: EditProject; id: string } {
   const total = projectDuration(p);
@@ -215,8 +294,12 @@ export function isUntouched(p: EditProject, main: EditSource): boolean {
   return (
     p.broll.length === 0 &&
     p.texts.length === 0 &&
+    (p.images ?? []).length === 0 &&
+    (p.audio ?? []).length === 0 &&
     p.clips.length === 1 &&
     p.clips[0]!.src === main.id &&
+    !p.clips[0]!.flip &&
+    !p.clips[0]!.turn &&
     p.clips[0]!.in < 0.05 &&
     p.clips[0]!.out > main.duration - 0.05
   );
@@ -391,6 +474,16 @@ export function renderSize(w: number, h: number, q: EditQuality): { w: number; h
 export const FPS = 30;
 const sec = (n: number) => String(r3(n));
 
+/** Bộ lọc lật/xoay của một đoạn (trước khi co về khung). */
+export function turnFilters(c: Clip): string {
+  const parts: string[] = [];
+  if (c.flip) parts.push("hflip");
+  if (c.turn === 90) parts.push("transpose=1");
+  if (c.turn === 180) parts.push("transpose=1", "transpose=1");
+  if (c.turn === 270) parts.push("transpose=2");
+  return parts.length ? parts.join(",") + "," : "";
+}
+
 /**
  * Lệnh ffmpeg cho cả dự án. Mỗi đoạn (và mỗi B-roll) là một đầu vào riêng với `-ss/-t` trước `-i` (tua nhanh, chính xác), nên
  * không phải giải mã lại từ đầu file. Đoạn của file không có tiếng được bù im lặng để nối tiếng không bị lệch.
@@ -412,7 +505,7 @@ export function buildFfmpegArgs(
     const d = clipLen(c);
     args.push("-ss", sec(c.in), "-t", sec(d), "-i", src.file);
     const k = input++;
-    graph.push(`[${k}:v]setpts=PTS-STARTPTS,scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps=${FPS},format=yuv420p[v${i}]`);
+    graph.push(`[${k}:v]setpts=PTS-STARTPTS,${turnFilters(c)}scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps=${FPS},format=yuv420p[v${i}]`);
     if (src.hasAudio) graph.push(`[${k}:a]asetpts=PTS-STARTPTS,aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,apad,atrim=end=${sec(d)}[a${i}]`);
     else graph.push(`anullsrc=channel_layout=stereo:sample_rate=44100,atrim=end=${sec(d)}[a${i}]`);
     pieces.push(`[v${i}][a${i}]`);
@@ -428,13 +521,39 @@ export function buildFfmpegArgs(
     graph.push(`[${last}][b${j}]overlay=0:0:enable='between(t,${sec(b.at)},${sec(b.at + b.dur)})':eof_action=pass[o${j}]`);
     last = `o${j}`;
   });
+  const images = p.images ?? [];
+  images.forEach((im, j) => {
+    const src = sources[im.src];
+    if (!src) throw new Error(`missing source ${im.src}`);
+    args.push("-loop", "1", "-framerate", String(FPS), "-t", sec(im.dur), "-i", src.file);
+    const k = input++;
+    graph.push(`[${k}:v]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},setsar=1,fps=${FPS},format=yuv420p,setpts=PTS-STARTPTS+${sec(im.at)}/TB[im${j}]`);
+    graph.push(`[${last}][im${j}]overlay=0:0:enable='between(t,${sec(im.at)},${sec(im.at + im.dur)})':eof_action=pass[oi${j}]`);
+    last = `oi${j}`;
+  });
+  // Âm thanh thêm: trễ đến đúng vạch rồi trộn vào tiếng của dải chính (normalize=0 để không làm nhỏ tiếng gốc).
+  let alast = "ac";
+  const audio = p.audio ?? [];
+  if (audio.length) {
+    const mixIn = ["[ac]"];
+    audio.forEach((a, j) => {
+      const src = sources[a.src];
+      if (!src) throw new Error(`missing source ${a.src}`);
+      args.push("-ss", sec(a.srcIn), "-t", sec(a.dur), "-i", src.file);
+      const k = input++;
+      graph.push(`[${k}:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,apad,atrim=end=${sec(a.dur)},asetpts=PTS-STARTPTS,adelay=${Math.round(a.at * 1000)}:all=1[ax${j}]`);
+      mixIn.push(`[ax${j}]`);
+    });
+    graph.push(`${mixIn.join("")}amix=inputs=${mixIn.length}:duration=first:dropout_transition=0:normalize=0[am]`);
+    alast = "am";
+  }
   if (opts.assFile && p.texts.length) {
     graph.push(`[${last}]ass=${opts.assFile}:fontsdir=/fonts[vt]`);
     last = "vt";
   }
   args.push(
     "-filter_complex", graph.join(";"),
-    "-map", `[${last}]`, "-map", "[ac]",
+    "-map", `[${last}]`, "-map", `[${alast}]`,
     "-c:v", "libx264", "-preset", "ultrafast", "-crf", String(opts.crf ?? 26), "-pix_fmt", "yuv420p", "-r", String(FPS),
     "-c:a", "aac", "-b:a", "128k",
     "-movflags", "+faststart",

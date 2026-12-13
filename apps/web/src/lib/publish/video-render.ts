@@ -31,7 +31,12 @@ export async function renderProject(input: RenderInput): Promise<Blob> {
   const stage = input.onStage ?? (() => {});
   const { ffmpeg } = await load(stage);
   const { project } = input;
-  const used = new Set([...project.clips.map((c) => c.src), ...project.broll.map((b) => b.src)]);
+  const used = new Set([
+    ...project.clips.map((c) => c.src),
+    ...project.broll.map((b) => b.src),
+    ...(project.images ?? []).map((x) => x.src),
+    ...(project.audio ?? []).map((x) => x.src),
+  ]);
   const first = input.sources[project.clips[0]!.src]!;
   const out = renderSize(first.width || 1280, first.height || 720, input.quality);
   const total = Math.max(0.1, projectDuration(project));
