@@ -78,6 +78,8 @@ export function publishTabOf(param: string | null | undefined): PublishTab {
   return (PUBLISH_TABS as readonly string[]).includes(param ?? "") ? (param as PublishTab) : "library";
 }
 const PUBLISH_NAV: NavEntry[] = [
+  { group: "Sửa video" },
+  { key: "edit", href: "/edit", label: "Sửa video", icon: "scissors" },
   { group: "Đăng bài" },
   { key: "publish", href: publishHref("library"), label: "Thư viện video", icon: "film" },
   { key: "publish-images", href: publishHref("images"), label: "Thư viện ảnh", icon: "image" },

@@ -3,19 +3,19 @@ export const site = {
   name: "Cerno",
   tagline: "Biến dữ liệu thành dashboard đẹp, đặt tự do như bạn muốn",
   description:
-    "Kết nối Google Sheets hoặc file đơn hàng, thiết kế dashboard kéo-thả tự do, xem lãi từng đơn, nhận báo cáo và cảnh báo qua email hoặc Telegram, hỏi AI trên dữ liệu của bạn, lên lịch đăng video lên Facebook, YouTube và TikTok. Chia sẻ bằng link hoặc nhúng vào website.",
+    "Cắt, ghép, thêm chữ và xoá khoảng lặng cho video, tự viết caption bằng AI, rồi đăng hoặc hẹn giờ lên Facebook, YouTube, TikTok, Instagram và LinkedIn.",
 
   /**
    * Tiêu đề tab trình duyệt và mô tả mặc định, hai thứ tiếng. Máy chủ vẽ bản tiếng Việt; khi người dùng chọn tiếng Anh,
    * `I18nRoot` đổi sang bản tiếng Anh ngay trên trình duyệt (xem lib/i18n/head.ts). Nói đủ các nhóm tính năng của Cerno.
    */
   titles: {
-    vi: "Cerno | Lãi từng đơn, dashboard, báo cáo, AI và đăng bài",
-    en: "Cerno | Order profit, dashboards, reports, AI and posting",
+    vi: "Cerno | Sửa video và đăng lên Facebook, YouTube, TikTok",
+    en: "Cerno | Edit videos and post to Facebook, YouTube, TikTok",
   },
   descriptions: {
-    vi: "Kết nối Google Sheets hoặc file đơn hàng, thiết kế dashboard kéo-thả tự do, xem lãi từng đơn, nhận báo cáo và cảnh báo qua email hoặc Telegram, hỏi AI trên dữ liệu của bạn, lên lịch đăng video lên Facebook, YouTube và TikTok. Chia sẻ bằng link hoặc nhúng vào website.",
-    en: "Connect Google Sheets or order files, design free-form dashboards, see profit per order, get reports and alerts by email or Telegram, ask AI about your data, and schedule videos to Facebook, YouTube and TikTok. Share by link or embed in your website.",
+    vi: "Cắt, ghép, thêm chữ và xoá khoảng lặng cho video, tự viết caption bằng AI, rồi đăng hoặc hẹn giờ lên Facebook, YouTube, TikTok, Instagram và LinkedIn.",
+    en: "Trim, join, add text and remove silence in your videos, write captions with AI, then post or schedule them to Facebook, YouTube, TikTok, Instagram and LinkedIn.",
   },
 
   /**

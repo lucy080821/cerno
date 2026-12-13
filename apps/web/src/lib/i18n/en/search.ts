@@ -103,4 +103,5 @@ export const EN_SEARCH: Dict = {
   "Tìm trang, tính năng, dashboard, báo cáo quảng cáo…": "Search pages, features, dashboards, ad reports…",
   "Tìm trang, tính năng, dashboard, kênh, video…": "Search pages, features, dashboards, channels, videos…",
   "Tìm trang, tính năng, dashboard, website, từ khóa…": "Search pages, features, dashboards, website, keywords…",
+  "Cắt, ghép, thêm chữ và xoá khoảng lặng cho video trong thư viện hoặc video mới": "Trim, join, add text and remove silence for videos in the library or new videos",
 };

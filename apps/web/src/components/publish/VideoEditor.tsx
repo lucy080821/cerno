@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
 import { EditError, decodeMono, renderProject, videoMeta } from "@/lib/publish/video-render";
@@ -21,12 +21,15 @@ const POS: [TextPos, string][] = [["top", "Trên"], ["middle", "Giữa"], ["bott
 const SIZE: [TextSize, string][] = [["s", "Nhỏ"], ["m", "Vừa"], ["l", "Lớn"]];
 
 /**
- * Trình sửa video nhanh, mở ngay sau khi chọn một video để tải lên (người dùng có thể bỏ qua và tải bản gốc).
- * Cắt/ghép, xoá khoảng lặng, chèn chữ, B-roll từ Pixabay. Mọi thao tác ghi vào một dự án (lib/publish/video-edit.ts)
- * và chỉ xuất ra file khi bấm "Xuất và tải lên". Toàn bộ xử lý chạy trong trình duyệt.
+ * Trình sửa video. Dùng ở hai nơi: (1) ngay sau khi chọn video để tải lên (có `onSkip`: bỏ qua và tải bản gốc);
+ * (2) tính năng "Sửa video" riêng ở thanh bên (không có `onSkip`, chỉ xuất bản đã sửa). Cắt/ghép, xoá khoảng lặng, chèn chữ,
+ * B-roll từ Pixabay. Mọi thao tác ghi vào một dự án (lib/publish/video-edit.ts) và chỉ xuất ra file khi bấm "Xuất và tải lên".
+ * Toàn bộ xử lý chạy trong trình duyệt.
  */
-export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onSkip: () => void; onDone: (out: File) => void; onClose: () => void }) {
+export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onSkip?: () => void; onDone: (out: File) => void; onClose: () => void }) {
   const dialog = useDialog();
+  const canSkip = !!onSkip;
+
   const [media, setMedia] = useState<Record<string, SrcView>>({});
   const [project, setProject] = useState<EditProject | null>(null);
   const [history, setHistory] = useState<EditProject[]>([]);
@@ -322,10 +325,10 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
     return (
       <div className={s.overlay} role="dialog" aria-modal="true">
         <div className={s.modal} style={{ height: "auto", maxWidth: 460 }}>
-          <div className={s.head}><h2>Sửa video nhanh</h2><span className={s.spacer} /><button className={s.close} onClick={onClose} aria-label="Đóng">×</button></div>
+          <div className={s.head}><h2>Sửa video</h2><span className={s.spacer} /><button className={s.close} onClick={onClose} aria-label="Đóng">×</button></div>
           <div style={{ padding: 16 }}>
             <p className={s.err}>{err}</p>
-            <div className={s.foot}><span className={s.spacer} /><button className={s.primary} onClick={onSkip}>Tải bản gốc</button></div>
+            {canSkip && <div className={s.foot}><span className={s.spacer} /><button className={s.primary} onClick={onSkip}>Tải bản gốc</button></div>}
           </div>
         </div>
       </div>
@@ -333,13 +336,13 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
   }
 
   return (
-    <div className={s.overlay} role="dialog" aria-modal="true" aria-label="Sửa video nhanh">
+    <div className={s.overlay} role="dialog" aria-modal="true" aria-label="Sửa video">
       <div className={s.modal}>
         <div className={s.head}>
-          <h2>Sửa video nhanh</h2>
+          <h2>Sửa video</h2>
           <small>{file.name}</small>
           <span className={s.spacer} />
-          <button className={s.ghost} onClick={onSkip} disabled={!!busy}>Bỏ qua, tải bản gốc</button>
+          {canSkip && <button className={s.ghost} onClick={onSkip} disabled={!!busy}>Bỏ qua, tải bản gốc</button>}
           <button className={s.primary} onClick={() => void exportAndDone()} disabled={!project || !!busy || !edited}>Xuất và tải lên</button>
           <button className={s.close} onClick={onClose} aria-label="Đóng">×</button>
         </div>
@@ -349,7 +352,7 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
           <div className={s.main}>
             <div className={s.wrap} style={{ flex: 1 }}>
               <div className={s.stage}>
-                <div className={s.screen} style={project ? { aspectRatio: `${media[MAIN]?.width || 16} / ${media[MAIN]?.height || 9}`, maxHeight: "100%" } : undefined}>
+                <div className={s.screen} style={{ "--ar": (media[MAIN]?.width || 16) / (media[MAIN]?.height || 9) } as CSSProperties}>
                   {Object.values(media).filter((m) => m.kind === "video").map((m) => (
                     <video
                       key={m.id}
@@ -474,7 +477,11 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
                 <button className={s.btn} onClick={addTextHere} disabled={!project}>T Thêm chữ tại vạch</button>
                 <button className={s.btn} onClick={() => setPanel("broll")} disabled={!project}>▦ Tìm B-roll</button>
                 <span className={s.label}>Xuất</span>
-                <p className={s.hint}>Có thể bỏ qua hết các bước này: bấm &ldquo;Bỏ qua, tải bản gốc&rdquo; để tải video nguyên bản.</p>
+                <p className={s.hint}>
+                  {canSkip
+                    ? <>Có thể bỏ qua hết các bước này: bấm &ldquo;Bỏ qua, tải bản gốc&rdquo; để tải video nguyên bản.</>
+                    : <>Xuất để lưu video đã sửa thành một video mới trong thư viện. Video gốc vẫn được giữ nguyên.</>}
+                </p>
               </div>
             )}
 

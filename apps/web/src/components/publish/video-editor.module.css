@@ -16,8 +16,9 @@
   --line: rgba(20, 22, 43, 0.12);
   --muted: #5d6782;
   --soft: #f5f6fa;
-  width: min(1320px, 100%);
-  height: min(900px, 100%);
+  /* Gần full màn hình (90%) để xem trước và dòng thời gian đủ rộng. */
+  width: 90vw;
+  height: 90vh;
   background: #fff;
   color: var(--ink);
   border-radius: 18px;
@@ -71,6 +72,7 @@
   display: flex;
   flex-direction: column;
 }
+/* Vùng xem: đơn vị cqw/cqh của chính vùng này để khung video vừa khít theo tỉ lệ gốc. */
 .stage {
   flex: 1;
   min-height: 0;
@@ -79,12 +81,17 @@
   place-items: center;
   padding: 12px;
   overflow: hidden;
+  container-type: size;
 }
+/*
+ * Khung video. KHÔNG dùng max-width/max-height kèm aspect-ratio: .screen có container-type: size nên nội dung (video tuyệt đối)
+ * không đóng góp kích thước, và khung co về 0 (video đen). Đặt kích thước tường minh theo vùng xem thì luôn hiện đúng.
+ */
 .screen {
   position: relative;
   background: #000;
-  max-width: 100%;
-  max-height: 100%;
+  width: min(100cqw, calc(100cqh * var(--ar, 1.7778)));
+  aspect-ratio: var(--ar, 1.7778);
   overflow: hidden;
   container-type: size;
 }
@@ -571,6 +578,14 @@ textarea.input {
   flex-direction: column;
 }
 @media (max-width: 900px) {
+  .overlay {
+    padding: 0;
+  }
+  .modal {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+  }
   .body {
     grid-template-columns: 1fr;
     grid-template-rows: 1fr 300px;

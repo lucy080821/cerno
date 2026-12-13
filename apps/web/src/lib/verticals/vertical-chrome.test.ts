@@ -124,8 +124,8 @@ describe("tìm kiếm theo subdomain", () => {
   });
   it("subdomain chỉ còn Đăng bài: tìm kiếm chỉ có Đăng bài, Hỏi AI về media, tài khoản, ngôn ngữ, đăng xuất", () => {
     const ids = entriesFor("social").map((e) => e.id);
-    expect(ids).toEqual(["page:publish", "page:ai", "page:account", "act:lang", "act:signout"]);
-    expect(suggestedIdsFor("social")).toEqual(["page:publish", "page:ai"]);
+    expect(ids).toEqual(["page:publish", "page:edit", "page:ai", "page:account", "act:lang", "act:signout"]);
+    expect(suggestedIdsFor("social")).toEqual(["page:publish", "page:edit", "page:ai"]);
     expect(searchEntries("dang bai", 5, entriesFor("social")).map((e) => e.id)[0]).toBe("page:publish");
     expect(searchEntries("youtube", 5, entriesFor("social")).map((e) => e.id)).not.toContain("act:so-youtube");
     expect(searchPlaceholder("social")).not.toMatch(/dashboard|kênh|video/);

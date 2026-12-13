@@ -5,7 +5,7 @@ import { VERTICALS, isPublishOnly, verticalById } from "@/lib/verticals/registry
 const items = (n: ReturnType<typeof navFor>) => n.filter((x): x is NavItem => "href" in x);
 const OTHERS = VERTICALS.filter((v) => v.id !== "ecom" && !isPublishOnly(v.id)).map((v) => v.id);
 /** Trang có thật trong nhóm (app) để menu không trỏ vào ngõ cụt. */
-const PAGES = new Set(["/", "/sources", "/templates", "/dashboards", "/ai", "/todos", "/alerts", "/reports", "/sharing", "/insights", "/publish"]);
+const PAGES = new Set(["/", "/sources", "/templates", "/dashboards", "/ai", "/todos", "/alerts", "/reports", "/sharing", "/insights", "/publish", "/edit"]);
 /** Mục chỉ có ở một subdomain (không có trong menu gốc). */
 const VERTICAL_ONLY = new Set(["publish"]);
 
@@ -69,10 +69,11 @@ describe("navFor", () => {
 });
 
 describe("subdomain chỉ còn Đăng bài", () => {
-  it("thanh bên có sáu tab của Đăng bài (hai thư viện video và ảnh) và Hỏi AI về media, trang đầu là /publish", () => {
+  it("thanh bên có Sửa video (tính năng riêng), sáu tab của Đăng bài và Hỏi AI về media; trang đầu là /publish", () => {
     const n = navFor("social");
     const items = n.filter((e) => "href" in e).map((e) => ("href" in e ? [e.key, e.href] : []));
     expect(items).toEqual([
+      ["edit", "/edit"],
       ["publish", "/publish"],
       ["publish-images", "/publish?tab=images"],
       ["publish-calendar", "/publish?tab=calendar"],

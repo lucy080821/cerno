@@ -1,7 +1,7 @@
 /** Icon nét mảnh cho thanh bên (SVG 24×24, nét theo currentColor). */
 export type NavIconName =
   | "home" | "database" | "list" | "box" | "wallet" | "grid" | "trend" | "return" | "sparkle"
-  | "check" | "bell" | "mail" | "templates" | "share" | "megaphone" | "heart" | "globe" | "book" | "send" | "film" | "image" | "calendar" | "link" | "settings";
+  | "check" | "bell" | "mail" | "templates" | "share" | "megaphone" | "heart" | "globe" | "book" | "send" | "film" | "image" | "calendar" | "link" | "settings" | "scissors";
 
 const PATHS: Record<NavIconName, string[]> = {
   home: ["M3 10.5 12 3l9 7.5", "M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"],
@@ -26,6 +26,7 @@ const PATHS: Record<NavIconName, string[]> = {
   calendar: ["M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z", "M4 10h16", "M8 3v4", "M16 3v4"],
   link: ["M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1", "M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"],
   settings: ["M5 7h9", "M18 7h1", "M5 17h1", "M10 17h9", "M16 4.5v5", "M8 14.5v5"],
+  scissors: ["M8.5 8.5 20 20", "M8.5 15.5 20 4", "M6 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z", "M6 14.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z"],
   book: ["M4 5.5A1.5 1.5 0 0 1 5.5 4H20v14H5.5A1.5 1.5 0 0 0 4 19.5v-14Z", "M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3", "M9 8h7"],
   share: ["M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z", "M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z", "M18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z", "M8.6 13.5l6.8 4", "M15.4 6.5l-6.8 4"],
 };
