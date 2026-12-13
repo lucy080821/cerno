@@ -263,7 +263,7 @@ export function buildAlertEmail(i: AlertEmailInput): BuiltEmail {
     );
   };
 
-  const link = (href: string | null, vi: string, en: string) => (href ? `<a href="${e(href)}" style="color:#4f46e5">${e(vi)} · ${e(en)}</a>` : "");
+  const link = (href: string | null, vi: string, en: string) => (href ? `<a href="${e(href)}" style="color:#1d4ed8">${e(vi)} · ${e(en)}</a>` : "");
   const actions = [link(i.snoozeUrl, T.vi.snooze, T.en.snooze), link(i.muteUrl, T.vi.mute, T.en.mute), link(i.unsubscribeUrl, T.vi.unsub, T.en.unsub)].filter(Boolean).join("<br>");
 
   const html =
@@ -278,7 +278,7 @@ export function buildAlertEmail(i: AlertEmailInput): BuiltEmail {
     block("vi") +
     languageBand(T.en.band) +
     block("en") +
-    `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:6px 0 4px"><tr><td style="border-radius:8px;background:#6d5efc">` +
+    `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:6px 0 4px"><tr><td style="border-radius:8px;background:#2563eb">` +
     `<a href="${e(i.dashboardUrl)}" style="display:inline-block;padding:12px 22px;${FONT}font-size:14px;font-weight:700;color:#ffffff;text-decoration:none">${T.vi.open} · ${T.en.open}</a></td></tr></table>` +
     `</td></tr><tr><td style="padding:14px 24px;background:#f9fafb;border-top:1px solid #e5e7eb;${FONT}font-size:12px;line-height:1.8;color:#6b7280">` +
     `${T.vi.noteWhy}<br>${T.en.noteWhy}<br>${actions}</td></tr></table></td></tr></table></body></html>`;

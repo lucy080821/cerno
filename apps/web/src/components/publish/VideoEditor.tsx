@@ -15,8 +15,22 @@ import s from "./video-editor.module.css";
 /** Một nguồn đang dùng trong trình sửa: file gốc (hoặc video ghép thêm, B-roll) cùng URL xem trước. */
 type SrcView = EditSource & { blob: Blob; url: string };
 type Panel = "tools" | "text" | "broll" | "image" | "audio";
+
+/** Icon nét mảnh cho thanh bên trái (đồng bộ với icon của landing). */
+const railSvg = (d: React.ReactNode) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable={false}>
+    {d}
+  </svg>
+);
+const ICON_CUT = railSvg(<><circle cx="6" cy="6" r="2.6" /><circle cx="6" cy="18" r="2.6" /><path d="M8.2 7.8 19 18.5M8.2 16.2 19 5.5" /></>);
+const ICON_FILM = railSvg(<><rect x="3.5" y="5" width="17" height="14" rx="2.5" /><path d="M7.5 5v14M16.5 5v14M3.5 9.5h4M3.5 14.5h4M16.5 9.5h4M16.5 14.5h4" /></>);
+const ICON_IMAGE = railSvg(<><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><circle cx="9" cy="10" r="1.8" /><path d="m4.5 17.5 4.8-4.6 3.4 3.1 2.4-2.2 4.4 3.7" /></>);
+const ICON_MUSIC = railSvg(<><path d="M9 18V6l10-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="16" r="2.5" /></>);
+const ICON_TEXT = railSvg(<><path d="M5 6.5V5h14v1.5M12 5v14M9 19h6" /></>);
+const ICON_PLUS = railSvg(<path d="M12 5v14M5 12h14" />);
+
 /** Thanh biểu tượng bên trái, theo thứ tự các lớp trên dòng thời gian. */
-const RAIL: [Panel, string, string][] = [["tools", "✂", "Cắt & ghép"], ["broll", "▦", "B-roll"], ["image", "▧", "Ảnh"], ["audio", "♪", "Âm thanh"], ["text", "T", "Chữ"]];
+const RAIL: [Panel, React.ReactNode, string][] = [["tools", ICON_CUT, "Cắt & ghép"], ["broll", ICON_FILM, "B-roll"], ["image", ICON_IMAGE, "Ảnh"], ["audio", ICON_MUSIC, "Âm thanh"], ["text", ICON_TEXT, "Chữ"]];
 /** Mô tả từng lớp (icon + tên) ở cột bên trái của dòng thời gian. */
 const LANES: Array<{ kind: string; icon: string; label: string }> = [
   { kind: "clip", icon: "▣", label: "Video" },
@@ -500,7 +514,7 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
               </button>
             ))}
             <button className={s.railBtn} onClick={() => fileRef.current?.click()} disabled={!project}>
-              <span className={s.glyph} aria-hidden>＋</span>
+              <span className={s.glyph} aria-hidden>{ICON_PLUS}</span>
               Ghép video
             </button>
           </nav>

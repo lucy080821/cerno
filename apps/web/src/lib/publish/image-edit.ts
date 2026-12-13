@@ -240,7 +240,7 @@ export function applyAdjust(data: Uint8ClampedArray, adjust: Adjust, filter: Fil
   }
 }
 
-export const TEXT_COLORS = ["#ffffff", "#14162b", "#ffd60a", "#ff4d6d", "#19c3b1", "#6d5efc"];
+export const TEXT_COLORS = ["#ffffff", "#14162b", "#ffd60a", "#ff4d6d", "#19c3b1", "#2563eb"];
 let seq = 0;
 export function newText(text = "Nhập chữ"): TextLayer {
   seq += 1;

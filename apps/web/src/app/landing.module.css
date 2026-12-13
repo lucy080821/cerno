@@ -1,11 +1,11 @@
 /* Trang giới thiệu (app/page.tsx): xoay quanh lãi thật từng đơn.
    Bố cục theo bộ mẫu thiết kế (thanh thông báo, thanh điều hướng nổi, hero căn giữa có vòng cung xoay, hàng xen kẽ, ô bento,
-   khung modal, banner kêu gọi tối). Màu giữ nguyên bảng màu logo Cerno: mực #14162b, tím #6d5efc (thao tác), teal #19c3b1 (lãi).
+   khung modal, banner kêu gọi tối). Màu giữ nguyên bảng màu logo Cerno: mực #14162b, tím #2563eb (thao tác), teal #19c3b1 (lãi).
    Đỏ chỉ dùng cho lỗ. Các mảnh minh hoạ nằm ở components/landing/parts.module.css. */
 
 .page {
   --ink: #14162b;
-  --violet: #6d5efc;
+  --violet: #2563eb;
   --teal: #19c3b1;
   --profit: #0a8a7b;
   --loss: #d23c3c;
@@ -138,7 +138,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(60% 50% at 50% 0%, rgba(109, 94, 252, 0.08), transparent 72%);
+  background: radial-gradient(60% 50% at 50% 0%, rgba(37, 99, 235, 0.08), transparent 72%);
   pointer-events: none;
 }
 .heroBody {
@@ -356,7 +356,7 @@
   border-radius: 24px;
   background:
     radial-gradient(70% 60% at 100% 100%, rgba(25, 195, 177, 0.55), transparent 62%),
-    radial-gradient(60% 60% at 0% 0%, rgba(109, 94, 252, 0.6), transparent 66%),
+    radial-gradient(60% 60% at 0% 0%, rgba(37, 99, 235, 0.6), transparent 66%),
     linear-gradient(160deg, #14162b 30%, #231f5e 100%);
   box-shadow: 0 40px 80px -48px rgba(46, 36, 160, 0.7);
 }
@@ -394,7 +394,7 @@
   width: 34px;
   height: 34px;
   border-radius: 11px;
-  background: rgba(109, 94, 252, 0.1);
+  background: rgba(37, 99, 235, 0.1);
   color: #4a3dd6;
   font-size: 1.3rem;
   font-weight: 500;
@@ -476,7 +476,7 @@
   height: 48px;
   margin-bottom: 18px;
   border-radius: 10px;
-  background: linear-gradient(135deg, rgba(109, 94, 252, 0.14), rgba(25, 195, 177, 0.2));
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.14), rgba(25, 195, 177, 0.2));
   color: #3b30bd;
 }
 .trust h3 {
@@ -538,7 +538,7 @@
   overflow: hidden;
   background:
     radial-gradient(70% 50% at 100% 100%, rgba(25, 195, 177, 0.5), transparent 65%),
-    radial-gradient(60% 50% at 0% 0%, rgba(109, 94, 252, 0.55), transparent 70%),
+    radial-gradient(60% 50% at 0% 0%, rgba(37, 99, 235, 0.55), transparent 70%),
     linear-gradient(160deg, #14162b 30%, #231f5e 100%);
   color: #fff;
 }
@@ -681,7 +681,7 @@
   background:
     radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.1) 1px, transparent 0) 0 0 / 22px 22px,
     radial-gradient(60% 120% at 100% 100%, rgba(25, 195, 177, 0.45), transparent 62%),
-    radial-gradient(50% 100% at 0% 0%, rgba(109, 94, 252, 0.5), transparent 70%),
+    radial-gradient(50% 100% at 0% 0%, rgba(37, 99, 235, 0.5), transparent 70%),
     var(--ink);
   color: #fff;
 }

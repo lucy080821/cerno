@@ -48,7 +48,7 @@ export function feedbackEmail(f: { kind: FeedbackKind; rating?: number | null; m
   const text = `${rows.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n${f.message}`;
   const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#14162b">
 <table style="border-collapse:collapse">${rows.map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#5d6782">${esc(k)}</td><td style="padding:4px 0"><b>${esc(v)}</b></td></tr>`).join("")}</table>
-<p style="white-space:pre-wrap;margin-top:14px;padding:12px;border-left:3px solid #6d5efc;background:#f4f5fa">${esc(f.message)}</p>
+<p style="white-space:pre-wrap;margin-top:14px;padding:12px;border-left:3px solid #2563eb;background:#f4f5fa">${esc(f.message)}</p>
 </div>`;
   return { subject, text, html };
 }

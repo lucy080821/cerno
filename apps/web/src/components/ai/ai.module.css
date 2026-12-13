@@ -6,9 +6,9 @@
  */
 .wrap {
   --c-ink: #14162b;
-  --c-violet: #6d5efc;
+  --c-violet: #2563eb;
   --c-teal: #19c3b1;
-  --c-text: #eef0ff;
+  --c-text: #eff6ff;
   --c-muted: rgba(238, 240, 255, 0.66);
   --c-faint: rgba(238, 240, 255, 0.4);
   --c-line: rgba(255, 255, 255, 0.1);
@@ -119,7 +119,7 @@
   border: 0;
   border-radius: 10px;
   padding: 9px 12px;
-  background: linear-gradient(135deg, #6d5efc, #19c3b1);
+  background: linear-gradient(135deg, #2563eb, #19c3b1);
   color: #fff;
   font-weight: 600;
   font-size: 13px;
@@ -169,7 +169,7 @@
 
 .histActive,
 .histActive:hover {
-  background: rgba(109, 94, 252, 0.22);
+  background: rgba(37, 99, 235, 0.22);
   box-shadow: inset 3px 0 0 var(--c-violet);
 }
 
@@ -243,8 +243,8 @@
   margin-bottom: 16px;
   border-radius: 14px;
   color: #fff;
-  background: linear-gradient(135deg, #6d5efc, #19c3b1);
-  box-shadow: 0 6px 20px rgba(109, 94, 252, 0.4);
+  background: linear-gradient(135deg, #2563eb, #19c3b1);
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
 }
 
 .emptyBox h2 {
@@ -301,7 +301,7 @@
   overflow: hidden;
   border-radius: 50%;
   color: #fff;
-  background: linear-gradient(135deg, #6d5efc, #19c3b1);
+  background: linear-gradient(135deg, #2563eb, #19c3b1);
 }
 
 .avatar img {
@@ -477,7 +477,7 @@
 }
 
 .errLink {
-  background: linear-gradient(135deg, #6d5efc, #19c3b1);
+  background: linear-gradient(135deg, #2563eb, #19c3b1);
   color: #fff !important;
   border-radius: 8px;
   padding: 4px 10px;
@@ -578,7 +578,7 @@
 }
 
 .pickItem:hover {
-  background: rgba(109, 94, 252, 0.2);
+  background: rgba(37, 99, 235, 0.2);
 }
 
 .pickOff {
@@ -612,7 +612,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: rgba(109, 94, 252, 0.2);
+  background: rgba(37, 99, 235, 0.2);
   border-radius: 999px;
   padding: 3px 4px 3px 10px;
   font-size: 12px;

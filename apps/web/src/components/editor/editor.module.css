@@ -6,7 +6,7 @@
   --line: rgba(20, 22, 43, 0.072);
   --text: #14162b;
   --muted: #5d6782;
-  --accent: #6d5efc;
+  --accent: #2563eb;
   --danger: #d6336c;
   position: relative;
   display: grid;
@@ -448,7 +448,7 @@
 
 .layerActive,
 .layerActive:hover {
-  background: rgba(109, 94, 252, 0.22);
+  background: rgba(37, 99, 235, 0.22);
 }
 
 .layerHidden .layerName {
@@ -480,7 +480,7 @@
   min-width: 34px;
   padding: 1px 5px;
   border-radius: 4px;
-  background: rgba(109, 94, 252, 0.22);
+  background: rgba(37, 99, 235, 0.22);
   color: #5b4cf0;
   font-size: 10px;
   text-align: center;
@@ -740,7 +740,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  border: 1.5px solid rgba(109, 94, 252, 0.55);
+  border: 1.5px solid rgba(37, 99, 235, 0.55);
   border-radius: 4px;
   pointer-events: none;
 }
@@ -999,14 +999,14 @@
 .selBox {
   position: absolute;
   box-sizing: border-box;
-  border: 1.5px solid #6d5efc;
+  border: 1.5px solid #2563eb;
   pointer-events: none;
 }
 
 .handle {
   position: absolute;
   box-sizing: border-box;
-  border: 1.5px solid #6d5efc;
+  border: 1.5px solid #2563eb;
   background: #fff;
   border-radius: 2px;
   pointer-events: auto;
@@ -1015,7 +1015,7 @@
 .stem {
   position: absolute;
   left: 50%;
-  background: #6d5efc;
+  background: #2563eb;
   pointer-events: none;
 }
 
@@ -1023,7 +1023,7 @@
   position: absolute;
   left: 50%;
   box-sizing: border-box;
-  border: 1.5px solid #6d5efc;
+  border: 1.5px solid #2563eb;
   background: #fff;
   border-radius: 50%;
   cursor: grab;
@@ -1036,7 +1036,7 @@
   transform: translateX(-50%);
   padding: 1px 6px;
   border-radius: 4px;
-  background: #6d5efc;
+  background: #2563eb;
   color: #fff;
   white-space: nowrap;
   pointer-events: none;
@@ -1051,8 +1051,8 @@
 .marquee {
   position: absolute;
   box-sizing: border-box;
-  border: 1px solid #6d5efc;
-  background: rgba(109, 94, 252, 0.12);
+  border: 1px solid #2563eb;
+  background: rgba(37, 99, 235, 0.12);
   pointer-events: none;
 }
 
@@ -1403,8 +1403,8 @@
   place-items: center;
   border-radius: 10px;
   color: #fff;
-  background: var(--brand-gradient, linear-gradient(135deg, #6d5efc, #19c3b1));
-  box-shadow: 0 2px 8px rgba(109, 94, 252, 0.3);
+  background: var(--brand-gradient, linear-gradient(135deg, #2563eb, #19c3b1));
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
 }
 .chatTitle {
   flex: 1;
@@ -1437,7 +1437,7 @@
 .chatSuggest { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .suggestBtn {
   padding: 6px 12px;
-  border: 1px solid rgba(109, 94, 252, 0.25);
+  border: 1px solid rgba(37, 99, 235, 0.25);
   border-radius: 16px;
   background: #ffffff;
   color: var(--text);
@@ -1465,7 +1465,7 @@
   font-size: 12px;
 }
 /* Câu hỏi: viên thuốc nhỏ căn phải; câu trả lời: căn trái, không khung. */
-.msgUser { align-self: flex-end; background: rgba(109, 94, 252, 0.12); color: var(--text); border-radius: 16px; padding: 7px 14px; }
+.msgUser { align-self: flex-end; background: rgba(37, 99, 235, 0.12); color: var(--text); border-radius: 16px; padding: 7px 14px; }
 .msgBot { align-self: stretch; max-width: 100%; background: none; border: 0; box-shadow: none; padding: 2px 0; color: var(--muted); }
 .msgBot strong { color: var(--text); }
 .msgErr { border-color: var(--danger); color: var(--danger); }
@@ -1638,7 +1638,7 @@
 
 .pageRowOn {
   border-color: var(--accent);
-  background: rgba(109, 94, 252, 0.1);
+  background: rgba(37, 99, 235, 0.1);
 }
 
 .pageBtn {
@@ -2231,7 +2231,7 @@
 }
 .badgeCalc {
   background: rgba(160, 108, 245, 0.25);
-  color: #7c3aed;
+  color: #1d4ed8;
 }
 .badgeErr {
   background: rgba(240, 86, 138, 0.25);
@@ -2881,7 +2881,7 @@
 
 .rightBody .input:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(109, 94, 252, 0.15);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
 }
 
 .rightBody .smallBtn:hover:not(:disabled) {
@@ -3077,7 +3077,7 @@
 .iconGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 4px; }
 .iconBtn { display: grid; place-items: center; height: 34px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text); cursor: pointer; }
 .iconBtn:hover { background: rgba(20, 22, 43, 0.072); }
-.iconBtnOn, .iconBtnOn:hover { border-color: var(--brand-a, #6d5efc); background: rgba(109, 94, 252, 0.25); }
+.iconBtnOn, .iconBtnOn:hover { border-color: var(--brand-a, #2563eb); background: rgba(37, 99, 235, 0.25); }
 
 /* Nút chuyển ngôn ngữ của trang nhúng (không có thanh tiêu đề): góc dưới bên trái */
 .embedLang { position: absolute; left: 12px; bottom: 12px; z-index: 20; color: var(--text); background: rgba(255, 255, 255, 0.94); }
@@ -3090,8 +3090,8 @@
 }
 
 .presetOn {
-  background: var(--brand-a, #6d5efc);
-  border-color: var(--brand-a, #6d5efc);
+  background: var(--brand-a, #2563eb);
+  border-color: var(--brand-a, #2563eb);
   color: #fff;
 }
 
@@ -3353,7 +3353,7 @@
   --line: rgba(20, 22, 43, 0.1);
   --text: #14162b;
   --muted: #5d6782;
-  --accent: #6d5efc;
+  --accent: #2563eb;
   --danger: #d6336c;
   display: contents;
   color: var(--text);

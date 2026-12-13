@@ -16,7 +16,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
           <button
             type="button"
             onClick={() => window.location.reload()}
-            style={{ border: 0, borderRadius: 10, padding: "10px 20px", background: "#6d5efc", color: "#fff", fontWeight: 600, cursor: "pointer", marginRight: 8 }}
+            style={{ border: 0, borderRadius: 10, padding: "10px 20px", background: "#2563eb", color: "#fff", fontWeight: 600, cursor: "pointer", marginRight: 8 }}
           >
             Tải lại trang
           </button>

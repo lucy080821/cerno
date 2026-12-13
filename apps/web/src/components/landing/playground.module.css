@@ -97,12 +97,12 @@
 }
 
 .product:hover {
-  border-color: rgba(109, 94, 252, 0.45);
+  border-color: rgba(37, 99, 235, 0.45);
 }
 
 .productOn {
   border-color: var(--violet);
-  background: rgba(109, 94, 252, 0.06);
+  background: rgba(37, 99, 235, 0.06);
   box-shadow: inset 0 0 0 1px var(--violet);
 }
 
@@ -151,7 +151,7 @@
 
 .input:focus-within {
   border-color: var(--violet);
-  box-shadow: 0 0 0 3px rgba(109, 94, 252, 0.18);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
 }
 
 .input input {
@@ -236,7 +236,7 @@
 }
 
 .chip:hover {
-  border-color: rgba(109, 94, 252, 0.45);
+  border-color: rgba(37, 99, 235, 0.45);
 }
 
 .chipOn {

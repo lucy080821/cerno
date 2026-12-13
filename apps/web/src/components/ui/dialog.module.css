@@ -61,8 +61,8 @@
   width: 46px;
   height: 46px;
   border-radius: 16px;
-  background: color-mix(in srgb, var(--brand-a, #6d5efc) 14%, #fff);
-  color: var(--brand-a, #6d5efc);
+  background: color-mix(in srgb, var(--brand-a, #2563eb) 14%, #fff);
+  color: var(--brand-a, #2563eb);
   font-weight: 800;
   font-size: 19px;
 }
@@ -110,8 +110,8 @@
 
 .input:focus {
   outline: none;
-  border-color: var(--brand-a, #6d5efc);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-a, #6d5efc) 28%, transparent);
+  border-color: var(--brand-a, #2563eb);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-a, #2563eb) 28%, transparent);
 }
 
 .error {
@@ -194,7 +194,7 @@
 .primary:focus-visible,
 .dangerBtn:focus-visible,
 .close:focus-visible {
-  outline: 2px solid var(--brand-a, #6d5efc);
+  outline: 2px solid var(--brand-a, #2563eb);
   outline-offset: 2px;
 }
 

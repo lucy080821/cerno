@@ -9,7 +9,7 @@
 .formRow select { flex: 1; min-width: 0; }
 .panel button[type="submit"] {
   border: 0; border-radius: 8px; padding: 6px 14px; font: inherit; font-weight: 600; cursor: pointer;
-  color: #fff; background: var(--brand-a, #6d5efc);
+  color: #fff; background: var(--brand-a, #2563eb);
 }
 .panel button[type="submit"]:disabled { opacity: 0.5; cursor: default; }
 .list { display: flex; flex-direction: column; gap: 10px; }

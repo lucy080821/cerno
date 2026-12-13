@@ -1,4 +1,4 @@
-/* Tab Tài khoản của trang Đăng bài: thẻ lớn 2 cột + hộp chọn nền tảng. Màu cố định theo logo (mực #14162b, tím #6d5efc). */
+/* Tab Tài khoản của trang Đăng bài: thẻ lớn 2 cột + hộp chọn nền tảng. Màu cố định theo logo (mực #14162b, tím #2563eb). */
 .wrap { display: flex; flex-direction: column; gap: 16px; }
 .toolbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .h2 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
@@ -27,7 +27,7 @@
 .cardTitle { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .cardTitle strong { font-size: 16px; font-weight: 700; }
 .formats { font-size: 12px; color: var(--muted); }
-.count { font-size: 11.5px; font-weight: 600; color: #4f46e5; background: #eef0ff; border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+.count { font-size: 11.5px; font-weight: 600; color: #1d4ed8; background: #eff6ff; border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
 .cardAdd {
   display: inline-flex; align-items: center; gap: 4px; border: 1px solid rgba(20, 22, 43, 0.14); border-radius: 999px;
   padding: 6px 12px; font-weight: 600; color: var(--text); text-decoration: none; white-space: nowrap; background: #fff;
@@ -43,7 +43,7 @@
 }
 .avatar {
   width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none;
-  background: linear-gradient(135deg, #6d5efc, #19c3b1); color: #fff; font-weight: 700; font-size: 14px;
+  background: linear-gradient(135deg, #2563eb, #19c3b1); color: #fff; font-weight: 700; font-size: 14px;
   position: relative; overflow: hidden;
 }
 .avatarImg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; }
@@ -55,8 +55,8 @@
   border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; padding: 6px 8px; border-radius: 8px;
   text-decoration: none; white-space: nowrap;
 }
-.ghost { color: #4f46e5; }
-.ghost:hover { background: #eef0ff; }
+.ghost { color: #1d4ed8; }
+.ghost:hover { background: #eff6ff; }
 .ghostDanger { color: #dc2626; }
 .ghostDanger:hover:not(:disabled) { background: #fef2f2; }
 .ghostDanger:disabled { opacity: 0.55; cursor: default; }
@@ -71,7 +71,7 @@
 .connect:hover { background: #2a2d4d; }
 
 .guide { border-top: 1px solid rgba(20, 22, 43, 0.08); padding-top: 12px; }
-.guide summary { cursor: pointer; font-weight: 600; color: #4f46e5; list-style-position: inside; }
+.guide summary { cursor: pointer; font-weight: 600; color: #1d4ed8; list-style-position: inside; }
 .guide ol { margin: 10px 0 0 18px; display: grid; gap: 6px; line-height: 1.55; color: var(--text); }
 
 /* Hộp chọn nền tảng */
@@ -89,12 +89,12 @@
   display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; text-decoration: none; color: var(--text);
   border: 1px solid rgba(20, 22, 43, 0.1); background: #fff; transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
 }
-a.pick:hover { border-color: #6d5efc; box-shadow: 0 8px 22px -14px rgba(109, 94, 252, 0.7); transform: translateY(-1px); }
+a.pick:hover { border-color: #2563eb; box-shadow: 0 8px 22px -14px rgba(37, 99, 235, 0.7); transform: translateY(-1px); }
 .pick[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
 .pickText { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .pickText strong { font-size: 15px; }
 .pickState { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
-.arrow { color: #6d5efc; font-weight: 700; }
+.arrow { color: #2563eb; font-weight: 700; }
 .modalFoot { background: #f8f9fc; border-radius: 14px; padding: 12px 16px; }
 .modalFoot .guide { border-top: 0; padding-top: 0; }
 @media (prefers-reduced-motion: reduce) { .pick { transition: none; } a.pick:hover { transform: none; } }

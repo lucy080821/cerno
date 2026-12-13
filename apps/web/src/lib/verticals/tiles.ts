@@ -13,7 +13,7 @@ export interface AppTile {
 }
 
 /** Màu thương hiệu (BRAND.violet ở packages/schema/src/brand.ts) cho các ô không thuộc vertical nào. */
-const BRAND_VIOLET = "#6d5efc";
+const BRAND_VIOLET = "#2563eb";
 
 export function appTiles(): AppTile[] {
   return [

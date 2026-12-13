@@ -25,8 +25,8 @@ export interface Vertical {
 }
 
 export const VERTICALS: readonly Vertical[] = [
-  { id: "ecom", name: "Bán hàng", blurb: "Lãi từng đơn Shopee, TikTok Shop, Lazada, Facebook", accent: "#6d5efc", status: "live", home: "app", entry: "/overview" },
-  { id: "ad", name: "Quảng cáo", blurb: "Chi phí, CTR, CPA, ROAS theo chiến dịch", accent: "#2563eb", status: "live", home: "landing", entry: "/insights" },
+  { id: "ecom", name: "Bán hàng", blurb: "Lãi từng đơn Shopee, TikTok Shop, Lazada, Facebook", accent: "#2563eb", status: "live", home: "app", entry: "/overview" },
+  { id: "ad", name: "Quảng cáo", blurb: "Chi phí, CTR, CPA, ROAS theo chiến dịch", accent: "#1d4ed8", status: "live", home: "landing", entry: "/insights" },
   { id: "social", name: "Mạng xã hội", blurb: "Đăng video lên Facebook, YouTube, TikTok cùng lúc hoặc hẹn giờ", accent: "#db2777", status: "live", home: "landing", entry: "/publish" },
   { id: "digital", name: "Website và SEO", blurb: "Lượt truy cập, từ khóa, tỷ lệ thoát, chuyển đổi", accent: "#0891b2", status: "live", home: "landing", entry: "/insights" },
 ];

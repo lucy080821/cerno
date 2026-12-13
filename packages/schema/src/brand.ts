@@ -8,8 +8,8 @@
 export const BRAND = {
   /** Nền của ô logo (xanh đen). */
   ink: "#14162b",
-  /** Đầu gradient: tím xanh. Cũng là màu nhấn chính của giao diện. */
-  violet: "#6d5efc",
+  /** Đầu gradient: xanh dương. Cũng là màu nhấn chính của giao diện. */
+  violet: "#2563eb",
   /** Cuối gradient: xanh ngọc. Cũng là màu chấm "đồng tử" của logo. */
   teal: "#19c3b1",
 } as const;

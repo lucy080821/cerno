@@ -10,9 +10,9 @@
   align-items: center;
   gap: 14px;
   padding: 10px 12px;
-  border: 1px solid rgba(109, 94, 252, 0.45);
+  border: 1px solid rgba(37, 99, 235, 0.45);
   border-radius: 10px;
-  background: rgba(109, 94, 252, 0.1);
+  background: rgba(37, 99, 235, 0.1);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -29,8 +29,8 @@
   border: 0;
   padding: 7px 14px;
   border-radius: 10px;
-  background: var(--brand-gradient, linear-gradient(135deg, #6d5efc, #19c3b1));
-  box-shadow: 0 4px 14px rgba(109, 94, 252, 0.28);
+  background: var(--brand-gradient, linear-gradient(135deg, #2563eb, #19c3b1));
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.28);
   color: #fff;
   font: inherit;
   font-size: 13px;
@@ -44,7 +44,7 @@
 
 .btn:hover {
   filter: brightness(1.05);
-  box-shadow: 0 6px 18px rgba(109, 94, 252, 0.36);
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.36);
   transform: translateY(-1px);
 }
 
@@ -114,7 +114,7 @@
 }
 
 .paid {
-  background: rgba(109, 94, 252, 0.1);
+  background: rgba(37, 99, 235, 0.1);
 }
 
 .cta {
@@ -186,9 +186,9 @@
 }
 
 .planPaid {
-  border-color: rgba(109, 94, 252, 0.6);
-  background: linear-gradient(180deg, rgba(109, 94, 252, 0.07), #fff 40%);
-  box-shadow: 0 6px 24px rgba(109, 94, 252, 0.14);
+  border-color: rgba(37, 99, 235, 0.6);
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.07), #fff 40%);
+  box-shadow: 0 6px 24px rgba(37, 99, 235, 0.14);
 }
 
 .ribbon {
@@ -196,7 +196,7 @@
   margin-bottom: 6px;
   padding: 2px 10px;
   border-radius: 999px;
-  background: rgba(109, 94, 252, 0.14);
+  background: rgba(37, 99, 235, 0.14);
   color: #4b3fd6;
   font-size: 12px;
   font-weight: 600;

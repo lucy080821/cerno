@@ -9,7 +9,7 @@ import type { ReportPeriods } from "@/lib/server/reports/period";
  */
 
 const FONT = "Noto Sans";
-const GREEN = "#6d5efc";
+const GREEN = "#2563eb";
 const RED = "#dc2626";
 const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 

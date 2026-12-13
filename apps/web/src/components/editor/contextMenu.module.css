@@ -7,7 +7,7 @@
   display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 16px; text-align: left;
   padding: 7px 10px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer;
 }
-.item:hover:not(:disabled), .item:focus-visible { background: rgba(109, 94, 252, 0.28); outline: none; }
+.item:hover:not(:disabled), .item:focus-visible { background: rgba(37, 99, 235, 0.28); outline: none; }
 .item:disabled { opacity: 0.4; cursor: default; }
 .item kbd { font: inherit; font-size: 11px; color: #5d6782; }
 .sep { height: 1px; margin: 5px 4px; background: rgba(20, 22, 43, 0.09); }

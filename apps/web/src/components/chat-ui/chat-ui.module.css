@@ -4,10 +4,10 @@
  * Màu nhấn luôn là tím → ngọc của logo; subdomain đổi --brand-a nên dùng màu cố định ở nơi cần giữ đúng logo.
  */
 .cu {
-  --cu-violet: #6d5efc;
-  --cu-rgb: 109, 94, 252;
+  --cu-violet: #2563eb;
+  --cu-rgb: 37, 99, 235;
   --cu-teal: #19c3b1;
-  --cu-grad: linear-gradient(135deg, #6d5efc, #19c3b1);
+  --cu-grad: linear-gradient(135deg, #2563eb, #19c3b1);
 }
 
 /* Subdomain chỉ có Đăng bài: màu nhấn xanh. */
@@ -18,7 +18,7 @@
 }
 
 .cu[data-tone="dark"] {
-  --cu-text: #eef0ff;
+  --cu-text: #eff6ff;
   --cu-muted: rgba(238, 240, 255, 0.58);
   --cu-faint: rgba(238, 240, 255, 0.36);
   --cu-line: rgba(255, 255, 255, 0.12);
@@ -240,7 +240,7 @@
   border: 1px solid var(--cu-line);
   border-radius: 14px;
   background: #1c1f3a;
-  color: #eef0ff;
+  color: #eff6ff;
   box-shadow: 0 12px 32px rgba(20, 22, 43, 0.35);
 }
 

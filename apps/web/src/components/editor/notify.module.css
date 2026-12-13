@@ -239,8 +239,8 @@
 }
 
 .pickOn {
-  border-color: var(--brand-a, #6d5efc);
-  background: rgba(109, 94, 252, 0.14);
+  border-color: var(--brand-a, #2563eb);
+  background: rgba(37, 99, 235, 0.14);
 }
 
 .pickOff {
@@ -255,7 +255,7 @@
   height: 16px;
   margin: 0;
   padding: 0;
-  accent-color: var(--brand-a, #6d5efc);
+  accent-color: var(--brand-a, #2563eb);
 }
 
 .pickLabel {
@@ -388,7 +388,7 @@
 
 .page {
   --pg-line: rgba(20, 22, 43, 0.12);
-  --pg-brand: var(--brand-a, #6d5efc);
+  --pg-brand: var(--brand-a, #2563eb);
 }
 
 .page .body {
@@ -542,7 +542,7 @@
 
 .page button.primary {
   border-color: transparent;
-  background: var(--brand-gradient, linear-gradient(135deg, #6d5efc, #19c3b1));
+  background: var(--brand-gradient, linear-gradient(135deg, #2563eb, #19c3b1));
   color: #fff;
   box-shadow: 0 4px 12px color-mix(in srgb, var(--pg-brand) 28%, transparent);
 }
@@ -550,7 +550,7 @@
 .page .rowBtns button.primary:hover:not(:disabled),
 .page .actions button.primary:hover:not(:disabled) {
   border-color: transparent;
-  background: var(--brand-gradient, linear-gradient(135deg, #6d5efc, #19c3b1));
+  background: var(--brand-gradient, linear-gradient(135deg, #2563eb, #19c3b1));
   filter: brightness(1.06);
 }
 
@@ -782,7 +782,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--brand-a, #6d5efc);
+  color: var(--brand-a, #2563eb);
   font: inherit;
   font-weight: 600;
   text-decoration: underline;

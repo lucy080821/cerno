@@ -18,7 +18,7 @@ export function PlanCta({ message }: { message: string }) {
           <div className={s.art} aria-hidden>
             <svg viewBox="0 0 96 64">
               <rect x="10" y="12" width="76" height="40" rx="8" fill="#fff" stroke="#e1e3ef" />
-              <path d="M10 22l38 17 38-17" fill="none" stroke="#6d5efc" strokeWidth="2.4" strokeLinejoin="round" />
+              <path d="M10 22l38 17 38-17" fill="none" stroke="#2563eb" strokeWidth="2.4" strokeLinejoin="round" />
               <circle cx="80" cy="14" r="9" fill="#19c3b1" />
               <path d="M76 14l3 3 5-6" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -33,7 +33,7 @@ export function PlanCta({ message }: { message: string }) {
               <rect x="20" y="22" width="34" height="5" rx="2.5" fill="#d9dcec" />
               <rect x="20" y="32" width="48" height="5" rx="2.5" fill="#d9dcec" />
               <rect x="20" y="42" width="26" height="5" rx="2.5" fill="#d9dcec" />
-              <path d="M74 8l2.4 5.6L82 16l-5.6 2.4L74 24l-2.4-5.6L66 16l5.6-2.4z" fill="#6d5efc" />
+              <path d="M74 8l2.4 5.6L82 16l-5.6 2.4L74 24l-2.4-5.6L66 16l5.6-2.4z" fill="#2563eb" />
             </svg>
           </div>
           <figcaption>AI viết phân tích lãi riêng cho từng người nhận</figcaption>

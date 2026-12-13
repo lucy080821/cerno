@@ -1,4 +1,4 @@
-/* Trình sửa video nhanh (tông sáng, màu cố định theo logo: tím #6d5efc, ngọc #19c3b1, mực #14162b). */
+/* Trình sửa video nhanh (tông sáng, màu cố định theo logo: tím #2563eb, ngọc #19c3b1, mực #14162b). */
 .overlay {
   position: fixed;
   inset: 0;
@@ -10,7 +10,7 @@
 }
 .modal {
   --ink: #14162b;
-  --violet: #6d5efc;
+  --violet: #2563eb;
   --teal: #19c3b1;
   --amber: #d97706;
   --line: rgba(20, 22, 43, 0.12);
@@ -114,7 +114,7 @@
   font-weight: 600;
 }
 .railBtn[aria-pressed="true"] .glyph {
-  background: rgba(109, 94, 252, 0.14);
+  background: rgba(37, 99, 235, 0.14);
   color: var(--violet);
 }
 /* Nút hoàn tác/làm lại và nút thu phóng: ô vuông nhỏ viền mảnh. */
@@ -263,7 +263,7 @@
   cursor: default;
 }
 .tool[aria-pressed="true"] {
-  background: rgba(109, 94, 252, 0.1);
+  background: rgba(37, 99, 235, 0.1);
   border-color: var(--violet);
   color: var(--violet);
   font-weight: 600;
@@ -362,10 +362,10 @@
   background-position: center;
 }
 .block[data-kind="clip"] {
-  background-color: #4f46e5;
+  background-color: #1d4ed8;
 }
 .block[data-kind="clip"][data-alt="true"] {
-  background-color: #6d5efc;
+  background-color: #2563eb;
 }
 .block[data-kind="clip"][data-src="other"] {
   background-color: #0e7490;
@@ -424,7 +424,7 @@
 }
 .tabs button[aria-selected="true"],
 .chips button[aria-pressed="true"] {
-  background: rgba(109, 94, 252, 0.1);
+  background: rgba(37, 99, 235, 0.1);
   border-color: var(--violet);
   color: var(--violet);
   font-weight: 600;
@@ -737,7 +737,7 @@ textarea.input {
   cursor: default;
 }
 .block[data-kind="image"] {
-  background-color: #8b82ff;
+  background-color: #60a5fa;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
 }
 .block[data-kind="audio"] {
@@ -766,5 +766,5 @@ textarea.input {
 }
 .listItem[data-on="true"] {
   border-color: var(--violet);
-  background: rgba(109, 94, 252, 0.08);
+  background: rgba(37, 99, 235, 0.08);
 }

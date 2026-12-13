@@ -83,8 +83,8 @@ export function FigOverview() {
     { icon: "social" as const, c: "#db2777", t: "Chọn ứng dụng", d: "Đăng nhập Google, chọn Bán hàng, Quảng cáo, Mạng xã hội hoặc Website." },
     { icon: "digital" as const, c: "#0891b2", t: "Tải file mẫu", d: "Mở file Excel mẫu, thay dòng ví dụ bằng số liệu của bạn." },
     { icon: "ad" as const, c: "#2563eb", t: "Tải dữ liệu lên", d: "Nguồn dữ liệu > Tải file dữ liệu. Xem trước cột rồi Lưu." },
-    { icon: "dashboard" as const, c: "#6d5efc", t: "Chọn mẫu dashboard", d: "Cerno tự ghép cột và tạo dashboard cho bạn." },
-    { icon: "ai" as const, c: "#6d5efc", t: "Xem, chia sẻ, báo cáo", d: "Lọc, chia sẻ link, đặt báo cáo email, hỏi AI." },
+    { icon: "dashboard" as const, c: "#2563eb", t: "Chọn mẫu dashboard", d: "Cerno tự ghép cột và tạo dashboard cho bạn." },
+    { icon: "ai" as const, c: "#2563eb", t: "Xem, chia sẻ, báo cáo", d: "Lọc, chia sẻ link, đặt báo cáo email, hỏi AI." },
   ];
   return (
     <Fig id="fig-00-tong-quan" step="TỔNG QUAN" title="Dùng Cerno trong 5 bước" sub="Từ file Excel của bạn đến dashboard chạy thật, không cần viết công thức.">

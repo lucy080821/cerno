@@ -36,11 +36,11 @@
 }
 
 .card:hover:not(:disabled) {
-  border-color: var(--brand-a, #6d5efc);
+  border-color: var(--brand-a, #2563eb);
 }
 
 .card:focus-visible {
-  outline: 2px solid var(--brand-a, #6d5efc);
+  outline: 2px solid var(--brand-a, #2563eb);
   outline-offset: 2px;
 }
 
@@ -49,9 +49,9 @@
 }
 
 .cardOn {
-  border-color: var(--brand-a, #6d5efc);
-  background: color-mix(in srgb, var(--brand-a, #6d5efc) 7%, #fff);
-  box-shadow: 0 0 0 1px var(--brand-a, #6d5efc) inset;
+  border-color: var(--brand-a, #2563eb);
+  background: color-mix(in srgb, var(--brand-a, #2563eb) 7%, #fff);
+  box-shadow: 0 0 0 1px var(--brand-a, #2563eb) inset;
 }
 
 .cardOff {
@@ -70,7 +70,7 @@
 }
 
 .cardOn .icon {
-  background: var(--brand-a, #6d5efc);
+  background: var(--brand-a, #2563eb);
   color: #fff;
 }
 
@@ -121,8 +121,8 @@
 }
 
 .cardOn .state {
-  border-color: var(--brand-a, #6d5efc);
-  background: var(--brand-a, #6d5efc);
+  border-color: var(--brand-a, #2563eb);
+  background: var(--brand-a, #2563eb);
   color: #fff;
 }
 
@@ -176,7 +176,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--brand-a, #6d5efc);
+  color: var(--brand-a, #2563eb);
   font: inherit;
   font-weight: 600;
   text-decoration: underline;

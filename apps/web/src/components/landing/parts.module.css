@@ -134,20 +134,20 @@
   width: calc(var(--R) * 2);
   height: calc(var(--R) * 2);
   border: 1px solid rgba(20, 22, 43, 0.1);
-  background: radial-gradient(closest-side, transparent 78%, rgba(109, 94, 252, 0.07));
+  background: radial-gradient(closest-side, transparent 78%, rgba(37, 99, 235, 0.07));
 }
 .ringInner {
   top: 130px;
   width: calc(var(--R) * 2 - 184px);
   height: calc(var(--R) * 2 - 184px);
   border: 1px solid rgba(20, 22, 43, 0.08);
-  background: radial-gradient(closest-side, rgba(109, 94, 252, 0.05), rgba(25, 195, 177, 0.04));
+  background: radial-gradient(closest-side, rgba(37, 99, 235, 0.05), rgba(25, 195, 177, 0.04));
 }
 .ringCore {
   top: 236px;
   width: 300px;
   height: 300px;
-  background: radial-gradient(closest-side, rgba(109, 94, 252, 0.1), rgba(25, 195, 177, 0.05) 60%, transparent);
+  background: radial-gradient(closest-side, rgba(37, 99, 235, 0.1), rgba(25, 195, 177, 0.05) 60%, transparent);
 }
 .spin {
   top: 38px;
@@ -200,7 +200,7 @@
   border-radius: 12px;
 }
 .glyphTeal { background: rgba(25, 195, 177, 0.14); color: #0a8a7b; }
-.glyphViolet { background: rgba(109, 94, 252, 0.13); color: #4a3dd6; }
+.glyphViolet { background: rgba(37, 99, 235, 0.13); color: #4a3dd6; }
 .glyphInk { background: rgba(20, 22, 43, 0.08); color: var(--ink); }
 .glyphCoral { background: rgba(245, 138, 122, 0.18); color: #c4503f; }
 
@@ -237,7 +237,7 @@
 .floatTag {
   padding: 2px 9px;
   border-radius: 999px;
-  background: rgba(109, 94, 252, 0.11);
+  background: rgba(37, 99, 235, 0.11);
   color: #4a3dd6;
   font-size: 0.7rem;
   font-weight: 600;
@@ -290,9 +290,9 @@
   align-items: center;
   gap: 14px;
   padding: 16px;
-  border: 1.5px dashed rgba(109, 94, 252, 0.4);
+  border: 1.5px dashed rgba(37, 99, 235, 0.4);
   border-radius: 16px;
-  background: rgba(109, 94, 252, 0.05);
+  background: rgba(37, 99, 235, 0.05);
 }
 .drop b { display: block; font-size: 0.9rem; font-weight: 600; }
 .drop small { color: var(--muted); font-size: 0.78rem; }
@@ -347,7 +347,7 @@
   margin-left: 8px;
   padding: 2px 7px;
   border-radius: 6px;
-  background: rgba(109, 94, 252, 0.1);
+  background: rgba(37, 99, 235, 0.1);
   color: #4a3dd6;
   font-style: normal;
   font-size: 0.7rem;
@@ -400,7 +400,7 @@
   overflow: hidden;
   -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
-  background: radial-gradient(70% 70% at 30% 20%, rgba(109, 94, 252, 0.07), transparent), radial-gradient(60% 60% at 90% 100%, rgba(25, 195, 177, 0.08), transparent);
+  background: radial-gradient(70% 70% at 30% 20%, rgba(37, 99, 235, 0.07), transparent), radial-gradient(60% 60% at 90% 100%, rgba(25, 195, 177, 0.08), transparent);
 }
 .bento h3 { margin: 6px 32px 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -0.02em; }
 .bento p { margin: 8px 32px 0; color: var(--muted); font-size: 0.95rem; line-height: 1.55; max-width: 46ch; }
@@ -430,7 +430,7 @@
   width: 36px;
   height: 36px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #6d5efc, #19c3b1);
+  background: linear-gradient(135deg, #2563eb, #19c3b1);
   color: #fff;
   box-shadow: 0 8px 18px -8px rgba(25, 195, 177, 0.7);
 }
@@ -539,7 +539,7 @@
   margin-left: -190px;
   border-radius: 50%;
   border: 1px solid rgba(20, 22, 43, 0.06);
-  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.9), rgba(109, 94, 252, 0.05));
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.9), rgba(37, 99, 235, 0.05));
 }
 .radar::before {
   content: "";
@@ -609,7 +609,7 @@
   padding: 36px;
   border-radius: 30px;
   background:
-    radial-gradient(60% 60% at 85% 10%, rgba(109, 94, 252, 0.12), transparent),
+    radial-gradient(60% 60% at 85% 10%, rgba(37, 99, 235, 0.12), transparent),
     radial-gradient(60% 60% at 10% 100%, rgba(25, 195, 177, 0.14), transparent),
     #e8eaf5;
 }
@@ -659,9 +659,9 @@
 .tlTrack { position: relative; height: 44px; margin-top: 10px; border-radius: 10px; background: #eef0f6; }
 .tlClip {
   position: absolute; top: 4px; bottom: 4px; border-radius: 7px;
-  background: linear-gradient(90deg, #6d5efc, #5a4ef0); box-shadow: inset 0 0 0 2px #fff;
+  background: linear-gradient(90deg, #2563eb, #5a4ef0); box-shadow: inset 0 0 0 2px #fff;
 }
-.tlClip:nth-of-type(2n) { background: linear-gradient(90deg, #4a3dd6, #6d5efc); }
+.tlClip:nth-of-type(2n) { background: linear-gradient(90deg, #4a3dd6, #2563eb); }
 .tlPlayhead { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #ff3366; border-radius: 2px; }
 .tlLane { position: relative; height: 24px; margin-top: 6px; }
 .tlB, .tlT {

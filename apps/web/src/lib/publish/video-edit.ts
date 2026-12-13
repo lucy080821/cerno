@@ -92,7 +92,7 @@ export const MAX_CLIPS = 300;
 export const MAX_IMAGES = 20;
 export const MAX_AUDIO = 10;
 export const MAX_TEXT_CHARS = 120;
-export const TEXT_COLORS = ["#ffffff", "#ffd60a", "#19c3b1", "#6d5efc", "#ff4d6d", "#14162b"];
+export const TEXT_COLORS = ["#ffffff", "#ffd60a", "#19c3b1", "#2563eb", "#ff4d6d", "#14162b"];
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 

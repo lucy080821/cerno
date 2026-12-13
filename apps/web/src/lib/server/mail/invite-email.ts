@@ -110,7 +110,7 @@ export function buildInviteEmail(i: InviteEmailInput): BuiltEmail {
   ].join("\n");
 
   const button = (label: string) =>
-    `<a href="${e(url)}" style="display:inline-block;background:#6d5efc;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 26px;border-radius:10px;border:0;outline:0;">${e(label)}</a>`;
+    `<a href="${e(url)}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 26px;border-radius:10px;border:0;outline:0;">${e(label)}</a>`;
 
   const section = (c: typeof vi | typeof en) => `
 <tr><td style="padding:8px 32px 0;font-size:20px;line-height:1.35;font-weight:700;">${e(c.heading(who))}</td></tr>
@@ -131,14 +131,14 @@ export function buildInviteEmail(i: InviteEmailInput): BuiltEmail {
 <tr><td align="center">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#ffffff;border-radius:14px;border:1px solid #e3e5ee;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#14162b;">
 <tr><td style="padding:28px 32px 4px;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
-<td style="font-size:18px;font-weight:700;color:#6d5efc;">${e(app)}</td>
+<td style="font-size:18px;font-weight:700;color:#2563eb;">${e(app)}</td>
 <td align="right" style="font-size:12px;color:#7a7f96;">${e(ENGLISH_BELOW)}</td>
 </tr></table></td></tr>
 ${section(vi)}
 <tr><td style="padding:26px 32px 0;"><div style="border-top:1px solid #e3e5ee;"></div></td></tr>
 <tr><td style="padding:14px 32px 0;font-size:11px;font-weight:700;letter-spacing:0.08em;color:#9096ac;">ENGLISH</td></tr>
 ${section(en)}
-<tr><td style="padding:20px 32px 0;font-size:12px;line-height:1.5;color:#7a7f96;"><a href="${e(url)}" style="color:#6d5efc;word-break:break-all;">${e(url)}</a></td></tr>
+<tr><td style="padding:20px 32px 0;font-size:12px;line-height:1.5;color:#7a7f96;"><a href="${e(url)}" style="color:#2563eb;word-break:break-all;">${e(url)}</a></td></tr>
 <tr><td style="padding:14px 32px 28px;font-size:12px;line-height:1.55;color:#9096ac;">${e(vi.ignore(app))}<br>${e(vi.report(i.contactEmail))}<br><br>${e(en.ignore(app))}<br>${e(en.report(i.contactEmail))}</td></tr>
 </table>
 </td></tr></table>

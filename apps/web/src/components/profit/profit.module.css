@@ -573,7 +573,7 @@
 .catLine { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .catPlatform { flex: 0 0 82px; font-size: 12px; font-weight: 700; color: var(--muted); }
 
-.platformTag { display: inline-block; padding: 2px 9px; border-radius: 999px; background: rgba(109, 94, 252, 0.1); color: var(--brand-a, #6d5efc); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.platformTag { display: inline-block; padding: 2px 9px; border-radius: 999px; background: rgba(37, 99, 235, 0.1); color: var(--brand-a, #2563eb); font-size: 12px; font-weight: 700; white-space: nowrap; }
 .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
 /* Logo sàn: nền trong suốt, không viền pill. Cả hai logo dạng ngang; Shopee có thêm túi nên cao hơn một chút để chữ cùng cỡ. */
@@ -671,7 +671,7 @@
 }
 .seg { height: 100%; min-width: 0; }
 .segCost { background: #f59e0b; }
-.segFee { background: #6d5efc; }
+.segFee { background: #2563eb; }
 .segAds { background: #ec4899; }
 .segProfit { background: #059669; }
 .legend {

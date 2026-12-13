@@ -113,8 +113,8 @@
 }
 
 .chipOn {
-  border-color: var(--brand-a, #6d5efc);
-  background: rgba(109, 94, 252, 0.1);
+  border-color: var(--brand-a, #2563eb);
+  background: rgba(37, 99, 235, 0.1);
   color: #4c3fd6;
   font-weight: 600;
 }
@@ -159,8 +159,8 @@
 }
 
 .text:focus {
-  outline: 2px solid rgba(109, 94, 252, 0.35);
-  border-color: var(--brand-a, #6d5efc);
+  outline: 2px solid rgba(37, 99, 235, 0.35);
+  border-color: var(--brand-a, #2563eb);
 }
 
 .check {
@@ -199,7 +199,7 @@
 
 .primary {
   border: 0;
-  background: var(--brand-gradient, linear-gradient(135deg, #6d5efc, #19c3b1));
+  background: var(--brand-gradient, linear-gradient(135deg, #2563eb, #19c3b1));
   color: #fff;
 }
 

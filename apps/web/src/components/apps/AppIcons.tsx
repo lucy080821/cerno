@@ -60,9 +60,9 @@ export function AppIcon({ id, c }: { id: AppIconId; c: string }) {
       // Dashboard dùng đúng bảng màu thương hiệu (tím + ngọc), không theo vertical nào.
       return (
         <Svg>
-          <rect x="6" y="6" width="16" height="22" rx="4" fill="#6d5efc" />
+          <rect x="6" y="6" width="16" height="22" rx="4" fill="#2563eb" />
           <rect x="26" y="6" width="16" height="12" rx="4" fill="#19c3b1" />
-          <rect x="26" y="22" width="16" height="20" rx="4" fill="#6d5efc" opacity=".35" />
+          <rect x="26" y="22" width="16" height="20" rx="4" fill="#2563eb" opacity=".35" />
           <rect x="6" y="32" width="16" height="10" rx="4" fill="#19c3b1" opacity=".5" />
         </Svg>
       );

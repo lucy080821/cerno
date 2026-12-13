@@ -1,7 +1,7 @@
 /* Trang đăng nhập: thẻ trắng tối giản, góc bo lớn, nút dạng viên thuốc; màu theo logo Cerno. */
 .wrap {
   --ink: var(--brand-ink, #14162b);
-  --violet: #6d5efc;
+  --violet: #2563eb;
   --teal: #19c3b1;
   --edge: #e6e7ee;
   --soft-bg: #fafafc;
@@ -14,7 +14,7 @@
   gap: 18px;
   padding: 32px 20px;
   background:
-    radial-gradient(48% 36% at 18% 0%, rgba(109, 94, 252, 0.07), transparent 70%),
+    radial-gradient(48% 36% at 18% 0%, rgba(37, 99, 235, 0.07), transparent 70%),
     radial-gradient(40% 32% at 88% 100%, rgba(25, 195, 177, 0.07), transparent 70%),
     #f6f7fb;
   color: var(--ink);
@@ -100,7 +100,7 @@
 .link:focus-visible,
 .suggest:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(109, 94, 252, 0.28);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.28);
 }
 
 .or {
@@ -150,7 +150,7 @@
 .input:focus {
   outline: none;
   border-color: var(--ink);
-  box-shadow: 0 0 0 3px rgba(109, 94, 252, 0.16);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
 }
 
 .input:disabled {

@@ -323,7 +323,7 @@ function TableView({ widget, rows, theme, calc, remote, useRemote, mobile }: {
                       textAlign: cfg.format?.tableAlign ?? (view.numeric[ci] ? "right" : "left"),
                       borderColor: c.grid,
                       cursor: previewing && view.cols[ci] ? "pointer" : undefined,
-                      background: isPicked(view.cols[ci], cell) ? "rgba(109,94,252,0.16)" : undefined,
+                      background: isPicked(view.cols[ci], cell) ? "rgba(37, 99, 235,0.16)" : undefined,
                       fontWeight: isPicked(view.cols[ci], cell) ? 600 : undefined,
                     }}
                   >

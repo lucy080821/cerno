@@ -1,7 +1,7 @@
 /* Trang Sửa video (tông sáng, màu cố định theo logo). */
 .page {
   --ink: #14162b;
-  --violet: #6d5efc;
+  --violet: #2563eb;
   --line: rgba(20, 22, 43, 0.12);
   --muted: #5d6782;
   color: var(--ink);
@@ -135,5 +135,5 @@
 .bar2 > span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #6d5efc, #19c3b1);
+  background: linear-gradient(90deg, #2563eb, #19c3b1);
 }

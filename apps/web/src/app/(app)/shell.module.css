@@ -303,10 +303,10 @@
 /* Mục đang chọn: viên thuốc phủ gradient tím → ngọc của logo (mờ để chữ trắng vẫn đọc rõ), viền tím, icon ngọc. */
 .on,
 .on:hover {
-  background: linear-gradient(135deg, rgba(109, 94, 252, 0.42), rgba(25, 195, 177, 0.24));
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.42), rgba(25, 195, 177, 0.24));
   border-color: rgba(138, 126, 255, 0.55);
   color: #fff;
-  box-shadow: 0 6px 18px rgba(109, 94, 252, 0.28);
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28);
   font-weight: 600;
 }
 

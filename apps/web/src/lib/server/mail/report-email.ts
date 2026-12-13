@@ -221,7 +221,7 @@ function numberedActions(items: string[]): string {
     .map(
       (t, i) =>
         `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 8px;border:1px solid #e5e7eb;border-radius:8px"><tr>` +
-        `<td valign="top" width="40" style="padding:10px 0 10px 12px;${FONT}font-size:16px;line-height:1.4;font-weight:700;color:#6d5efc">${i + 1}.</td>` +
+        `<td valign="top" width="40" style="padding:10px 0 10px 12px;${FONT}font-size:16px;line-height:1.4;font-weight:700;color:#2563eb">${i + 1}.</td>` +
         `<td style="padding:10px 14px 10px 0;${FONT}font-size:14px;line-height:1.6;color:#1f2937">${para(t)}</td></tr></table>`,
     )
     .join("");
@@ -278,7 +278,7 @@ function insightsBlock(lang: Lang, ins: ReportEmailInsights | null | undefined):
         `<td style="padding:12px 14px;background:#ffffff;border:1px solid #e5e7eb;border-left:4px solid ${TONE_COLOR[it.tone]};border-radius:8px;${FONT}font-size:14px;line-height:1.55;color:#1f2937">` +
         `<div style="font-weight:700;color:#14162b">${e(x.title)}</div>` +
         `<div style="margin-top:3px;font-size:13px;color:#4b5563">${e(x.detail)}</div>` +
-        `<div style="margin-top:6px;font-size:13px"><strong style="color:#6d5efc">${e(t.tryLabel)}:</strong> ${e(x.tryIt)}</div>` +
+        `<div style="margin-top:6px;font-size:13px"><strong style="color:#2563eb">${e(t.tryLabel)}:</strong> ${e(x.tryIt)}</div>` +
         `</td></tr></table>`
       );
     })
@@ -286,7 +286,7 @@ function insightsBlock(lang: Lang, ins: ReportEmailInsights | null | undefined):
   return (
     h2(ins.heading?.[lang] ?? t.insights) +
     cards +
-    `<div style="margin:2px 0 0;${FONT}font-size:12px;line-height:1.5;color:#6b7280">${e(ins.note?.[lang] ?? t.insightsNote)} <a href="${e(ins.url)}" style="color:#6d5efc">${e(t.insightsMore)}</a></div>`
+    `<div style="margin:2px 0 0;${FONT}font-size:12px;line-height:1.5;color:#6b7280">${e(ins.note?.[lang] ?? t.insightsNote)} <a href="${e(ins.url)}" style="color:#2563eb">${e(t.insightsMore)}</a></div>`
   );
 }
 
@@ -317,7 +317,7 @@ function sectionsFor(lang: Lang, i: ReportEmailInput, dash: string, name: string
   }
   return [
     head,
-    h2(t.summary) + callout(para(text.executiveSummary), "#6d5efc", "#f4f3ff"),
+    h2(t.summary) + callout(para(text.executiveSummary), "#2563eb", "#f4f3ff"),
     fancy ? kpiCards(f, lang) : kpiTable(f, lang),
     text.highlights.length ? h2(t.highlights) + markedList(text.highlights, "✓", "#16a34a", "#16a34a", "#f0fdf4") : "",
     text.concerns.length ? h2(t.concerns) + markedList(text.concerns, "!", "#b45309", "#f59e0b", "#fffbeb") : "",
@@ -401,7 +401,7 @@ export function buildReportEmail(i: ReportEmailInput): BuiltEmail {
     sectionsFor("vi", i, dash, name, viText).join("") +
     languageBand(en.band) +
     sectionsFor("en", i, dash, name, enText).join("") +
-    `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:18px 0 6px"><tr><td style="border-radius:8px;background:#6d5efc">` +
+    `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:18px 0 6px"><tr><td style="border-radius:8px;background:#2563eb">` +
     `<a href="${e(i.dashboardUrl)}" style="display:inline-block;padding:12px 22px;${FONT}font-size:14px;font-weight:700;color:#ffffff;text-decoration:none">${vi.open} · ${en.open}</a></td></tr></table>` +
     (notes.length ? `<div style="margin-top:14px">${notes.map(noteHtml).join("")}</div>` : "") +
     p(`<span style="color:#6b7280">${vi.regards} / ${en.regards}<br>${e(app)}</span>`) +

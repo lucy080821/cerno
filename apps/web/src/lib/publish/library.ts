@@ -162,7 +162,7 @@ export function onPlatform(v: Pick<VideoItem, "posts">, platform: string): boole
 /**
  * Bảng màu thẻ (dịu, quanh màu logo). CHỈ THÊM VÀO CUỐI: màu người dùng chọn được lưu bằng số thứ tự trong bảng này.
  */
-export const TAG_COLORS = ["#6d5efc", "#19c3b1", "#f59e0b", "#ec4899", "#3b82f6", "#22c55e", "#a855f7", "#ef4444", "#64748b", "#0ea5e9"] as const;
+export const TAG_COLORS = ["#2563eb", "#19c3b1", "#f59e0b", "#ec4899", "#3b82f6", "#22c55e", "#a855f7", "#ef4444", "#64748b", "#0ea5e9"] as const;
 /** Màu người dùng chọn cho từng thẻ: tên thẻ → số thứ tự trong `TAG_COLORS`, hoặc màu tự chọn dạng `#rrggbb`. */
 export type TagColorValue = number | string;
 export type TagColorMap = Record<string, TagColorValue>;

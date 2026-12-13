@@ -295,11 +295,11 @@ export function VizInsight() {
       <div className={p.chartArea}>
         <svg viewBox="0 0 640 240" preserveAspectRatio="none" aria-hidden>
           <defs>
-            <linearGradient id="tr-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#6d5efc" stopOpacity=".26" /><stop offset="1" stopColor="#6d5efc" stopOpacity="0" /></linearGradient>
+            <linearGradient id="tr-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2563eb" stopOpacity=".26" /><stop offset="1" stopColor="#2563eb" stopOpacity="0" /></linearGradient>
           </defs>
           {[90, 190, 290, 390, 490, 590].map((x) => <path key={x} d={`M${x} 0V240`} stroke="rgba(20,22,43,.07)" strokeDasharray="3 5" />)}
           <path d="M0 170C60 160 90 180 130 150C170 120 190 130 240 100C290 70 320 110 360 80C400 50 420 70 470 40C520 14 560 30 640 20V240H0Z" fill="url(#tr-fill)" />
-          <path d="M0 170C60 160 90 180 130 150C170 120 190 130 240 100C290 70 320 110 360 80C400 50 420 70 470 40C520 14 560 30 640 20" fill="none" stroke="#6d5efc" strokeWidth="2.8" strokeLinecap="round" />
+          <path d="M0 170C60 160 90 180 130 150C170 120 190 130 240 100C290 70 320 110 360 80C400 50 420 70 470 40C520 14 560 30 640 20" fill="none" stroke="#2563eb" strokeWidth="2.8" strokeLinecap="round" />
         </svg>
         <div className={p.tip}><i /><span><small data-i18n-skip>Hôm qua</small><b>+12%</b></span></div>
         <div className={p.axis} aria-hidden data-i18n-skip>{["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map((d) => <span key={d}>{d}</span>)}</div>

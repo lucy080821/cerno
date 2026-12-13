@@ -1,6 +1,6 @@
 .fig { position: relative; width: 1120px; box-sizing: border-box; padding: 28px 32px 32px; background: linear-gradient(180deg, #f4f5fa, #eceefb); border-radius: 20px; color: #14162b; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; overflow: hidden; }
 .ribbon { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
-.badge { flex: none; height: 34px; padding: 0 14px; border-radius: 999px; background: linear-gradient(135deg, #6d5efc, #19c3b1); color: #fff; font-weight: 800; font-size: 14px; letter-spacing: .04em; display: grid; place-items: center; }
+.badge { flex: none; height: 34px; padding: 0 14px; border-radius: 999px; background: linear-gradient(135deg, #2563eb, #19c3b1); color: #fff; font-weight: 800; font-size: 14px; letter-spacing: .04em; display: grid; place-items: center; }
 .ribbon h2 { margin: 0; font-size: 26px; line-height: 1.2; }
 .ribbon p { margin: 3px 0 0; font-size: 15px; color: #5d6782; }
 .row { display: grid; gap: 20px; align-items: start; }
@@ -16,14 +16,14 @@
 .legend { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .legend li { display: flex; gap: 10px; align-items: flex-start; font-size: 16px; line-height: 1.45; }
 .legend b.n { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #e11d48; color: #fff; font-size: 13px; display: grid; place-items: center; margin-top: 1px; }
-.hint { margin: 14px 0 0; padding: 12px 16px; background: #fff; border-left: 4px solid #6d5efc; border-radius: 8px; font-size: 15px; color: #3a4260; }
+.hint { margin: 14px 0 0; padding: 12px 16px; background: #fff; border-left: 4px solid #2563eb; border-radius: 8px; font-size: 15px; color: #3a4260; }
 
 /* Bảng kiểu Excel */
 .xl { font-size: 13px; border-collapse: collapse; width: 100%; background: #fff; }
 .xl th, .xl td { border: 1px solid #d9dce8; padding: 5px 8px; white-space: nowrap; text-align: left; }
 .xl .col { background: #f1f2f8; color: #5d6782; text-align: center; font-weight: 600; }
 .xl .rowno { background: #f1f2f8; color: #5d6782; text-align: center; width: 28px; }
-.xl .head th, .xl th.h { background: #6d5efc; color: #fff; font-weight: 700; }
+.xl .head th, .xl th.h { background: #2563eb; color: #fff; font-weight: 700; }
 .xl td.num { text-align: right; }
 .xlTabs { display: flex; gap: 2px; padding: 6px 10px 0; background: #f1f2f8; border-top: 1px solid #d9dce8; font-size: 13px; }
 .xlTabs span { padding: 5px 14px; background: #e3e5f1; border-radius: 6px 6px 0 0; color: #5d6782; }
@@ -39,21 +39,21 @@
 .input.ok { border-color: #059669; background: #ecfdf5; }
 .btns { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
 .btn { position: relative; padding: 9px 18px; border-radius: 9px; font-weight: 700; font-size: 14px; border: 1px solid rgba(20,22,43,.18); background: #fff; }
-.btn.primary { background: #6d5efc; border-color: #6d5efc; color: #fff; }
+.btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
 .tick { color: #059669; font-weight: 800; }
 .types { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
 .types th, .types td { text-align: left; padding: 5px 8px; border-bottom: 1px solid rgba(20,22,43,.1); white-space: nowrap; }
 .types th small { display: block; font-weight: 400; color: #6b7390; }
-.chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #eef0ff; color: #4b3fd6; }
+.chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #eff6ff; color: #4b3fd6; }
 
 /* Tổng quan các bước */
 .flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
 .flowCard { background: #fff; border: 1px solid rgba(20,22,43,.12); border-radius: 16px; padding: 18px 14px 16px; text-align: center; box-shadow: 0 6px 18px rgba(20,22,43,.08); position: relative; }
 .flowCard .ic { width: 64px; height: 64px; margin: 0 auto 10px; padding: 12px; border-radius: 18px; background: #f4f5fa; border: 1px solid rgba(20,22,43,.1); box-sizing: border-box; }
-.flowCard .no { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: #6d5efc; color: #fff; font-weight: 800; font-size: 13px; padding: 2px 10px; border-radius: 999px; }
+.flowCard .no { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: #2563eb; color: #fff; font-weight: 800; font-size: 13px; padding: 2px 10px; border-radius: 999px; }
 .flowCard h4 { margin: 0 0 6px; font-size: 17px; }
 .flowCard p { margin: 0; font-size: 14px; color: #5d6782; line-height: 1.4; }
-.arrow { position: absolute; right: -15px; top: 42%; color: #6d5efc; font-size: 22px; font-weight: 800; z-index: 2; }
+.arrow { position: absolute; right: -15px; top: 42%; color: #2563eb; font-size: 22px; font-weight: 800; z-index: 2; }
 
 .shot { display: block; width: 100%; height: auto; }
 .shareGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
@@ -62,7 +62,7 @@
 .card p { margin: 0 0 10px; font-size: 14px; color: #5d6782; line-height: 1.45; }
 .code { background: #14162b; color: #cfd3ee; border-radius: 8px; padding: 10px 12px; font: 12px/1.5 ui-monospace, Menlo, monospace; word-break: break-all; }
 .toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
-.sw { width: 36px; height: 20px; border-radius: 999px; background: #6d5efc; position: relative; }
+.sw { width: 36px; height: 20px; border-radius: 999px; background: #2563eb; position: relative; }
 .sw::after { content: ""; position: absolute; right: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
 
 /* Trang /guide */
@@ -75,7 +75,7 @@
 .page img.fig { display: block; width: 100%; height: auto; border-radius: 16px; margin-top: 14px; border: 1px solid rgba(20,22,43,.12); }
 .page ol, .page ul { color: #3a4260; line-height: 1.6; }
 .page .faq b { display: block; margin-top: 12px; }
-.page a { color: #6d5efc; }
+.page a { color: #2563eb; }
 @media (max-width: 760px) { .page { padding: 16px; } }
 .tapHint { display: none; margin: 10px 0 0; font-size: .85rem; color: #6b7390; }
 @media (max-width: 760px) {
@@ -87,16 +87,16 @@
 /* Hướng dẫn riêng từng subdomain (VerticalGuide) */
 .vgTop { display: flex; align-items: center; gap: 12px; }
 .vgTop .spacer { flex: 1; }
-.vgBadge { display: inline-flex; align-items: center; gap: 8px; margin: 18px 0 0; padding: 4px 12px; border-radius: 999px; font-size: .85rem; font-weight: 700; background: color-mix(in srgb, var(--vg, #6d5efc) 12%, #fff); color: var(--vg, #6d5efc); }
-.vgBadge i { width: 8px; height: 8px; border-radius: 50%; background: var(--vg, #6d5efc); }
+.vgBadge { display: inline-flex; align-items: center; gap: 8px; margin: 18px 0 0; padding: 4px 12px; border-radius: 999px; font-size: .85rem; font-weight: 700; background: color-mix(in srgb, var(--vg, #2563eb) 12%, #fff); color: var(--vg, #2563eb); }
+.vgBadge i { width: 8px; height: 8px; border-radius: 50%; background: var(--vg, #2563eb); }
 .page .vgBadge + h1 { margin-top: 10px; }
 .vgToc { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; }
 .vgToc a { padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(20,22,43,.14); font-size: .88rem; text-decoration: none; color: #14162b; background: #fff; }
-.vgToc a:hover { border-color: var(--vg, #6d5efc); color: var(--vg, #6d5efc); }
+.vgToc a:hover { border-color: var(--vg, #2563eb); color: var(--vg, #2563eb); }
 .vgTable { width: 100%; max-width: 780px; border-collapse: collapse; font-size: .92rem; margin-top: 10px; }
 .vgTable th, .vgTable td { text-align: left; padding: 7px 10px; border-bottom: 1px solid rgba(20,22,43,.1); vertical-align: top; }
 .vgTable th { color: #5d6782; font-weight: 600; font-size: .82rem; }
 .vgTable td:first-child { white-space: nowrap; font-weight: 600; }
-.vgReq { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .75rem; font-weight: 700; background: #eef0ff; color: #4b3fd6; }
+.vgReq { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .75rem; font-weight: 700; background: #eff6ff; color: #4b3fd6; }
 .vgOpt { color: #6b7390; font-size: .8rem; }
 .page h3.vgSub { font-size: 1rem; margin: 18px 0 0; }

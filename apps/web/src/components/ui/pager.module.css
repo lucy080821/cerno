@@ -49,7 +49,7 @@
 .on,
 .on:disabled {
   opacity: 1;
-  background: var(--brand-a, #6d5efc);
+  background: var(--brand-a, #2563eb);
   border-color: transparent;
   color: #fff;
   cursor: default;

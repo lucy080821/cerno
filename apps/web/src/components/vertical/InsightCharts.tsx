@@ -75,7 +75,7 @@ function WeeklyLine({ points }: { points: { label: string; value: number }[] }) 
   );
 }
 
-const PALETTE = ["#6d5efc", "#19c3b1", "#f59e0b", "#ef4444", "#3b82f6", "#ec4899", "#94a3b8"];
+const PALETTE = ["#2563eb", "#19c3b1", "#f59e0b", "#ef4444", "#3b82f6", "#ec4899", "#94a3b8"];
 
 /** Đường xu hướng nhỏ để gắn vào thẻ số liệu. */
 export function Sparkline({ points }: { points: { value: number }[] }) {
