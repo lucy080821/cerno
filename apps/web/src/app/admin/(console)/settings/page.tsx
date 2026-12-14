@@ -93,7 +93,7 @@ function SecurityTab() {
         <h3>Cách trang này được bảo vệ</h3>
         <ul className={s.hint} style={{ margin: 0, paddingLeft: 18, lineHeight: 1.8 }}>
           <li>Chỉ mở ở admin.cerno.cloud; ở mọi host khác /admin trả 404.</li>
-          <li>Phải đăng nhập Cerno, có tên trong danh sách admin và vượt xác thực hai lớp (mã 6 số từ ứng dụng trên điện thoại).</li>
+          <li>Phải đăng nhập Cerno, có tên trong danh sách admin và nhập mã 6 số từ ứng dụng trên điện thoại; mã phải nhập lại sau mỗi 8 giờ.</li>
           <li>Thiết bị xác thực là điện thoại của từng admin. Muốn đổi điện thoại: nhờ owner chạy SQL gỡ yếu tố cũ (docs/admin-panel.md), rồi đăng ký lại.</li>
           <li>Mọi thao tác ghi đều kiểm quyền theo vai trò, kiểm cùng nguồn (chống gọi chéo trang) và vào nhật ký.</li>
           <li>Phản hồi không được lưu bộ nhớ đệm và không cho công cụ tìm kiếm lập chỉ mục.</li>

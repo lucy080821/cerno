@@ -5,7 +5,7 @@ Cùng một app Next.js, chỉ phục vụ ở host `admin.<tên miền gốc>` 
 ## Bảo vệ (3 lớp)
 1. Đăng nhập Supabase (cookie dùng chung `.cerno.cloud`; chưa đăng nhập thì cổng chỉ dẫn sang `cerno.cloud/login`).
 2. Có dòng trong `admin_users` (role `owner|admin|support|viewer`, bảng quyền ở `lib/admin/roles.ts`).
-3. Phiên TOTP (AAL2, Supabase MFA): lần đầu đăng ký ứng dụng xác thực (Google/Microsoft Authenticator, Authy, 1Password...), sau đó nhập mã 6 số.
+3. Phiên TOTP (AAL2, Supabase MFA), phải nhập lại sau 8 giờ (`lib/admin/mfa.ts`): lần đầu đăng ký ứng dụng xác thực (Google/Microsoft Authenticator, Authy, 1Password...), sau đó nhập mã 6 số.
 Mọi API ghi kiểm quyền + cùng origin + ghi `admin_audit_log`.
 
 ## Cài đặt lần đầu

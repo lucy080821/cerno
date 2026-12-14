@@ -3,13 +3,14 @@ import { cache } from "react";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { totpFresh } from "@/lib/admin/mfa";
 import { can, isAdminRole, type AdminPermission, type AdminRole } from "@/lib/admin/roles";
 
 /**
  * Trạng thái truy cập trang quản trị. Ba lớp, thiếu lớp nào cũng không vào được:
  *  1. đăng nhập Supabase (cookie dùng chung .cerno.cloud);
  *  2. có tên trong `admin_users` (chỉ thêm bằng SQL hoặc bởi owner);
- *  3. phiên đã xác thực TOTP (AAL2). Chưa đăng ký thiết bị thì phải đăng ký trước.
+ *  3. phiên đã xác thực TOTP (AAL2) trong 8 giờ gần nhất. Chưa đăng ký thiết bị thì phải đăng ký trước.
  * Việc kiểm host (admin.cerno.cloud) làm ở middleware.
  */
 export type AdminState =
@@ -29,7 +30,8 @@ export const getAdminState = cache(async (): Promise<AdminState> => {
   if (!row || !isAdminRole(row.role)) return { status: "not_admin", email };
   const role = row.role;
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (aal?.currentLevel === "aal2") return { status: "ok", userId: user.id, email, role };
+  // AAL2 chỉ có giá trị 8 giờ kể từ lần nhập mã gần nhất; quá hạn thì hỏi lại mã.
+  if (aal?.currentLevel === "aal2" && totpFresh(aal.currentAuthenticationMethods)) return { status: "ok", userId: user.id, email, role };
   const { data: factors } = await supabase.auth.mfa.listFactors();
   const totp = factors?.totp?.[0];
   if (!totp) return { status: "need_enroll", email, role };
