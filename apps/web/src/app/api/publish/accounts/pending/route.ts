@@ -31,6 +31,8 @@ export async function POST(req: Request) {
   const p = await loadPending(admin, { id: parsed.data.id, workspaceId: auth.workspaceId, userId: auth.user.id });
   if (!p) return jsonError("Phiên chọn Page đã hết hạn. Hãy kết nối lại.", 404);
   const chosen = p.accounts.filter((a) => parsed.data.accountIds.includes(a.accountId));
+  // Mỗi kênh chỉ có một tài khoản cho mỗi nền tảng: đăng nhập một lần chỉ nối được MỘT Page vào kênh đã chọn.
+  if (p.channelId && chosen.length > 1) return jsonError("Mỗi kênh chỉ có một tài khoản cho mỗi nền tảng. Hãy chọn một Page; muốn nối thêm Page khác, hãy thêm kênh mới.", 400);
   let saved = 0;
   try {
     for (const a of chosen) {
@@ -40,6 +42,7 @@ export async function POST(req: Request) {
         provider: p.provider,
         account: { accountId: a.accountId, accountName: a.accountName },
         tokens: a.tokens,
+        channelId: p.channelId,
       });
       saved++;
     }

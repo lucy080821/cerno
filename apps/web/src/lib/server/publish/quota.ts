@@ -1,11 +1,11 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PLAN_LIMITS } from "@/lib/limits";
-import { CHANNEL_PROVIDERS, channelViolation, storageViolation, type Plan, type PlanViolation } from "@/lib/plan";
+import { channelViolation, storageViolation, type Plan, type PlanViolation } from "@/lib/plan";
 import { planForWorkspace } from "@/lib/server/plan";
 
 /**
- * Hạn mức của app quản lý media theo gói: số kênh đăng bài kết nối cùng lúc và tổng dung lượng thư viện.
+ * Hạn mức của app quản lý media theo gói: số kênh (nhóm tài khoản của một thương hiệu trên nhiều nền tảng) và tổng dung lượng thư viện.
  * Đếm bằng service role. Lỗi đếm (vd cột chưa có) thì KHÔNG chặn: mất giới hạn chứ không mất tính năng.
  */
 
@@ -15,14 +15,9 @@ export interface MediaUsage {
   storageBytes: number;
 }
 
-/** Số kênh đăng bài đang kết nối (không tính kết nối đã bị thu hồi). null nếu không đếm được. */
+/** Số KÊNH (nhóm tài khoản của một thương hiệu, bảng social_channels) của workspace. null nếu không đếm được (chưa chạy migration 0042). */
 export async function channelCount(admin: SupabaseClient, workspaceId: string): Promise<number | null> {
-  const { count, error } = await admin
-    .from("oauth_connections")
-    .select("id", { count: "exact", head: true })
-    .eq("workspace_id", workspaceId)
-    .eq("status", "active")
-    .in("provider", [...CHANNEL_PROVIDERS]);
+  const { count, error } = await admin.from("social_channels").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId);
   return error ? null : (count ?? 0);
 }
 

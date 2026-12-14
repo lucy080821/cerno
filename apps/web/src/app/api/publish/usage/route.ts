@@ -7,7 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Gói hiện tại và mức đã dùng: số kênh đăng bài, dung lượng thư viện (thanh bên, tab Tài khoản, hộp thoại tải lên). */
+/** Gói hiện tại và mức đã dùng: số kênh, dung lượng thư viện (thanh bên, tab Tài khoản, hộp thoại tải lên). */
 export async function GET(req: Request) {
   const auth = await guard(req);
   if (auth instanceof NextResponse) return auth;

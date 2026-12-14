@@ -541,7 +541,7 @@ export function Composer({
                           <option value="">Chọn tài khoản…</option>
                           {accs.map((a) => (
                             <option key={a.id} value={a.id} disabled={a.status !== "active"} data-i18n-skip>
-                              {a.accountName ?? a.accountId}
+                              {a.channelName ? `${a.channelName} · ` : ""}{a.accountName ?? a.accountId}
                               {a.status !== "active" ? " (cần kết nối lại)" : ""}
                             </option>
                           ))}

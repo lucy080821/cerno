@@ -14,14 +14,14 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: `Gói Miễn phí và Trả phí | ${site.name}`,
-  description: `So sánh gói Miễn phí và Trả phí của ${site.name}: số kênh đăng bài và dung lượng thư viện media.`,
+  description: `So sánh gói Miễn phí và Trả phí của ${site.name}: số kênh và dung lượng thư viện media.`,
 };
 
 const money = (n: number) => `${n.toLocaleString("vi-VN")} đồng`;
 
 /**
  * Một dòng so sánh. `true`/`false` = có/không (vẽ dấu ✓ hoặc gạch), chuỗi = hạn mức cụ thể.
- * Chỉ hai thứ thật sự khác nhau giữa các gói: số kênh đăng bài và dung lượng (nguồn: PLAN_LIMITS).
+ * Chỉ hai thứ thật sự khác nhau giữa các gói: số kênh và dung lượng (nguồn: PLAN_LIMITS).
  */
 type Cell = string | boolean;
 type Row = { label: string; hint?: string; free: Cell; paid: Cell };
@@ -43,7 +43,7 @@ export default function UpgradePage() {
     {
       title: "Giới hạn theo gói",
       rows: [
-        { label: "Kênh đăng bài kết nối cùng lúc", hint: "Mỗi Fanpage, kênh YouTube, tài khoản TikTok, Instagram hoặc LinkedIn là một kênh", free: `${f.maxChannels} kênh`, paid: `${p.maxChannels} kênh` },
+        { label: "Số kênh", hint: "Mỗi kênh là một thương hiệu, gồm tài khoản Facebook, YouTube, TikTok, Instagram, LinkedIn của thương hiệu đó", free: `${f.maxChannels} kênh`, paid: `${p.maxChannels} kênh` },
         { label: "Dung lượng thư viện media", hint: "Tổng video, ảnh và bản video có phụ đề", free: formatBytes(f.storageBytes), paid: formatBytes(p.storageBytes) },
       ],
     },
@@ -61,14 +61,14 @@ export default function UpgradePage() {
   ];
 
   const freeHas = [
-    `${f.maxChannels} kênh đăng bài (Fanpage, YouTube, TikTok, Instagram hoặc LinkedIn)`,
+    `${f.maxChannels} kênh: một thương hiệu đăng được lên Facebook, YouTube, TikTok, Instagram, LinkedIn`,
     `Thư viện ${formatBytes(f.storageBytes)} cho video và ảnh`,
     "Hẹn giờ, lịch đăng, sửa video nhanh, phụ đề tự động",
     "Caption và hook bằng AI (khoá AI của bạn)",
   ];
   const paidHas = [
     "Mọi thứ của gói Miễn phí",
-    `${p.maxChannels} kênh đăng bài cùng lúc, đủ cho nhiều Fanpage và nhiều nền tảng`,
+    `${p.maxChannels} kênh, mỗi kênh đủ các nền tảng`,
     `Thư viện ${formatBytes(p.storageBytes)}, thoải mái cho video dài và bản có phụ đề`,
   ];
 
@@ -83,7 +83,7 @@ export default function UpgradePage() {
           <h1>Gói Miễn phí và Trả phí</h1>
           <p>
             <strong>Hãy dùng thử gói Miễn phí trước.</strong> Mọi tính năng đều có ở cả hai gói. Gói Trả phí chỉ khác ở chỗ bạn
-            quản lý được nhiều kênh hơn và lưu được nhiều media hơn. Một giá cố định cho cả workspace.
+            quản lý được nhiều thương hiệu (kênh) hơn và lưu được nhiều media hơn. Một giá cố định cho cả workspace.
           </p>
         </div>
 

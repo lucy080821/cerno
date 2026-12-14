@@ -80,13 +80,13 @@ export function formatBytes(bytes: number): string {
 }
 
 /**
- * Kiểm số kênh đăng bài. `active` = số kênh đang kết nối. Chỉ chặn việc THÊM kênh mới: workspace bị hạ gói giữ nguyên kênh cũ
- * nhưng không thêm được.
+ * Kiểm số KÊNH. Một kênh là nhóm tài khoản của cùng một thương hiệu trên nhiều nền tảng (mỗi nền tảng tối đa một tài khoản), `active` = số kênh
+ * hiện có. Chỉ chặn việc THÊM kênh mới: workspace bị hạ gói giữ nguyên kênh cũ nhưng không thêm được.
  */
 export function channelViolation(plan: Plan, active: number): PlanViolation | null {
   const l = limitsOf(plan);
   if (active < l.maxChannels) return null;
-  return violation(`Gói ${l.label} chỉ kết nối tối đa ${l.maxChannels} kênh đăng bài. Hãy ngắt kết nối một kênh hoặc nâng cấp để thêm kênh.`);
+  return violation(`Gói ${l.label} chỉ có tối đa ${l.maxChannels} kênh (mỗi kênh gồm các tài khoản Facebook, YouTube, TikTok... của cùng một thương hiệu). Hãy xoá một kênh hoặc nâng cấp để thêm kênh.`);
 }
 
 /** Kiểm dung lượng media: `used` đang dùng, `adding` sắp thêm (byte). */

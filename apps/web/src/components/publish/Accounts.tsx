@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { VISIBLE_PLATFORMS, PLATFORM_LABEL, PLATFORM_PROVIDER, type AccountItem, type Platform } from "@/lib/publish/types";
+import { VISIBLE_PLATFORMS, PLATFORM_LABEL, PLATFORM_PROVIDER, type AccountItem, type ChannelItem, type Platform } from "@/lib/publish/types";
+import { showPlanLimit } from "@/lib/upgrade";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { vnDateTime } from "@/lib/format/vn-time";
 import { Spinner } from "@/components/Spinner";
@@ -39,7 +40,7 @@ const ADD_TITLE = { page: "Thêm Fanpage", channel: "Thêm kênh", account: "Th�
 
 /** Số ngày còn lại tới mốc phải kết nối lại (làm tròn lên). */
 const daysLeft = (iso: string) => Math.ceil((Date.parse(iso) - Date.now()) / 86400_000);
-const startUrl = (p: Platform) => `/api/oauth/${PLATFORM_PROVIDER[p]}/start?return=/publish`;
+const startUrl = (p: Platform, channelId?: string | null) => `/api/oauth/${PLATFORM_PROVIDER[p]}/start?return=/publish${channelId ? `&channel=${encodeURIComponent(channelId)}` : ""}`;
 const initial = (name: string) => (name.replace(/^@/, "").trim()[0] ?? "?").toUpperCase();
 
 /**
@@ -73,40 +74,176 @@ export function Accounts({ data, pick, onPicked }: { data: PublishData; pick: st
   const usage = useUsageStore((u) => u.usage);
   const total = data.accounts.length;
   const platformsUsed = new Set(data.accounts.map((x) => x.platform)).size;
+  const channels = data.channels;
+  const full = !!usage && usage.channels.used >= usage.channels.max;
+
+  async function addChannel() {
+    const name = await dialog.prompt({
+      title: "Thêm kênh",
+      label: "Tên kênh (thương hiệu hoặc người sáng tạo, ví dụ \"Cerno Beauty\")",
+      defaultValue: `Kênh ${(channels?.length ?? 0) + 1}`,
+      confirmText: "Tạo kênh",
+      validate: (v: string) => (v.trim() ? null : "Hãy nhập tên kênh."),
+    });
+    if (name === null) return;
+    setBusy("channel");
+    try {
+      await api.createChannel(name.trim());
+      await data.reload();
+    } catch (e) {
+      if (e instanceof ApiError && e.body.code === "plan_limit") await showPlanLimit(dialog, e.message);
+      else await dialog.alert({ title: "Không tạo được kênh", message: e instanceof ApiError ? e.message : "Thử lại sau." });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function renameChannel(c: ChannelItem) {
+    const name = await dialog.prompt({ title: "Đổi tên kênh", label: "Tên kênh", defaultValue: c.name, confirmText: "Lưu", validate: (v: string) => (v.trim() ? null : "Hãy nhập tên kênh.") });
+    if (name === null || name.trim() === c.name) return;
+    try {
+      await api.renameChannel(c.id, name.trim());
+      await data.reload();
+    } catch (e) {
+      await dialog.alert({ title: "Không đổi được tên", message: e instanceof ApiError ? e.message : "Thử lại sau." });
+    }
+  }
+
+  async function removeChannel(c: ChannelItem) {
+    const ok = await dialog.confirm({ title: "Xoá kênh?", message: `Kênh "${c.name}" sẽ bị xoá. Bài đã đăng không bị ảnh hưởng.`, confirmText: "Xoá kênh", tone: "danger" });
+    if (!ok) return;
+    try {
+      await api.deleteChannel(c.id);
+      await data.reload();
+    } catch (e) {
+      await dialog.alert({ title: "Không xoá được kênh", message: e instanceof ApiError ? e.message : "Thử lại sau." });
+    }
+  }
+
+  const unassigned = channels ? data.accounts.filter((x) => !x.channelId || !channels.some((c) => c.id === x.channelId)) : [];
 
   return (
     <div className={a.wrap}>
       {pick && <PagePicker id={pick} onDone={async () => { onPicked(); await data.reload(); }} />}
       <div className={a.toolbar}>
         <div>
-          <h2 className={a.h2}>Tài khoản đã kết nối</h2>
+          <h2 className={a.h2}>{channels ? "Kênh của bạn" : "Tài khoản đã kết nối"}</h2>
           <p className={a.sub}>
-            {total ? `${total} tài khoản trên ${platformsUsed} nền tảng. Cerno đăng bài bằng các tài khoản này.` : "Chưa kết nối tài khoản nào. Kết nối ít nhất một nền tảng để bắt đầu đăng bài."}
+            {channels
+              ? "Mỗi kênh là một thương hiệu hoặc người sáng tạo, gồm các tài khoản Facebook, YouTube, TikTok, Instagram, LinkedIn của họ (mỗi nền tảng một tài khoản). Cerno đăng bài bằng các tài khoản này."
+              : total
+                ? `${total} tài khoản trên ${platformsUsed} nền tảng. Cerno đăng bài bằng các tài khoản này.`
+                : "Chưa kết nối tài khoản nào. Kết nối ít nhất một nền tảng để bắt đầu đăng bài."}
           </p>
         </div>
-        <button className={a.addBtn} onClick={() => setAdding(true)}>
-          <span aria-hidden>＋</span> Thêm kết nối
-        </button>
+        {channels ? (
+          <button className={a.addBtn} onClick={() => void addChannel()} disabled={busy === "channel"}>
+            <span aria-hidden>＋</span> Thêm kênh
+          </button>
+        ) : (
+          <button className={a.addBtn} onClick={() => setAdding(true)}>
+            <span aria-hidden>＋</span> Thêm kết nối
+          </button>
+        )}
       </div>
 
-      {usage && (
-        <div className={a.planBar} data-full={usage.channels.used >= usage.channels.max}>
-          <span>{`${usage.channels.used} trên ${usage.channels.max} kênh đăng bài · Gói ${usage.planLabel}`}</span>
+      {usage && channels && (
+        <div className={a.planBar} data-full={full}>
+          <span>{`${usage.channels.used} trên ${usage.channels.max} kênh · Gói ${usage.planLabel}`}</span>
           {usage.plan === "free" && <Link href="/upgrade" className={a.planLink}>Nâng cấp để có thêm kênh</Link>}
         </div>
       )}
 
-      <div className={a.grid}>
-        {VISIBLE_PLATFORMS.map((p) => (
-          <PlatformCard key={p} platform={p} accounts={data.accounts.filter((x) => x.platform === p)} ready={data.configured[p]} busy={busy} onDisconnect={disconnect} />
-        ))}
-      </div>
+      {channels ? (
+        <div className={a.grid}>
+          {channels.length === 0 && <p className={a.sub}>Chưa có kênh nào. Bấm "Thêm kênh" để bắt đầu, rồi kết nối tài khoản các nền tảng vào kênh đó.</p>}
+          {channels.map((c) => (
+            <ChannelCard key={c.id} channel={c} accounts={data.accounts.filter((x) => x.channelId === c.id)} configured={data.configured} busy={busy} onDisconnect={disconnect} onRename={renameChannel} onDelete={removeChannel} />
+          ))}
+          {unassigned.length > 0 && (
+            <section className={a.card}>
+              <header className={a.cardHead}>
+                <div className={a.cardTitle}><strong>Chưa thuộc kênh nào</strong></div>
+              </header>
+              <ul className={a.list}>
+                {unassigned.map((x) => (
+                  <li key={x.id} className={a.item}>
+                    <Avatar id={x.id} name={x.accountName ?? x.accountId} />
+                    <div className={a.itemMain}>
+                      <span className={a.name} data-i18n-skip>{x.accountName ?? x.accountId}</span>
+                      <span className={a.state}>{PLATFORM_LABEL[x.platform]}</span>
+                    </div>
+                    <button className={a.ghostDanger} disabled={busy === x.id} onClick={() => void disconnect(x)}>Ngắt kết nối</button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      ) : (
+        <div className={a.grid}>
+          {VISIBLE_PLATFORMS.map((p) => (
+            <PlatformCard key={p} platform={p} accounts={data.accounts.filter((x) => x.platform === p)} ready={data.configured[p]} busy={busy} onDisconnect={disconnect} />
+          ))}
+        </div>
+      )}
+
+      {channels && <InstagramSteps />}
 
       {data.accounts.some((x) => x.platform === "tiktok" || x.platform === "youtube") && (
         <div className={`${s.notice} ${s.info}`}>Trong thời gian Cerno chờ TikTok và Google duyệt, bài đăng có thể ở chế độ riêng tư. Bạn tự đổi sang công khai trong app TikTok hoặc YouTube Studio.</div>
       )}
       {adding && <AddConnection data={data} onClose={() => setAdding(false)} />}
     </div>
+  );
+}
+
+function ChannelCard({ channel, accounts, configured, busy, onDisconnect, onRename, onDelete }: {
+  channel: ChannelItem; accounts: AccountItem[]; configured: Record<Platform, boolean>; busy: string | null;
+  onDisconnect: (x: AccountItem) => void; onRename: (c: ChannelItem) => void; onDelete: (c: ChannelItem) => void;
+}) {
+  return (
+    <section className={a.card}>
+      <header className={a.cardHead}>
+        <div className={a.cardTitle}>
+          <strong data-i18n-skip>{channel.name}</strong>
+          <span className={a.formats}>{`${accounts.length} trên ${VISIBLE_PLATFORMS.length} nền tảng`}</span>
+        </div>
+        <button className={a.ghost} onClick={() => onRename(channel)} title="Đổi tên kênh">Đổi tên</button>
+        {accounts.length === 0 && <button className={a.ghostDanger} onClick={() => onDelete(channel)}>Xoá kênh</button>}
+      </header>
+      <ul className={a.list}>
+        {VISIBLE_PLATFORMS.map((p) => {
+          const x = accounts.find((acc) => acc.platform === p);
+          return (
+            <li key={p} className={a.item}>
+              <span className={a.logo}><PlatformIcon platform={p} size={22} /></span>
+              {x ? (
+                <>
+                  <div className={a.itemMain}>
+                    <span className={a.name} data-i18n-skip>{x.accountName ?? x.accountId}</span>
+                    <span className={a.state}>
+                      {x.status === "revoked" ? <span className={s.dot} data-s="failed">Cần kết nối lại</span> : x.reconnectBy ? <ReconnectBy iso={x.reconnectBy} /> : <span className={s.dot} data-s="published">Đang hoạt động</span>}
+                    </span>
+                    {x.status === "revoked" && x.lastError && <span className={a.err} data-i18n-skip>{x.lastError}</span>}
+                  </div>
+                  {x.status === "revoked" && configured[p] && <a className={a.ghost} href={startUrl(p, channel.id)}>Kết nối lại</a>}
+                  <button className={a.ghostDanger} disabled={busy === x.id} onClick={() => onDisconnect(x)}>{busy === x.id ? "Đang ngắt…" : "Ngắt kết nối"}</button>
+                </>
+              ) : (
+                <>
+                  <div className={a.itemMain}>
+                    <span className={a.name}>{PLATFORM_LABEL[p]}</span>
+                    <span className={a.state}>{FORMATS[p]}</span>
+                  </div>
+                  {configured[p] ? <a className={a.connect} href={startUrl(p, channel.id)}>{`Kết nối ${PLATFORM_LABEL[p]}`}</a> : <span className={a.off} title="Chưa cấu hình trên máy chủ">Chưa bật</span>}
+                </>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -269,7 +406,7 @@ function PagePicker({ id, onDone }: { id: string; onDone: () => Promise<void> })
 
   return (
     <div className={s.panel}>
-      <div className={s.panelTitle}>Chọn Fanpage muốn kết nối</div>
+      <div className={s.panelTitle}>Chọn tài khoản muốn kết nối vào kênh này (mỗi kênh một tài khoản cho mỗi nền tảng)</div>
       {error && <div className={`${s.notice} ${s.err}`}>{error}</div>}
       {!pages && !error && <Spinner />}
       {pages && (
@@ -278,20 +415,16 @@ function PagePicker({ id, onDone }: { id: string; onDone: () => Promise<void> })
           {pages.map((p) => (
             <label key={p.id} className={s.check}>
               <input
-                type="checkbox"
+                type="radio"
+                name="page"
                 checked={chosen.has(p.id)}
-                onChange={(e) => setChosen((c) => {
-                  const n = new Set(c);
-                  if (e.target.checked) n.add(p.id);
-                  else n.delete(p.id);
-                  return n;
-                })}
+                onChange={() => setChosen(new Set([p.id]))}
               />
               <span data-i18n-skip>{p.name}</span>
             </label>
           ))}
           <div className={s.row}>
-            <button className={`${s.btn} ${s.primary}`} disabled={busy || chosen.size === 0} onClick={save}>{busy ? "Đang lưu…" : `Kết nối ${chosen.size} Page`}</button>
+            <button className={`${s.btn} ${s.primary}`} disabled={busy || chosen.size === 0} onClick={save}>{busy ? "Đang lưu…" : "Kết nối"}</button>
             <button className={s.btn} disabled={busy} onClick={() => void onDone()}>Bỏ qua</button>
           </div>
         </div>

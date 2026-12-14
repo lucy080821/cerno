@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { decrypt, encrypt } from "@/lib/server/crypto";
 import { getProvider } from "./registry";
 import { isChannelProvider } from "@/lib/plan";
-import { checkChannelRoom } from "@/lib/server/publish/quota";
+import { channelBelongs } from "@/lib/server/publish/channels";
 import { OAuthError, type AccountInfo, type TokenSet } from "./types";
 
 /** Làm mới access token khi còn dưới ngưỡng này trước lúc hết hạn. */
@@ -24,7 +24,7 @@ export interface ConnectionInfo {
 /** Lưu (hoặc cập nhật) một kết nối. Lần cấp quyền lại mà Google không trả refresh token thì giữ token cũ. */
 export async function saveConnection(
   admin: SupabaseClient,
-  args: { workspaceId: string; userId: string; provider: string; account: AccountInfo; tokens: TokenSet },
+  args: { workspaceId: string; userId: string; provider: string; account: AccountInfo; tokens: TokenSet; channelId?: string | null },
 ): Promise<string> {
   const { workspaceId, userId, provider, account, tokens } = args;
   const { data: existing } = await admin
@@ -56,19 +56,26 @@ export async function saveConnection(
     last_error: null,
     updated_at: new Date().toISOString(),
   };
+  // Kênh: mỗi kênh chỉ có một tài khoản cho mỗi nền tảng (migration 0042). Bỏ qua khi chưa có bảng kênh.
+  let channelId: string | null = null;
+  if (isChannelProvider(provider) && args.channelId) {
+    const ok = await channelBelongs(admin, workspaceId, args.channelId);
+    if (ok === false) throw new OAuthError("Không tìm thấy kênh này.", "failed", 404);
+    if (ok) {
+      const { data: taken } = await admin.from("oauth_connections").select("id").eq("channel_id", args.channelId).eq("provider", provider).maybeSingle();
+      if (taken && taken.id !== existing?.id) throw new OAuthError("Kênh này đã có tài khoản của nền tảng đó. Hãy ngắt kết nối tài khoản cũ hoặc chọn kênh khác.", "failed", 409);
+      channelId = args.channelId;
+    }
+  }
   if (existing) {
-    const { error } = await admin.from("oauth_connections").update(row).eq("id", existing.id as string);
+    // Kết nối lại tài khoản đã có: giữ kênh cũ, trừ khi người dùng chọn kênh khác.
+    const { error } = await admin.from("oauth_connections").update({ ...row, ...(channelId ? { channel_id: channelId } : {}) }).eq("id", existing.id as string);
     if (error) throw new OAuthError("Không lưu được kết nối.", "failed", 500);
     return existing.id as string;
   }
-  // Kênh đăng bài tính theo gói (Miễn phí 1, Trả phí 5); kết nối lại một kênh đã có thì không đi qua đây.
-  if (isChannelProvider(provider)) {
-    const full = await checkChannelRoom(admin, workspaceId);
-    if (full) throw new OAuthError(full.message, "plan_limit", 403);
-  }
   const { count } = await admin.from("oauth_connections").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId);
   if ((count ?? 0) >= MAX_CONNECTIONS) throw new OAuthError(`Đã đạt giới hạn ${MAX_CONNECTIONS} tài khoản kết nối.`, "failed", 403);
-  const { data, error } = await admin.from("oauth_connections").insert(row).select("id").single();
+  const { data, error } = await admin.from("oauth_connections").insert({ ...row, ...(channelId ? { channel_id: channelId } : {}) }).select("id").single();
   if (error) throw new OAuthError("Không lưu được kết nối.", "failed", 500);
   return data.id as string;
 }

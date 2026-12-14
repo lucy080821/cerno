@@ -7,6 +7,7 @@ import { creatorInfo } from "@/lib/publish/publishers/tiktok";
 import { listYoutubeCategories, listYoutubePlaylists } from "@/lib/publish/publishers/youtube";
 import { YT_MANAGE } from "@/lib/oauth/google-publish";
 import { guard, jsonError } from "@/lib/server/publish/http";
+import { listChannels } from "@/lib/server/publish/channels";
 import { forgetAvatar } from "@/lib/server/publish/avatar";
 import { ensureRuntimeConfig } from "@/lib/server/runtime-config";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -59,13 +60,15 @@ export async function GET(req: Request) {
       categories,
     });
   }
-  const { data, error } = await auth.supabase
-    .from("oauth_connections")
-    .select("id, provider, account_id, account_name, status, last_error")
-    .eq("workspace_id", auth.workspaceId)
-    .in("provider", PROVIDERS)
-    .order("created_at", { ascending: true });
-  if (error) return jsonError("Không tải được tài khoản", 500);
+  const q = (cols: string) => auth.supabase.from("oauth_connections").select(cols).eq("workspace_id", auth.workspaceId).in("provider", PROVIDERS).order("created_at", { ascending: true });
+  type Row = { id: string; provider: string; account_id: string; account_name: string | null; status: string; last_error: string | null; channel_id?: string | null };
+  let res = await q("id, provider, account_id, account_name, status, last_error, channel_id");
+  // Chưa chạy migration 0042: chưa có cột kênh.
+  if (res.error?.code === "42703") res = await q("id, provider, account_id, account_name, status, last_error");
+  if (res.error) return jsonError("Không tải được tài khoản", 500);
+  const data = (res.data ?? []) as unknown as Row[];
+  const channels = await listChannels(createAdminClient(), auth.workspaceId);
+  const channelName = new Map((channels ?? []).map((c) => [c.id, c.name]));
   // Hạn quyền của nền tảng không tự làm mới (LinkedIn). Cột này KHÔNG cấp cho người dùng (column grant) nên đọc bằng service role,
   // chỉ các kết nối vừa đọc qua RLS ở trên.
   const refreshless = (data ?? []).filter((r) => getProvider(r.provider as string)?.refreshless).map((r) => r.id as string);
@@ -85,6 +88,8 @@ export async function GET(req: Request) {
     accountName: (r.account_name as string | null) ?? null,
     status: r.status as AccountItem["status"],
     lastError: (r.last_error as string | null) ?? null,
+    channelId: r.channel_id ?? null,
+    channelName: r.channel_id ? (channelName.get(r.channel_id) ?? null) : null,
     // Nền tảng không tự làm mới quyền (LinkedIn): mốc phải kết nối lại.
     reconnectBy: expires.get(r.id as string) ?? null,
   }));
@@ -95,7 +100,7 @@ export async function GET(req: Request) {
     keyOk = false;
   }
   const configured = Object.fromEntries(PLATFORMS.map((p) => [p, keyOk && !!getProvider(PLATFORM_PROVIDER[p])?.configured(process.env)])) as Record<Platform, boolean>;
-  return NextResponse.json({ accounts, configured });
+  return NextResponse.json({ accounts, configured, channels });
 }
 
 /** Ngắt một tài khoản đăng bài. Bài đã hẹn giờ trên tài khoản đó sẽ báo lỗi "chưa chọn tài khoản". */

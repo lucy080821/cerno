@@ -392,8 +392,17 @@ export interface AccountItem {
   accountName: string | null;
   status: "active" | "revoked";
   lastError: string | null;
+  /** Kênh (nhóm tài khoản của một thương hiệu) mà tài khoản thuộc về; null khi chưa chạy migration 0042. */
+  channelId?: string | null;
+  channelName?: string | null;
   /**
    * Mốc quyền hết hạn hẳn, phải kết nối lại (chỉ nền tảng không tự làm mới được, hiện là LinkedIn: 60 ngày). null = tự làm mới.
    */
   reconnectBy: string | null;
+}
+
+/** Một kênh: nhóm tài khoản đăng bài của cùng một thương hiệu trên nhiều nền tảng (mỗi nền tảng tối đa một tài khoản). */
+export interface ChannelItem {
+  id: string;
+  name: string;
 }

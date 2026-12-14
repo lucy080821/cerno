@@ -46,7 +46,7 @@ export interface PlanLimits {
   mailsPerDay: number;
   /** Số nguồn dữ liệu tối đa của một workspace (Google Sheets, file tải lên, YouTube... cộng lại). */
   maxSources: number;
-  /** Số kênh đăng bài (Fanpage, kênh YouTube, tài khoản TikTok/Instagram/LinkedIn) kết nối cùng lúc trong một workspace. */
+  /** Số KÊNH trong một workspace. Một kênh là nhóm tài khoản của cùng một thương hiệu trên nhiều nền tảng (Fanpage + YouTube + TikTok + Instagram + LinkedIn, mỗi nền tảng tối đa một tài khoản). */
   maxChannels: number;
   /** Tổng dung lượng media (video, ảnh, bản có phụ đề) lưu trong thư viện của một workspace, tính bằng byte. */
   storageBytes: number;

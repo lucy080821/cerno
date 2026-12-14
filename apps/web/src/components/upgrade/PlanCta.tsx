@@ -26,7 +26,7 @@ export function PlanCta({ message }: { message: string }) {
               <circle cx="82" cy="50" r="7" fill="#19c3b1" />
             </svg>
           </div>
-          <figcaption>{`Kết nối tới ${paid.maxChannels} kênh đăng bài cùng lúc`}</figcaption>
+          <figcaption>{`Quản lý tới ${paid.maxChannels} kênh, mỗi kênh đủ các nền tảng`}</figcaption>
         </figure>
 
         <figure className={s.card}>

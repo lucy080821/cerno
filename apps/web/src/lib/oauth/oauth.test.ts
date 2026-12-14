@@ -11,6 +11,14 @@ const secret = stateSecret({ TOKEN_ENCRYPTION_KEY: KEY });
 const ENV = { GOOGLE_CLIENT_ID: "cid", GOOGLE_CLIENT_SECRET: "sec" };
 
 describe("state", () => {
+  it("state mang theo kênh và vẫn bị từ chối khi bị sửa", () => {
+    const t = signState({ provider: "tiktok", userId: "u1", returnTo: "/publish", channelId: "11111111-1111-1111-1111-111111111111" }, secret);
+    expect(verifyState(t, secret)?.c).toBe("11111111-1111-1111-1111-111111111111");
+    expect(verifyState(signState({ provider: "tiktok", userId: "u1", returnTo: "/publish" }, secret), secret)?.c).toBeUndefined();
+    const [body, sig] = t.split(".");
+    const forged = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(body!, "base64url").toString()), c: "22222222-2222-2222-2222-222222222222" })).toString("base64url");
+    expect(verifyState(`${forged}.${sig}`, secret)).toBeNull();
+  });
   it("ký rồi kiểm lại được, hết hạn sau 10 phút", () => {
     const t = signState({ provider: "google_youtube", userId: "u1", returnTo: "/sources", now: 1000 }, secret);
     expect(verifyState(t, secret, 1000)).toMatchObject({ p: "google_youtube", u: "u1", r: "/sources" });

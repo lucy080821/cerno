@@ -1,6 +1,6 @@
 "use client";
 
-import type { AccountItem, AnalysisStatus, Platform, PostDraft, PostItem, VideoItem } from "@/lib/publish/types";
+import type { AccountItem, AnalysisStatus, ChannelItem, Platform, PostDraft, PostItem, VideoItem } from "@/lib/publish/types";
 import type { CreatorInfo } from "@/lib/publish/publishers/tiktok";
 import type { SubtitleDoc } from "@/lib/publish/subtitles";
 import type { TSegment } from "@/lib/publish/transcript";
@@ -116,7 +116,10 @@ export const api = {
   reschedule: (id: string, scheduledAt: string) => call(`/api/publish/posts/${id}`, body({ scheduledAt }, "PATCH")),
   cancel: (id: string) => call<{ ok: boolean; warning?: string | null }>(`/api/publish/posts/${id}/cancel`, { method: "POST" }),
   retry: (id: string) => call(`/api/publish/posts/${id}/retry`, { method: "POST" }),
-  accounts: () => call<{ accounts: AccountItem[]; configured: Record<Platform, boolean> }>("/api/publish/accounts"),
+  accounts: () => call<{ accounts: AccountItem[]; configured: Record<Platform, boolean>; channels: ChannelItem[] | null }>("/api/publish/accounts"),
+  createChannel: (name: string) => call<{ channel: ChannelItem }>("/api/publish/channels", body({ name })),
+  renameChannel: (id: string, name: string) => call<{ channel: ChannelItem }>(`/api/publish/channels?id=${encodeURIComponent(id)}`, body({ name }, "PATCH")),
+  deleteChannel: (id: string) => call<{ ok: true }>(`/api/publish/channels?id=${encodeURIComponent(id)}`, { method: "DELETE" }),
   youtubeInfo: (connectionId: string) =>
     call<YoutubeInfo>(`/api/publish/accounts?youtube=${encodeURIComponent(connectionId)}`),
   creator: (connectionId: string) => call<{ creator: CreatorInfo }>(`/api/publish/accounts?creator=${encodeURIComponent(connectionId)}`),

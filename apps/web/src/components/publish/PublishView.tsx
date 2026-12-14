@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { publishHref, publishTabOf, type PublishTab } from "@/lib/shell/nav";
-import type { AccountItem, Platform, VideoItem } from "@/lib/publish/types";
+import type { AccountItem, ChannelItem, Platform, VideoItem } from "@/lib/publish/types";
 import { PLATFORM_NAME, VISIBLE_PLATFORMS } from "@/lib/publish/types";
 import { api, ApiError } from "./api";
 import { Library } from "./Library";
@@ -24,13 +24,15 @@ const OAUTH_ERRORS: Record<string, string> = {
   session: "Phiên đăng nhập đã đổi trong lúc kết nối. Hãy thử lại.",
   state: "Yêu cầu kết nối đã hết hạn. Hãy thử lại.",
   revoked: "Quyền truy cập đã bị thu hồi hoặc hết hạn. Hãy kết nối lại.",
-  plan_limit: "Gói của bạn đã dùng hết số kênh đăng bài. Hãy ngắt kết nối một kênh hoặc nâng cấp gói để thêm kênh.",
+  plan_limit: "Gói của bạn đã dùng hết số kênh. Hãy xoá một kênh hoặc nâng cấp gói để thêm kênh.",
   failed: "Không kết nối được. Hãy thử lại.",
 };
 
 export interface PublishData {
   videos: VideoItem[] | null;
   accounts: AccountItem[];
+  /** Kênh (nhóm tài khoản của một thương hiệu); null khi chưa chạy migration 0042. */
+  channels: ChannelItem[] | null;
   configured: Record<Platform, boolean>;
   reload: () => Promise<void>;
 }
@@ -47,6 +49,7 @@ export function PublishView() {
   const setTab = useCallback((t: PublishTab) => router.push(publishHref(t)), [router]);
   const [videos, setVideos] = useState<VideoItem[] | null>(null);
   const [accounts, setAccounts] = useState<AccountItem[]>([]);
+  const [channels, setChannels] = useState<ChannelItem[] | null>(null);
   const [configured, setConfigured] = useState<Record<Platform, boolean>>({ facebook: false, youtube: false, tiktok: false, instagram: false, linkedin: false });
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ text: string; tone: "ok" | "err" } | null>(null);
@@ -61,6 +64,7 @@ export function PublishView() {
       useLibraryStore.getState().set(v.videos);
       refreshUsage();
       setAccounts(a.accounts);
+      setChannels(a.channels);
       setConfigured(a.configured);
       setError(null);
     } catch (e) {
@@ -86,7 +90,7 @@ export function PublishView() {
     }
   }, [reload, router, pathname]);
 
-  const data: PublishData = { videos, accounts, configured, reload };
+  const data: PublishData = { videos, accounts, channels, configured, reload };
   const video = open ? videos?.find((v) => v.id === open) ?? null : null;
 
   return (

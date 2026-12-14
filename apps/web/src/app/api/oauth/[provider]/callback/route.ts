@@ -51,13 +51,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (provider.listAccounts) {
       const accounts = await provider.listAccounts({ tokens, env: process.env });
       if (accounts.length === 0) throw new OAuthError("Không có tài khoản nào để kết nối.", "no_account");
-      const pendingId = await savePending(admin, { workspaceId: auth.workspaceId, userId: auth.user.id, provider: provider.id, accounts });
+      const pendingId = await savePending(admin, { workspaceId: auth.workspaceId, userId: auth.user.id, provider: provider.id, accounts, channelId: state.c });
       return NextResponse.redirect(returnUrl(origin, `${state.r}?oauth_pick=${pendingId}`));
     }
     // Nhà cung cấp trả sẵn tài khoản cùng token (TikTok Shop) thì dùng luôn, không thì hỏi thêm (Google/YouTube).
     const account = tokens.account ?? (provider.identify ? await provider.identify({ accessToken: tokens.accessToken }) : null);
     if (!account) throw new OAuthError("Không nhận diện được tài khoản.", "no_account");
-    const connectionId = await saveConnection(admin, { workspaceId: auth.workspaceId, userId: auth.user.id, provider: provider.id, account, tokens });
+    const connectionId = await saveConnection(admin, { workspaceId: auth.workspaceId, userId: auth.user.id, provider: provider.id, account, tokens, channelId: state.c });
     // Đồng bộ lần đầu ngay để người dùng thấy dữ liệu; lỗi ở đây không làm mất kết nối (cron sẽ thử lại, lỗi hiện ở trang Nguồn dữ liệu).
     let synced = true;
     try {

@@ -16,6 +16,8 @@ export interface OAuthState {
   x: number;
   /** nonce */
   n: string;
+  /** kênh (social_channels.id) mà tài khoản vừa kết nối sẽ thuộc về (chỉ nền tảng đăng bài) */
+  c?: string;
 }
 
 export const STATE_TTL_MS = 10 * 60 * 1000;
@@ -28,8 +30,8 @@ export function stateSecret(env: Record<string, string | undefined>): Buffer {
   return createHmac("sha256", k).update("cerno-oauth-state-v1").digest();
 }
 
-export function signState(args: { provider: string; userId: string; returnTo: string; now?: number }, secret: Buffer): string {
-  const payload: OAuthState = { p: args.provider, u: args.userId, r: args.returnTo, x: (args.now ?? Date.now()) + STATE_TTL_MS, n: randomBytes(9).toString("base64url") };
+export function signState(args: { provider: string; userId: string; returnTo: string; channelId?: string; now?: number }, secret: Buffer): string {
+  const payload: OAuthState = { p: args.provider, u: args.userId, r: args.returnTo, x: (args.now ?? Date.now()) + STATE_TTL_MS, n: randomBytes(9).toString("base64url"), ...(args.channelId ? { c: args.channelId } : {}) };
   const body = b64(JSON.stringify(payload));
   return `${body}.${b64(createHmac("sha256", secret).update(body).digest())}`;
 }
@@ -50,6 +52,7 @@ export function verifyState(token: string | null | undefined, secret: Buffer, no
     const s = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as Partial<OAuthState>;
     if (typeof s.p !== "string" || typeof s.u !== "string" || typeof s.r !== "string" || typeof s.x !== "number" || typeof s.n !== "string") return null;
     if (s.x < now) return null;
+    if (s.c !== undefined && typeof s.c !== "string") return null;
     return s as OAuthState;
   } catch {
     return null;
