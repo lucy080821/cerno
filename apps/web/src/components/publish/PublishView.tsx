@@ -12,7 +12,7 @@ import { CalendarView } from "./CalendarView";
 import { PostsTable } from "./PostsTable";
 import { Accounts } from "./Accounts";
 import { AiSettings } from "./AiSettings";
-import { useLibraryStore } from "./library-store";
+import { refreshUsage, useLibraryStore } from "./library-store";
 import s from "./publish.module.css";
 
 const OAUTH_ERRORS: Record<string, string> = {
@@ -24,6 +24,7 @@ const OAUTH_ERRORS: Record<string, string> = {
   session: "Phiên đăng nhập đã đổi trong lúc kết nối. Hãy thử lại.",
   state: "Yêu cầu kết nối đã hết hạn. Hãy thử lại.",
   revoked: "Quyền truy cập đã bị thu hồi hoặc hết hạn. Hãy kết nối lại.",
+  plan_limit: "Gói của bạn đã dùng hết số kênh đăng bài. Hãy ngắt kết nối một kênh hoặc nâng cấp gói để thêm kênh.",
   failed: "Không kết nối được. Hãy thử lại.",
 };
 
@@ -58,6 +59,7 @@ export function PublishView() {
       const [v, a] = await Promise.all([api.videos(), api.accounts()]);
       setVideos(v.videos);
       useLibraryStore.getState().set(v.videos);
+      refreshUsage();
       setAccounts(a.accounts);
       setConfigured(a.configured);
       setError(null);

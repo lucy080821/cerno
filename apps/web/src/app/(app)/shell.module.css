@@ -842,6 +842,16 @@
   color: var(--text);
 }
 
+.storageUp {
+  color: var(--brand-b, #19c3b1);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.storageUp:hover {
+  text-decoration: underline;
+}
+
 .storageRow {
   display: flex;
   justify-content: space-between;

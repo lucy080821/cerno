@@ -46,6 +46,10 @@ export interface PlanLimits {
   mailsPerDay: number;
   /** Số nguồn dữ liệu tối đa của một workspace (Google Sheets, file tải lên, YouTube... cộng lại). */
   maxSources: number;
+  /** Số kênh đăng bài (Fanpage, kênh YouTube, tài khoản TikTok/Instagram/LinkedIn) kết nối cùng lúc trong một workspace. */
+  maxChannels: number;
+  /** Tổng dung lượng media (video, ảnh, bản có phụ đề) lưu trong thư viện của một workspace, tính bằng byte. */
+  storageBytes: number;
   /** Số kịch bản định giá được LƯU cho cả workspace (hộp thoại "Thử thay đổi"). */
   savedScenarios: number;
   /** So sánh lãi từng sản phẩm giữa kỳ này và kỳ trước (trang Sản phẩm / SKU). */
@@ -55,6 +59,9 @@ export interface PlanLimits {
   /** "Giá bán để đạt biên lãi mong muốn": tính giá bán theo biên lãi mục tiêu (trang Sản phẩm). */
   smartPricing: boolean;
 }
+
+const MB = 1024 * 1024;
+const GB = 1024 * MB;
 
 export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
   free: {
@@ -73,6 +80,8 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     aiAlertParsePerMonth: 5,
     mailsPerDay: 30,
     maxSources: MAX_SOURCES_PER_WORKSPACE,
+    maxChannels: 1,
+    storageBytes: 300 * MB,
     savedScenarios: 3,
     profitCompare: false,
     leakDetection: false,
@@ -94,6 +103,8 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     aiAlertParsePerMonth: null,
     mailsPerDay: 200,
     maxSources: 30,
+    maxChannels: 5,
+    storageBytes: 5 * GB,
     savedScenarios: 100,
     profitCompare: true,
     leakDetection: true,

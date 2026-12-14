@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AlertCondition } from "@dashboard/schema";
 import { PLAN_LIMITS } from "./limits";
-import { aiParseViolation, alertViolation, limitsOf, mailLimitMessage, monthKeyVn, normalizePlan, reportViolation, startOfDayVn } from "./plan";
+import { aiParseViolation, alertViolation, channelViolation, formatBytes, isChannelProvider, limitsOf, storageViolation, mailLimitMessage, monthKeyVn, normalizePlan, reportViolation, startOfDayVn } from "./plan";
 
 const cond = (c: unknown) => AlertCondition.parse(c);
 const threshold = cond({ type: "threshold", op: "lt", value: 1 });
@@ -135,5 +135,33 @@ describe("khoá thời gian theo giờ VN", () => {
     expect(startOfDayVn(new Date("2025-11-13T10:00:00Z"))).toBe("2025-11-12T17:00:00.000Z");
     expect(startOfDayVn(new Date("2025-11-12T17:00:00Z"))).toBe("2025-11-12T17:00:00.000Z"); // đúng nửa đêm VN
     expect(startOfDayVn(new Date("2025-11-12T16:59:59Z"))).toBe("2025-11-11T17:00:00.000Z");
+  });
+});
+
+describe("hạn mức app quản lý media", () => {
+  it("gói miễn phí 1 kênh + 300 MB, trả phí 5 kênh + 5 GB", () => {
+    expect(PLAN_LIMITS.free).toMatchObject({ maxChannels: 1, storageBytes: 300 * 1024 * 1024 });
+    expect(PLAN_LIMITS.paid).toMatchObject({ maxChannels: 5, storageBytes: 5 * 1024 ** 3 });
+  });
+  it("chỉ chặn khi đã đủ số kênh", () => {
+    expect(channelViolation("free", 0)).toBeNull();
+    expect(channelViolation("free", 1)?.code).toBe("plan_limit");
+    expect(channelViolation("paid", 4)).toBeNull();
+    expect(channelViolation("paid", 5)?.code).toBe("plan_limit");
+  });
+  it("kênh tính cho nền tảng đăng bài, không tính YouTube Analytics hay TikTok Shop", () => {
+    for (const p of ["google_youtube_publish", "facebook_pages", "tiktok", "instagram", "linkedin"]) expect(isChannelProvider(p)).toBe(true);
+    for (const p of ["google_youtube", "tiktok_shop", "xyz"]) expect(isChannelProvider(p)).toBe(false);
+  });
+  it("dung lượng: vừa đủ thì được, vượt một byte thì chặn", () => {
+    const cap = PLAN_LIMITS.free.storageBytes;
+    expect(storageViolation("free", cap - 10, 10)).toBeNull();
+    expect(storageViolation("free", cap - 10, 11)?.code).toBe("plan_limit");
+    expect(storageViolation("paid", cap, 1024)).toBeNull();
+  });
+  it("định dạng dung lượng", () => {
+    expect(formatBytes(300 * 1024 * 1024)).toBe("300 MB");
+    expect(formatBytes(5 * 1024 ** 3)).toBe("5 GB");
+    expect(formatBytes(1.5 * 1024 ** 3)).toBe("1,5 GB");
   });
 });

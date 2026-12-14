@@ -68,6 +68,34 @@ export function alertViolation(plan: Plan, input: { condition: AlertCondition; c
   return null;
 }
 
+
+/** Nhà cung cấp OAuth của các KÊNH ĐĂNG BÀI (mỗi tài khoản/Fanpage kết nối là một kênh). YouTube Analytics và TikTok Shop không tính. */
+export const CHANNEL_PROVIDERS: readonly string[] = ["google_youtube_publish", "facebook_pages", "tiktok", "instagram", "linkedin"];
+export const isChannelProvider = (provider: string): boolean => CHANNEL_PROVIDERS.includes(provider);
+
+/** Dung lượng dễ đọc: 300 MB, 1,5 GB. */
+export function formatBytes(bytes: number): string {
+  if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(bytes % 1024 ** 3 === 0 ? 0 : 1).replace(".", ",")} GB`;
+  return `${Math.max(0, Math.round(bytes / 1024 / 1024))} MB`;
+}
+
+/**
+ * Kiểm số kênh đăng bài. `active` = số kênh đang kết nối. Chỉ chặn việc THÊM kênh mới: workspace bị hạ gói giữ nguyên kênh cũ
+ * nhưng không thêm được.
+ */
+export function channelViolation(plan: Plan, active: number): PlanViolation | null {
+  const l = limitsOf(plan);
+  if (active < l.maxChannels) return null;
+  return violation(`Gói ${l.label} chỉ kết nối tối đa ${l.maxChannels} kênh đăng bài. Hãy ngắt kết nối một kênh hoặc nâng cấp để thêm kênh.`);
+}
+
+/** Kiểm dung lượng media: `used` đang dùng, `adding` sắp thêm (byte). */
+export function storageViolation(plan: Plan, used: number, adding: number): PlanViolation | null {
+  const l = limitsOf(plan);
+  if (used + adding <= l.storageBytes) return null;
+  return violation(`Thư viện của gói ${l.label} chứa tối đa ${formatBytes(l.storageBytes)} media. Hãy xoá bớt video, ảnh cũ hoặc nâng cấp để có thêm dung lượng.`);
+}
+
 /** Lỗi khi hết lượt tạo cảnh báo bằng AI trong tháng. */
 export function aiParseViolation(plan: Plan): PlanViolation {
   const l = limitsOf(plan);

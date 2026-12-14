@@ -16,7 +16,8 @@ import {
 } from "@/components/landing/parts";
 import { site } from "@/lib/site";
 import { jsonLd, siteUrl } from "@/lib/seo";
-import { MAX_SOCIAL_IMAGES, MAX_SOCIAL_VIDEOS, MAX_VIDEO_BYTES } from "@/lib/limits";
+import { MAX_SOCIAL_IMAGES, MAX_SOCIAL_VIDEOS, MAX_VIDEO_BYTES, PLAN_LIMITS, PLAN_PRICE } from "@/lib/limits";
+import { formatBytes } from "@/lib/plan";
 import s from "./landing.module.css";
 
 export const metadata: Metadata = {
@@ -96,7 +97,7 @@ const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: "Cerno có tính phí không?",
-    a: `Hiện Cerno miễn phí trong giai đoạn thử nghiệm, có tối đa ${MAX_SOCIAL_VIDEOS} video và ${MAX_SOCIAL_IMAGES} ảnh.`,
+    a: `Có gói Miễn phí và gói Trả phí ${PLAN_PRICE.paidMonthlyVnd.toLocaleString("vi-VN")} đồng mỗi tháng cho cả workspace. Mọi tính năng có ở cả hai gói; gói Trả phí cho ${PLAN_LIMITS.paid.maxChannels} kênh đăng bài và ${formatBytes(PLAN_LIMITS.paid.storageBytes)} thư viện, gói Miễn phí ${PLAN_LIMITS.free.maxChannels} kênh và ${formatBytes(PLAN_LIMITS.free.storageBytes)}.`,
   },
   {
     q: "Tôi có xóa được video và tài khoản không?",
@@ -141,7 +142,10 @@ export default function HomePage() {
       applicationCategory: "MultimediaApplication",
       operatingSystem: "Web",
       inLanguage: "vi",
-      offers: [{ "@type": "Offer", name: "Miễn phí", price: "0", priceCurrency: "VND" }],
+      offers: [
+        { "@type": "Offer", name: "Miễn phí", price: "0", priceCurrency: "VND" },
+        { "@type": "Offer", name: "Trả phí", price: String(PLAN_PRICE.paidMonthlyVnd), priceCurrency: PLAN_PRICE.currency },
+      ],
       featureList: FEATURE_LIST,
     },
     { "@context": "https://schema.org", "@type": "WebSite", name: site.name, url: base, inLanguage: "vi" },
@@ -347,8 +351,8 @@ export default function HomePage() {
         <section className={s.section} id="bang-gia" aria-labelledby="h-price">
           <div className={s.head}>
             <Eyebrow>Bảng giá</Eyebrow>
-            <h2 className={s.h2} id="h-price">Miễn phí trong giai đoạn thử nghiệm</h2>
-            <p className={s.lead}>Dùng đầy đủ các tính năng hiện có. Giới hạn bên dưới là số thật của ứng dụng.</p>
+            <h2 className={s.h2} id="h-price">Dùng thử miễn phí, nâng cấp khi cần thêm kênh</h2>
+            <p className={s.lead}>Mọi tính năng có ở cả hai gói. Chỉ khác số kênh đăng bài và dung lượng thư viện.</p>
           </div>
           <div className={s.plans}>
             <div className={s.plan}>
@@ -356,13 +360,26 @@ export default function HomePage() {
               <p className={s.price}>0 đồng</p>
               <p className={s.planNote}>không cần thẻ</p>
               <ul>
-                <li>{`Tối đa ${MAX_SOCIAL_VIDEOS} video và ${MAX_SOCIAL_IMAGES} ảnh trong thư viện`}</li>
+                <li>{`${PLAN_LIMITS.free.maxChannels} kênh đăng bài`}</li>
+                <li>{`Thư viện ${formatBytes(PLAN_LIMITS.free.storageBytes)}`}</li>
                 <li>{`Tải mỗi video tới ${GB} GB`}</li>
-                <li>Đăng lên 5 nền tảng, nhiều tài khoản</li>
+                <li>Đăng lên 5 nền tảng, hẹn giờ</li>
                 <li>Sửa nhanh, B-roll Pixabay và phụ đề tự động</li>
                 <li>Caption AI bằng khóa của bạn</li>
               </ul>
               <Cta href={START} tone="light">Bắt đầu miễn phí</Cta>
+            </div>
+            <div className={s.plan}>
+              <h3>Trả phí</h3>
+              <p className={s.price}>{`${PLAN_PRICE.paidMonthlyVnd.toLocaleString("vi-VN")} đồng`}</p>
+              <p className={s.planNote}>mỗi tháng, cho cả workspace</p>
+              <ul>
+                <li>{`${PLAN_LIMITS.paid.maxChannels} kênh đăng bài cùng lúc`}</li>
+                <li>{`Thư viện ${formatBytes(PLAN_LIMITS.paid.storageBytes)}`}</li>
+                <li>Mọi tính năng của gói Miễn phí</li>
+                <li>Thanh toán qua QR hoặc chuyển khoản</li>
+              </ul>
+              <Cta href="/upgrade" tone="teal">Xem gói Trả phí</Cta>
             </div>
           </div>
         </section>

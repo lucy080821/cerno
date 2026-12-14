@@ -98,3 +98,8 @@ a.pick:hover { border-color: #2563eb; box-shadow: 0 8px 22px -14px rgba(37, 99, 
 .modalFoot { background: #f8f9fc; border-radius: 14px; padding: 12px 16px; }
 .modalFoot .guide { border-top: 0; padding-top: 0; }
 @media (prefers-reduced-motion: reduce) { .pick { transition: none; } a.pick:hover { transform: none; } }
+
+.planBar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card, #fff); color: var(--muted); font-size: 13px; }
+.planBar[data-full="true"] { border-color: #f1c27d; background: #fff8ec; color: #8a5a00; }
+.planLink { color: var(--brand-a, #2563eb); font-weight: 600; text-decoration: none; }
+.planLink:hover { text-decoration: underline; }

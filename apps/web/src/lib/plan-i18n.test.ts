@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AlertCondition } from "@dashboard/schema";
 import { EN_DICT } from "@/lib/i18n";
-import { aiParseViolation, alertViolation, mailLimitMessage, reportViolation, scenarioViolation } from "./plan";
+import { aiParseViolation, alertViolation, channelViolation, storageViolation, mailLimitMessage, reportViolation, scenarioViolation } from "./plan";
 
 /** Mọi thông báo giới hạn của gói có thể hiện ra phải có bản dịch tiếng Anh (chúng ghép động nên coverage test không thấy). */
 function allMessages(): string[] {
@@ -41,6 +41,10 @@ function allMessages(): string[] {
     }
     if (plan === "free") out.add(aiParseViolation(plan).message); // gói trả phí không giới hạn nên không bao giờ gặp thông báo này
     out.add(mailLimitMessage(plan));
+    const cv = channelViolation(plan, 99);
+    if (cv) out.add(cv.message);
+    const st = storageViolation(plan, 0, Number.MAX_SAFE_INTEGER);
+    if (st) out.add(st.message);
   }
   return [...out].sort();
 }

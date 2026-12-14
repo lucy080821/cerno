@@ -11,11 +11,11 @@ import { badgeText, initialsOf, usageRatio } from "@/lib/shell/sidebar";
 import { pendingCount, useDoneTodos } from "@/lib/profit/todos-done";
 import { useShell } from "@/lib/shell/store";
 import { useSidebarData } from "@/lib/shell/use-sidebar";
-import { useLibraryStore, ensureLibrary } from "@/components/publish/library-store";
+import { useLibraryStore, useUsageStore, ensureLibrary, refreshUsage } from "@/components/publish/library-store";
+import { formatBytes } from "@/lib/plan";
 import { defaultTagColorIndex, tagCounts } from "@/lib/publish/library";
 import { setTagColor, useTagColor, useTagColorStore } from "@/lib/publish/tag-colors";
 import { Swatches } from "@/components/publish/TagPicker";
-import { MAX_SOCIAL_VIDEOS } from "@/lib/limits";
 import styles from "./shell.module.css";
 
 /**
@@ -45,7 +45,7 @@ function PublishTags({ current, images }: { current: string; images: boolean }) 
   const colorMap = useTagColorStore((st) => st.map);
   const [paint, setPaint] = useState<string | null>(null);
   const popRef = useRef<HTMLDivElement>(null);
-  useEffect(() => ensureLibrary(), []);
+  useEffect(() => { ensureLibrary(); refreshUsage(); }, []);
   useEffect(() => {
     if (!paint) return;
     const down = (e: MouseEvent) => { if (popRef.current && !popRef.current.contains(e.target as Node)) setPaint(null); };
@@ -90,22 +90,26 @@ function PublishTags({ current, images }: { current: string; images: boolean }) 
   );
 }
 
-/** Thẻ dung lượng ở cuối thanh bên của Đăng bài: số video và số ảnh trên hạn mức thư viện, tổng dung lượng đã tải. */
+/** Thẻ dung lượng ở cuối thanh bên của Đăng bài: dung lượng media đã dùng trên hạn mức của gói, số video và ảnh. */
 function PublishStorage() {
   const all = useLibraryStore((s) => s.videos);
+  const usage = useUsageStore((s) => s.usage);
   if (!all) return null;
   const videos = all.filter((v) => v.kind !== "image");
   const images = all.length - videos.length;
-  const bytes = all.reduce((a, v) => a + (v.sizeBytes ?? 0), 0);
-  const size = bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toFixed(1)} GB` : `${Math.round(bytes / 1024 / 1024)} MB`;
+  const used = usage?.storage.used ?? all.reduce((a, v) => a + (v.sizeBytes ?? 0), 0);
+  const max = usage?.storage.max ?? 0;
+  const pct = max ? Math.min(100, (used / max) * 100) : 0;
   return (
     <div className={styles.storage}>
       <div className={styles.storageRow}>
-        <b>Thư viện</b>
-        <span data-i18n-skip>{`${Math.round((videos.length / MAX_SOCIAL_VIDEOS) * 100)}%`}</span>
+        <b>Dung lượng</b>
+        <span data-i18n-skip>{max ? `${Math.round(pct)}%` : ""}</span>
       </div>
-      <span className={styles.meter} aria-hidden><i style={{ width: `${Math.min(100, (videos.length / MAX_SOCIAL_VIDEOS) * 100)}%` }} /></span>
-      <span>{`${videos.length} trên ${MAX_SOCIAL_VIDEOS} video · ${images} ảnh · ${size}`}</span>
+      <span className={styles.meter} aria-hidden><i style={{ width: `${pct}%` }} /></span>
+      <span data-i18n-skip>{max ? `${formatBytes(used)} / ${formatBytes(max)}` : formatBytes(used)}</span>
+      <span>{`${videos.length} video · ${images} ảnh`}</span>
+      {usage?.plan === "free" && <Link href="/upgrade" className={styles.storageUp}>Nâng cấp để có thêm dung lượng</Link>}
     </div>
   );
 }

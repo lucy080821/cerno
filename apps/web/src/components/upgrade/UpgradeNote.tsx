@@ -16,8 +16,8 @@ export function UpgradeNote() {
   return (
     <div className={s.note}>
       <p>
-        <strong>Bạn đang dùng gói Miễn phí.</strong> Cứ trải nghiệm thử trước. Khi thấy cần thêm người nhận, báo cáo hằng ngày,
-        phân tích bằng AI hay cảnh báo bất thường thì hãy nâng cấp.
+        <strong>Bạn đang dùng gói Miễn phí.</strong> Cứ trải nghiệm thử trước. Khi thấy cần thêm kênh đăng bài hoặc
+        dung lượng thư viện thì hãy nâng cấp.
       </p>
       <a className={s.btn} href={UPGRADE_PATH} target="_blank" rel="noopener">Nâng cấp</a>
     </div>

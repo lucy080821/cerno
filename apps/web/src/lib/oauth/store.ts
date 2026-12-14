@@ -2,6 +2,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { decrypt, encrypt } from "@/lib/server/crypto";
 import { getProvider } from "./registry";
+import { isChannelProvider } from "@/lib/plan";
+import { checkChannelRoom } from "@/lib/server/publish/quota";
 import { OAuthError, type AccountInfo, type TokenSet } from "./types";
 
 /** Làm mới access token khi còn dưới ngưỡng này trước lúc hết hạn. */
@@ -58,6 +60,11 @@ export async function saveConnection(
     const { error } = await admin.from("oauth_connections").update(row).eq("id", existing.id as string);
     if (error) throw new OAuthError("Không lưu được kết nối.", "failed", 500);
     return existing.id as string;
+  }
+  // Kênh đăng bài tính theo gói (Miễn phí 1, Trả phí 5); kết nối lại một kênh đã có thì không đi qua đây.
+  if (isChannelProvider(provider)) {
+    const full = await checkChannelRoom(admin, workspaceId);
+    if (full) throw new OAuthError(full.message, "plan_limit", 403);
   }
   const { count } = await admin.from("oauth_connections").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId);
   if ((count ?? 0) >= MAX_CONNECTIONS) throw new OAuthError(`Đã đạt giới hạn ${MAX_CONNECTIONS} tài khoản kết nối.`, "failed", 403);

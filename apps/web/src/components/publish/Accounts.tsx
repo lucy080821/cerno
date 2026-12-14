@@ -10,6 +10,8 @@ import type { PublishData } from "./PublishView";
 import s from "./publish.module.css";
 import a from "./accounts.module.css";
 import { PlatformIcon } from "./PlatformIcon";
+import { useUsageStore } from "./library-store";
+import Link from "next/link";
 
 /** Nền tảng nhận những dạng nội dung nào (video ngắn/dài do Cerno tự nhận diện lúc đăng). */
 const FORMATS: Record<Platform, string> = {
@@ -68,6 +70,7 @@ export function Accounts({ data, pick, onPicked }: { data: PublishData; pick: st
     }
   }
 
+  const usage = useUsageStore((u) => u.usage);
   const total = data.accounts.length;
   const platformsUsed = new Set(data.accounts.map((x) => x.platform)).size;
 
@@ -85,6 +88,13 @@ export function Accounts({ data, pick, onPicked }: { data: PublishData; pick: st
           <span aria-hidden>＋</span> Thêm kết nối
         </button>
       </div>
+
+      {usage && (
+        <div className={a.planBar} data-full={usage.channels.used >= usage.channels.max}>
+          <span>{`${usage.channels.used} trên ${usage.channels.max} kênh đăng bài · Gói ${usage.planLabel}`}</span>
+          {usage.plan === "free" && <Link href="/upgrade" className={a.planLink}>Nâng cấp để có thêm kênh</Link>}
+        </div>
+      )}
 
       <div className={a.grid}>
         {VISIBLE_PLATFORMS.map((p) => (

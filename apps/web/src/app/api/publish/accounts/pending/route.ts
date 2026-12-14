@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     }
   } catch (e) {
     await deletePending(admin, parsed.data.id);
-    return jsonError(e instanceof OAuthError ? e.message : "Không lưu được kết nối", e instanceof OAuthError ? e.status : 500, { saved });
+    return jsonError(e instanceof OAuthError ? e.message : "Không lưu được kết nối", e instanceof OAuthError ? e.status : 500, { saved, ...(e instanceof OAuthError && e.code === "plan_limit" ? { code: "plan_limit" } : {}) });
   }
   await deletePending(admin, parsed.data.id);
   return NextResponse.json({ saved });

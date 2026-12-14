@@ -4,6 +4,7 @@ import { z } from "zod";
 import { MAX_IMAGE_BYTES, MAX_SOCIAL_IMAGES, MAX_SOCIAL_VIDEOS, MAX_VIDEO_BYTES } from "@/lib/limits";
 import { STORAGE_PART_BYTES, partCount, partObjects, withParts } from "@/lib/publish/parts";
 import { guard, jsonError, missingTable, MIGRATION_MSG, readJson } from "@/lib/server/publish/http";
+import { checkStorageRoom } from "@/lib/server/publish/quota";
 import { ALLOWED_VIDEO_MIME, imagePath, thumbPath, VIDEO_BUCKET, videoPath } from "@/lib/server/publish/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -36,6 +37,8 @@ export async function POST(req: Request) {
   if (!image && size > MAX_VIDEO_BYTES) return jsonError(`Video lớn hơn ${MAX_VIDEO_BYTES / 1024 / 1024 / 1024} GB.`, 413);
 
   const admin = createAdminClient();
+  const full = await checkStorageRoom(admin, auth.workspaceId, size);
+  if (full) return jsonError(full.message, 403, { code: full.code });
   let countQ = admin.from("social_videos").select("id", { count: "exact", head: true }).eq("workspace_id", auth.workspaceId);
   if (image) countQ = countQ.eq("kind", "image");
   let { count, error: countErr } = await countQ;

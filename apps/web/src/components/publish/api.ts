@@ -73,7 +73,15 @@ export interface YoutubeInfo {
   categories: { id: string; title: string }[] | null;
 }
 
+export interface UsageInfo {
+  plan: "free" | "paid";
+  planLabel: string;
+  channels: { used: number; max: number };
+  storage: { used: number; max: number };
+}
+
 export const api = {
+  usage: () => call<UsageInfo>("/api/publish/usage"),
   videos: () => call<{ videos: VideoItem[] }>("/api/publish/videos"),
   videoUrl: (id: string) => call<VideoDetail>(`/api/publish/videos/${id}`),
   saveSubtitles: (id: string, doc: SubtitleDoc) => call<{ ok: true }>(`/api/publish/videos/${id}/subtitles`, body(doc, "PUT")),

@@ -7,6 +7,7 @@ import { platformLabel, platformsFor, type MediaKind, type Platform, type VideoI
 import { IMAGE_ACCEPT, IMAGE_SOURCE_MAX, prepareImage } from "@/lib/publish/image-upload";
 import { applyOrder, moveBefore, fold, matchesFilter, onPlatform, sortVideos, timeAgo, videoKind, videoState, type LibraryFilter, type VideoKind, type LibrarySort, type LibraryState } from "@/lib/publish/library";
 import { useDialog } from "@/components/ui/DialogProvider";
+import { showPlanLimit } from "@/lib/upgrade";
 import { Spinner } from "@/components/Spinner";
 import { analyzeVideo } from "@/lib/publish/analyze-client";
 import { ApiError, api, uploadImage, uploadVideo } from "./api";
@@ -160,6 +161,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
   const tagColor = useTagColor();
   const plats = platformsFor(media);
   const dialog = useDialog();
+  const limitShown = useRef(false);
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -213,6 +215,14 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
     for (const file of list) await uploadOne(file);
   }
 
+  /** Chạm giới hạn dung lượng của gói: hiện hộp thoại nâng cấp (một lần mỗi đợt tải). */
+  async function planLimitPrompt(e: unknown) {
+    if (!(e instanceof ApiError) || e.body.code !== "plan_limit" || limitShown.current) return;
+    limitShown.current = true;
+    await showPlanLimit(dialog, e.message);
+    limitShown.current = false;
+  }
+
   /** Tải MỘT video lên thư viện (sau khi đã chọn có sửa hay không). */
   async function uploadOne(file: File) {
     const key = `${file.name}-${file.size}-${Date.now()}`;
@@ -231,6 +241,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
       await data.reload();
       if (analysis.auto && analysis.hasKey) void autoAnalyze(videoId, file, key, analysis.language);
     } catch (e) {
+      void planLimitPrompt(e);
       setUploads((u) => u.map((x) => (x.key === key ? { ...x, error: e instanceof ApiError ? e.message : "Tải lên thất bại." } : x)));
     }
   }
@@ -257,8 +268,9 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
         const img = await prepareImage(file);
         await uploadImage(img, file.name, (pct) => setUploads((u) => u.map((x) => (x.key === key ? { ...x, pct } : x))));
         setUploads((u) => u.filter((x) => x.key !== key));
-        await data.reload();
+          await data.reload();
       } catch (e) {
+        void planLimitPrompt(e);
         setUploads((u) => u.map((x) => (x.key === key ? { ...x, error: e instanceof ApiError ? e.message : "Tải lên thất bại." } : x)));
       }
     }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { MAX_STORAGE_OBJECT_BYTES } from "@/lib/limits";
 import { guard, jsonError } from "@/lib/server/publish/http";
+import { checkStorageRoom } from "@/lib/server/publish/quota";
 import { objectSize, removeObjects, subtitledPath, VIDEO_BUCKET } from "@/lib/server/publish/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -24,6 +25,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
   const admin = createAdminClient();
   if (!(await ownVideo(admin, id, auth.workspaceId))) return jsonError("Không tìm thấy video", 404);
+  // Chưa biết dung lượng bản in: chỉ chặn khi thư viện đã đầy; kiểm lại chính xác ở bước PUT.
+  const full = await checkStorageRoom(admin, auth.workspaceId, 1);
+  if (full) return jsonError(full.message, 403, { code: full.code });
   const { data, error } = await admin.storage.from(VIDEO_BUCKET).createSignedUploadUrl(subtitledPath(auth.workspaceId, id), { upsert: true });
   if (error || !data) return jsonError("Không tạo được link tải lên.", 500);
   return NextResponse.json({ upload: data.signedUrl });
@@ -42,6 +46,11 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   if (size > MAX_STORAGE_OBJECT_BYTES) {
     await removeObjects(admin, [path]);
     return jsonError(`Bản có phụ đề lớn hơn ${MAX_STORAGE_OBJECT_BYTES / 1024 / 1024} MB. Hãy in lại ở chất lượng nhẹ hơn.`, 413);
+  }
+  const full = await checkStorageRoom(admin, auth.workspaceId, size);
+  if (full) {
+    await removeObjects(admin, [path]);
+    return jsonError(full.message, 403, { code: full.code });
   }
   const now = new Date().toISOString();
   const { error } = await admin.from("social_videos").update({ subtitled_path: path, subtitled_size: size, subtitled_at: now, updated_at: now }).eq("id", id);
