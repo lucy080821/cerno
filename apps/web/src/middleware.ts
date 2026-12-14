@@ -61,6 +61,8 @@ export async function middleware(request: NextRequest) {
   const onAdminHost = isAdminHost(host, configuredRootDomain());
   const path = request.nextUrl.pathname;
   if (isAdminPath(path) && !onAdminHost) return new NextResponse("Not found", { status: 404 });
+  // "/" của host admin chuyển hẳn sang /admin (không rewrite): trang chủ tĩnh "/" bị CDN giữ s-maxage 1 năm theo từng host nên rewrite có thể không chạy.
+  if (onAdminHost && path === "/") return NextResponse.redirect(new URL("/admin", currentOrigin(request)));
   const res = await handle(request, onAdminHost);
   if (onAdminHost) {
     res.headers.set("Cache-Control", "no-store");
