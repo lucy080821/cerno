@@ -4,6 +4,7 @@ import { frameAncestors } from "@/lib/embed/domains";
 import { TOKEN_RE } from "@/lib/embed/token";
 import { safeNext } from "@/lib/auth/next";
 import { currentOrigin, publicOrigin } from "@/lib/auth/public-origin";
+import { isAdminHost } from "@/lib/admin/host";
 import { hostOnlyExpiry, sharedCookieOptions } from "@/lib/supabase/cookie-options";
 import { MEDIA_APP, MEDIA_ENTRY, MEDIA_PATHS, PUBLISH_ONLY_PATHS, appVertical, configuredRootDomain, isPublishOnly, verticalById, verticalFromHost } from "@/lib/verticals/registry";
 
@@ -49,7 +50,28 @@ async function embedResponse(request: NextRequest, url: string | undefined, anon
   return response;
 }
 
+const isAdminPath = (p: string) => p === "/admin" || p.startsWith("/admin/") || p === "/api/admin" || p.startsWith("/api/admin/");
+
+/**
+ * Trang quản trị chỉ tồn tại ở host `admin.<tên miền gốc>`: `/admin` và `/api/admin` ở host khác trả 404 như không có.
+ * Ở host admin, "/" là trang tổng quan; mọi phản hồi không được lưu bộ nhớ đệm và không cho công cụ tìm kiếm lập chỉ mục.
+ */
 export async function middleware(request: NextRequest) {
+  const host = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() || request.headers.get("host");
+  const onAdminHost = isAdminHost(host, configuredRootDomain());
+  const path = request.nextUrl.pathname;
+  if (isAdminPath(path) && !onAdminHost) return new NextResponse("Not found", { status: 404 });
+  const res = await handle(request, onAdminHost);
+  if (onAdminHost) {
+    res.headers.set("Cache-Control", "no-store");
+    res.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+    res.headers.set("X-Frame-Options", "DENY");
+    res.headers.set("Referrer-Policy", "no-referrer");
+  }
+  return res;
+}
+
+async function handle(request: NextRequest, onAdminHost: boolean) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (request.nextUrl.pathname.startsWith("/embed/")) return embedResponse(request, url, anon);
@@ -80,6 +102,11 @@ export async function middleware(request: NextRequest) {
   // chủ xong người dùng vẫn thấy bản cũ. Header của trang tĩnh không ghi đè được, nên trên host vertical "/" chạy qua một route ĐỘNG:
   // trang riêng của vertical (`landing`) hoặc `/landing-dynamic` (cùng nội dung trang giới thiệu, dùng cho ecom).
   const next = () => {
+    if (onAdminHost && request.nextUrl.pathname === "/") {
+      const to = request.nextUrl.clone();
+      to.pathname = "/admin";
+      return NextResponse.rewrite(to, { request });
+    }
     if (!vertical || request.nextUrl.pathname !== "/") return NextResponse.next({ request });
     const to = request.nextUrl.clone();
     to.pathname = soon && !MEDIA_APP ? `/vertical/${vertical}` : "/landing-dynamic";
@@ -128,7 +155,7 @@ export async function middleware(request: NextRequest) {
   // Đã đăng nhập (phiên còn trong cookie): bỏ qua trang chủ và trang đăng nhập. Ở subdomain vertical thì vào thẳng trang đầu của nó
   // (ecom → /overview, ad/social/digital → /insights, đều có thanh bên); còn lại vào bảng chọn ứng dụng. (/apps không bị chuyển ngược
   // về đây nên không có vòng lặp.)
-  if (user && (path === "/login" || path === "/")) {
+  if (user && !onAdminHost && (path === "/login" || path === "/")) {
     if (MEDIA_APP) return NextResponse.redirect(new URL(MEDIA_ENTRY, currentOrigin(request)));
     const v = vertical ? verticalById(vertical) : null;
     if (v && path === "/") return NextResponse.redirect(new URL(v.entry, currentOrigin(request)));
@@ -138,5 +165,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/apps/:path*", "/dashboards/:path*", "/editor/:path*", "/account/:path*", "/d/:path*", "/orders/:path*", "/products/:path*", "/profit/:path*", "/returns/:path*", "/todos/:path*", "/overview/:path*", "/sources/:path*", "/costs/:path*", "/ai/:path*", "/alerts/:path*", "/reports/:path*", "/templates/:path*", "/sharing/:path*", "/insights/:path*", "/publish/:path*", "/edit/:path*", "/login", "/embed/:path*"],
+  matcher: ["/", "/apps/:path*", "/dashboards/:path*", "/editor/:path*", "/account/:path*", "/d/:path*", "/orders/:path*", "/products/:path*", "/profit/:path*", "/returns/:path*", "/todos/:path*", "/overview/:path*", "/sources/:path*", "/costs/:path*", "/ai/:path*", "/alerts/:path*", "/reports/:path*", "/templates/:path*", "/sharing/:path*", "/insights/:path*", "/publish/:path*", "/edit/:path*", "/login", "/embed/:path*", "/admin/:path*", "/api/admin/:path*"],
 };

@@ -1,0 +1,104 @@
+import { adminFor } from "@/lib/server/admin/guard";
+import { loadAudit, loadTeam, loadTrial } from "@/lib/server/admin/data";
+import { can } from "@/lib/admin/roles";
+import { trialDaysLeft } from "@/lib/admin/trial";
+import { Denied, PageHead, Tabs } from "@/components/admin/ui";
+import { TrialForm } from "@/components/admin/TrialForm";
+import { TeamPanel } from "@/components/admin/TeamPanel";
+import { ensureRuntimeConfig } from "@/lib/server/runtime-config";
+import { fmtDateTime } from "@/lib/admin/format";
+import s from "@/components/admin/admin.module.css";
+
+export const dynamic = "force-dynamic";
+
+const ALL_TABS = [
+  { key: "trial", label: "Dùng thử", perm: "view" as const },
+  { key: "team", label: "Đội ngũ admin", perm: "view" as const },
+  { key: "audit", label: "Nhật ký thao tác", perm: "audit.view" as const },
+  { key: "security", label: "Bảo mật", perm: "view" as const },
+];
+
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const admin = await adminFor("view");
+  if (!admin) return <Denied />;
+  const raw = (await searchParams).tab;
+  const tabs = ALL_TABS.filter((t) => can(admin.role, t.perm));
+  const tab = tabs.find((t) => t.key === (Array.isArray(raw) ? raw[0] : raw))?.key ?? "trial";
+  await ensureRuntimeConfig();
+  return (
+    <>
+      <PageHead title="Cài đặt" sub="Đợt dùng thử, đội ngũ quản trị, nhật ký và bảo mật." />
+      <Tabs items={tabs.map((t) => ({ href: `/admin/settings?tab=${t.key}`, label: t.label }))} current={`/admin/settings?tab=${tab}`} />
+      {tab === "trial" ? <TrialTab canEdit={can(admin.role, "trial.edit")} /> : null}
+      {tab === "team" ? <TeamTab selfId={admin.userId} canManage={can(admin.role, "team.manage")} /> : null}
+      {tab === "audit" ? <AuditTab /> : null}
+      {tab === "security" ? <SecurityTab /> : null}
+    </>
+  );
+}
+
+async function TrialTab({ canEdit }: { canEdit: boolean }) {
+  const value = await loadTrial();
+  const left = trialDaysLeft(value);
+  return (
+    <div className={s.section}>
+      <div className={s.card}>
+        <h3>Trạng thái</h3>
+        <p className={s.hint} style={{ margin: 0 }}>
+          {left === null ? "Đang TẮT: mỗi workspace dùng đúng gói của nó (Miễn phí 1 kênh/300 MB, Trả phí 5 kênh/5 GB)." : `Đang BẬT tới hết ngày ${value} (còn ${left} ngày): mọi workspace được dùng hạn mức gói Trả phí.`}
+        </p>
+      </div>
+      <TrialForm initial={value ?? ""} canEdit={canEdit} />
+      <p className={s.hint}>Giá trị lưu ở bảng app_config (khoá TRIAL_ALL_PAID_UNTIL), có hiệu lực trong tối đa 1 phút. Tắt = lưu “off” (không xoá dòng, vì tiến trình đang chạy đã nạp giá trị cũ vào bộ nhớ).</p>
+    </div>
+  );
+}
+
+async function TeamTab({ selfId, canManage }: { selfId: string; canManage: boolean }) {
+  const members = await loadTeam();
+  return (
+    <div className={s.section}>
+      <p className={s.hint}>Owner: toàn quyền. Quản trị: xem, đổi gói, chỉnh dùng thử, xem nhật ký. Hỗ trợ: xem, đổi gói. Chỉ xem: chỉ xem số liệu. Mất thiết bị xác thực: khôi phục bằng SQL (xem docs/admin-panel.md).</p>
+      <TeamPanel members={members} selfId={selfId} canManage={canManage} />
+    </div>
+  );
+}
+
+async function AuditTab() {
+  const rows = await loadAudit();
+  return (
+    <div className={s.tableWrap}>
+      <table className={s.table}>
+        <thead><tr><th>Thời gian</th><th>Người thao tác</th><th>Hành động</th><th>Đối tượng</th><th>Chi tiết</th></tr></thead>
+        <tbody>
+          {rows.length ? rows.map((r) => (
+            <tr key={r.id}>
+              <td className={s.muted}>{fmtDateTime(r.created_at)}</td>
+              <td>{r.actor_email ?? "—"}</td>
+              <td><code>{r.action}</code></td>
+              <td>{r.target ?? "—"}</td>
+              <td className={s.muted} style={{ maxWidth: 360, wordBreak: "break-word" }}>{JSON.stringify(r.detail)}</td>
+            </tr>
+          )) : <tr><td colSpan={5} className={s.empty}>Chưa có thao tác nào</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function SecurityTab() {
+  return (
+    <div className={s.section}>
+      <div className={s.card}>
+        <h3>Cách trang này được bảo vệ</h3>
+        <ul className={s.hint} style={{ margin: 0, paddingLeft: 18, lineHeight: 1.8 }}>
+          <li>Chỉ mở ở admin.cerno.cloud; ở mọi host khác /admin trả 404.</li>
+          <li>Phải đăng nhập Cerno, có tên trong danh sách admin và vượt xác thực hai lớp (mã 6 số từ ứng dụng trên điện thoại).</li>
+          <li>Thiết bị xác thực là điện thoại của từng admin. Muốn đổi điện thoại: nhờ owner chạy SQL gỡ yếu tố cũ (docs/admin-panel.md), rồi đăng ký lại.</li>
+          <li>Mọi thao tác ghi đều kiểm quyền theo vai trò, kiểm cùng nguồn (chống gọi chéo trang) và vào nhật ký.</li>
+          <li>Phản hồi không được lưu bộ nhớ đệm và không cho công cụ tìm kiếm lập chỉ mục.</li>
+        </ul>
+      </div>
+    </div>
+  );
+}

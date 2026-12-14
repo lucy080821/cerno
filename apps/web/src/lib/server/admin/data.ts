@@ -1,0 +1,57 @@
+import "server-only";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { ensureRuntimeConfig } from "@/lib/server/runtime-config";
+import { TRIAL_KEY } from "@/lib/admin/trial";
+import type { AdminMember, AuditRow, Overview, WorkspaceRow } from "@/lib/admin/types";
+
+const memo = new Map<string, { at: number; value: Overview }>();
+const TTL = 60_000;
+
+/** Toàn bộ số liệu (RPC admin_overview), nhớ 60 giây để mở nhiều trang liên tiếp không đè lên DB. null nếu chưa chạy migration 0043. */
+export async function loadOverview(days = 30): Promise<Overview | null> {
+  const key = String(days);
+  const hit = memo.get(key);
+  if (hit && Date.now() - hit.at < TTL) return hit.value;
+  const { data, error } = await createAdminClient().rpc("admin_overview", { p_days: days });
+  if (error || !data) {
+    console.warn("[admin] admin_overview:", error?.message);
+    return null;
+  }
+  const value = data as unknown as Overview;
+  memo.set(key, { at: Date.now(), value });
+  return value;
+}
+
+export async function loadWorkspaces(q: string): Promise<WorkspaceRow[]> {
+  const { data, error } = await createAdminClient().rpc("admin_workspaces", { p_q: q.slice(0, 80), p_limit: 100 });
+  if (error) {
+    console.warn("[admin] admin_workspaces:", error.message);
+    return [];
+  }
+  return (data ?? []) as WorkspaceRow[];
+}
+
+/** Giá trị TRIAL_ALL_PAID_UNTIL đang lưu (null = chưa đặt). */
+export async function loadTrial(): Promise<string | null> {
+  const { data } = await createAdminClient().from("app_config").select("value").eq("key", TRIAL_KEY).maybeSingle();
+  return typeof data?.value === "string" ? data.value : null;
+}
+
+export async function saveTrial(value: string): Promise<boolean> {
+  const { error } = await createAdminClient().from("app_config").upsert({ key: TRIAL_KEY, value, updated_at: new Date().toISOString() }, { onConflict: "key" });
+  if (error) return false;
+  // Áp ngay cho tiến trình này (các tiến trình khác nhận trong ≤ 1 phút).
+  process.env[TRIAL_KEY] = value;
+  await ensureRuntimeConfig(true);
+  return true;
+}
+
+export async function loadTeam(): Promise<AdminMember[]> {
+  const { data } = await createAdminClient().from("admin_users").select("user_id, email, role, created_at").order("created_at");
+  return (data ?? []) as AdminMember[];
+}
+
+export async function loadAudit(limit = 100): Promise<AuditRow[]> {
+  const { data } = await createAdminClient().from("admin_audit_log").select("id, actor_email, action, target, detail, created_at").order("created_at", { ascending: false }).limit(limit);
+  return (data ?? []) as AuditRow[];
+}

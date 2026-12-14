@@ -1,0 +1,66 @@
+import type { ReactNode } from "react";
+import { getAdminState } from "@/lib/server/admin/guard";
+import { AdminShell } from "@/components/admin/AdminShell";
+import { MfaGate } from "@/components/admin/MfaGate";
+import { LogoMark } from "@/components/Logo";
+import s from "@/components/admin/admin.module.css";
+
+export const dynamic = "force-dynamic";
+
+function siteRoot(): string {
+  return (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "") || "https://cerno.cloud";
+}
+
+function Gate({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className={s.root} data-theme="dark">
+      <div className={s.gate}>
+        <div className={s.gateCard}>
+          <LogoMark size={34} />
+          <h1>{title}</h1>
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Cổng truy cập: chỉ khi đăng nhập + nằm trong admin_users + đã qua TOTP mới thấy giao diện; các trang con còn tự kiểm quyền lần nữa. */
+export default async function ConsoleLayout({ children }: { children: ReactNode }) {
+  const st = await getAdminState();
+  if (st.status === "anon") {
+    return (
+      <Gate title="Cerno · Quản trị">
+        <p>Đăng nhập tài khoản Cerno của bạn trước, rồi quay lại trang này (phiên đăng nhập dùng chung giữa các subdomain).</p>
+        <a className={s.btn} style={{ textAlign: "center", lineHeight: "40px", textDecoration: "none" }} href={`${siteRoot()}/login`}>Đăng nhập Cerno</a>
+      </Gate>
+    );
+  }
+  if (st.status === "not_admin") {
+    return (
+      <Gate title="Không có quyền truy cập">
+        <p>Tài khoản {st.email} chưa được cấp quyền quản trị. Liên hệ chủ sở hữu để được thêm vào danh sách admin.</p>
+      </Gate>
+    );
+  }
+  if (st.status === "need_enroll") {
+    return (
+      <Gate title="Đăng ký thiết bị xác thực">
+        <p>Trang quản trị chỉ mở bằng mã xác thực từ ứng dụng trên điện thoại của bạn. Thiết lập một lần.</p>
+        <MfaGate mode="enroll" />
+      </Gate>
+    );
+  }
+  if (st.status === "need_mfa") {
+    return (
+      <Gate title="Xác thực hai lớp">
+        <MfaGate mode="verify" factorId={st.factorId} />
+      </Gate>
+    );
+  }
+  return (
+    <AdminShell email={st.email} role={st.role}>
+      {children}
+    </AdminShell>
+  );
+}

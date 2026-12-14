@@ -16,6 +16,11 @@ import { translateToEnglish } from "./index";
 const VI = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]|\b(doanh thu|don hang|khu vuc)\b/i;
 
 const IGNORE_FILES = [
+  /app\/admin\//, // trang quản trị nội bộ: chỉ tiếng Việt
+  /components\/admin\//,
+  /api\/admin\//,
+  /server\/admin\//,
+  /lib\/admin\//,
   /\.test\.tsx?$/,
   /\.d\.ts$/,
   /lib\/shell\/page-context\.ts$/, // mô tả trang đang xem gửi cho AI (không hiển thị)
