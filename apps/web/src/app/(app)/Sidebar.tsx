@@ -239,14 +239,6 @@ export function Sidebar({ vertical = null }: { vertical?: VerticalId | null }) {
             {sb.plan === "free" && <span className={styles.planCta}>Nâng cấp để có báo cáo hằng ngày</span>}
           </Link>
         )}
-        <Link href="/account" className={styles.user} title={sb?.userName || undefined}>
-          {sb ? <ShopAvatar url={sb.avatar} initials={initialsOf(sb.userName || sb.shop)} /> : <span className={`${styles.shopAvatar} ${styles.skel}`} aria-hidden />}
-          <span className={styles.userText}>
-            <b data-i18n-skip>{sb?.userName || sb?.shop || "…"}</b>
-            {sb && <span>{sb.plan === "free" ? "Gói miễn phí" : "Gói trả phí"}</span>}
-          </span>
-          <svg className={styles.updown} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m8 9 4-4 4 4" /><path d="m8 15 4 4 4-4" /></svg>
-        </Link>
       </div>
       </div>
     </aside>
