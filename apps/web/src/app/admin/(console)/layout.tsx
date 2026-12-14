@@ -43,10 +43,17 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
       </Gate>
     );
   }
+  if (st.status === "need_approval") {
+    return (
+      <Gate title="Thiết bị chưa được duyệt">
+        <p>Tài khoản {st.email} chưa có thiết bị xác thực được chủ sở hữu duyệt (hoặc có thiết bị lạ). Nhờ chủ sở hữu mở cửa sổ đăng ký thiết bị cho bạn, rồi tải lại trang.</p>
+      </Gate>
+    );
+  }
   if (st.status === "need_enroll") {
     return (
       <Gate title="Đăng ký thiết bị xác thực">
-        <p>Trang quản trị chỉ mở bằng mã xác thực từ ứng dụng trên điện thoại của bạn. Thiết lập một lần.</p>
+        <p>Chủ sở hữu đã mở cửa sổ đăng ký thiết bị cho bạn trong thời gian ngắn. Thiết lập một lần, thiết bị sẽ được khoá vào tài khoản.</p>
         <MfaGate mode="enroll" />
       </Gate>
     );

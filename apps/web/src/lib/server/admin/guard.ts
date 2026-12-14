@@ -3,6 +3,7 @@ import { cache } from "react";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { deviceDecision } from "@/lib/admin/device";
 import { totpFresh } from "@/lib/admin/mfa";
 import { can, isAdminRole, type AdminPermission, type AdminRole } from "@/lib/admin/roles";
 
@@ -16,6 +17,7 @@ import { can, isAdminRole, type AdminPermission, type AdminRole } from "@/lib/ad
 export type AdminState =
   | { status: "anon" }
   | { status: "not_admin"; email: string }
+  | { status: "need_approval"; email: string }
   | { status: "need_enroll"; email: string; role: AdminRole }
   | { status: "need_mfa"; email: string; role: AdminRole; factorId: string }
   | { status: "ok"; userId: string; email: string; role: AdminRole };
@@ -26,16 +28,24 @@ export const getAdminState = cache(async (): Promise<AdminState> => {
   const user = data.user;
   if (!user) return { status: "anon" };
   const email = user.email ?? "";
-  const { data: row } = await createAdminClient().from("admin_users").select("role").eq("user_id", user.id).maybeSingle();
+  const db = createAdminClient();
+  // Cột factor_id/enroll_until có từ migration 0044; chưa chạy thì coi như chưa gắn thiết bị và chưa mở cửa sổ (an toàn: từ chối).
+  const { data: row } = await db.from("admin_users").select("role, factor_id, enroll_until").eq("user_id", user.id).maybeSingle();
   if (!row || !isAdminRole(row.role)) return { status: "not_admin", email };
   const role = row.role;
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  // AAL2 chỉ có giá trị 8 giờ kể từ lần nhập mã gần nhất; quá hạn thì hỏi lại mã.
-  if (aal?.currentLevel === "aal2" && totpFresh(aal.currentAuthenticationMethods)) return { status: "ok", userId: user.id, email, role };
   const { data: factors } = await supabase.auth.mfa.listFactors();
-  const totp = factors?.totp?.[0];
-  if (!totp) return { status: "need_enroll", email, role };
-  return { status: "need_mfa", email, role, factorId: totp.id };
+  const d = deviceDecision({
+    boundFactorId: typeof row.factor_id === "string" && row.factor_id ? row.factor_id : null,
+    windowOpen: !!row.enroll_until && Date.parse(row.enroll_until) > Date.now(),
+    verifiedFactorIds: (factors?.totp ?? []).map((f) => f.id),
+    aal2Fresh: aal?.currentLevel === "aal2" && totpFresh(aal.currentAuthenticationMethods),
+  });
+  if (d.kind === "need_approval") return { status: "need_approval", email };
+  if (d.kind === "need_enroll") return { status: "need_enroll", email, role };
+  if (d.kind === "need_mfa") return { status: "need_mfa", email, role, factorId: d.factorId };
+  if (d.kind === "bind") await db.from("admin_users").update({ factor_id: d.factorId, enroll_until: null }).eq("user_id", user.id);
+  return { status: "ok", userId: user.id, email, role };
 });
 
 export type OkAdmin = Extract<AdminState, { status: "ok" }>;

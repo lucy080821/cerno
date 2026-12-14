@@ -19,7 +19,7 @@ select id, email, 'owner' from auth.users where email = '<email>';
 4. Supabase → Authentication: bật MFA (TOTP) nếu chưa.
 5. Tuỳ chọn: `SUPABASE_STORAGE_CAP_GB` (mặc định 1 = gói Free) và `AI_MONTHLY_BUDGET_USD` để cảnh báo.
 
-## Mất thiết bị xác thực (khôi phục bằng SQL)
+## Mất thiết bị xác thực (xem mục Khoá thiết bị xác thực bên dưới)
 ```sql
 delete from auth.mfa_factors where user_id = (select id from auth.users where email = '<email>');
 ```
@@ -30,3 +30,13 @@ Cài đặt → Dùng thử sửa `app_config.TRIAL_ALL_PAID_UNTIL`. Tắt = lư
 
 ## Số liệu
 RPC `admin_overview(p_days)`, `admin_workspaces(q, limit)`, `admin_find_user(email)` (chỉ service role), cache 60 giây ở `lib/server/admin/data.ts`; cảnh báo ở `lib/admin/alerts.ts`.
+
+## Khoá thiết bị xác thực (migration 0044)
+Không ai tự đăng ký được app xác thực: chỉ trong "cửa sổ đăng ký" do owner mở bằng SQL, và yếu tố TOTP được gắn cứng vào admin (`admin_users.factor_id`). Có yếu tố lạ trong tài khoản thì bị từ chối hết (`lib/admin/device.ts`).
+
+Mở cửa sổ đăng ký 30 phút cho một admin (cũng dùng khi đổi điện thoại hoặc mất thiết bị):
+```sql
+delete from auth.mfa_factors where user_id = (select id from auth.users where email = '<email>');
+update public.admin_users set factor_id = null, enroll_until = now() + interval '30 minutes' where email = '<email>';
+```
+Admin mới tải lại trang, quét QR, nhập mã; xong thiết bị tự được khoá. Quá 30 phút mà chưa đăng ký thì chạy lại câu trên.

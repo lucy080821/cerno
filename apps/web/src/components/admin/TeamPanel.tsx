@@ -75,7 +75,7 @@ export function TeamPanel({ members, selfId, canManage }: { members: AdminMember
             <select id="adm-role" className={s.plain} value={role} onChange={(e) => setRole(e.target.value)}>
               {ADMIN_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
             </select>
-            <span className={s.hint}>Người được thêm sẽ phải tự đăng ký ứng dụng xác thực ở lần vào đầu tiên.</span>
+            <span className={s.hint}>Người được thêm chỉ đăng ký được thiết bị xác thực khi owner mở cửa sổ đăng ký bằng SQL (docs/admin-panel.md).</span>
           </div>
           <div className={s.btnRow}>
             <button type="button" className={s.btn} disabled={busy || !email} onClick={async () => { if (await call("POST", "/api/admin/team", { email, role })) setEmail(""); }}>Thêm admin</button>
