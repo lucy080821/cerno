@@ -143,15 +143,34 @@ export function tagCounts(videos: Pick<VideoItem, "tags">[]): { tag: string; cou
   return [...m].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, "vi"));
 }
 
-export type LibrarySort = "new" | "old" | "name" | "size";
+export type LibrarySort = "new" | "old" | "name" | "size" | "manual";
 
-export function sortVideos<T extends Pick<VideoItem, "title" | "createdAt" | "sizeBytes">>(videos: T[], sort: LibrarySort): T[] {
+export function sortVideos<T extends Pick<VideoItem, "id" | "title" | "createdAt" | "sizeBytes">>(videos: T[], sort: LibrarySort, order: string[] = []): T[] {
   const out = [...videos];
+  if (sort === "manual") return applyOrder(out, order);
   if (sort === "new") out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   else if (sort === "old") out.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   else if (sort === "name") out.sort((a, b) => a.title.localeCompare(b.title, "vi"));
   else out.sort((a, b) => (b.sizeBytes ?? 0) - (a.sizeBytes ?? 0));
   return out;
+}
+
+/** Xếp theo thứ tự người dùng đã kéo (danh sách id). Mục chưa có trong danh sách (mới tải lên) đứng đầu, mới nhất trước. */
+export function applyOrder<T extends { id: string; createdAt: string }>(items: T[], order: string[]): T[] {
+  const idx = new Map(order.map((id, i) => [id, i]));
+  const known = items.filter((x) => idx.has(x.id)).sort((a, b) => idx.get(a.id)! - idx.get(b.id)!);
+  const fresh = items.filter((x) => !idx.has(x.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return [...fresh, ...known];
+}
+
+/** Đưa `id` tới ngay TRƯỚC `before` (hoặc xuống cuối nếu `before` null) trong danh sách id; trả danh sách mới. */
+export function moveBefore(ids: string[], id: string, before: string | null): string[] {
+  if (id === before) return ids;
+  const rest = ids.filter((x) => x !== id);
+  const at = before === null ? rest.length : rest.indexOf(before);
+  if (at < 0) return ids;
+  rest.splice(at, 0, id);
+  return rest;
 }
 
 /** Lọc theo nền tảng: video có bài (bất kỳ trạng thái nào trừ đã huỷ) trên nền tảng đó. "" = mọi video. */

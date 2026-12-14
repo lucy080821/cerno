@@ -308,3 +308,18 @@
 .swatchCustom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; border: 0; padding: 0; }
 .swatchCustom[aria-checked="true"] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--c); }
 .swatchOk { border: 0; background: none; padding: 0 2px; font: inherit; font-size: 12px; font-weight: 600; color: var(--violet); cursor: pointer; }
+
+/* Kéo thả để đổi thứ tự */
+.card[draggable="true"],
+.listRow[draggable="true"] {
+  cursor: grab;
+}
+.card[data-drag="true"],
+.listRow[data-drag="true"] {
+  opacity: 0.4;
+}
+.card[data-drop="true"],
+.listRow[data-drop="true"] {
+  outline: 2px solid var(--brand-a, #2563eb);
+  outline-offset: 2px;
+}

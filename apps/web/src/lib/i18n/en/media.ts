@@ -319,4 +319,5 @@ export const EN_MEDIA: Dict = {
   "Viền đậm": "Bold outline",
   "Đổ bóng": "Drop shadow",
   "Chữ thường": "Plain text",
+  "Thứ tự của tôi": "My order",
 };

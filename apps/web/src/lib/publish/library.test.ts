@@ -161,3 +161,20 @@ describe("màu thẻ", () => {
     expect({ ...cleanTagColors([1, 2]) }).toEqual({});
   });
 });
+
+import { applyOrder, moveBefore } from "./library";
+describe("sắp xếp thủ công", () => {
+  const it3 = [
+    { id: "a", createdAt: "2026-01-01" },
+    { id: "b", createdAt: "2026-01-02" },
+    { id: "c", createdAt: "2026-01-03" },
+  ];
+  it("moveBefore đưa mục tới trước mục đích hoặc xuống cuối", () => {
+    expect(moveBefore(["a", "b", "c"], "c", "a")).toEqual(["c", "a", "b"]);
+    expect(moveBefore(["a", "b", "c"], "a", null)).toEqual(["b", "c", "a"]);
+    expect(moveBefore(["a", "b", "c"], "b", "b")).toEqual(["a", "b", "c"]);
+  });
+  it("applyOrder theo danh sách, mục mới lên đầu", () => {
+    expect(applyOrder(it3, ["b", "a"]).map((x) => x.id)).toEqual(["c", "b", "a"]);
+  });
+});

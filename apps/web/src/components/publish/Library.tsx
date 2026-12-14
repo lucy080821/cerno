@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MAX_VIDEO_BYTES } from "@/lib/limits";
 import { platformLabel, platformsFor, type MediaKind, type Platform, type VideoItem } from "@/lib/publish/types";
 import { IMAGE_ACCEPT, IMAGE_SOURCE_MAX, prepareImage } from "@/lib/publish/image-upload";
-import { fold, matchesFilter, onPlatform, sortVideos, timeAgo, videoKind, videoState, type LibraryFilter, type VideoKind, type LibrarySort, type LibraryState } from "@/lib/publish/library";
+import { applyOrder, moveBefore, fold, matchesFilter, onPlatform, sortVideos, timeAgo, videoKind, videoState, type LibraryFilter, type VideoKind, type LibrarySort, type LibraryState } from "@/lib/publish/library";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
 import { analyzeVideo } from "@/lib/publish/analyze-client";
@@ -113,6 +113,7 @@ const SORTS: [LibrarySort, string][] = [
   ["old", "Cũ nhất"],
   ["name", "Tên A–Z"],
   ["size", "Dung lượng lớn nhất"],
+  ["manual", "Thứ tự của tôi"],
 ];
 
 /** Menu "…" trên thẻ video. */
@@ -172,6 +173,20 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
   const [kind, setKind] = useState<"" | VideoKind>("");
   const [sort, setSort] = useState<LibrarySort>("new");
   const [view, setView] = useState<"grid" | "list">("grid");
+  /** Thứ tự người dùng tự kéo (id), nhớ theo trình duyệt cho từng thư viện. */
+  const orderKey = `cerno.library.order.${media}`;
+  const [order, setOrder] = useState<string[]>([]);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [dropOn, setDropOn] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(orderKey) ?? "[]");
+      setOrder(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : []);
+      if (localStorage.getItem(`${orderKey}.on`) === "1") setSort("manual");
+    } catch {
+      setOrder([]);
+    }
+  }, [orderKey]);
   const [q, setQ] = useState("");
   const [page, setPage] = useState(0);
   const [detail, setDetail] = useState<string | null>(null);
@@ -276,12 +291,52 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
     return { "": base.length, short, long: base.length - short };
   }, [all, tag, platform, filter, q]);
   const counts = useMemo(() => Object.fromEntries(FILTERS.map(([k]) => [k, searched.filter((v) => matchesFilter(v, k)).length])) as Record<LibraryFilter, number>, [searched]);
-  const shown = useMemo(() => sortVideos(searched.filter((v) => matchesFilter(v, filter)), sort), [searched, filter, sort]);
+  const shown = useMemo(() => sortVideos(searched.filter((v) => matchesFilter(v, filter)), sort, order), [searched, filter, sort, order]);
   const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
   const at = Math.min(page, pages - 1);
   const pageItems = shown.slice(at * PAGE_SIZE, at * PAGE_SIZE + PAGE_SIZE);
   useEffect(() => setPage(0), [filter, tag, platform, kind, sort, q]);
   useEffect(() => setDetail(null), [media]);
+
+  /** Thả `id` vào trước `before`: tính trên toàn thư viện (theo thứ tự đang thấy) nên lọc hay phân trang vẫn giữ đúng vị trí tương đối. */
+  function dropCard(id: string, before: string | null) {
+    setDragId(null);
+    setDropOn(null);
+    if (id === before) return;
+    const base = (sort === "manual" ? applyOrder(all, order) : sortVideos(all, sort)).map((v) => v.id);
+    const next = moveBefore(base, id, before);
+    setOrder(next);
+    setSort("manual");
+    try {
+      localStorage.setItem(orderKey, JSON.stringify(next));
+      localStorage.setItem(`${orderKey}.on`, "1");
+    } catch {
+      /* trình duyệt chặn lưu: thứ tự chỉ giữ trong phiên */
+    }
+  }
+  const dnd = (v: VideoItem) => ({
+    draggable: true,
+    "data-drag": dragId === v.id,
+    "data-drop": dropOn === v.id && dragId !== v.id,
+    onDragStart: (e: React.DragEvent) => {
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", v.id);
+      setDragId(v.id);
+    },
+    onDragEnd: () => {
+      setDragId(null);
+      setDropOn(null);
+    },
+    onDragOver: (e: React.DragEvent) => {
+      if (!dragId) return;
+      e.preventDefault();
+      setDropOn(v.id);
+    },
+    onDrop: (e: React.DragEvent) => {
+      e.preventDefault();
+      if (dragId) dropCard(dragId, v.id);
+    },
+  });
 
   const current = detail ? all.find((v) => v.id === detail) ?? null : null;
 
@@ -360,7 +415,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
     grid = (
       <div className={s.list} role="list">
         {pageItems.map((v) => (
-          <div key={v.id} role="listitem" className={s.listRow} data-on={v.id === detail}>
+          <div key={v.id} role="listitem" className={s.listRow} data-on={v.id === detail} {...dnd(v)}>
             <button className={s.listMain} onClick={() => setDetail(v.id)}>
               <Thumb video={v} className={s.listThumb} />
               <span className={s.listTitle} data-i18n-skip>{v.title || "(chưa đặt tên)"}</span>
@@ -377,7 +432,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
     grid = (
       <div className={s.grid}>
         {pageItems.map((v) => (
-          <div key={v.id} className={s.card} data-on={v.id === detail}>
+          <div key={v.id} className={s.card} data-on={v.id === detail} {...dnd(v)}>
             <button className={s.cardMain} onClick={() => setDetail(v.id)} aria-label={v.title}>
               <Thumb video={v} />
             </button>
@@ -449,7 +504,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
             ))}
           </div>}
           <label className={s.select}>
-            <select value={sort} onChange={(e) => setSort(e.target.value as LibrarySort)} aria-label="Sắp xếp">
+            <select value={sort} onChange={(e) => { const k = e.target.value as LibrarySort; setSort(k); try { localStorage.setItem(`${orderKey}.on`, k === "manual" ? "1" : "0"); } catch { /* bỏ qua */ } }} aria-label="Sắp xếp">
               {SORTS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
             </select>
           </label>

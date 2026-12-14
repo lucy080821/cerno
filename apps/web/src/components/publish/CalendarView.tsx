@@ -134,12 +134,14 @@ export function CalendarView({ version, onOpen }: { version: number; onOpen: (vi
     weekRef.current.scrollTop = Math.max(0, (focus - from - 1) * HOUR_H);
   }, [mode, days, today, from]);
 
-  async function drop(day: string, id: string) {
+  /** `minutes` (chỉ ở lưới tuần): thả vào đúng giờ trong ngày, làm tròn 15 phút; không có thì giữ nguyên giờ cũ. */
+  async function drop(day: string, id: string, minutes?: number) {
     const p = posts?.find((x) => x.id === id);
     if (!p?.scheduledAt || p.status !== "scheduled") return;
-    const time = isoToVnLocal(p.scheduledAt).slice(11);
+    const old = isoToVnLocal(p.scheduledAt).slice(11);
+    const time = minutes === undefined ? old : `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
     const at = vnLocalToIso(`${day}T${time}`);
-    if (!at || vnDay(p.scheduledAt) === day) return;
+    if (!at || (vnDay(p.scheduledAt) === day && time === old.slice(0, 5))) return;
     try {
       await api.reschedule(id, at);
       await load();
@@ -148,7 +150,7 @@ export function CalendarView({ version, onOpen }: { version: number; onOpen: (vi
     }
   }
 
-  const dropProps = (day: string) => ({
+  const dropProps = (day: string, timed = false) => ({
     "data-over": over === day,
     onDragOver: (e: React.DragEvent) => {
       e.preventDefault();
@@ -158,7 +160,13 @@ export function CalendarView({ version, onOpen }: { version: number; onOpen: (vi
     onDrop: (e: React.DragEvent) => {
       e.preventDefault();
       setOver(null);
-      void drop(day, e.dataTransfer.getData("text/post-id"));
+      let minutes: number | undefined;
+      if (timed) {
+        const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        const raw = from * 60 + ((e.clientY - r.top) / HOUR_H) * 60;
+        minutes = Math.max(0, Math.min(24 * 60 - 15, Math.round(raw / 15) * 15));
+      }
+      void drop(day, e.dataTransfer.getData("text/post-id"), minutes);
     },
   });
 
@@ -252,7 +260,7 @@ export function CalendarView({ version, onOpen }: { version: number; onOpen: (vi
               const tops = list.map((p) => Math.max(0, ((minutesOf(timeOf(p)) / 60) - from) * HOUR_H));
               const lanes = layoutLanes(tops, EVENT_H);
               return (
-                <div key={day} className={c.dayCol} {...dropProps(day)}>
+                <div key={day} className={c.dayCol} {...dropProps(day, true)}>
                   {list.map((p, i) => {
                     const { lane, lanes: n } = lanes[i]!;
                     return (
