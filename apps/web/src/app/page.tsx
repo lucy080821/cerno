@@ -51,6 +51,7 @@ const PAGES: Array<{ name: string; body: string }> = [
   { name: "Lịch đăng", body: "Xem bài đã hẹn theo tuần hoặc tháng. Kéo một bài sang ngày khác để đổi giờ." },
   { name: "Tìm B-roll", body: "Tìm video minh hoạ trên Pixabay ngay trong trình sửa, thêm vào đúng vị trí bạn đang đặt." },
   { name: "Hỏi AI về media", body: "Hỏi bằng tiếng Việt: bài nào đã hẹn, video nào chưa đăng, bài nào lỗi và cần làm gì tiếp." },
+  { name: "Tách video dài thành Short", body: "Gói Trả phí: AI chọn các đoạn hay từ lời thoại, bạn duyệt rồi Cerno cắt thành Short khung dọc 9:16 nền mờ, có phụ đề. Video gốc vẫn được giữ nguyên." },
   { name: "Phụ đề tự động", body: "Tạo phụ đề từ lời thoại, sửa từng dòng và in vào video. Video gốc vẫn được giữ nguyên." },
   { name: "Ảnh và ảnh bìa", body: "Thư viện ảnh riêng với trình sửa cơ bản: cắt, chỉnh màu, bộ lọc và chữ. Chọn ảnh bìa cho từng bài." },
   { name: "Trạng thái và số liệu", body: "Theo dõi từng bài: đã đăng, đang xử lý, lỗi và lý do. Số lượt xem, thích, bình luận khi nền tảng cho phép." },
@@ -59,7 +60,7 @@ const PAGES: Array<{ name: string; body: string }> = [
 
 const TRUST = [
   { title: "Video của bạn ở riêng", body: "Video lưu trong kho riêng tư. Chỉ bạn thấy trong Cerno; nền tảng chỉ nhận video khi bạn đăng." },
-  { title: "AI chỉ chạy khi bạn bấm", body: "Caption dùng khóa AI bạn tự gắn. Nhận dạng lời thoại có thể dùng dịch vụ chung của Cerno. Lời thoại và vài khung hình chỉ được gửi đi khi bạn bấm dùng AI." },
+  { title: "AI chỉ chạy khi bạn bấm", body: "Gói Miễn phí dùng khóa AI bạn tự gắn; gói Trả phí đã có AI của Cerno, không cần gắn khóa. Nhận dạng lời thoại dùng dịch vụ chung của Cerno. Lời thoại và vài khung hình chỉ được gửi đi khi bạn bấm dùng AI." },
   { title: "Xóa khi bạn muốn", body: "Xóa video hoặc cả tài khoản ngay trong ứng dụng. Xóa video không gỡ bài đã đăng trên nền tảng." },
 ];
 
@@ -73,7 +74,7 @@ const MORE = [
 const FAQ: Array<{ q: string; a: string }> = [
   {
     q: "Cerno đăng video lên những nền tảng nào?",
-    a: "Facebook (Reels và video), YouTube (Shorts và video dài), TikTok, Instagram (Reels) và LinkedIn. Bạn kết nối tài khoản một lần, sau đó chọn nền tảng cho từng video.",
+    a: "Facebook (Reels và video), YouTube (Shorts và video dài) và LinkedIn ở mọi gói; TikTok và Instagram (Reels) ở gói Trả phí. Bạn kết nối tài khoản một lần, sau đó chọn nền tảng cho từng video.",
   },
   {
     q: "Video của tôi có được lưu không?",
@@ -85,7 +86,7 @@ const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: "AI có đọc video của tôi không?",
-    a: "Chỉ khi bạn bấm dùng AI. AI nghe lời thoại để viết caption và xem vài khung hình, gửi tới nhà cung cấp AI bạn chọn bằng khóa của chính bạn.",
+    a: "Chỉ khi bạn bấm dùng AI. AI nghe lời thoại để viết caption và xem vài khung hình. Gói Miễn phí gửi tới nhà cung cấp AI bạn chọn bằng khóa của chính bạn; gói Trả phí dùng AI của Cerno (Anthropic) không cần khóa.",
   },
   {
     q: "Sửa video có bắt buộc không?",
@@ -126,7 +127,8 @@ const BENTO_PAGES = ["Thư viện video", "Lịch đăng", "Tìm B-roll", "Hỏi
 const FEATURE_LIST = [
   "Đăng video lên Facebook, YouTube, TikTok, Instagram và LinkedIn",
   "Sửa nhanh: cắt, ghép, xoá khoảng lặng, chữ, B-roll Pixabay",
-  "Viết caption bằng AI với khóa của bạn",
+  "Viết caption bằng AI (gói Trả phí có sẵn AI của Cerno)",
+  "Tách video dài thành nhiều Short bằng AI (gói Trả phí)",
   "Hẹn giờ theo giờ Việt Nam và theo dõi trạng thái đăng",
   "Phụ đề tự động và thư viện ảnh",
 ];
@@ -284,6 +286,10 @@ export default function HomePage() {
             <div>
               <dt>Phụ đề in vào video</dt>
               <dd>Sửa từng dòng, chỉnh cỡ, màu và vị trí chữ, rồi in vào video. Video gốc vẫn được giữ nguyên.</dd>
+            </div>
+            <div>
+              <dt>Tách Short bằng AI</dt>
+              <dd>Gói Trả phí: AI đọc lời thoại, đề xuất các đoạn đáng cắt; bạn bỏ bớt hoặc chỉnh giờ rồi tạo Short khung dọc 9:16 có phụ đề.</dd>
             </div>
             <div>
               <dt>Khung hình được AI xem</dt>

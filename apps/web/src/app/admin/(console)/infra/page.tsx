@@ -15,7 +15,8 @@ export default async function InfraPage() {
   const { o } = d;
   const cap = storageCapBytes();
   const budget = Number(process.env.AI_MONTHLY_BUDGET_USD) || 0;
-  const promised = o.workspaces.total * PLAN_LIMITS.free.storageBytes;
+  const promised = o.workspaces.free * PLAN_LIMITS.free.storageBytes;
+  const promisedPaid = o.workspaces.paid * PLAN_LIMITS.paid.storageBytes;
   return (
     <>
       <PageHead title="Hạ tầng và chi phí" sub="Dung lượng Supabase so với trần gói, chi phí AI và sức khoẻ các kết nối nền tảng." />
@@ -25,7 +26,7 @@ export default async function InfraPage() {
           <div className={s.kpiValue}>{fmtBytes(o.infra.bucket_bytes)} <span className={s.muted} style={{ fontSize: 14 }}>/ {fmtBytes(cap)}</span></div>
           <div style={{ margin: "12px 0 6px" }}><Meter value={o.infra.bucket_bytes} max={cap} /></div>
           <div className={s.kpiNote}>{pct(o.infra.bucket_bytes, cap)}% trần · {fmtNum(o.infra.bucket_objects)} file. Đặt SUPABASE_STORAGE_CAP_GB khi nâng gói Supabase.</div>
-          <div className={s.kpiNote}>Cam kết với người dùng gói Miễn phí nếu ai cũng dùng hết: {fmtBytes(promised)}.</div>
+          <div className={s.kpiNote}>Cam kết nếu ai cũng dùng hết: gói Miễn phí {fmtBytes(promised)}, gói Trả phí {fmtBytes(promisedPaid)} ({o.workspaces.paid} workspace × {fmtBytes(PLAN_LIMITS.paid.storageBytes)}).</div>
         </div>
         <div className={s.card}>
           <h3>Chi phí AI tháng này</h3>

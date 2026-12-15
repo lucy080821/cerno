@@ -158,6 +158,9 @@ export default function PrivacyPage() {
           giờ hiện lại đầy đủ; bạn xóa key bất kỳ lúc nào ở thẻ Cài đặt AI. Việc xử lý ở nhà cung cấp đó theo chính sách riêng của họ.
         </p>
         <p>
+          Với gói Trả phí, nếu bạn chưa gắn key riêng, các tính năng AI trên (viết caption, xem hình, chọn đoạn để tách Short) chạy bằng khóa Anthropic của Cerno: tên video, mô tả, lời thoại nhận dạng được và các khung hình được gửi tới Anthropic và tính vào hạn mức lượt AI của gói; Cerno không lưu khung hình. Khi tách Short, lời thoại kèm mốc thời gian của video được gửi để AI chọn đoạn; việc cắt và dựng clip chạy hoàn toàn trên trình duyệt của bạn.
+        </p>
+        <p>
           Nếu bạn dùng “Tạo phụ đề”, việc in chữ vào video chạy ngay trong trình duyệt của bạn (bằng ffmpeg.wasm): trình duyệt tải về đoạn mã xử lý
           video từ mạng phân phối công cộng jsDelivr (chỉ tải mã, không gửi video hay dữ liệu của bạn đi). Cerno chỉ lưu dòng phụ đề bạn chỉnh và,
           nếu bạn chọn in, một bản video có phụ đề trong kho lưu trữ của bạn; xóa video sẽ xóa cả bản này.
@@ -248,7 +251,7 @@ export default function PrivacyPage() {
               <tr><td>Google</td><td>Đăng nhập (OAuth), hộp chọn file (Picker), đọc Google Sheets (Sheets API)</td><td>Thông tin tài khoản; file và nội dung ô bạn chọn</td></tr>
               <tr><td>Supabase</td><td>Xác thực, cơ sở dữ liệu, kho lưu trữ ảnh</td><td>Tài khoản, dashboard, bản sao dữ liệu Sheets, token mã hóa, ảnh</td></tr>
               <tr><td>Groq</td><td>Trợ lý AI (khi bạn dùng)</td><td>Bản tóm tắt dashboard ở mục 5. Groq xử lý theo thỏa thuận dịch vụ và chính sách riêng của họ: <a href="https://groq.com/privacy-policy" target="_blank" rel="noreferrer">groq.com/privacy-policy</a></td></tr>
-              <tr><td>Anthropic</td><td>Trợ lý AI và AI viết báo cáo, chỉ dùng khi dịch vụ AI miễn phí hết hạn mức (dự phòng, trả phí)</td><td>Bản tóm tắt như mục 5. Anthropic xử lý theo chính sách riêng của họ: <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noreferrer">anthropic.com/legal/privacy</a></td></tr>
+              <tr><td>Anthropic</td><td>Trợ lý AI và AI viết báo cáo khi dịch vụ AI miễn phí hết hạn mức (dự phòng, trả phí); AI viết caption, xem hình và chọn đoạn tách Short cho gói Trả phí chưa gắn key riêng</td><td>Bản tóm tắt như mục 5. Anthropic xử lý theo chính sách riêng của họ: <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noreferrer">anthropic.com/legal/privacy</a></td></tr>
               <tr><td>Telegram</td><td>Gửi báo cáo và cảnh báo vào Telegram, chỉ khi bạn tự kết nối Telegram và bật kênh này</td><td>Mã cuộc trò chuyện Telegram và tên hiển thị bạn dùng trên Telegram; nội dung báo cáo hoặc cảnh báo (số liệu, tên chỉ số, link). Telegram xử lý theo chính sách riêng của họ: <a href="https://telegram.org/privacy" target="_blank" rel="noreferrer">telegram.org/privacy</a></td></tr>
               <tr><td>Google (Gmail)</td><td>Gửi email mời chia sẻ dashboard, mã đăng nhập một lần, và báo cáo định kỳ cho người nhận</td><td>Email người nhận; tên và email của người mời, tên dashboard, vai trò, link mở dashboard; nội dung báo cáo (số liệu, phân tích, ảnh biểu đồ)</td></tr>
               <tr><td>Google (YouTube API Services)</td><td>Đọc số liệu của kênh YouTube khi bạn kết nối YouTube Analytics, và số liệu công khai của các kênh đã kết nối bằng link trước đây</td><td>Mã kênh và quyền chỉ-đọc bạn cấp; chỉ nhận về số liệu của kênh và video</td></tr>

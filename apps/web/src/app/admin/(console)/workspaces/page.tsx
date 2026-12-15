@@ -22,7 +22,7 @@ export default async function WorkspacesPage({ searchParams }: { searchParams: P
       <div className={s.tableWrap}>
         <table className={s.table}>
           <thead>
-            <tr><th>Workspace</th><th>Chủ</th><th>Gói</th><th>Hết hạn</th><th className={s.num}>Kênh</th><th className={s.num}>Video</th><th className={s.num}>Dung lượng</th><th className={s.num}>Bài (đã đăng)</th><th>Bài gần nhất</th><th>Đổi gói</th></tr>
+            <tr><th>Workspace</th><th>Chủ</th><th>Gói</th><th>Hết hạn</th><th className={s.num}>Kênh</th><th className={s.num}>Video</th><th className={s.num}>Dung lượng</th><th className={s.num}>Phút nghe tháng này</th><th className={s.num}>Bài (đã đăng)</th><th>Bài gần nhất</th><th>Đổi gói</th></tr>
           </thead>
           <tbody>
             {rows.length ? rows.map((w) => (
@@ -34,11 +34,12 @@ export default async function WorkspacesPage({ searchParams }: { searchParams: P
                 <td className={s.num}>{w.channels}</td>
                 <td className={s.num}>{w.videos}</td>
                 <td className={s.num}>{fmtBytes(w.storage_bytes)}<div className={s.muted}>/ {fmtBytes(PLAN_LIMITS[w.plan === "paid" ? "paid" : "free"].storageBytes)}</div></td>
+                <td className={s.num}>{w.stt_minutes ?? 0}<div className={s.muted}>/ {PLAN_LIMITS[w.plan === "paid" ? "paid" : "free"].sttMinutes}</div></td>
                 <td className={s.num}>{w.posts} ({w.published})</td>
                 <td className={s.muted}>{fmtDateTime(w.last_post_at)}</td>
                 <td><PlanControl id={w.id} name={w.name} plan={w.plan} canEdit={canEdit} /></td>
               </tr>
-            )) : <tr><td colSpan={10} className={s.empty}>Không có workspace</td></tr>}
+            )) : <tr><td colSpan={11} className={s.empty}>Không có workspace</td></tr>}
           </tbody>
         </table>
       </div>

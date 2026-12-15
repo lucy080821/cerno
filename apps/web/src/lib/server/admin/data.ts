@@ -1,4 +1,6 @@
 import "server-only";
+import { startOfMonthVn } from "@/lib/plan";
+import { MAX_AUDIO_SECONDS } from "@/lib/publish/transcript";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ensureRuntimeConfig } from "@/lib/server/runtime-config";
 import { TRIAL_KEY } from "@/lib/admin/trial";
@@ -28,7 +30,17 @@ export async function loadWorkspaces(q: string): Promise<WorkspaceRow[]> {
     console.warn("[admin] admin_workspaces:", error.message);
     return [];
   }
-  return (data ?? []) as WorkspaceRow[];
+  const rows = (data ?? []) as WorkspaceRow[];
+  // Phút nghe tháng này theo từng workspace (cùng cách đếm với hạn mức: video có analysis_started_at trong tháng).
+  const { data: vids } = await createAdminClient()
+    .from("social_videos")
+    .select("workspace_id, duration_sec")
+    .in("workspace_id", rows.map((r) => r.id))
+    .gte("analysis_started_at", startOfMonthVn(new Date()))
+    .limit(20000);
+  const mins = new Map<string, number>();
+  for (const v of vids ?? []) mins.set(v.workspace_id as string, (mins.get(v.workspace_id as string) ?? 0) + Math.min(Number(v.duration_sec ?? 0), MAX_AUDIO_SECONDS) / 60);
+  return rows.map((r) => ({ ...r, stt_minutes: Math.round(mins.get(r.id) ?? 0) }));
 }
 
 /** Giá trị TRIAL_ALL_PAID_UNTIL đang lưu (null = chưa đặt). */

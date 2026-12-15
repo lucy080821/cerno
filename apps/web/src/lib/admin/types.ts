@@ -27,6 +27,8 @@ export interface Overview {
 export interface WorkspaceRow {
   id: string; name: string; owner_email: string | null; plan: string; plan_until: string | null; created_at: string;
   videos: number; storage_bytes: number; channels: number; posts: number; published: number; last_post_at: string | null;
+  /** Phút lời thoại đã nhận dạng tháng này (ước tính, bằng key dùng chung); thêm ở máy chủ, không từ RPC. */
+  stt_minutes?: number;
 }
 export interface AdminMember { user_id: string; email: string; role: string; created_at: string }
 export interface AuditRow { id: number; actor_email: string | null; action: string; target: string | null; detail: Record<string, unknown>; created_at: string }
