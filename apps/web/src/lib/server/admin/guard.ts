@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { deviceDecision } from "@/lib/admin/device";
 import { totpFresh } from "@/lib/admin/mfa";
+import { avatarUrlOf } from "@/lib/shell/sidebar";
 import { can, isAdminRole, type AdminPermission, type AdminRole } from "@/lib/admin/roles";
 
 /**
@@ -20,7 +21,7 @@ export type AdminState =
   | { status: "need_approval"; email: string }
   | { status: "need_enroll"; email: string; role: AdminRole }
   | { status: "need_mfa"; email: string; role: AdminRole; factorId: string }
-  | { status: "ok"; userId: string; email: string; role: AdminRole };
+  | { status: "ok"; userId: string; email: string; role: AdminRole; name: string; avatarUrl: string | null };
 
 export const getAdminState = cache(async (): Promise<AdminState> => {
   const supabase = await createClient();
@@ -45,7 +46,9 @@ export const getAdminState = cache(async (): Promise<AdminState> => {
   if (d.kind === "need_enroll") return { status: "need_enroll", email, role };
   if (d.kind === "need_mfa") return { status: "need_mfa", email, role, factorId: d.factorId };
   if (d.kind === "bind") await db.from("admin_users").update({ factor_id: d.factorId, enroll_until: null }).eq("user_id", user.id);
-  return { status: "ok", userId: user.id, email, role };
+  const meta = user.user_metadata as Record<string, unknown> | undefined;
+  const name = (typeof meta?.full_name === "string" && meta.full_name) || (typeof meta?.name === "string" && meta.name) || email.split("@")[0] || "";
+  return { status: "ok", userId: user.id, email, role, name, avatarUrl: avatarUrlOf(meta) };
 });
 
 export type OkAdmin = Extract<AdminState, { status: "ok" }>;

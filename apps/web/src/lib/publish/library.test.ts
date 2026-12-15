@@ -178,3 +178,15 @@ describe("sắp xếp thủ công", () => {
     expect(applyOrder(it3, ["b", "a"]).map((x) => x.id)).toEqual(["c", "b", "a"]);
   });
 });
+
+import { groupByPeriod } from "./library";
+describe("groupByPeriod", () => {
+  it("gom theo tuần/tháng/năm giờ VN", () => {
+    const a = { createdAt: "2026-12-14T20:00:00Z" }; // 15/12 03:00 VN (thứ Ba)
+    const b = { createdAt: "2026-12-06T10:00:00Z" }; // CN 06/12
+    expect(groupByPeriod([a, b], "week").map((g) => g.label)).toEqual(["Tuần 14/12 – 20/12/2026", "Tuần 30/11 – 06/12/2026"]);
+    expect(groupByPeriod([a, b], "month")).toHaveLength(1);
+    expect(groupByPeriod([a, b], "year")[0].label).toBe("Năm 2026");
+    expect(groupByPeriod([a, b], "")).toHaveLength(1);
+  });
+});

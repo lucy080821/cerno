@@ -226,3 +226,29 @@ export function cleanTagColors(raw: unknown): TagColorMap {
 export { SHORT_MAX_SEC } from "./types";
 export type VideoKind = VideoFormat;
 export const videoKind = (v: Pick<VideoItem, "durationSec" | "width" | "height">): VideoKind => videoFormat(v);
+
+export type GroupBy = "" | "week" | "month" | "year";
+
+/** Gom theo tuần (thứ Hai đầu tuần)/tháng/năm của ngày tạo, giờ VN; giữ thứ tự xuất hiện đầu tiên. */
+export function groupByPeriod<T extends { createdAt: string }>(items: T[], by: GroupBy): { key: string; label: string; items: T[] }[] {
+  if (!by) return [{ key: "", label: "", items }];
+  const out = new Map<string, { key: string; label: string; items: T[] }>();
+  const p2 = (n: number) => String(n).padStart(2, "0");
+  for (const v of items) {
+    const d = new Date(new Date(v.createdAt).getTime() + 7 * 3600_000);
+    let key: string;
+    let label: string;
+    if (by === "year") { key = `${d.getUTCFullYear()}`; label = `Năm ${key}`; }
+    else if (by === "month") { key = `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}`; label = `Tháng ${p2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`; }
+    else {
+      const mon = new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86400_000);
+      const sun = new Date(mon.getTime() + 6 * 86400_000);
+      key = mon.toISOString().slice(0, 10);
+      label = `Tuần ${p2(mon.getUTCDate())}/${p2(mon.getUTCMonth() + 1)} – ${p2(sun.getUTCDate())}/${p2(sun.getUTCMonth() + 1)}/${sun.getUTCFullYear()}`;
+    }
+    const g = out.get(key) ?? { key, label, items: [] };
+    g.items.push(v);
+    out.set(key, g);
+  }
+  return [...out.values()];
+}

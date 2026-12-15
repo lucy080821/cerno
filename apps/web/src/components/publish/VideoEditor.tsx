@@ -6,7 +6,7 @@ import { Spinner } from "@/components/Spinner";
 import { EditError, decodeMono, renderProject, videoMeta } from "@/lib/publish/video-render";
 import {
   TEXT_COLORS, TEXT_ARTS, TRANSITIONS, MAX_TEXT_CHARS, MAX_TRANS, overlapInto, setTransition, activeAt, addAudio, addBroll, addImage, addText, appendSource, clipLen, clipStarts, emptyProject, fmtTime,
-  flipClip, isUntouched, locate, moveClip, newId, patchAudio, patchImage, patchText, projectDuration, removeAudio, removeBroll, removeClip,
+  flipClip, isUntouched, locate, moveClip, moveLayer, newId, patchAudio, patchImage, patchText, projectDuration, removeAudio, removeBroll, removeClip,
   removeImage, removeRanges, removeText, silentRanges, splitAt, turnClip,
   type Clip, type EditProject, type EditSource, type TextArt, type TextPos, type TextSize,
 } from "@/lib/publish/video-edit";
@@ -646,6 +646,14 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
               <button className={s.tIcon} onClick={() => project && target && commit((p) => turnClip(p, target))} disabled={!project || !target} aria-label="Xoay 90 độ" title="Xoay 90° đoạn đang chọn">⟳</button>
               <button className={s.tIcon} onClick={() => project && selClip && commit((p) => moveClip(p, selClip, -1))} disabled={!project || !selClip} aria-label="Chuyển đoạn sang trái" title="Chuyển đoạn sang trái">←</button>
               <button className={s.tIcon} onClick={() => project && selClip && commit((p) => moveClip(p, selClip, 1))} disabled={!project || !selClip} aria-label="Chuyển đoạn sang phải" title="Chuyển đoạn sang phải">→</button>
+              <span className={s.sep} />
+              {(() => {
+                const ov = panel === "text" && selText ? ["text", selText] as const : panel === "image" && selImage ? ["image", selImage] as const : panel === "broll" && selBroll ? ["broll", selBroll] as const : null;
+                return (<>
+                  <button className={s.tIcon} onClick={() => ov && commit((p) => moveLayer(p, ov[0], ov[1], 1))} disabled={!project || !ov} aria-label="Đưa lớp lên trên" title="Đưa lớp (chữ/ảnh/B-roll đang chọn) lên trên">⬆</button>
+                  <button className={s.tIcon} onClick={() => ov && commit((p) => moveLayer(p, ov[0], ov[1], -1))} disabled={!project || !ov} aria-label="Đưa lớp xuống dưới" title="Đưa lớp (chữ/ảnh/B-roll đang chọn) xuống dưới">⬇</button>
+                </>);
+              })()}
               <span className={s.spacer} />
               <select className={s.select} value={quality} onChange={(e) => setQuality(e.target.value as "fast" | "keep")} aria-label="Chất lượng xuất">
                 <option value="fast">Xuất nhanh (720p)</option>

@@ -69,3 +69,14 @@ describe("lớp ảnh và âm thanh", () => {
     expect(args.join(" ")).not.toContain("amix");
   });
 });
+
+import { moveLayer } from "./video-edit";
+describe("moveLayer", () => {
+  it("đổi thứ tự lớp chữ và kẹp ở hai đầu", () => {
+    const p = { clips: [], broll: [], texts: [{ id: "a" }, { id: "b" }, { id: "c" }] } as never;
+    const up = moveLayer(p, "text", "a", 1) as { texts: { id: string }[] };
+    expect(up.texts.map((x) => x.id)).toEqual(["b", "a", "c"]);
+    expect(moveLayer(p, "text", "c", 1)).toBe(p);
+    expect(moveLayer(p, "text", "a", -1)).toBe(p);
+  });
+});

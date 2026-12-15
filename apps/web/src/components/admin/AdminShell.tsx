@@ -33,7 +33,7 @@ const GROUPS: { label: string; items: { href: string; label: string; icon: strin
 type Theme = "dark" | "light";
 const KEY = "cerno-admin-theme";
 
-export function AdminShell({ email, role, children }: { email: string; role: AdminRole; children: ReactNode }) {
+export function AdminShell({ email, role, name, avatarUrl, children }: { email: string; role: AdminRole; name: string; avatarUrl: string | null; children: ReactNode }) {
   const path = usePathname() ?? "/admin";
   const [theme, setTheme] = useState<Theme>("dark");
   useEffect(() => {
@@ -90,7 +90,10 @@ export function AdminShell({ email, role, children }: { email: string; role: Adm
             <div className={s.topRight}>
               <LangSwitch />
               <span className={s.chipTop}>{ROLE_LABEL[role]}</span>
-              <div className={s.avatar} title={email} data-i18n-skip>{(email[0] ?? "?").toUpperCase()}</div>
+              <div className={s.avatar} title={`${name} · ${email}`} data-i18n-skip>
+                {avatarUrl ? <img src={avatarUrl} alt="" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} /> : (name[0] ?? email[0] ?? "?").toUpperCase()}
+              </div>
+              <span className={s.chipTop} data-i18n-skip>{name}</span>
             </div>
           </header>
           <main className={s.main}>{children}</main>

@@ -66,7 +66,7 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
     );
   }
   return (
-    <AdminShell email={st.email} role={st.role}>
+    <AdminShell email={st.email} role={st.role} name={st.name} avatarUrl={st.avatarUrl}>
       {children}
     </AdminShell>
   );

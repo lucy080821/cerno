@@ -323,3 +323,5 @@
   outline: 2px solid var(--brand-a, #2563eb);
   outline-offset: 2px;
 }
+
+.groupHead { margin: 22px 0 10px; font-size: 13px; font-weight: 700; color: var(--text-2); letter-spacing: .02em; padding-bottom: 6px; border-bottom: 1px solid var(--line, #e5e7ef); }

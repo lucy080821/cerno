@@ -11,5 +11,5 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const days = daysParam((await searchParams).days);
   const d = await overviewWithAlerts(days);
   if (!d) return <NoData />;
-  return <OverviewView o={d.o} alerts={d.alerts} days={days} name={admin.email.split("@")[0] ?? ""} cap={storageCapBytes()} />;
+  return <OverviewView o={d.o} alerts={d.alerts} days={days} name={admin.name} cap={storageCapBytes()} />;
 }

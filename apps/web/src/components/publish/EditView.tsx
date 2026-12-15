@@ -8,6 +8,7 @@ import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
 import { ApiError, api, uploadVideo } from "./api";
 import { Thumb } from "./Library";
+import { groupByPeriod, type GroupBy } from "@/lib/publish/library";
 import { VideoEditor } from "./VideoEditor";
 import { useLibraryStore } from "./library-store";
 import s from "./edit.module.css";
@@ -22,6 +23,7 @@ export function EditView() {
   const dialog = useDialog();
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [videos, setVideos] = useState<VideoItem[] | null>(null);
+  const [group, setGroup] = useState<GroupBy>("month");
   const [editing, setEditing] = useState<{ file: File; from: string } | null>(null);
   const [busy, setBusy] = useState<{ label: string; pct?: number } | null>(null);
   const [notice, setNotice] = useState<{ text: string; tone: "ok" | "err" } | null>(null);
@@ -109,15 +111,28 @@ export function EditView() {
       ) : videos.length === 0 ? (
         <p className={s.empty}>Thư viện chưa có video nào. Tải video mới ở trên, hoặc tải video trong mục Đăng bài.</p>
       ) : (
-        <div className={s.grid}>
-          {videos.map((v) => (
-            <button key={v.id} className={s.card} onClick={() => void openFromLibrary(v)} disabled={!!busy} title={v.title}>
-              <Thumb video={v} className={s.thumb} />
-              <span className={s.name}>{v.title}</span>
-              <span className={s.meta}>{v.durationSec ? `${Math.round(v.durationSec)} giây` : "Video"}</span>
-            </button>
+        <>
+          <select value={group} onChange={(e) => setGroup(e.target.value as GroupBy)} aria-label="Nhóm theo thời gian" className={s.groupSel}>
+            <option value="">Không nhóm</option>
+            <option value="week">Theo tuần</option>
+            <option value="month">Theo tháng</option>
+            <option value="year">Theo năm</option>
+          </select>
+          {groupByPeriod(videos, group).map((g) => (
+            <div key={g.key}>
+              {g.label && <h4 className={s.groupHead}>{g.label}</h4>}
+              <div className={s.grid}>
+                {g.items.map((v) => (
+                  <button key={v.id} className={s.card} onClick={() => void openFromLibrary(v)} disabled={!!busy} title={v.title}>
+                    <Thumb video={v} className={s.thumb} />
+                    <span className={s.name}>{v.title}</span>
+                    <span className={s.meta}>{v.durationSec ? `${Math.round(v.durationSec)} giây` : "Video"}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           ))}
-        </div>
+        </>
       )}
 
       {editing && (

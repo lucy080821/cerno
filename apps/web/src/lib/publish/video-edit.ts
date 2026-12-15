@@ -217,6 +217,17 @@ export function moveClip(p: EditProject, id: string, dir: -1 | 1): EditProject {
   return { ...p, clips };
 }
 
+/** Đổi thứ tự lớp của một lớp phủ cùng loại: dir 1 = lên trên (vẽ sau), -1 = xuống dưới. */
+export function moveLayer(p: EditProject, kind: "broll" | "image" | "text", id: string, dir: -1 | 1): EditProject {
+  const key = kind === "broll" ? "broll" : kind === "image" ? "images" : "texts";
+  const arr = [...((p[key] as { id: string }[] | undefined) ?? [])];
+  const i = arr.findIndex((x) => x.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= arr.length) return p;
+  [arr[i], arr[j]] = [arr[j]!, arr[i]!];
+  return { ...p, [key]: arr };
+}
+
 /** Đổi điểm vào/ra của một đoạn, kẹp trong độ dài file nguồn và giữ tối thiểu MIN_CLIP. */
 export function trimClip(p: EditProject, id: string, inSec: number, outSec: number, srcDuration: number): EditProject {
   const clips = p.clips.map((c) => {

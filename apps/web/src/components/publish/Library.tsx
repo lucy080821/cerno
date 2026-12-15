@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MAX_VIDEO_BYTES } from "@/lib/limits";
 import { platformLabel, platformsFor, type MediaKind, type Platform, type VideoItem } from "@/lib/publish/types";
 import { IMAGE_ACCEPT, IMAGE_SOURCE_MAX, prepareImage } from "@/lib/publish/image-upload";
-import { applyOrder, moveBefore, fold, matchesFilter, onPlatform, sortVideos, timeAgo, videoKind, videoState, type LibraryFilter, type VideoKind, type LibrarySort, type LibraryState } from "@/lib/publish/library";
+import { applyOrder, moveBefore, fold, matchesFilter, groupByPeriod, onPlatform, sortVideos, timeAgo, videoKind, videoState, type GroupBy, type LibraryFilter, type VideoKind, type LibrarySort, type LibraryState } from "@/lib/publish/library";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { showPlanLimit } from "@/lib/upgrade";
 import { Spinner } from "@/components/Spinner";
@@ -175,6 +175,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
   const [kind, setKind] = useState<"" | VideoKind>("");
   const [sort, setSort] = useState<LibrarySort>("new");
   const [view, setView] = useState<"grid" | "list">("grid");
+  const [group, setGroup] = useState<GroupBy>("");
   /** Thứ tự người dùng tự kéo (id), nhớ theo trình duyệt cho từng thư viện. */
   const orderKey = `cerno.library.order.${media}`;
   const [order, setOrder] = useState<string[]>([]);
@@ -425,8 +426,11 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
   else if (shown.length === 0) grid = <p className={s.empty}>{isImage ? "Không có ảnh nào khớp bộ lọc." : "Không có video nào khớp bộ lọc."}</p>;
   else if (view === "list")
     grid = (
+      <>{groupByPeriod(pageItems, group).map((g) => (
+      <div key={g.key}>
+      {g.label && <h3 className={s.groupHead}>{g.label}</h3>}
       <div className={s.list} role="list">
-        {pageItems.map((v) => (
+        {g.items.map((v) => (
           <div key={v.id} role="listitem" className={s.listRow} data-on={v.id === detail} {...dnd(v)}>
             <button className={s.listMain} onClick={() => setDetail(v.id)}>
               <Thumb video={v} className={s.listThumb} />
@@ -439,11 +443,16 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
           </div>
         ))}
       </div>
+      </div>
+      ))}</>
     );
   else
     grid = (
+      <>{groupByPeriod(pageItems, group).map((g) => (
+      <div key={g.key}>
+      {g.label && <h3 className={s.groupHead}>{g.label}</h3>}
       <div className={s.grid}>
-        {pageItems.map((v) => (
+        {g.items.map((v) => (
           <div key={v.id} className={s.card} data-on={v.id === detail} {...dnd(v)}>
             <button className={s.cardMain} onClick={() => setDetail(v.id)} aria-label={v.title}>
               <Thumb video={v} />
@@ -468,6 +477,8 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
           </div>
         ))}
       </div>
+      </div>
+      ))}</>
     );
 
   return (
@@ -518,6 +529,14 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
           <label className={s.select}>
             <select value={sort} onChange={(e) => { const k = e.target.value as LibrarySort; setSort(k); try { localStorage.setItem(`${orderKey}.on`, k === "manual" ? "1" : "0"); } catch { /* bỏ qua */ } }} aria-label="Sắp xếp">
               {SORTS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+            </select>
+          </label>
+          <label className={s.select}>
+            <select value={group} onChange={(e) => setGroup(e.target.value as GroupBy)} aria-label="Nhóm theo thời gian">
+              <option value="">Không nhóm</option>
+              <option value="week">Theo tuần</option>
+              <option value="month">Theo tháng</option>
+              <option value="year">Theo năm</option>
             </select>
           </label>
           <div className={s.searchWrap}>

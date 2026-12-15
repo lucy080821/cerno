@@ -137,3 +137,6 @@
   height: 100%;
   background: linear-gradient(90deg, #2563eb, #19c3b1);
 }
+
+.groupSel { margin: 0 0 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid #d9dce8; background: #fff; font: inherit; font-size: 13px; }
+.groupHead { margin: 18px 0 10px; font-size: 13px; font-weight: 700; color: #64748b; }

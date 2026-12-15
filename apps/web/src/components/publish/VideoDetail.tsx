@@ -129,6 +129,14 @@ export function VideoDetail({
           <StateChip state={videoState(video)} />
         </div>
 
+        {!isImage && (video.durationSec ?? 0) >= MIN_SOURCE_SEC && (
+          <>
+            <button className={s.primaryBtn} style={{ flex: "none", width: "100%", padding: "10px 14px", marginTop: 12 }} disabled={video.analysisStatus !== "done"} onClick={() => setRepurpose(true)}>✂ Tách thành nhiều Short (AI chọn đoạn hay)</button>
+            {video.analysisStatus !== "done" && <p className={s.faint} style={{ margin: "6px 0 0" }}>Bấm "AI xem và nghe video" bên dưới trước để AI đọc lời thoại.</p>}
+            {repurpose && <RepurposeDialog video={video} onClose={() => setRepurpose(false)} onDone={() => void onChanged()} />}
+          </>
+        )}
+
         <dl className={s.facts}>
           {facts.map(([k, v]) => (
             <div key={k}>
@@ -174,13 +182,6 @@ export function VideoDetail({
         )}
 
         {!isImage && <AnalysisPanel video={video} onChanged={onChanged} />}
-        {!isImage && video.analysisStatus === "done" && (video.durationSec ?? 0) >= MIN_SOURCE_SEC && (
-          <>
-            <h3 className={s.sec}>Tách Short</h3>
-            <button className={s.primaryBtn} style={{ flex: "none", padding: "9px 14px" }} onClick={() => setRepurpose(true)}>Tách thành nhiều Short (AI chọn đoạn hay)</button>
-            {repurpose && <RepurposeDialog video={video} onClose={() => setRepurpose(false)} onDone={() => void onChanged()} />}
-          </>
-        )}
       </div>
       <div className={s.panelFoot}>
         {onEdit && <button className={s.dangerBtn} style={{ color: "inherit" }} onClick={onEdit} title="Sửa ảnh" aria-label="Sửa ảnh">
