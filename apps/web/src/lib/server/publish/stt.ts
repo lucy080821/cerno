@@ -15,6 +15,8 @@ export interface SttKey {
   provider: SttProvider;
   model: string;
   apiKey: string;
+  /** Key dùng chung của Cerno (tính vào hạn mức phút của gói). */
+  shared?: boolean;
 }
 
 export const ELEVENLABS_STT_MODEL = "scribe_v1";
@@ -64,7 +66,10 @@ export async function loadSttKey(admin: SupabaseClient, userId: string): Promise
       return null;
     }
   };
-  return own("elevenlabs") ?? (await loadSharedSttKey(admin)) ?? own("openai");
+  const mine = own("elevenlabs");
+  if (mine) return mine;
+  const shared = await loadSharedSttKey(admin);
+  return shared ? { ...shared, shared: true } : own("openai");
 }
 
 const LANG3: Record<string, string> = { vie: "vi", eng: "en" };

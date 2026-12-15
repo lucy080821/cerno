@@ -1,7 +1,8 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PLAN_LIMITS } from "@/lib/limits";
-import { channelViolation, storageViolation, type Plan, type PlanViolation } from "@/lib/plan";
+import { MAX_AUDIO_SECONDS } from "@/lib/publish/transcript";
+import { channelViolation, startOfMonthVn, storageViolation, type Plan, type PlanViolation } from "@/lib/plan";
 import { planForWorkspace } from "@/lib/server/plan";
 
 /**
@@ -53,3 +54,20 @@ export async function checkStorageRoom(admin: SupabaseClient, workspaceId: strin
 }
 
 export const limitsFor = (plan: Plan) => PLAN_LIMITS[plan];
+
+/**
+ * Số phút lời thoại đã nhận dạng trong tháng (giờ VN) của workspace, tính theo video có `analysis_started_at` trong tháng (tối đa MAX_AUDIO_SECONDS mỗi video).
+ * shortcut: phân tích lại cùng một video chỉ tính một lần (ghi đè ngày), nên đếm hụt; cần bảng đếm riêng nếu muốn chính xác. null = không đếm được (không chặn).
+ */
+export async function sttMinutesUsed(admin: SupabaseClient, workspaceId: string, excludeVideoId: string): Promise<number | null> {
+  const { data, error } = await admin
+    .from("social_videos")
+    .select("duration_sec")
+    .eq("workspace_id", workspaceId)
+    .neq("id", excludeVideoId)
+    .gte("analysis_started_at", startOfMonthVn(new Date()))
+    .in("analysis_status", ["running", "done", "no_speech", "failed"])
+    .limit(5000);
+  if (error) return null;
+  return (data ?? []).reduce((sum, r) => sum + Math.min(Number(r.duration_sec ?? 0), MAX_AUDIO_SECONDS), 0) / 60;
+}

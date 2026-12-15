@@ -165,3 +165,13 @@ describe("hạn mức app quản lý media", () => {
     expect(formatBytes(1.5 * 1024 ** 3)).toBe("1,5 GB");
   });
 });
+
+describe("sttViolation", () => {
+  it("chặn khi vượt số phút của gói, còn trong hạn mức thì cho qua", async () => {
+    const { sttViolation } = await import("./plan");
+    expect(sttViolation("free", 50, 10)).toBeNull();
+    expect(sttViolation("free", 55, 10)?.code).toBe("plan_limit");
+    expect(sttViolation("paid", 590, 10)).toBeNull();
+    expect(sttViolation("paid", 595, 10)?.code).toBe("plan_limit");
+  });
+});

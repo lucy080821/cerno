@@ -104,6 +104,19 @@ export function storageViolation(plan: Plan, used: number, adding: number): Plan
   return violation(`Thư viện của gói ${l.label} chứa tối đa ${formatBytes(l.storageBytes)} media. Hãy xoá bớt video, ảnh cũ hoặc nâng cấp để có thêm dung lượng.`);
 }
 
+/** Kiểm số phút nhận dạng lời thoại bằng key dùng chung: `used` đã dùng trong tháng, `adding` sắp thêm (phút). */
+export function sttViolation(plan: Plan, used: number, adding: number): PlanViolation | null {
+  const l = limitsOf(plan);
+  if (used + adding <= l.sttMinutes) return null;
+  return violation(`Gói ${l.label} được AI nghe lời thoại tối đa ${l.sttMinutes} phút mỗi tháng và bạn đã dùng hết. Hãy nâng cấp, hoặc gắn key ElevenLabs/OpenAI của bạn ở Cài đặt AI để không bị giới hạn.`);
+}
+
+/** Đầu tháng này theo giờ Việt Nam, dạng ISO UTC. */
+export function startOfMonthVn(now: Date): string {
+  const vn = new Date(now.getTime() + 7 * 3_600_000);
+  return new Date(Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), 1) - 7 * 3_600_000).toISOString();
+}
+
 /** Lỗi khi hết lượt tạo cảnh báo bằng AI trong tháng. */
 export function aiParseViolation(plan: Plan): PlanViolation {
   const l = limitsOf(plan);

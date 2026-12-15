@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isJpeg, MAX_FRAME_BYTES, MAX_FRAMES } from "@/lib/publish/frames";
-import { hasSpeech, MAX_AUDIO_BYTES, plainText, type Transcript } from "@/lib/publish/transcript";
+import { sttViolation } from "@/lib/plan";
+import { sttMinutesUsed } from "@/lib/server/publish/quota";
+import { planForWorkspace } from "@/lib/server/plan";
+import { hasSpeech, MAX_AUDIO_BYTES, MAX_AUDIO_SECONDS, plainText, type Transcript } from "@/lib/publish/transcript";
 import { platformsFor, type MediaKind } from "@/lib/publish/types";
 import { CaptionError, loadAiKey, writeCaptions } from "@/lib/server/publish/caption-ai";
 import { guard, jsonError, missingTable } from "@/lib/server/publish/http";
@@ -53,7 +56,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const admin = createAdminClient();
   const { data: video, error } = await admin
     .from("social_videos")
-    .select("id, title, note, analysis_status, analysis_started_at")
+    .select("id, title, note, analysis_status, analysis_started_at, duration_sec")
     .eq("id", id)
     .eq("workspace_id", auth.workspaceId)
     .maybeSingle();
@@ -66,6 +69,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (video.analysis_status === "running" && Date.now() - started < STALE_RUN_MS) return jsonError("Video này đang được phân tích, đợi một chút nhé.", 409);
 
   const sttKey = audio ? await loadSttKey(admin, auth.user.id) : null;
+  // Key nhận dạng dùng chung của Cerno thì tính vào hạn mức phút của gói (key riêng của người dùng thì không).
+  if (sttKey?.shared) {
+    const used = await sttMinutesUsed(admin, auth.workspaceId, id);
+    const v = used === null ? null : sttViolation(await planForWorkspace(auth.workspaceId), used, Math.min(Number(video.duration_sec ?? 0), MAX_AUDIO_SECONDS) / 60);
+    if (v) return jsonError(v.message, 403, { code: v.code });
+  }
   let llm;
   try {
     llm = await loadAiKey(admin, auth.user.id, auth.workspaceId);
