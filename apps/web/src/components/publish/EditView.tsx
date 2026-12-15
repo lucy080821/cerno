@@ -23,7 +23,8 @@ export function EditView() {
   const dialog = useDialog();
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [videos, setVideos] = useState<VideoItem[] | null>(null);
-  const [group, setGroup] = useState<GroupBy>("month");
+  const [group, setGroupState] = useState<GroupBy>(() => { try { return (localStorage.getItem("cerno.edit.group") as GroupBy | null) ?? "month"; } catch { return "month"; } });
+  const setGroup = (g: GroupBy) => { setGroupState(g); try { localStorage.setItem("cerno.edit.group", g); } catch { /* bỏ qua */ } };
   const [editing, setEditing] = useState<{ file: File; from: string } | null>(null);
   const [busy, setBusy] = useState<{ label: string; pct?: number } | null>(null);
   const [notice, setNotice] = useState<{ text: string; tone: "ok" | "err" } | null>(null);

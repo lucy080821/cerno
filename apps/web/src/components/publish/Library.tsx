@@ -175,7 +175,9 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
   const [kind, setKind] = useState<"" | VideoKind>("");
   const [sort, setSort] = useState<LibrarySort>("new");
   const [view, setView] = useState<"grid" | "list">("grid");
-  const [group, setGroup] = useState<GroupBy>("");
+  const groupKey = `cerno.library.group.${media}`;
+  const [group, setGroupState] = useState<GroupBy>(() => { try { return (localStorage.getItem(groupKey) as GroupBy | null) ?? ""; } catch { return ""; } });
+  const setGroup = (g: GroupBy) => { setGroupState(g); try { localStorage.setItem(groupKey, g); } catch { /* bỏ qua */ } };
   /** Thứ tự người dùng tự kéo (id), nhớ theo trình duyệt cho từng thư viện. */
   const orderKey = `cerno.library.order.${media}`;
   const [order, setOrder] = useState<string[]>([]);
