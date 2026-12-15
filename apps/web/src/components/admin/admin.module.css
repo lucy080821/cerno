@@ -42,10 +42,10 @@
 }
 .root * { box-sizing: border-box; }
 .glow { position: absolute; inset: 0 0 auto 0; height: 520px; pointer-events: none; background: radial-gradient(ellipse 60% 100% at 8% 0%, var(--glow), transparent 70%); }
-.window { position: relative; display: grid; grid-template-columns: 92px minmax(0, 1fr); min-height: 100vh; }
+.window { position: relative; display: grid; grid-template-columns: 92px minmax(0, 1fr); min-height: calc(100vh / 0.8); zoom: 0.8; }
 
 /* Thanh icon bên trái */
-.rail { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 118px 0 24px; position: sticky; top: 0; height: 100vh; }
+.rail { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 118px 0 24px; position: sticky; top: 0; height: calc(100vh / 0.8); }
 .railBtn { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; border: 0; background: var(--card2); color: var(--muted); cursor: pointer; text-decoration: none; transition: background 0.15s, color 0.15s; }
 .railBtn svg { width: 19px; height: 19px; }
 .railBtn:hover { color: var(--text); }
