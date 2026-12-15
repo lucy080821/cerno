@@ -21,7 +21,7 @@ export default async function RevenuePage() {
     <>
       <PageHead title="Doanh thu và gói" sub={`Giá hiện tại ${fmtVnd(PLAN_PRICE.paidMonthlyVnd)}/tháng/workspace. Doanh thu tính từ đơn PayOS đã thanh toán.`} />
       {left !== null ? (
-        <div className={s.alert}><i /><div>Đang có đợt dùng thử mọi workspace (còn {left} ngày): người dùng chưa cần trả tiền. Chỉnh ở Cài đặt → Dùng thử.</div></div>
+        <div className={s.alert}><i /><div>{`Đang có đợt dùng thử mọi workspace (còn ${left} ngày): người dùng chưa cần trả tiền. Chỉnh ở Cài đặt → Dùng thử.`}</div></div>
       ) : null}
       <Section title="Doanh thu">
         <div className={s.grid}>

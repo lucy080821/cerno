@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { LogoMark } from "@/components/Logo";
 import { createClient } from "@/lib/supabase/client";
 import { ROLE_LABEL, type AdminRole } from "@/lib/admin/roles";
+import { LangSwitch } from "@/components/i18n/LangSwitch";
 import { Icon } from "./icons";
 import s from "./admin.module.css";
 
@@ -51,49 +52,49 @@ export function AdminShell({ email, role, children }: { email: string; role: Adm
   const on = (href: string) => (href === "/admin" ? path === "/admin" : path === href || path.startsWith(`${href}/`));
   return (
     <div className={s.root} data-theme={theme}>
+      <div className={s.glow} />
       <div className={s.window}>
-        <aside className={s.side}>
-          <div className={s.brand}>
-            <LogoMark size={28} />
-            <div>
-              Cerno
-              <small>Quản trị</small>
-            </div>
-          </div>
-          <div className={s.profile}>
-            <div className={s.avatar}>{(email[0] ?? "?").toUpperCase()}</div>
-            <div>
-              <b>{email}</b>
-              <span>{ROLE_LABEL[role]}</span>
-            </div>
-          </div>
-          <form className={s.search} action="/admin/workspaces" method="get">
-            <Icon name="search" />
-            <input name="q" placeholder="Tìm workspace, email chủ…" aria-label="Tìm workspace" maxLength={80} />
-          </form>
-          {GROUPS.map((g) => (
-            <div key={g.label} className={s.navGroup}>
-              <div className={s.navLabel}>{g.label}</div>
+        <aside className={s.rail}>
+          {GROUPS.map((g, gi) => (
+            <div key={g.label} style={{ display: "contents" }}>
+              {gi > 0 && <div className={s.railGap} />}
               {g.items.map((i) => (
-                <Link key={i.href} href={i.href} className={`${s.nav} ${on(i.href) ? s.navOn : ""}`}>
+                <Link key={i.href} href={i.href} className={`${s.railBtn} ${on(i.href) ? s.railOn : ""}`} title={i.label} aria-label={i.label}>
                   <Icon name={i.icon} />
-                  {i.label}
                 </Link>
               ))}
             </div>
           ))}
-          <div className={s.sideFoot}>
-            <button type="button" className={s.ghost} onClick={flip}>
+          <div className={s.railFoot}>
+            <button type="button" className={s.railBtn} onClick={flip} title={theme === "dark" ? "Giao diện sáng" : "Giao diện tối"} aria-label={theme === "dark" ? "Giao diện sáng" : "Giao diện tối"}>
               <Icon name={theme === "dark" ? "sun" : "moon"} />
-              {theme === "dark" ? "Giao diện sáng" : "Giao diện tối"}
             </button>
-            <button type="button" className={s.ghost} onClick={signOut}>
+            <button type="button" className={s.railBtn} onClick={signOut} title="Đăng xuất" aria-label="Đăng xuất">
               <Icon name="out" />
-              Đăng xuất
             </button>
           </div>
         </aside>
-        <main className={s.main}>{children}</main>
+        <div className={s.stage}>
+          <header className={s.topbar}>
+            <div className={s.brand}>
+              <LogoMark size={30} />
+              <div>
+                Cerno
+                <small>Quản trị</small>
+              </div>
+            </div>
+            <form className={s.searchPill} action="/admin/workspaces" method="get">
+              <Icon name="search" />
+              <input name="q" placeholder="Tìm workspace, email chủ…" aria-label="Tìm workspace" maxLength={80} />
+            </form>
+            <div className={s.topRight}>
+              <LangSwitch />
+              <span className={s.chipTop}>{ROLE_LABEL[role]}</span>
+              <div className={s.avatar} title={email} data-i18n-skip>{(email[0] ?? "?").toUpperCase()}</div>
+            </div>
+          </header>
+          <main className={s.main}>{children}</main>
+        </div>
       </div>
     </div>
   );

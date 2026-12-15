@@ -38,7 +38,7 @@ export function OverviewView({ o, alerts, days, name, cap }: { o: Overview; aler
       <Section title="Người dùng và tăng trưởng">
         <div className={s.grid2}>
           <div className={s.card}>
-            <h3>Đăng ký mới mỗi ngày ({days} ngày)</h3>
+            <h3>{`Đăng ký mới mỗi ngày (${days} ngày)`}</h3>
             <Area points={o.users.signups.map((p) => p.n)} labels={o.users.signups.map((p) => p.day.slice(5))} />
           </div>
           <div className={s.grid} style={{ gridTemplateColumns: "repeat(2, minmax(0,1fr))" }}>

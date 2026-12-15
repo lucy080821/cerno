@@ -51,7 +51,7 @@ export function RangeChips({ base, current }: { base: string; current: number })
   return (
     <div className={s.range}>
       {[7, 30, 90].map((d) => (
-        <Link key={d} href={`${base}?days=${d}`} className={`${s.chip} ${current === d ? s.chipOn : ""}`}>{d} ngày</Link>
+        <Link key={d} href={`${base}?days=${d}`} className={`${s.chip} ${current === d ? s.chipOn : ""}`}>{`${d} ngày`}</Link>
       ))}
     </div>
   );
