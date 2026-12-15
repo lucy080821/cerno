@@ -126,16 +126,17 @@ export interface EditProject {
   lanes?: Lane[];
 }
 
-export type LaneKind = "broll" | "image" | "text" | "audio";
+export type LaneKind = "video" | "broll" | "image" | "text" | "audio";
 export interface Lane {
   id: string;
   kind: LaneKind;
 }
-/** Mỗi loại luôn có một dòng mặc định (id = tên loại, không xoá được). Mặc định chữ trên ảnh trên B-roll. */
+/** Mỗi loại luôn có một dòng mặc định (id = tên loại, không xoá được). Mặc định chữ > ảnh > B-roll > video chính. Dòng nằm DƯỚI video chính bị video che hết. */
 export const DEFAULT_LANES: Lane[] = [
   { id: "text", kind: "text" },
   { id: "image", kind: "image" },
   { id: "broll", kind: "broll" },
+  { id: "video", kind: "video" },
   { id: "audio", kind: "audio" },
 ];
 export const MAX_LANES = 10;
@@ -725,8 +726,11 @@ export function buildFfmpegArgs(
     last = `oi${j}`;
   });
   // Dòng dưới cùng phủ trước, dòng trên cùng phủ sau; mỗi dòng chữ là một lần in ass riêng đúng chỗ trong chuỗi.
+  let covered = true; // dòng dưới video chính bị che, không dựng
   [...lanes].reverse().forEach((lane, n) => {
-    if (lane.kind === "broll") addBroll(laneItems(p.broll, lane, lanes));
+    if (lane.kind === "video") covered = false;
+    else if (covered) return;
+    else if (lane.kind === "broll") addBroll(laneItems(p.broll, lane, lanes));
     else if (lane.kind === "image") addImages(laneItems(p.images ?? [], lane, lanes));
     else if (lane.kind === "text" && opts.assFiles?.[lane.id] && laneItems(p.texts, lane, lanes).length) {
       graph.push(`[${last}]ass=${opts.assFiles[lane.id]}:fontsdir=/fonts[vt${n}]`);

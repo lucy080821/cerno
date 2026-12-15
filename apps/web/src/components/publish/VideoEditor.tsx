@@ -192,10 +192,11 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
   const lanes = lanesOf(project ?? {});
   /** Dòng trên cùng có z-index lớn nhất (1..n). */
   const zOf = (l: Lane) => lanes.length - lanes.indexOf(l);
+  const videoZ = zOf(lanes.find((l) => l.kind === "video")!);
   /** Mục mới thêm vào dòng đang chọn nếu cùng loại, không thì dòng mặc định. */
   const put = (pr: EditProject, id: string, kind: LaneKind) => (activeLane && activeLane !== kind && lanes.some((l) => l.id === activeLane && l.kind === kind) ? assignLane(pr, id, activeLane) : pr);
   const laneName = (l: Lane) => {
-    const base = LANES[{ broll: 1, image: 2, audio: 3, text: 4 }[l.kind]]!.label;
+    const base = LANES[{ video: 0, broll: 1, image: 2, audio: 3, text: 4 }[l.kind]]!.label;
     const extra = lanes.filter((x) => x.kind === l.kind && x.id !== x.kind).reverse();
     return x2(base, l.id === l.kind ? 0 : extra.indexOf(l) + 2);
   };
@@ -637,7 +638,7 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
                       muted={false}
                       playsInline
                       preload="auto"
-                      style={{ display: m.id === activeSrc ? "block" : "none", transform: m.id === activeSrc ? viewTransform(loc?.clip, ar) : undefined }}
+                      style={{ display: m.id === activeSrc ? "block" : "none", transform: m.id === activeSrc ? viewTransform(loc?.clip, ar) : undefined, zIndex: videoZ, background: "#000" }}
                     />
                   ))}
                   {lanes.map((lane) => {
@@ -709,10 +710,71 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
                   </div>
                 </div>
 
-                {/* Lớp Video: các đoạn của dải chính. */}
+                {/* Nút nhỏ thêm layer (dòng mới nằm trên cùng). */}
                 <div className={s.lane}>
-                  <span className={s.laneHead}><i aria-hidden>{LANES[0]!.icon}</i>{LANES[0]!.label}</span>
-                  <div className={s.track} data-kind="clip" onClick={(e) => seekFromX(e.clientX, e.currentTarget.getBoundingClientRect())}>
+                  <span className={s.laneHead}>
+                    <button className={s.addLane} aria-expanded={addMenu} aria-label="Thêm layer" title="Thêm layer" onClick={() => setAddMenu((v) => !v)}>＋</button>
+                  </span>
+                  {addMenu && (
+                    <div className={s.addMenu}>
+                      {([1, 2, 4, 3] as const).map((i) => (
+                        <button key={i} disabled={!project} onClick={() => {
+                          if (!project) return;
+                          const kind = LANES[i]!.kind as LaneKind;
+                          const r = addLane(project, kind);
+                          if (!r.id) return setNotice("Đã đủ số layer.");
+                          commit(() => r.project);
+                          setActiveLane(r.id);
+                          setPanel(kind as Panel);
+                          setAddMenu(false);
+                        }}>{LANES[i]!.icon} {LANES[i]!.label}</button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Mọi layer đều kéo đổi chỗ được (hoặc phím ↑ ↓); layer trên cùng nằm trên khi xuất. */}
+                {lanes.map((lane, li) => {
+                  const meta = LANES[{ video: 0, broll: 1, image: 2, audio: 3, text: 4 }[lane.kind]]!;
+                  const name = laneName(lane);
+                  const blocks: Array<{ id: string; at: number; dur: number; label: string; on: boolean; pick: () => void }> =
+                    lane.kind === "video" ? []
+                    : lane.kind === "broll" ? laneItems(project?.broll ?? [], lane, lanes).map((b) => ({ id: b.id, at: b.at, dur: b.dur, label: media[b.src]?.name ?? "B-roll", on: selBroll === b.id, pick: () => { setSelBroll(b.id); setPanel("broll"); } }))
+                    : lane.kind === "image" ? laneItems(images, lane, lanes).map((im) => ({ id: im.id, at: im.at, dur: im.dur, label: media[im.src]?.name ?? "Ảnh", on: selImage === im.id, pick: () => { setSelImage(im.id); setPanel("image"); } }))
+                    : lane.kind === "audio" ? laneItems(audio, lane, lanes).map((a) => ({ id: a.id, at: a.at, dur: a.dur, label: media[a.src]?.name ?? "Âm thanh", on: selAudio === a.id, pick: () => { setSelAudio(a.id); setPanel("audio"); } }))
+                    : laneItems(project?.texts ?? [], lane, lanes).map((x) => ({ id: x.id, at: x.at, dur: x.dur, label: x.text, on: selText === x.id, pick: () => { setSelText(x.id); setPanel("text"); } }));
+                  return (
+                    <div
+                      key={lane.id}
+                      className={s.lane}
+                      data-drop={overLayer === lane.id && dragLayer !== lane.id}
+                      data-active={activeLane === lane.id}
+                      onDragOver={(e) => { if (dragLayer) { e.preventDefault(); setOverLayer(lane.id); } }}
+                      onDrop={(e) => { e.preventDefault(); if (dragLayer && dragLayer !== lane.id) commit((p) => moveLane(p, dragLayer, li)); setDragLayer(null); setOverLayer(null); }}
+                    >
+                      <span
+                        className={s.laneHead}
+                        data-grab="true"
+                        draggable
+                        tabIndex={0}
+                        title="Kéo lên/xuống để đổi thứ tự layer"
+                        aria-label={`Layer ${name}. Nhấn mũi tên lên hoặc xuống để đổi thứ tự layer`}
+                        onClick={() => setActiveLane(lane.id)}
+                        onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", lane.id); setDragLayer(lane.id); }}
+                        onDragEnd={() => { setDragLayer(null); setOverLayer(null); }}
+                        onKeyDown={(e) => {
+                          const to = e.key === "ArrowUp" ? li - 1 : e.key === "ArrowDown" ? li + 1 : -1;
+                          if (to < 0 || to >= lanes.length) return;
+                          e.preventDefault();
+                          commit((p) => moveLane(p, lane.id, to));
+                        }}
+                      >
+                        <i aria-hidden>{meta.icon}</i>{name}
+                        {lane.id !== lane.kind ? <button className={s.laneX} aria-label={`Xoá layer ${name}`} title="Xoá layer này (mục trong đó chuyển về layer mặc định)" onClick={(e) => { e.stopPropagation(); commit((p) => removeLane(p, lane.id)); }}>×</button> : <b aria-hidden>⠿</b>}
+                      </span>
+                      <div className={s.track} data-kind={lane.kind === "video" ? "clip" : lane.kind} onClick={(e) => { setActiveLane(lane.id); seekFromX(e.clientX, e.currentTarget.getBoundingClientRect()); }}>
+                        {lane.kind === "video" && (
+                          <>
                     {project?.clips.map((c, i) => {
                       const src = media[c.src];
                       return (
@@ -757,72 +819,8 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
                         </button>
                       ),
                     )}
-                    {total > 0 && <div className={s.playhead} style={{ left: pct(t) }} />}
-                  </div>
-                </div>
-
-                {/* Nút nhỏ thêm layer (dòng mới nằm trên cùng). */}
-                <div className={s.lane}>
-                  <span className={s.laneHead}>
-                    <button className={s.addLane} aria-expanded={addMenu} aria-label="Thêm layer" title="Thêm layer" onClick={() => setAddMenu((v) => !v)}>＋</button>
-                  </span>
-                  {addMenu && (
-                    <div className={s.addMenu}>
-                      {([1, 2, 4, 3] as const).map((i) => (
-                        <button key={i} disabled={!project} onClick={() => {
-                          if (!project) return;
-                          const kind = LANES[i]!.kind as LaneKind;
-                          const r = addLane(project, kind);
-                          if (!r.id) return setNotice("Đã đủ số layer.");
-                          commit(() => r.project);
-                          setActiveLane(r.id);
-                          setPanel(kind);
-                          setAddMenu(false);
-                        }}>{LANES[i]!.icon} {LANES[i]!.label}</button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Mọi layer đều kéo đổi chỗ được (hoặc phím ↑ ↓); layer trên cùng nằm trên khi xuất. */}
-                {lanes.map((lane, li) => {
-                  const meta = LANES[{ broll: 1, image: 2, audio: 3, text: 4 }[lane.kind]]!;
-                  const name = laneName(lane);
-                  const blocks: Array<{ id: string; at: number; dur: number; label: string; on: boolean; pick: () => void }> =
-                    lane.kind === "broll" ? laneItems(project?.broll ?? [], lane, lanes).map((b) => ({ id: b.id, at: b.at, dur: b.dur, label: media[b.src]?.name ?? "B-roll", on: selBroll === b.id, pick: () => { setSelBroll(b.id); setPanel("broll"); } }))
-                    : lane.kind === "image" ? laneItems(images, lane, lanes).map((im) => ({ id: im.id, at: im.at, dur: im.dur, label: media[im.src]?.name ?? "Ảnh", on: selImage === im.id, pick: () => { setSelImage(im.id); setPanel("image"); } }))
-                    : lane.kind === "audio" ? laneItems(audio, lane, lanes).map((a) => ({ id: a.id, at: a.at, dur: a.dur, label: media[a.src]?.name ?? "Âm thanh", on: selAudio === a.id, pick: () => { setSelAudio(a.id); setPanel("audio"); } }))
-                    : laneItems(project?.texts ?? [], lane, lanes).map((x) => ({ id: x.id, at: x.at, dur: x.dur, label: x.text, on: selText === x.id, pick: () => { setSelText(x.id); setPanel("text"); } }));
-                  return (
-                    <div
-                      key={lane.id}
-                      className={s.lane}
-                      data-drop={overLayer === lane.id && dragLayer !== lane.id}
-                      data-active={activeLane === lane.id}
-                      onDragOver={(e) => { if (dragLayer) { e.preventDefault(); setOverLayer(lane.id); } }}
-                      onDrop={(e) => { e.preventDefault(); if (dragLayer && dragLayer !== lane.id) commit((p) => moveLane(p, dragLayer, li)); setDragLayer(null); setOverLayer(null); }}
-                    >
-                      <span
-                        className={s.laneHead}
-                        data-grab="true"
-                        draggable
-                        tabIndex={0}
-                        title="Kéo lên/xuống để đổi thứ tự layer"
-                        aria-label={`Layer ${name}. Nhấn mũi tên lên hoặc xuống để đổi thứ tự layer`}
-                        onClick={() => setActiveLane(lane.id)}
-                        onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", lane.id); setDragLayer(lane.id); }}
-                        onDragEnd={() => { setDragLayer(null); setOverLayer(null); }}
-                        onKeyDown={(e) => {
-                          const to = e.key === "ArrowUp" ? li - 1 : e.key === "ArrowDown" ? li + 1 : -1;
-                          if (to < 0 || to >= lanes.length) return;
-                          e.preventDefault();
-                          commit((p) => moveLane(p, lane.id, to));
-                        }}
-                      >
-                        <i aria-hidden>{meta.icon}</i>{name}
-                        {lane.id !== lane.kind ? <button className={s.laneX} aria-label={`Xoá layer ${name}`} title="Xoá layer này (mục trong đó chuyển về layer mặc định)" onClick={(e) => { e.stopPropagation(); commit((p) => removeLane(p, lane.id)); }}>×</button> : <b aria-hidden>⠿</b>}
-                      </span>
-                      <div className={s.track} data-kind={lane.kind} onClick={(e) => { setActiveLane(lane.id); seekFromX(e.clientX, e.currentTarget.getBoundingClientRect()); }}>
+                          </>
+                        )}
                         {blocks.map((b) => (
                           <div key={b.id} className={s.block} data-kind={lane.kind} data-on={b.on} style={{ left: pct(b.at), width: pct(b.dur) }} onClick={(e) => { e.stopPropagation(); setActiveLane(lane.id); b.pick(); }}>
                             {b.label}

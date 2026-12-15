@@ -90,7 +90,7 @@ describe("xuất", () => {
     expect(g).toContain("concat=n=2:v=1:a=1[vc][ac]");
     expect(g).toContain("enable='between(t,1,3)'");
     expect(g).toMatch(/ass=t\.ass:fontsdir=\/fonts\[vt\d+\]/);
-    expect(args).toContain("[vt3]");
+    expect(args.some((a) => /\[vt\d+\]/.test(a))).toBe(true);
   });
   it("ASS: màu, vị trí, thoát ngoặc nhọn", () => {
     expect(assColor("#ff8000")).toBe("&H000080FF");

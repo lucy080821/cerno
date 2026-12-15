@@ -84,9 +84,9 @@ describe("layer (dòng) trên dải", () => {
 
   it("mặc định chữ > ảnh > B-roll, kéo đổi chỗ đổi thứ tự phủ (kể cả chữ)", () => {
     let p = base();
-    expect(lanesOf(p).map((l) => l.id)).toEqual(["text", "image", "broll", "audio"]);
+    expect(lanesOf(p).map((l) => l.id)).toEqual(["text", "image", "broll", "video", "audio"]);
     expect(chain(p).map((x) => x.replace(/\d+/, ""))).toEqual(["[o]", "[oi]", "[vt]"]); // dưới cùng phủ trước
-    p = moveLane(p, "text", 3); // chữ xuống đáy
+    p = moveLane(p, "text", 2); // chữ xuống ngay trên video chính
     expect(chain(p)[0]).toMatch(/vt/);
     p = moveLane(p, "broll", 0); // B-roll lên trên cùng
     expect(chain(p).at(-1)).toBe("[o0]");
@@ -101,8 +101,17 @@ describe("layer (dòng) trên dải", () => {
     p = assignLane(p, p.broll[0]!.id, r.id); // dòng mới nằm trên cùng → B-roll phủ sau cùng
     expect(chain(p).at(-1)).toBe("[o0]");
     p = removeLane(p, r.id);
-    expect(lanesOf(p).map((l) => l.id)).toEqual(["text", "image", "broll", "audio"]);
+    expect(lanesOf(p).map((l) => l.id)).toEqual(["text", "image", "broll", "video", "audio"]);
     expect(chain(p)[0]).toBe("[o0]"); // về dòng mặc định (dưới cùng)
     expect(removeLane(p, "broll")).toBe(p); // dòng mặc định không xoá được
+    expect(removeLane(p, "video")).toBe(p);
+  });
+
+  it("video chính kéo lên trên thì che các dòng dưới nó (không dựng)", () => {
+    let p = base();
+    p = moveLane(p, "video", 1); // dưới chữ, trên ảnh và B-roll
+    expect(chain(p).map((x) => x.replace(/\d+/, ""))).toEqual(["[vt]"]);
+    p = moveLane(p, "video", 0);
+    expect(buildFfmpegArgs(p, all, { w: 1280, h: 720 }, { assFiles: { text: "t.ass" } }).join(" ")).not.toMatch(/overlay|ass=/);
   });
 });
