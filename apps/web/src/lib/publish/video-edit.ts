@@ -552,6 +552,9 @@ export function renderSize(w: number, h: number, q: EditQuality): { w: number; h
   return { w: even(w), h: even(h) };
 }
 
+/** Khung dọc 9:16 cho Short (cạnh ngắn 720 ở chế độ Nhanh, 1080 ở chế độ Gốc). */
+export const verticalSize = (q: EditQuality): { w: number; h: number } => (q === "fast" ? { w: 720, h: 1280 } : { w: 1080, h: 1920 });
+
 export const FPS = 30;
 const sec = (n: number) => String(r3(n));
 
@@ -573,7 +576,7 @@ export function buildFfmpegArgs(
   p: EditProject,
   sources: Record<string, EditSource>,
   out: { w: number; h: number },
-  opts: { assFile?: string; output?: string; crf?: number } = {},
+  opts: { assFile?: string; output?: string; crf?: number; /** Nền mờ: video vừa khung ở giữa, nền là chính nó phóng to và làm mờ. */ blurFill?: boolean } = {},
 ): string[] {
   const { w, h } = out;
   const args: string[] = ["-hide_banner", "-y"];
@@ -586,7 +589,14 @@ export function buildFfmpegArgs(
     const d = clipLen(c);
     args.push("-ss", sec(c.in), "-t", sec(d), "-i", src.file);
     const k = input++;
-    graph.push(`[${k}:v]setpts=PTS-STARTPTS,${turnFilters(c)}scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps=${FPS},format=yuv420p[v${i}]`);
+    if (opts.blurFill) {
+      graph.push(
+        `[${k}:v]setpts=PTS-STARTPTS,${turnFilters(c)}split=2[bg${i}][fg${i}]`,
+        `[bg${i}]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},boxblur=24:3[bb${i}]`,
+        `[fg${i}]scale=${w}:${h}:force_original_aspect_ratio=decrease[fs${i}]`,
+        `[bb${i}][fs${i}]overlay=(W-w)/2:(H-h)/2,setsar=1,fps=${FPS},format=yuv420p[v${i}]`,
+      );
+    } else graph.push(`[${k}:v]setpts=PTS-STARTPTS,${turnFilters(c)}scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps=${FPS},format=yuv420p[v${i}]`);
     if (src.hasAudio) graph.push(`[${k}:a]asetpts=PTS-STARTPTS,aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,apad,atrim=end=${sec(d)}[a${i}]`);
     else graph.push(`anullsrc=channel_layout=stereo:sample_rate=44100,atrim=end=${sec(d)}[a${i}]`);
     pieces.push(`[v${i}][a${i}]`);

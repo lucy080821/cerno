@@ -24,7 +24,7 @@ const OAUTH_ERRORS: Record<string, string> = {
   session: "Phiên đăng nhập đã đổi trong lúc kết nối. Hãy thử lại.",
   state: "Yêu cầu kết nối đã hết hạn. Hãy thử lại.",
   revoked: "Quyền truy cập đã bị thu hồi hoặc hết hạn. Hãy kết nối lại.",
-  plan_limit: "Gói của bạn đã dùng hết số kênh. Hãy xoá một kênh hoặc nâng cấp gói để thêm kênh.",
+  plan_limit: "Gói của bạn không cho kết nối thêm: đã hết số kênh, hoặc TikTok và Instagram chỉ có ở gói Trả phí. Hãy xoá một kênh hoặc nâng cấp gói.",
   failed: "Không kết nối được. Hãy thử lại.",
 };
 

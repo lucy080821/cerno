@@ -126,12 +126,13 @@ export const api = {
   disconnect: (id: string) => call(`/api/publish/accounts?id=${encodeURIComponent(id)}`, { method: "DELETE" }),
   pending: (id: string) => call<{ provider: string; accounts: { id: string; name: string }[] }>(`/api/publish/accounts/pending?id=${encodeURIComponent(id)}`),
   pickPending: (id: string, accountIds: string[]) => call<{ saved: number }>("/api/publish/accounts/pending", body({ id, accountIds })),
+  repurposeSuggest: (id: string) => call<{ clips: { start: number; end: number; title: string; reason: string }[]; segments: { s: number; e: number; t: string }[] }>(`/api/publish/videos/${id}/repurpose`, body({})),
   caption: (v: { videoId: string; platforms: Platform[]; note?: string; tone?: string; lang: "vi" | "en" }) =>
     call<{ captions: DraftCaptions }>(
       "/api/publish/caption",
       body(v),
     ),
-  aiKeys: () => call<{ keys: { provider: string; base_url: string | null; model: string; key_hint: string | null; updated_at: string }[]; defaults: Record<string, string>; sharedStt?: boolean }>("/api/publish/ai-key"),
+  aiKeys: () => call<{ keys: { provider: string; base_url: string | null; model: string; key_hint: string | null; updated_at: string }[]; defaults: Record<string, string>; sharedStt?: boolean; cernoAi?: boolean }>("/api/publish/ai-key"),
   saveAiKey: (v: { provider: string; model: string; baseUrl?: string; apiKey?: string; testOnly?: boolean }) => call<{ ok: true }>("/api/publish/ai-key", body(v, "PUT")),
   coverUpload: (videoId: string, size: number) => call<{ path: string; upload: string }>("/api/publish/covers", body({ videoId, size })),
   coverUrl: (path: string) => call<{ url: string | null }>(`/api/publish/covers?path=${encodeURIComponent(path)}`),

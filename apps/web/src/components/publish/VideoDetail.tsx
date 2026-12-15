@@ -6,6 +6,8 @@ import { aspectLabel, videoKind, videoState } from "@/lib/publish/library";
 import { vnDateTime } from "@/lib/format/vn-time";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { AnalysisPanel } from "./AnalysisPanel";
+import { RepurposeDialog } from "./RepurposeDialog";
+import { MIN_SOURCE_SEC } from "@/lib/publish/repurpose";
 import { ApiError, api } from "./api";
 import { KIND_LABEL, PlatformRow, StateChip, fmtDuration, fmtSize } from "./Library";
 import s from "./library.module.css";
@@ -44,6 +46,7 @@ export function VideoDetail({
   const isImage = video.kind === "image";
   const [url, setUrl] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [repurpose, setRepurpose] = useState(false);
   const [posts, setPosts] = useState<PostItem[] | null>(null);
 
   useEffect(() => {
@@ -171,6 +174,13 @@ export function VideoDetail({
         )}
 
         {!isImage && <AnalysisPanel video={video} onChanged={onChanged} />}
+        {!isImage && video.analysisStatus === "done" && (video.durationSec ?? 0) >= MIN_SOURCE_SEC && (
+          <>
+            <h3 className={s.sec}>Tách Short</h3>
+            <button className={s.primaryBtn} style={{ flex: "none", padding: "9px 14px" }} onClick={() => setRepurpose(true)}>Tách thành nhiều Short (AI chọn đoạn hay)</button>
+            {repurpose && <RepurposeDialog video={video} onClose={() => setRepurpose(false)} onDone={() => void onChanged()} />}
+          </>
+        )}
       </div>
       <div className={s.panelFoot}>
         {onEdit && <button className={s.dangerBtn} style={{ color: "inherit" }} onClick={onEdit} title="Sửa ảnh" aria-label="Sửa ảnh">

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { parseTranscript, plainText } from "@/lib/publish/transcript";
 import { NEED_INFO_MESSAGE, hasEnoughInfo } from "@/lib/publish/placeholder";
 import { PLATFORMS, PLATFORM_MEDIA, type MediaKind } from "@/lib/publish/types";
-import { CaptionError, loadUserKey, writeCaptions } from "@/lib/server/publish/caption-ai";
+import { CaptionError, loadAiKey, writeCaptions } from "@/lib/server/publish/caption-ai";
 import { guard, jsonError, readJson } from "@/lib/server/publish/http";
 import { createRateLimiter } from "@/lib/server/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -29,7 +29,12 @@ export async function POST(req: Request) {
   const parsed = Input.safeParse(await readJson(req));
   if (!parsed.success) return jsonError("Yêu cầu không hợp lệ", 400);
   const admin = createAdminClient();
-  const key = await loadUserKey(admin, auth.user.id);
+  let key;
+  try {
+    key = await loadAiKey(admin, auth.user.id, auth.workspaceId);
+  } catch (e) {
+    return jsonError(e instanceof CaptionError ? e.message : "Không kiểm tra được hạn mức AI.", e instanceof CaptionError ? e.status : 500);
+  }
   if (!key) return jsonError("Chưa có API key AI. Vào thẻ Cài đặt AI để gắn key Claude, OpenAI hoặc máy chủ AI của bạn.", 409, { needKey: true });
   // Có lời thoại đã nhận dạng (AI đọc video) thì dùng luôn; chưa chạy migration 0037 thì đọc lại không có cột đó.
   const run = (cols: string) => auth.supabase.from("social_videos").select(cols).eq("id", parsed.data.videoId).eq("workspace_id", auth.workspaceId).maybeSingle();

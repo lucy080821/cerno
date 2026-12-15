@@ -45,7 +45,7 @@ async function TrialTab({ canEdit }: { canEdit: boolean }) {
       <div className={s.card}>
         <h3>Trạng thái</h3>
         <p className={s.hint} style={{ margin: 0 }}>
-          {left === null ? "Đang TẮT: mỗi workspace dùng đúng gói của nó (Miễn phí 1 kênh/300 MB, Trả phí 5 kênh/5 GB)." : `Đang BẬT tới hết ngày ${value} (còn ${left} ngày): mọi workspace được dùng hạn mức gói Trả phí.`}
+          {left === null ? "Đang TẮT: mỗi workspace dùng đúng gói của nó (Miễn phí 1 kênh/300 MB, Trả phí 5 kênh/20 GB)." : `Đang BẬT tới hết ngày ${value} (còn ${left} ngày): mọi workspace được dùng hạn mức gói Trả phí.`}
         </p>
       </div>
       <TrialForm initial={value ?? ""} canEdit={canEdit} />

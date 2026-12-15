@@ -3,7 +3,7 @@ import { z } from "zod";
 import { isJpeg, MAX_FRAME_BYTES, MAX_FRAMES } from "@/lib/publish/frames";
 import { hasSpeech, MAX_AUDIO_BYTES, plainText, type Transcript } from "@/lib/publish/transcript";
 import { platformsFor, type MediaKind } from "@/lib/publish/types";
-import { CaptionError, loadUserKey, writeCaptions } from "@/lib/server/publish/caption-ai";
+import { CaptionError, loadAiKey, writeCaptions } from "@/lib/server/publish/caption-ai";
 import { guard, jsonError, missingTable } from "@/lib/server/publish/http";
 import { loadSttKey, SttError, transcribe, type SttLanguage } from "@/lib/server/publish/stt";
 import { describeFrames, supportsVision } from "@/lib/server/publish/vision";
@@ -66,7 +66,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (video.analysis_status === "running" && Date.now() - started < STALE_RUN_MS) return jsonError("Video này đang được phân tích, đợi một chút nhé.", 409);
 
   const sttKey = audio ? await loadSttKey(admin, auth.user.id) : null;
-  const llm = await loadUserKey(admin, auth.user.id);
+  let llm;
+  try {
+    llm = await loadAiKey(admin, auth.user.id, auth.workspaceId);
+  } catch (e) {
+    return jsonError(e instanceof CaptionError ? e.message : "Không kiểm tra được hạn mức AI.", e instanceof CaptionError ? e.status : 500);
+  }
   const canSee = frames.length > 0 && !!llm && supportsVision(llm);
   // Không có gì để dùng: có âm thanh mà thiếu key nhận dạng giọng nói, và cũng không xem hình được.
   if (!canSee && !sttKey) {

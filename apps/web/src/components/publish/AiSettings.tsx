@@ -24,6 +24,7 @@ export function AiSettings() {
   const [keys, setKeys] = useState<{ provider: string; base_url: string | null; model: string; key_hint: string | null }[] | null>(null);
   const [defaults, setDefaults] = useState<Record<string, string>>({});
   const [sharedStt, setSharedStt] = useState(false);
+  const [cernoAi, setCernoAi] = useState(false);
   const [provider, setProvider] = useState<Provider>("anthropic");
   const [model, setModel] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
@@ -37,6 +38,7 @@ export function AiSettings() {
       setKeys(r.keys);
       setDefaults(r.defaults);
       setSharedStt(!!r.sharedStt);
+      setCernoAi(!!r.cernoAi);
       const cur = r.keys.find((k) => k.provider !== "elevenlabs");
       if (cur) {
         setProvider(cur.provider as Provider);
@@ -106,6 +108,9 @@ export function AiSettings() {
             ))}
           </select>
         </div>
+        {cernoAi && !keys.some((k) => k.provider !== "elevenlabs") && (
+          <div className={`${s.notice} ${s.ok}`} role="status">Gói Trả phí đã có AI của Cerno: bạn không cần gắn key. Gắn key riêng chỉ khi muốn dùng model khác.</div>
+        )}
         {provider === "openai_compatible" && (
           <div className={s.field}>
             <label className={s.label} htmlFor="ai-base">Địa chỉ API (https://…/v1)</label>

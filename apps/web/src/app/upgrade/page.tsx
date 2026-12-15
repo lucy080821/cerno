@@ -45,12 +45,15 @@ export default function UpgradePage() {
       rows: [
         { label: "Số kênh", hint: "Mỗi kênh là một thương hiệu, gồm tài khoản Facebook, YouTube, TikTok, Instagram, LinkedIn của thương hiệu đó", free: `${f.maxChannels} kênh`, paid: `${p.maxChannels} kênh` },
         { label: "Dung lượng thư viện media", hint: "Tổng video, ảnh và bản video có phụ đề", free: formatBytes(f.storageBytes), paid: formatBytes(p.storageBytes) },
+        { label: "Đăng lên TikTok và Instagram", free: false, paid: true },
+        { label: "AI của Cerno viết caption, đọc video (không cần tự gắn key)", free: f.cernoAi, paid: p.cernoAi },
+        { label: "Tách video dài thành nhiều Short (AI chọn đoạn hay, khung dọc 9:16)", free: f.repurpose, paid: p.repurpose },
       ],
     },
     {
       title: "Dùng chung cho mọi gói",
       rows: [
-        { label: "Đăng Facebook, YouTube, TikTok, Instagram, LinkedIn", free: true, paid: true },
+        { label: "Đăng Facebook, YouTube, LinkedIn", free: true, paid: true },
         { label: "Hẹn giờ và lịch đăng", free: true, paid: true },
         { label: "Sửa video nhanh, B-roll Pixabay, phụ đề tự động", free: true, paid: true },
         { label: "Caption và hook bằng AI (khoá AI của bạn)", free: true, paid: true },
@@ -61,7 +64,7 @@ export default function UpgradePage() {
   ];
 
   const freeHas = [
-    `${f.maxChannels} kênh: một thương hiệu đăng được lên Facebook, YouTube, TikTok, Instagram, LinkedIn`,
+    `${f.maxChannels} kênh: một thương hiệu đăng được lên Facebook, YouTube, LinkedIn`,
     `Thư viện ${formatBytes(f.storageBytes)} cho video và ảnh`,
     "Hẹn giờ, lịch đăng, sửa video nhanh, phụ đề tự động",
     "Caption và hook bằng AI (khoá AI của bạn)",
@@ -70,6 +73,9 @@ export default function UpgradePage() {
     "Mọi thứ của gói Miễn phí",
     `${p.maxChannels} kênh, mỗi kênh đủ các nền tảng`,
     `Thư viện ${formatBytes(p.storageBytes)}, thoải mái cho video dài và bản có phụ đề`,
+    "Thêm TikTok và Instagram",
+    "AI của Cerno, không cần tự gắn key",
+    "Tách video dài thành nhiều Short",
   ];
 
   return (
@@ -82,8 +88,8 @@ export default function UpgradePage() {
         <div className={u.hero}>
           <h1>Gói Miễn phí và Trả phí</h1>
           <p>
-            <strong>Hãy dùng thử gói Miễn phí trước.</strong> Mọi tính năng đều có ở cả hai gói. Gói Trả phí chỉ khác ở chỗ bạn
-            quản lý được nhiều thương hiệu (kênh) hơn và lưu được nhiều media hơn. Một giá cố định cho cả workspace.
+            <strong>Hãy dùng thử gói Miễn phí trước.</strong> Gói Trả phí thêm TikTok, Instagram, AI của Cerno (không cần tự gắn
+            key), tách video dài thành Short, nhiều kênh và nhiều dung lượng hơn. Một giá cố định cho cả workspace.
           </p>
         </div>
 

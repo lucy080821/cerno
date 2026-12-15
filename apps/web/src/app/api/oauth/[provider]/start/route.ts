@@ -4,7 +4,8 @@ import { requireEditor } from "@/lib/orders/request";
 import { getProvider } from "@/lib/oauth/registry";
 import { ensureRuntimeConfig } from "@/lib/server/runtime-config";
 import { returnUrl, safeReturn, signState, stateSecret } from "@/lib/oauth/state";
-import { isChannelProvider } from "@/lib/plan";
+import { isChannelProvider, platformViolation } from "@/lib/plan";
+import { planForWorkspace } from "@/lib/server/plan";
 import { channelBelongs, createChannel, firstChannelWithoutProvider, listChannels } from "@/lib/server/publish/channels";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -35,6 +36,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   // Nền tảng đăng bài: tài khoản thuộc về một KÊNH (nhóm tài khoản của một thương hiệu). `?channel=<id>` chọn kênh; không chọn thì lấy kênh đầu tiên
   // chưa có tài khoản của nền tảng này, không có thì mở kênh mới (nếu gói còn chỗ). Chưa chạy migration 0042 thì bỏ qua việc phân kênh.
   let channelId: string | undefined;
+  if (platformViolation(await planForWorkspace(auth.workspaceId), provider.id)) return NextResponse.redirect(returnUrl(origin, `${returnTo}?oauth_error=plan_limit`));
   if (isChannelProvider(provider.id)) {
     const admin = createAdminClient();
     const wanted = request.nextUrl.searchParams.get("channel");

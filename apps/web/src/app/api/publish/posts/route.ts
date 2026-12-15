@@ -47,7 +47,7 @@ export async function POST(req: Request) {
     const r = await listPosts(auth.supabase, auth.workspaceId, { videoId: parsed.data.videoId });
     return NextResponse.json({ ids, posts: "posts" in r ? r.posts : [] });
   } catch (e) {
-    if (e instanceof PostError) return jsonError(e.message, e.status);
+    if (e instanceof PostError) return jsonError(e.message, e.status, e.code ? { code: e.code } : undefined);
     console.error("[api/publish/posts]", e instanceof Error ? e.message : e);
     return jsonError("Không lưu được bài đăng", 500);
   }

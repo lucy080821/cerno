@@ -16,6 +16,7 @@ import { translateToEnglish } from "./index";
 const VI = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]|\b(doanh thu|don hang|khu vuc)\b/i;
 
 const IGNORE_FILES = [
+  /videos\/\[id\]\/repurpose\/route/, // lời nhắc AI + lỗi máy chủ
   /app\/admin\//, // trang quản trị nội bộ: chỉ tiếng Việt
   /components\/admin\//,
   /api\/admin\//,

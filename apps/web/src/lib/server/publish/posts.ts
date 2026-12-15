@@ -6,6 +6,8 @@ import type { PostRow } from "@/lib/publish/publishers/types";
 import { liveRunDeps } from "./live";
 import { setYoutubeThumbnail } from "@/lib/publish/publishers/youtube";
 import { armUpcoming } from "./precise";
+import { platformViolation } from "@/lib/plan";
+import { planForWorkspace } from "@/lib/server/plan";
 
 const COLS =
   "id, video_id, platform, connection_id, title, caption, hashtags, options, consent_at, scheduled_at, status, remote_url, published_at, attempts, last_error, notice, stats, stats_at, social_videos(title), oauth_connections(account_name)";
@@ -49,7 +51,7 @@ export async function listPosts(db: SupabaseClient, workspaceId: string, q: { fr
 }
 
 export class PostError extends Error {
-  constructor(message: string, readonly status = 400) {
+  constructor(message: string, readonly status = 400, readonly code?: "plan_limit") {
     super(message);
   }
 }
@@ -70,7 +72,12 @@ export async function upsertPosts(
   const kind: MediaKind = video.kind === "image" ? "image" : "video";
   if (video.status !== "ready") throw new PostError(kind === "image" ? "Ảnh chưa tải xong." : "Video chưa tải xong.", 409);
   const seen = new Set<string>();
+  const plan = await planForWorkspace(workspaceId);
   for (const d of drafts) {
+    if (args.now || d.scheduledAt) {
+      const pv = platformViolation(plan, PLATFORM_PROVIDER[d.platform]);
+      if (pv) throw new PostError(pv.message, 403, "plan_limit");
+    }
     if (seen.has(d.platform)) throw new PostError("Mỗi nền tảng chỉ một bài cho một video.");
     seen.add(d.platform);
     if (!PLATFORM_MEDIA[d.platform].includes(kind)) throw new PostError(kind === "image" ? `${PLATFORM_NAME[d.platform]} không nhận đăng ảnh qua API` : `${PLATFORM_NAME[d.platform]} không nhận đăng video qua API`);

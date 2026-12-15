@@ -10,7 +10,7 @@ export function useAnalysisSettings(): { auto: boolean; hasKey: boolean; languag
     let alive = true;
     Promise.all([api.aiPrefs(), api.aiKeys()])
       .then(([p, k]) => {
-        if (alive) setS({ auto: p.prefs.autoAnalyze, language: p.prefs.language, hasKey: !!k.sharedStt || k.keys.some((x) => x.provider === "elevenlabs" || x.provider === "openai" || x.provider === "anthropic") });
+        if (alive) setS({ auto: p.prefs.autoAnalyze, language: p.prefs.language, hasKey: !!k.sharedStt || !!k.cernoAi || k.keys.some((x) => x.provider === "elevenlabs" || x.provider === "openai" || x.provider === "anthropic") });
       })
       .catch(() => undefined);
     return () => {

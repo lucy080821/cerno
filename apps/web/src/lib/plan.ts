@@ -73,6 +73,14 @@ export function alertViolation(plan: Plan, input: { condition: AlertCondition; c
 export const CHANNEL_PROVIDERS: readonly string[] = ["google_youtube_publish", "facebook_pages", "tiktok", "instagram", "linkedin"];
 export const isChannelProvider = (provider: string): boolean => CHANNEL_PROVIDERS.includes(provider);
 
+/** Nền tảng (nhà cung cấp OAuth) chỉ gói Trả phí được kết nối và đăng bài. Tài khoản đã kết nối từ trước vẫn giữ, nhưng gói Miễn phí không đăng thêm được. */
+export const PAID_ONLY_PROVIDERS: readonly string[] = ["tiktok", "instagram"];
+
+export function platformViolation(plan: Plan, provider: string): PlanViolation | null {
+  if (plan === "paid" || !PAID_ONLY_PROVIDERS.includes(provider)) return null;
+  return violation(`TikTok và Instagram chỉ có ở gói ${PLAN_LIMITS.paid.label}. Hãy nâng cấp để kết nối và đăng bài lên hai nền tảng này.`);
+}
+
 /** Dung lượng dễ đọc: 300 MB, 1,5 GB. */
 export function formatBytes(bytes: number): string {
   if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(bytes % 1024 ** 3 === 0 ? 0 : 1).replace(".", ",")} GB`;
@@ -120,7 +128,7 @@ export function startOfDayVn(now: Date): string {
 
 /** Lỗi khi lưu kịch bản định giá vượt số lượng của gói (đếm cả workspace). */
 /** Tính năng chỉ có ở gói Trả phí (cờ boolean trong PLAN_LIMITS). */
-export function featureViolation(plan: Plan, feature: "leakDetection" | "smartPricing"): PlanViolation | null {
+export function featureViolation(plan: Plan, feature: "leakDetection" | "smartPricing" | "repurpose"): PlanViolation | null {
   if (limitsOf(plan)[feature]) return null;
   return violation(`Tính năng này nằm trong gói ${PLAN_LIMITS.paid.label}. Nâng cấp để dùng.`);
 }

@@ -50,6 +50,10 @@ export interface PlanLimits {
   maxChannels: number;
   /** Tổng dung lượng media (video, ảnh, bản có phụ đề) lưu trong thư viện của một workspace, tính bằng byte. */
   storageBytes: number;
+  /** AI viết caption/đọc video bằng key của Cerno (không cần người dùng tự gắn key). Dùng chung hạn mức lượt Claude (claudeDaily/claudeMonthly). */
+  cernoAi: boolean;
+  /** Tách video dài thành nhiều Short (AI chọn đoạn hay, đổi khung 9:16). */
+  repurpose: boolean;
   /** Số kịch bản định giá được LƯU cho cả workspace (hộp thoại "Thử thay đổi"). */
   savedScenarios: number;
   /** So sánh lãi từng sản phẩm giữa kỳ này và kỳ trước (trang Sản phẩm / SKU). */
@@ -82,6 +86,8 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     maxSources: MAX_SOURCES_PER_WORKSPACE,
     maxChannels: 1,
     storageBytes: 300 * MB,
+    cernoAi: false,
+    repurpose: false,
     savedScenarios: 3,
     profitCompare: false,
     leakDetection: false,
@@ -104,7 +110,9 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     mailsPerDay: 200,
     maxSources: 30,
     maxChannels: 5,
-    storageBytes: 5 * GB,
+    storageBytes: 20 * GB,
+    cernoAi: true,
+    repurpose: true,
     savedScenarios: 100,
     profitCompare: true,
     leakDetection: true,

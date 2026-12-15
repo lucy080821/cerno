@@ -97,7 +97,7 @@ const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: "Cerno có tính phí không?",
-    a: `Có gói Miễn phí và gói Trả phí ${PLAN_PRICE.paidMonthlyVnd.toLocaleString("vi-VN")} đồng mỗi tháng cho cả workspace. Mọi tính năng có ở cả hai gói; gói Trả phí cho ${PLAN_LIMITS.paid.maxChannels} kênh (mỗi kênh gồm các tài khoản nhiều nền tảng) và ${formatBytes(PLAN_LIMITS.paid.storageBytes)} thư viện, gói Miễn phí ${PLAN_LIMITS.free.maxChannels} kênh và ${formatBytes(PLAN_LIMITS.free.storageBytes)}.`,
+    a: `Có gói Miễn phí và gói Trả phí ${PLAN_PRICE.paidMonthlyVnd.toLocaleString("vi-VN")} đồng mỗi tháng cho cả workspace. Gói Trả phí thêm TikTok, Instagram, AI của Cerno và tách video dài thành Short, cho ${PLAN_LIMITS.paid.maxChannels} kênh (mỗi kênh gồm các tài khoản nhiều nền tảng) và ${formatBytes(PLAN_LIMITS.paid.storageBytes)} thư viện, gói Miễn phí ${PLAN_LIMITS.free.maxChannels} kênh và ${formatBytes(PLAN_LIMITS.free.storageBytes)}.`,
   },
   {
     q: "Tôi có xóa được video và tài khoản không?",
@@ -352,7 +352,7 @@ export default function HomePage() {
           <div className={s.head}>
             <Eyebrow>Bảng giá</Eyebrow>
             <h2 className={s.h2} id="h-price">Dùng thử miễn phí, nâng cấp khi cần thêm kênh</h2>
-            <p className={s.lead}>Mọi tính năng có ở cả hai gói. Chỉ khác số kênh và dung lượng thư viện.</p>
+            <p className={s.lead}>Gói Trả phí thêm TikTok, Instagram, AI của Cerno, tách video dài thành Short, nhiều kênh và dung lượng hơn.</p>
           </div>
           <div className={s.plans}>
             <div className={s.plan}>
@@ -360,10 +360,10 @@ export default function HomePage() {
               <p className={s.price}>0 đồng</p>
               <p className={s.planNote}>không cần thẻ</p>
               <ul>
-                <li>{`${PLAN_LIMITS.free.maxChannels} kênh, mỗi kênh đăng được 5 nền tảng`}</li>
+                <li>{`${PLAN_LIMITS.free.maxChannels} kênh: Facebook, YouTube, LinkedIn`}</li>
                 <li>{`Thư viện ${formatBytes(PLAN_LIMITS.free.storageBytes)}`}</li>
                 <li>{`Tải mỗi video tới ${GB} GB`}</li>
-                <li>Đăng lên 5 nền tảng, hẹn giờ</li>
+                <li>Đăng lên Facebook, YouTube, LinkedIn, hẹn giờ</li>
                 <li>Sửa nhanh, B-roll Pixabay và phụ đề tự động</li>
                 <li>Caption AI bằng khóa của bạn</li>
               </ul>
@@ -377,6 +377,9 @@ export default function HomePage() {
                 <li>{`${PLAN_LIMITS.paid.maxChannels} kênh, mỗi kênh đăng được 5 nền tảng`}</li>
                 <li>{`Thư viện ${formatBytes(PLAN_LIMITS.paid.storageBytes)}`}</li>
                 <li>Mọi tính năng của gói Miễn phí</li>
+                <li>Thêm TikTok và Instagram</li>
+                <li>AI của Cerno, không cần tự gắn key</li>
+                <li>Tách video dài thành nhiều Short</li>
                 <li>Thanh toán qua QR hoặc chuyển khoản</li>
               </ul>
               <Cta href="/upgrade" tone="teal">Xem gói Trả phí</Cta>

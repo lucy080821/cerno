@@ -4,6 +4,9 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { decrypt } from "@/lib/server/crypto";
+import { PLAN_LIMITS } from "@/lib/limits";
+import { planForWorkspace } from "@/lib/server/plan";
+import { QUOTA_MESSAGES, reservePaid } from "@/lib/server/ai/quota";
 import { LIMITS, type MediaKind, type Platform } from "@/lib/publish/types";
 import { isOpenAiReasoning } from "@/lib/publish/ai-models";
 import { MAX_VISUAL_CHARS } from "@/lib/publish/frames";
@@ -291,3 +294,22 @@ export async function loadUserKey(admin: SupabaseClient, userId: string, provide
     return null;
   }
 }
+
+/**
+ * Key AI để viết caption/xem hình: key của người dùng trước; không có thì gói Trả phí dùng key Anthropic của Cerno (`ANTHROPIC_API_KEY`),
+ * trừ vào hạn mức lượt Claude của gói (`reservePaid`). `shared` = true khi dùng key của Cerno. Hết lượt thì ném CaptionError 429.
+ * shortcut: chi phí token của lượt dùng chung chưa ghi vào ngân sách tháng (`recordPaid`), chỉ đếm lượt; thêm khi cần trần chi phí chặt hơn.
+ */
+export async function loadAiKey(admin: SupabaseClient, userId: string, workspaceId: string): Promise<(AiKey & { shared?: boolean }) | null> {
+  const own = await loadUserKey(admin, userId);
+  if (own) return own;
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey || !PLAN_LIMITS[await planForWorkspace(workspaceId)].cernoAi) return null;
+  const r = await reservePaid(userId);
+  if (r !== "ok") throw new CaptionError(QUOTA_MESSAGES[r], 429);
+  return { provider: "anthropic", baseUrl: null, model: DEFAULT_MODEL.anthropic, apiKey, shared: true };
+}
+
+/** Gói này có AI của Cerno và máy chủ đã có key không (giao diện dùng để khỏi bắt người dùng gắn key). */
+export const cernoAiAvailable = async (workspaceId: string): Promise<boolean> =>
+  !!process.env.ANTHROPIC_API_KEY && PLAN_LIMITS[await planForWorkspace(workspaceId)].cernoAi;

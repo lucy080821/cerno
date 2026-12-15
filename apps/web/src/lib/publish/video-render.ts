@@ -4,7 +4,7 @@ import { MAX_VIDEO_BYTES } from "@/lib/limits";
 import { BurnError, FONTS, abort, fetchBuf, load } from "./burn-in";
 import { downmix } from "./wav";
 import {
-  EDIT_FONT, buildFfmpegArgs, logHasAudio, projectDuration, renderSize, textsToAss, type EditProject, type EditQuality, type EditSource,
+  EDIT_FONT, buildFfmpegArgs, logHasAudio, projectDuration, renderSize, verticalSize, textsToAss, type EditProject, type EditQuality, type EditSource,
 } from "./video-edit";
 
 /**
@@ -17,6 +17,8 @@ export interface RenderInput {
   project: EditProject;
   sources: Record<string, EditSource & { blob: Blob }>;
   quality: EditQuality;
+  /** Khung dọc 9:16 nền mờ (Short). */
+  vertical?: boolean;
   onProgress?: (pct: number) => void;
   onStage?: (s: string) => void;
   signal?: AbortSignal;
@@ -38,7 +40,7 @@ export async function renderProject(input: RenderInput): Promise<Blob> {
     ...(project.audio ?? []).map((x) => x.src),
   ]);
   const first = input.sources[project.clips[0]!.src]!;
-  const out = renderSize(first.width || 1280, first.height || 720, input.quality);
+  const out = input.vertical ? verticalSize(input.quality) : renderSize(first.width || 1280, first.height || 720, input.quality);
   const total = Math.max(0.1, projectDuration(project));
 
   const onAbort = () => void abort();
@@ -77,7 +79,7 @@ export async function renderProject(input: RenderInput): Promise<Blob> {
     }
     stage("Đang xuất video… (giữ nguyên tab này)");
     log = "";
-    const args = buildFfmpegArgs(project, sources, out, { assFile: fonts ? "texts.ass" : undefined, output: "edit-out.mp4", crf: input.quality === "fast" ? 27 : 23 });
+    const args = buildFfmpegArgs(project, sources, out, { assFile: fonts ? "texts.ass" : undefined, output: "edit-out.mp4", blurFill: input.vertical, crf: input.quality === "fast" ? 27 : 23 });
     written.push("edit-out.mp4");
     const code = await ffmpeg.exec(args);
     if (input.signal?.aborted) throw new EditError("Đã hủy.");

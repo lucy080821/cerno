@@ -139,9 +139,9 @@ describe("khoá thời gian theo giờ VN", () => {
 });
 
 describe("hạn mức app quản lý media", () => {
-  it("gói miễn phí 1 kênh + 300 MB, trả phí 5 kênh + 5 GB", () => {
+  it("gói miễn phí 1 kênh + 300 MB, trả phí 5 kênh + 20 GB", () => {
     expect(PLAN_LIMITS.free).toMatchObject({ maxChannels: 1, storageBytes: 300 * 1024 * 1024 });
-    expect(PLAN_LIMITS.paid).toMatchObject({ maxChannels: 5, storageBytes: 5 * 1024 ** 3 });
+    expect(PLAN_LIMITS.paid).toMatchObject({ maxChannels: 5, storageBytes: 20 * 1024 ** 3 });
   });
   it("chỉ chặn khi đã đủ số kênh", () => {
     expect(channelViolation("free", 0)).toBeNull();

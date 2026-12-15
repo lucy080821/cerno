@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isKnownModel } from "@/lib/publish/ai-models";
 import { encrypt } from "@/lib/server/crypto";
-import { CaptionError, DEFAULT_MODEL, callAi, loadUserKey } from "@/lib/server/publish/caption-ai";
+import { CaptionError, DEFAULT_MODEL, cernoAiAvailable, callAi, loadUserKey } from "@/lib/server/publish/caption-ai";
 import { guard, jsonError, missingTable, MIGRATION_MSG, readJson } from "@/lib/server/publish/http";
 import { normalizeBaseUrl, UnsafeUrlError } from "@/lib/publish/safe-url";
 import { decrypt } from "@/lib/server/crypto";
@@ -27,7 +27,7 @@ export async function GET(req: Request) {
     .order("updated_at", { ascending: false });
   if (error) return missingTable(error) ? jsonError(MIGRATION_MSG, 409, { migrationNeeded: true }) : jsonError("Không tải được cài đặt AI", 500);
   const sharedStt = !!(await loadSharedSttKey(createAdminClient()).catch(() => null));
-  return NextResponse.json({ keys: data ?? [], defaults: DEFAULT_MODEL, sharedStt });
+  return NextResponse.json({ keys: data ?? [], defaults: DEFAULT_MODEL, sharedStt, cernoAi: await cernoAiAvailable(auth.workspaceId) });
 }
 
 const Input = z.object({
