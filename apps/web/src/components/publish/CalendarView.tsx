@@ -11,6 +11,7 @@ import { PlatformIcon } from "./PlatformIcon";
 
 const MONTH_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DOW = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+const DOW_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const WEEKDAY = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"];
 const PLATFORMS: Platform[] = VISIBLE_PLATFORMS;
 /** Tên nền tảng là tên riêng nên không dịch. */
@@ -248,7 +249,7 @@ export function CalendarView({ version, onOpen }: { version: number; onOpen: (vi
             <div />
             {days.map((day, i) => (
               <div key={day} className={c.colHead} data-today={day === today}>
-                {DOW[i]}
+                {(en ? DOW_EN : DOW)[i]}
                 <b>{Number(day.slice(8))}</b>
               </div>
             ))}
@@ -292,7 +293,7 @@ export function CalendarView({ version, onOpen }: { version: number; onOpen: (vi
         </div>
       ) : (
         <div className={c.month}>
-          {DOW.map((d) => (
+          {(en ? DOW_EN : DOW).map((d) => (
             <div key={d} className={c.dow}>{d}</div>
           ))}
           {days.map((day) => (

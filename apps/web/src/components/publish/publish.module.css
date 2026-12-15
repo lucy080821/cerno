@@ -92,7 +92,7 @@
 .closeBtn:hover:not(:disabled) { background: #e4e6f1; color: #14162b; }
 .closeBtn:disabled { opacity: 0.5; cursor: not-allowed; }
 .closeBtn:focus-visible, .switch input:focus-visible + .track { outline: 2px solid #3b82f6; outline-offset: 2px; }
-.modalBody { display: grid; grid-template-columns: clamp(260px, 24vw, 420px) minmax(0, 1fr); gap: clamp(22px, 2vw, 36px); padding: 20px 22px; }
+.modalBody { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 22px; padding: 20px 22px; }
 .modalFoot { display: flex; gap: 8px 10px; align-items: center; flex-wrap: wrap; padding: 14px 22px; border-top: 1px solid #e7e8f1; position: sticky; bottom: 0; background: #fff; }
 .modalFoot .btn { border-radius: 999px; padding: 9px 16px; }
 .modalFoot .input { padding: 6px 8px; }
