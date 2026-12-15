@@ -3,6 +3,7 @@
 import type { AccountItem, AnalysisStatus, ChannelItem, Platform, PostDraft, PostItem, VideoItem } from "@/lib/publish/types";
 import type { CreatorInfo } from "@/lib/publish/publishers/tiktok";
 import type { SubtitleDoc } from "@/lib/publish/subtitles";
+import type { StudioKey } from "@/lib/publish/yt-extras";
 import type { TSegment } from "@/lib/publish/transcript";
 
 /** Gọi API /api/publish/* từ trình duyệt. Lỗi ném `ApiError` mang câu báo lỗi của máy chủ. */
@@ -113,6 +114,8 @@ export const api = {
     return call<{ posts: PostItem[] }>(`/api/publish/posts${s.size ? `?${s}` : ""}`);
   },
   savePosts: (v: { videoId: string; posts: PostDraft[]; now: boolean }) => call<{ ids: string[]; posts: PostItem[] }>("/api/publish/posts", body(v)),
+  studioTick: (postId: string, key: StudioKey, done: boolean) => call<{ ok: true }>(`/api/publish/posts/${postId}/studio`, body({ key, done }, "PUT")),
+  suggestCards: (videoId: string) => call<{ cards: { atSec: number; label: string }[] }>(`/api/publish/videos/${videoId}/cards`, { method: "POST" }),
   reschedule: (id: string, scheduledAt: string) => call(`/api/publish/posts/${id}`, body({ scheduledAt }, "PATCH")),
   cancel: (id: string) => call<{ ok: boolean; warning?: string | null }>(`/api/publish/posts/${id}/cancel`, { method: "POST" }),
   retry: (id: string) => call(`/api/publish/posts/${id}/retry`, { method: "POST" }),

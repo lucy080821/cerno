@@ -1,4 +1,5 @@
 import { YoutubeOptions, composeCaption, postFormat } from "../types";
+import { NextVideo, nextCommentText, withNextLink } from "../yt-extras";
 import { count, joinNotice, networkFail, readJsonSafe, type Fetch, type PostRow, type PublishResult, type Publisher } from "./types";
 
 /**
@@ -39,7 +40,7 @@ export function ytMetadata(post: PostRow, scheduleAt?: number | null) {
   return {
     snippet: {
       title: post.title.slice(0, 100),
-      description: composeCaption(post.caption, post.hashtags).slice(0, 5000),
+      description: withNextLink(composeCaption(post.caption, post.hashtags), o.next),
       tags,
       categoryId: o.categoryId,
     },
@@ -191,6 +192,28 @@ export async function addToYoutubePlaylist(videoId: string, playlistId: string, 
   }
 }
 
+/**
+ * Đăng bình luận có link video dài lên chính Short (`commentThreads.insert`, 50 đơn vị, cần quyền `youtube.force-ssl`).
+ * API không ghim được bình luận nên người dùng tự ghim ở Studio. Không làm hỏng bài: lỗi chỉ trả câu ghi chú.
+ */
+export async function postNextComment(videoId: string, next: NextVideo, accessToken: string, f: Fetch): Promise<string | null> {
+  const note = "Video đã đăng nhưng chưa đăng được bình luận có link. Bạn có thể tự đăng trong YouTube Studio.";
+  try {
+    const res = await f("https://www.googleapis.com/youtube/v3/commentThreads?part=snippet", {
+      method: "POST",
+      headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json; charset=UTF-8" },
+      body: JSON.stringify({ snippet: { videoId, topLevelComment: { snippet: { textOriginal: nextCommentText(next) } } } }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (res.ok) return null;
+    if (res.status === 401 || res.status === 403)
+      return "Video đã đăng nhưng chưa đăng được bình luận có link: thiếu quyền hoặc kênh đang tắt bình luận. Hãy kết nối lại tài khoản YouTube (tab Tài khoản) hoặc tự đăng trong YouTube Studio.";
+    return note;
+  } catch {
+    return note;
+  }
+}
+
 export const youtubePublisher: Publisher = {
   platform: "youtube",
   async publish({ post, video, file, accessToken, cover, scheduleAt, f = fetch }) {
@@ -253,8 +276,14 @@ export const youtubePublisher: Publisher = {
             coverNote = await setYoutubeThumbnail(video.id, bytes, accessToken, f);
           } else coverNote = "Không đọc được ảnh bìa đã chọn, YouTube dùng ảnh tự động.";
         }
-        const playlistId = YoutubeOptions.parse(post.options ?? {}).playlistId;
-        const playlistNote = playlistId ? await addToYoutubePlaylist(video.id, playlistId, accessToken, f) : null;
+        const yo = YoutubeOptions.parse(post.options ?? {});
+        const playlistNote = yo.playlistId ? await addToYoutubePlaylist(video.id, yo.playlistId, accessToken, f) : null;
+        // Video hẹn giờ còn riêng tư tới giờ hẹn nên chưa bình luận được.
+        const commentNote = yo.next?.comment
+          ? scheduleAt
+            ? "Bình luận có link chưa đăng vì video còn riêng tư tới giờ hẹn. Hãy tự đăng bình luận sau khi video công khai."
+            : await postNextComment(video.id, yo.next, accessToken, f)
+          : null;
         if (scheduleAt)
           return {
             state: "scheduled",
@@ -268,6 +297,7 @@ export const youtubePublisher: Publisher = {
                 : null,
               coverNote,
               playlistNote,
+              commentNote,
             ),
           };
         return {
@@ -278,6 +308,7 @@ export const youtubePublisher: Publisher = {
             forcedPrivate ? "YouTube để video ở chế độ riêng tư vì app chưa được Google xác minh. Bạn có thể đổi sang công khai trong YouTube Studio." : null,
             coverNote,
             playlistNote,
+            commentNote,
           ),
         };
       }

@@ -1,3 +1,4 @@
+import { CardPlan, EndScreenPlan, MAX_CARDS, NextVideo, StudioDone } from "./yt-extras";
 import { z } from "zod";
 
 /**
@@ -172,6 +173,13 @@ export const YoutubeOptions = z.object({
   /** Playlist của kênh để thêm video vào sau khi đăng (bỏ trống = không thêm). */
   playlistId: z.string().regex(/^[A-Za-z0-9_-]{10,64}$/).optional(),
   tags: z.array(z.string().trim().min(1).max(60)).max(30).default([]),
+  /** Short trỏ tới video dài (link cuối mô tả + bình luận). */
+  next: NextVideo.optional(),
+  /** Kế hoạch thẻ và end screen của video dài, Studio phải làm tay (API không có). */
+  cards: z.array(CardPlan).max(MAX_CARDS).optional(),
+  endScreen: EndScreenPlan.optional(),
+  /** Việc ở YouTube Studio người dùng đã tick xong. */
+  studio: StudioDone.optional(),
 });
 export type YoutubeOptions = z.infer<typeof YoutubeOptions>;
 

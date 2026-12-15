@@ -6,6 +6,7 @@ import { aspectLabel, videoKind, videoState } from "@/lib/publish/library";
 import { vnDateTime } from "@/lib/format/vn-time";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { AnalysisPanel } from "./AnalysisPanel";
+import { StudioChecklist } from "./StudioChecklist";
 import { RepurposeDialog } from "./RepurposeDialog";
 import { MIN_SOURCE_SEC } from "@/lib/publish/repurpose";
 import { ApiError, api } from "./api";
@@ -170,6 +171,8 @@ export function VideoDetail({
             })
           )}
         </div>
+
+        {posts?.filter((p) => p.platform === "youtube" && p.remoteUrl).map((p) => <StudioChecklist key={p.id} post={p} video={video} />)}
 
         <h3 className={s.sec}>Thẻ</h3>
         <TagPicker video={video} onSave={saveTags} onTag={onTag} />

@@ -41,6 +41,7 @@ import { hasEnoughInfo, hasPlaceholder } from "@/lib/publish/placeholder";
 import { previewRatio } from "@/lib/publish/library";
 import { ApiError, api, type DraftCaptions, type VideoAnalysis, type YoutubeInfo } from "./api";
 import { CoverPicker } from "./CoverPicker";
+import { YoutubeFunnel } from "./YoutubeFunnel";
 import { useAnalysisSettings } from "./use-analysis-settings";
 import s from "./publish.module.css";
 
@@ -595,6 +596,7 @@ export function Composer({
                       <button className={s.link} onClick={copyCaption}>Sao chép caption sang tab khác</button>
                     </div>
                     {active === "youtube" && <YoutubeOptionsForm options={d.options} connectionId={d.connectionId} onChange={(o) => opt("youtube", o)} onGoTab={onGoTab} />}
+                    {active === "youtube" && !isImage && <YoutubeFunnel key={video.id} video={video} options={d.options} onChange={(o) => opt("youtube", o)} />}
                     {active === "linkedin" && (
                       <div className={s.field}>
                         <label className={s.label} htmlFor="li-vis">Ai được xem bài này</label>
