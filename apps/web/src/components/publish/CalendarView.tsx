@@ -192,8 +192,9 @@ export function CalendarView({ version, onOpen }: { version: number; onOpen: (vi
 
   const month = anchor.slice(0, 7);
   const [ay, am, ad] = anchor.split("-");
-  const range =
-    mode === "month" ? `${month.slice(5)}/${month.slice(0, 4)}` : `${days[0]!.slice(8)}/${days[0]!.slice(5, 7)} – ${days[6]!.slice(8)}/${days[6]!.slice(5, 7)}`;
+  const en = lang === "en";
+  const md = (day: string) => (en ? `${MONTH_EN[Number(day.slice(5, 7)) - 1]} ${Number(day.slice(8))}` : `${day.slice(8)}/${day.slice(5, 7)}`);
+  const range = mode === "month" ? (en ? `${MONTH_EN[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}` : `${month.slice(5)}/${month.slice(0, 4)}`) : `${md(days[0]!)} – ${md(days[6]!)}`;
   const nowMin = minutesOf(isoToVnLocal(Date.now()).slice(11));
   const hours = Array.from({ length: to - from }, (_, i) => from + i);
 
@@ -201,11 +202,11 @@ export function CalendarView({ version, onOpen }: { version: number; onOpen: (vi
     <div className={c.cal}>
       <div className={c.top}>
         <div className={c.badge} aria-hidden>
-          <small>{lang === "en" ? MONTH_EN[Number(am) - 1] : `T${Number(am)}`}</small>
+          <small>{en ? MONTH_EN[Number(am) - 1] : `T${Number(am)}`}</small>
           <b>{Number(ad)}</b>
         </div>
         <div className={c.date}>
-          <h3>{`${ad}/${am}/${ay}`}</h3>
+          <h3>{en ? `${MONTH_EN[Number(am) - 1]} ${Number(ad)}, ${ay}` : `${ad}/${am}/${ay}`}</h3>
           <span>{WEEKDAY[weekdayIndex(anchor)]}</span>
         </div>
         <span className={c.spacer} />
