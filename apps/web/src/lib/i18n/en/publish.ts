@@ -1023,4 +1023,12 @@ export const EN_PUBLISH: Dict = {
   "Việc gắn \"video liên quan\" làm ở YouTube Studio, Cerno sẽ nhắc ở màn chi tiết video sau khi đăng.": "Setting the \"related video\" is done in YouTube Studio; Cerno will remind you on the video detail panel after publishing.",
   "{0} giây cuối": "last {0} seconds",
   "Đăng bình luận có link": "Post a comment with the link",
+  "T2": "Mon",
+  "T3": "Tue",
+  "T4": "Wed",
+  "T5": "Thu",
+  "T6": "Fri",
+  "T7": "Sat",
+  "CN": "Sun",
+  "#review #thoitrang": "#review #fashion",
 };

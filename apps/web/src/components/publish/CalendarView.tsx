@@ -5,9 +5,11 @@ import { PLATFORM_LABEL, PLATFORM_NAME, VISIBLE_PLATFORMS, STATUS_LABEL, isPlatf
 import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
 import { ApiError, api } from "./api";
+import { useLang } from "@/lib/i18n/store";
 import c from "./calendar.module.css";
 import { PlatformIcon } from "./PlatformIcon";
 
+const MONTH_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DOW = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 const WEEKDAY = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"];
 const PLATFORMS: Platform[] = VISIBLE_PLATFORMS;
@@ -76,6 +78,7 @@ const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.
 
 /** Lịch tuần/tháng: mỗi khối là một bài theo nền tảng; kéo thả bài đang hẹn giờ sang ngày khác (giữ nguyên giờ) để đổi lịch. */
 export function CalendarView({ version, onOpen }: { version: number; onOpen: (videoId: string) => void }) {
+  const lang = useLang((st) => st.lang);
   const dialog = useDialog();
   const today = vnDay(Date.now());
   const [mode, setMode] = useState<"week" | "month">("month");
@@ -198,7 +201,7 @@ export function CalendarView({ version, onOpen }: { version: number; onOpen: (vi
     <div className={c.cal}>
       <div className={c.top}>
         <div className={c.badge} aria-hidden>
-          <small>{`T${Number(am)}`}</small>
+          <small>{lang === "en" ? MONTH_EN[Number(am) - 1] : `T${Number(am)}`}</small>
           <b>{Number(ad)}</b>
         </div>
         <div className={c.date}>
