@@ -85,11 +85,42 @@ export function parsePixabay(json: unknown): BrollPage {
   return { total: num(j.totalHits), hits };
 }
 
+/** Phản hồi của API ảnh → cùng dạng `BrollHit` (duration = 0; `file` = bản ≤ 1280px, đủ nét cho khung 1080p). */
+export function parsePixabayImages(json: unknown): BrollPage {
+  if (!json || typeof json !== "object") return { total: 0, hits: [] };
+  const j = json as { totalHits?: unknown; hits?: unknown };
+  const hits: BrollHit[] = [];
+  for (const h of Array.isArray(j.hits) ? j.hits : []) {
+    if (!h || typeof h !== "object") continue;
+    const o = h as Record<string, unknown>;
+    const id = num(o.id);
+    const file = str(o.largeImageURL) || str(o.webformatURL);
+    if (!id || !isPixabayCdn(file)) continue;
+    const prev = str(o.webformatURL) || str(o.previewURL);
+    hits.push({
+      id,
+      pageUrl: str(o.pageURL).startsWith("https://pixabay.com/") ? str(o.pageURL) : `https://pixabay.com/photos/id-${id}/`,
+      tags: str(o.tags).slice(0, 200),
+      duration: 0,
+      user: str(o.user).slice(0, 80),
+      thumb: isPixabayCdn(prev) ? prev : "",
+      preview: file,
+      file,
+      width: num(o.imageWidth),
+      height: num(o.imageHeight),
+      size: num(o.imageSize),
+    });
+  }
+  return { total: num(j.totalHits), hits };
+}
+
+export type PixabayKind = "video" | "image";
 export type BrollOrientation = "all" | "horizontal" | "vertical";
 
 /** Link gọi API (không gồm khoá trong log). `q` tối đa 100 ký tự như Pixabay yêu cầu. */
-export function pixabayUrl(key: string, q: string, page: number, lang: "vi" | "en"): string {
-  const u = new URL("https://pixabay.com/api/videos/");
+export function pixabayUrl(key: string, q: string, page: number, lang: "vi" | "en", kind: PixabayKind = "video"): string {
+  const u = new URL(kind === "image" ? "https://pixabay.com/api/" : "https://pixabay.com/api/videos/");
+  if (kind === "image") u.searchParams.set("image_type", "photo");
   u.searchParams.set("key", key);
   u.searchParams.set("q", q.trim().slice(0, 100));
   u.searchParams.set("page", String(Math.max(1, Math.min(20, Math.floor(page) || 1))));

@@ -1,5 +1,5 @@
 import "server-only";
-import { byOrientation, parsePixabay, pixabayUrl, type BrollOrientation, type BrollPage } from "@/lib/publish/pixabay";
+import { byOrientation, parsePixabay, parsePixabayImages, pixabayUrl, type BrollOrientation, type BrollPage, type PixabayKind } from "@/lib/publish/pixabay";
 import { ensureRuntimeConfig } from "@/lib/server/runtime-config";
 
 /** Pixabay yêu cầu lưu kết quả tìm kiếm 24 giờ để giảm số lần gọi API. */
@@ -19,23 +19,24 @@ export async function pixabayKey(): Promise<string | null> {
   return k ? k : null;
 }
 
-export async function searchBroll(q: string, page: number, lang: "vi" | "en", orientation: BrollOrientation, fetchImpl: typeof fetch = fetch): Promise<BrollPage> {
+export async function searchBroll(q: string, page: number, lang: "vi" | "en", orientation: BrollOrientation, fetchImpl: typeof fetch = fetch, kind: PixabayKind = "video"): Promise<BrollPage> {
   const key = await pixabayKey();
   if (!key) throw new PixabayError("Tìm B-roll chưa được bật trên máy chủ.", 503);
-  const ck = `${lang}|${page}|${q.trim().toLowerCase()}`;
+  const ck = `${kind}|${lang}|${page}|${q.trim().toLowerCase()}`;
   const hit = cache.get(ck);
   let result: BrollPage;
   if (hit && Date.now() - hit.at < CACHE_MS) result = hit.page;
   else {
     let res: Response;
     try {
-      res = await fetchImpl(pixabayUrl(key, q, page, lang), { signal: AbortSignal.timeout(10_000), cache: "no-store" });
+      res = await fetchImpl(pixabayUrl(key, q, page, lang, kind), { signal: AbortSignal.timeout(10_000), cache: "no-store" });
     } catch {
       throw new PixabayError("Không kết nối được Pixabay, thử lại sau.", 502);
     }
     if (res.status === 429) throw new PixabayError("Pixabay đang giới hạn số lần tìm, thử lại sau ít phút.", 429);
     if (!res.ok) throw new PixabayError("Pixabay không trả kết quả, thử lại sau.", 502);
-    result = parsePixabay(await res.json().catch(() => null));
+    const json = await res.json().catch(() => null);
+    result = kind === "image" ? parsePixabayImages(json) : parsePixabay(json);
     if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value as string);
     cache.set(ck, { at: Date.now(), page: result });
   }

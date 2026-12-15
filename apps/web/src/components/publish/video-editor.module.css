@@ -188,6 +188,7 @@
 .textLayer {
   position: absolute;
   inset: 0;
+  z-index: 4;
   pointer-events: none;
 }
 .text {
@@ -859,4 +860,120 @@ textarea.input {
   font-weight: 800;
   line-height: 1.2;
   font-family: "Noto Sans", system-ui, sans-serif;
+}
+
+/* Kéo đổi thứ tự lớp hình trên dải. */
+.laneHead[data-grab="true"] {
+  cursor: grab;
+}
+.laneHead b {
+  margin-left: auto;
+  color: var(--muted);
+  font-weight: 400;
+}
+.lane[data-drop="true"] {
+  background: rgba(37, 99, 235, 0.1);
+  border-radius: 8px;
+}
+
+/* Lưới chuyển cảnh: rê chuột (hoặc focus) vào thẻ để xem hiệu ứng chạy lặp từ A sang B. */
+.transGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.transCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+.transCard[aria-pressed="true"] {
+  border-color: var(--violet);
+  background: rgba(37, 99, 235, 0.08);
+  color: var(--violet);
+  font-weight: 600;
+}
+.transCard small {
+  font-size: 12px;
+}
+.transDemo {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #000;
+  isolation: isolate;
+}
+.transDemo i,
+.transDemo b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 18px;
+  color: #fff;
+  animation: 1.4s ease-in-out infinite both paused;
+}
+.transDemo i {
+  background: linear-gradient(135deg, #2563eb, #60a5fa);
+}
+.transDemo[data-first="true"] i {
+  background: #000;
+  color: #666;
+}
+.transDemo b {
+  background: linear-gradient(135deg, #f97316, #fbbf24);
+}
+.transDemo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: 0;
+  animation: 1.4s ease-in-out infinite both paused;
+}
+.transCard:hover .transDemo i,
+.transCard:hover .transDemo b,
+.transCard:hover .transDemo::after,
+.transCard:focus-visible .transDemo i,
+.transCard:focus-visible .transDemo b,
+.transCard:focus-visible .transDemo::after {
+  animation-play-state: running;
+}
+.transDemo[data-kind="fade"] b { animation-name: tdFade; }
+.transDemo[data-kind="fadeblack"] b { animation-name: tdCut; }
+.transDemo[data-kind="fadeblack"]::after { background: #000; animation-name: tdDip; }
+.transDemo[data-kind="fadewhite"] b { animation-name: tdCut; }
+.transDemo[data-kind="fadewhite"]::after { background: #fff; animation-name: tdDip; }
+.transDemo[data-kind="slideleft"] i { animation-name: tdOutLeft; }
+.transDemo[data-kind="slideleft"] b { animation-name: tdInRight; }
+.transDemo[data-kind="slideright"] i { animation-name: tdOutRight; }
+.transDemo[data-kind="slideright"] b { animation-name: tdInLeft; }
+.transDemo[data-kind="wipeleft"] b { animation-name: tdWipe; }
+.transDemo[data-kind="circleopen"] b { animation-name: tdCircle; }
+.transDemo[data-kind="zoomin"] i { animation-name: tdZoomOut; }
+.transDemo[data-kind="zoomin"] b { animation-name: tdFade; }
+@keyframes tdFade { 0%, 10% { opacity: 0; } 90%, 100% { opacity: 1; } }
+@keyframes tdCut { 0%, 45% { opacity: 0; } 55%, 100% { opacity: 1; } }
+@keyframes tdDip { 0%, 10% { opacity: 0; } 50% { opacity: 1; } 90%, 100% { opacity: 0; } }
+@keyframes tdOutLeft { 0%, 10% { transform: none; } 90%, 100% { transform: translateX(-100%); } }
+@keyframes tdInRight { 0%, 10% { transform: translateX(100%); } 90%, 100% { transform: none; } }
+@keyframes tdOutRight { 0%, 10% { transform: none; } 90%, 100% { transform: translateX(100%); } }
+@keyframes tdInLeft { 0%, 10% { transform: translateX(-100%); } 90%, 100% { transform: none; } }
+@keyframes tdWipe { 0%, 10% { clip-path: inset(0 0 0 100%); } 90%, 100% { clip-path: inset(0); } }
+@keyframes tdCircle { 0%, 10% { clip-path: circle(0% at 50% 50%); } 90%, 100% { clip-path: circle(75% at 50% 50%); } }
+@keyframes tdZoomOut { 0%, 10% { transform: none; } 90%, 100% { transform: scale(2.2); } }
+@media (prefers-reduced-motion: reduce) {
+  .transDemo i, .transDemo b, .transDemo::after { animation: none !important; }
 }

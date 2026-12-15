@@ -5,10 +5,10 @@ import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
 import { EditError, decodeMono, renderProject, videoMeta } from "@/lib/publish/video-render";
 import {
-  TEXT_COLORS, TEXT_ARTS, TRANSITIONS, MAX_TEXT_CHARS, MAX_TRANS, overlapInto, setTransition, activeAt, addAudio, addBroll, addImage, addText, appendSource, clipLen, clipStarts, emptyProject, fmtTime,
+  TEXT_COLORS, TEXT_ARTS, TRANSITIONS, MAX_TEXT_CHARS, MAX_TRANS, layerOrder, moveLayer, overlapInto, transLen, setTransition, activeAt, addAudio, addBroll, addImage, addText, appendSource, clipLen, clipStarts, emptyProject, fmtTime,
   flipClip, isUntouched, locate, moveClip, newId, patchAudio, patchImage, patchText, projectDuration, removeAudio, removeBroll, removeClip,
   removeImage, removeRanges, removeText, silentRanges, splitAt, turnClip,
-  type Clip, type EditProject, type EditSource, type TextArt, type TextPos, type TextSize,
+  type Clip, type EditProject, type EditSource, type LayerKind, type TextArt, type TextPos, type TextSize,
 } from "@/lib/publish/video-edit";
 import s from "./video-editor.module.css";
 
@@ -116,7 +116,11 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
   const [err, setErr] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<Array<{ id: number; thumb: string; file: string; duration: number; page: string }>>([]);
+  const [imgHits, setImgHits] = useState<typeof hits>([]);
   const [searching, setSearching] = useState(false);
+  /** Lớp đang được kéo trên dải, và lớp đang bị rê qua (để tô sáng chỗ thả). */
+  const [dragLayer, setDragLayer] = useState<LayerKind | null>(null);
+  const [overLayer, setOverLayer] = useState<LayerKind | null>(null);
   const [quality, setQuality] = useState<"fast" | "keep">("fast");
   const videos = useRef<Record<string, HTMLVideoElement | null>>({});
   const audioEls = useRef<Record<string, HTMLAudioElement | null>>({});
@@ -182,6 +186,9 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
   const activeSrc = loc?.clip.src ?? MAIN;
   const shownText = project ? activeAt(project.texts, t) : [];
   const shownBroll = project ? activeAt(project.broll, t) : [];
+  const layers = project ? layerOrder(project) : layerOrder({});
+  /** Lớp trên cùng có z-index lớn nhất (1..n); chữ (z 4) luôn trên các lớp hình. */
+  const zOf = (k: LayerKind) => layers.length - layers.indexOf(k);
   const edited = project && media[MAIN] ? !isUntouched(project, media[MAIN]!) : false;
   const ar = (media[MAIN]?.width || 16) / (media[MAIN]?.height || 9);
   /** Đoạn được tác động bởi Lật/Xoay: đoạn đang chọn, không có thì đoạn đang phát. */
@@ -478,21 +485,35 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
     setPanel("text");
   };
 
-  async function searchBroll(e?: FormEvent) {
+  async function searchPixabay(kind: "video" | "image", e?: FormEvent) {
     e?.preventDefault();
     const term = q.trim();
     if (!term) return;
     setSearching(true);
     try {
-      const res = await fetch(`/api/publish/pixabay?q=${encodeURIComponent(term)}&lang=vi&orientation=all`);
+      const res = await fetch(`/api/publish/pixabay?q=${encodeURIComponent(term)}&lang=vi&orientation=all&kind=${kind}`);
       const json = (await res.json().catch(() => ({}))) as { hits?: Array<{ id: number; thumb: string; file: string; duration: number; pageUrl: string }>; error?: string };
       if (!res.ok) return setNotice(json.error ?? "Không tìm được B-roll.");
-      setHits((json.hits ?? []).map((h) => ({ id: h.id, thumb: h.thumb, file: h.file, duration: h.duration, page: h.pageUrl })));
-      if (!json.hits?.length) setNotice("Không có B-roll cho từ khoá này. Thử từ khoá tiếng Anh.");
+      (kind === "image" ? setImgHits : setHits)((json.hits ?? []).map((h) => ({ id: h.id, thumb: h.thumb, file: h.file, duration: h.duration, page: h.pageUrl })));
+      if (!json.hits?.length) setNotice(kind === "image" ? "Không có ảnh cho từ khoá này. Thử từ khoá tiếng Anh." : "Không có B-roll cho từ khoá này. Thử từ khoá tiếng Anh.");
     } catch {
       setNotice("Không kết nối được tới máy chủ tìm B-roll.");
     } finally {
       setSearching(false);
+    }
+  }
+
+  async function addPixabayImage(h: { id: number; file: string }) {
+    if (!project) return;
+    setBusy({ label: "Đang tải ảnh từ Pixabay…" });
+    try {
+      const res = await fetch(`/api/publish/pixabay/file?u=${encodeURIComponent(h.file)}`);
+      if (!res.ok) return setNotice("Không tải được ảnh này, thử ảnh khác.");
+      await addImageFile(new File([await res.blob()], `Pixabay ${h.id}.jpg`, { type: "image/jpeg" }));
+    } catch {
+      setNotice("Không tải được ảnh, thử lại.");
+    } finally {
+      setBusy(null);
     }
   }
 
@@ -609,10 +630,10 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
                     />
                   ))}
                   {activeAt(images, t).map((im) => (
-                    <img key={im.id} src={media[im.src]?.url} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+                    <img key={im.id} src={media[im.src]?.url} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", zIndex: zOf("image") }} />
                   ))}
                   {shownBroll.map((b) => (
-                    <video key={b.id} ref={brollEl} className={s.broll} src={media[b.src]?.url} muted playsInline style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+                    <video key={b.id} ref={brollEl} className={s.broll} src={media[b.src]?.url} muted playsInline style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", zIndex: zOf("broll") }} />
                   ))}
                   <div className={s.textLayer}>
                     {shownText.map((x) => (
@@ -727,31 +748,52 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
                   </div>
                 </div>
 
-                {/* Lớp B-roll. */}
-                <div className={s.lane}>
-                  <span className={s.laneHead}><i aria-hidden>{LANES[1]!.icon}</i>{LANES[1]!.label}</span>
-                  <div className={s.track} data-kind="broll" onClick={(e) => seekFromX(e.clientX, e.currentTarget.getBoundingClientRect())}>
-                    {project?.broll.map((b) => (
-                      <div key={b.id} className={s.block} data-kind="broll" data-on={selBroll === b.id} style={{ left: pct(b.at), width: pct(b.dur) }} onClick={(e) => { e.stopPropagation(); setSelBroll(b.id); setPanel("broll"); }}>
-                        {media[b.src]?.name ?? "B-roll"}
+                {/* Hai lớp hình phủ lên video: kéo tên lớp lên/xuống (hoặc phím ↑ ↓) để đổi thứ tự chồng; lớp trên cùng nằm trên. */}
+                {layers.map((kind, li) => {
+                  const lane = kind === "broll" ? LANES[1]! : LANES[2]!;
+                  return (
+                    <div
+                      key={kind}
+                      className={s.lane}
+                      data-drop={overLayer === kind && dragLayer !== kind}
+                      onDragOver={(e) => { if (dragLayer) { e.preventDefault(); setOverLayer(kind); } }}
+                      onDrop={(e) => { e.preventDefault(); if (dragLayer && dragLayer !== kind) commit((p) => moveLayer(p, dragLayer, li)); setDragLayer(null); setOverLayer(null); }}
+                    >
+                      <span
+                        className={s.laneHead}
+                        data-grab="true"
+                        draggable
+                        tabIndex={0}
+                        title="Kéo lên/xuống để đổi thứ tự chồng lớp"
+                        aria-label={`Lớp ${lane.label}. Nhấn mũi tên lên hoặc xuống để đổi thứ tự chồng lớp`}
+                        onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", kind); setDragLayer(kind); }}
+                        onDragEnd={() => { setDragLayer(null); setOverLayer(null); }}
+                        onKeyDown={(e) => {
+                          const to = e.key === "ArrowUp" ? li - 1 : e.key === "ArrowDown" ? li + 1 : -1;
+                          if (to < 0 || to >= layers.length) return;
+                          e.preventDefault();
+                          commit((p) => moveLayer(p, kind, to));
+                        }}
+                      >
+                        <i aria-hidden>{lane.icon}</i>{lane.label}<b aria-hidden>⠿</b>
+                      </span>
+                      <div className={s.track} data-kind={kind} onClick={(e) => seekFromX(e.clientX, e.currentTarget.getBoundingClientRect())}>
+                        {kind === "broll"
+                          ? project?.broll.map((b) => (
+                              <div key={b.id} className={s.block} data-kind="broll" data-on={selBroll === b.id} style={{ left: pct(b.at), width: pct(b.dur) }} onClick={(e) => { e.stopPropagation(); setSelBroll(b.id); setPanel("broll"); }}>
+                                {media[b.src]?.name ?? "B-roll"}
+                              </div>
+                            ))
+                          : images.map((im) => (
+                              <div key={im.id} className={s.block} data-kind="image" data-on={selImage === im.id} style={{ left: pct(im.at), width: pct(im.dur) }} onClick={(e) => { e.stopPropagation(); setSelImage(im.id); setPanel("image"); }}>
+                                {media[im.src]?.name ?? "Ảnh"}
+                              </div>
+                            ))}
+                        {total > 0 && <div className={s.playhead} style={{ left: pct(t) }} />}
                       </div>
-                    ))}
-                    {total > 0 && <div className={s.playhead} style={{ left: pct(t) }} />}
-                  </div>
-                </div>
-
-                {/* Lớp Ảnh. */}
-                <div className={s.lane}>
-                  <span className={s.laneHead}><i aria-hidden>{LANES[2]!.icon}</i>{LANES[2]!.label}</span>
-                  <div className={s.track} data-kind="image" onClick={(e) => seekFromX(e.clientX, e.currentTarget.getBoundingClientRect())}>
-                    {images.map((im) => (
-                      <div key={im.id} className={s.block} data-kind="image" data-on={selImage === im.id} style={{ left: pct(im.at), width: pct(im.dur) }} onClick={(e) => { e.stopPropagation(); setSelImage(im.id); setPanel("image"); }}>
-                        {media[im.src]?.name ?? "Ảnh"}
-                      </div>
-                    ))}
-                    {total > 0 && <div className={s.playhead} style={{ left: pct(t) }} />}
-                  </div>
-                </div>
+                    </div>
+                  );
+                })}
 
                 {/* Lớp Âm thanh. */}
                 <div className={s.lane}>
@@ -828,34 +870,44 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
 
             {panel === "trans" && (
               <div className={s.pane}>
-                <span className={s.label}>Chuyển cảnh giữa hai đoạn</span>
-                {!project || project.clips.length < 2 ? (
-                  <p className={s.hint}>Cần ít nhất hai đoạn. Hãy cắt video bằng nút ✂ trước, rồi quay lại đây.</p>
-                ) : !selClip || project.clips[0]!.id === selClip ? (
-                  <p className={s.hint}>Bấm nút <b>+</b> ở chỗ hai đoạn nối nhau trên dòng Video, hoặc chọn một đoạn (không phải đoạn đầu) để đặt chuyển cảnh từ đoạn trước vào đoạn đó.</p>
-                ) : (
-                  <>
-                    <div className={s.chips}>
-                      {TRANSITIONS.map((x) => (
-                        <button key={x.kind} aria-pressed={(selectedClip?.trans?.kind ?? null) === x.kind} onClick={() => { commit((p) => setTransition(p, selClip, { kind: x.kind, dur: selectedClip?.trans?.dur ?? transDur })); }}>{x.label}</button>
-                      ))}
-                    </div>
-                    <label className={s.field}>Thời lượng: {(selectedClip?.trans?.dur ?? transDur).toFixed(1)} giây
-                      <input type="range" min={0.2} max={MAX_TRANS} step={0.1} value={selectedClip?.trans?.dur ?? transDur} onChange={(e) => { const d = Number(e.target.value); setTransDur(d); if (selectedClip?.trans) commit((p) => setTransition(p, selClip, { kind: selectedClip.trans!.kind, dur: d })); }} />
-                    </label>
-                    {selectedClip?.trans && overlapInto(project.clips, project.clips.findIndex((c) => c.id === selClip)) < selectedClip.trans.dur - 0.01 && (
-                      <p className={s.hint}>Thời lượng đã được rút ngắn vì đoạn quá ngắn (tối đa nửa đoạn ngắn hơn trong hai đoạn kề nhau).</p>
-                    )}
-                    <button className={s.danger} onClick={() => commit((p) => setTransition(p, selClip, null))} disabled={!selectedClip?.trans}>Bỏ chuyển cảnh</button>
-                    <p className={s.hint}>Hai đoạn chồng lên nhau trong lúc chuyển nên video ngắn đi đúng bằng thời lượng này. Xem trước chỉ hiện chỗ chuyển; hiệu ứng được dựng khi xuất video.</p>
-                  </>
-                )}
+                {(() => {
+                  const tc = project?.clips.find((c) => c.id === target) ?? null;
+                  const ti = tc && project ? project.clips.indexOf(tc) : -1;
+                  if (!project || !tc) return <p className={s.hint}>Chọn một đoạn trên dòng Video để đặt chuyển cảnh.</p>;
+                  const first = ti === 0;
+                  return (
+                    <>
+                      <span className={s.label}>{first ? "Chuyển cảnh mở đầu" : "Chuyển cảnh giữa hai đoạn"}</span>
+                      <p className={s.hint}>
+                        {first
+                          ? "Đoạn đầu tiên sẽ hiện ra từ màn hình đen bằng hiệu ứng bạn chọn (không làm video ngắn đi). Ghép hoặc cắt thêm đoạn thì bấm nút + ở chỗ nối để đặt chuyển cảnh giữa hai đoạn."
+                          : "Chuyển cảnh từ đoạn trước vào đoạn đang chọn. Rê chuột vào một hiệu ứng để xem trước."}
+                      </p>
+                      <div className={s.transGrid}>
+                        {TRANSITIONS.map((x) => (
+                          <button key={x.kind} className={s.transCard} aria-pressed={(tc.trans?.kind ?? null) === x.kind} onClick={() => { setSelClip(tc.id); commit((p) => setTransition(p, tc.id, { kind: x.kind, dur: tc.trans?.dur ?? transDur })); }}>
+                            <span className={s.transDemo} data-kind={x.kind} data-first={first} aria-hidden><i>A</i><b>B</b></span>
+                            <small>{x.label}</small>
+                          </button>
+                        ))}
+                      </div>
+                      <label className={s.field}>Thời lượng: {(tc.trans?.dur ?? transDur).toFixed(1)} giây
+                        <input type="range" min={0.2} max={MAX_TRANS} step={0.1} value={tc.trans?.dur ?? transDur} onChange={(e) => { const d = Number(e.target.value); setTransDur(d); if (tc.trans) commit((p) => setTransition(p, tc.id, { kind: tc.trans!.kind, dur: d })); }} />
+                      </label>
+                      {tc.trans && transLen(project.clips, ti) < tc.trans.dur - 0.01 && (
+                        <p className={s.hint}>Thời lượng đã được rút ngắn vì đoạn quá ngắn (tối đa nửa đoạn ngắn hơn trong hai đoạn kề nhau).</p>
+                      )}
+                      <button className={s.danger} onClick={() => commit((p) => setTransition(p, tc.id, null))} disabled={!tc.trans}>Bỏ chuyển cảnh</button>
+                      {!first && <p className={s.hint}>Hai đoạn chồng lên nhau trong lúc chuyển nên video ngắn đi đúng bằng thời lượng này. Xem trước chỉ hiện chỗ chuyển; hiệu ứng được dựng khi xuất video.</p>}
+                    </>
+                  );
+                })()}
               </div>
             )}
 
             {panel === "broll" && (
               <div className={s.pane}>
-                <form className={s.search} onSubmit={(e) => void searchBroll(e)}>
+                <form className={s.search} onSubmit={(e) => void searchPixabay("video", e)}>
                   <input className={s.input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm: coffee, city, sea…" maxLength={100} aria-label="Tìm B-roll" />
                   <button className={s.btn} type="submit" disabled={searching || !q.trim()}>{searching ? "…" : "Tìm"}</button>
                 </form>
@@ -891,6 +943,20 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
                 <p className={s.hint}>Ảnh tĩnh phủ kín khung trong một khoảng thời gian. Ảnh được thêm ở vạch hiện tại.</p>
                 <button className={s.btn} onClick={() => imgRef.current?.click()} disabled={!project || !!busy}>＋ Tải ảnh lên</button>
                 <input ref={imgRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void addImageFile(f); }} />
+                <span className={s.label}>Hoặc chọn ảnh từ Pixabay</span>
+                <form className={s.search} onSubmit={(e) => void searchPixabay("image", e)}>
+                  <input className={s.input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm: coffee, city, sea…" maxLength={100} aria-label="Tìm ảnh Pixabay" />
+                  <button className={s.btn} type="submit" disabled={searching || !q.trim()}>{searching ? "…" : "Tìm"}</button>
+                </form>
+                <div className={s.results}>
+                  {imgHits.map((h) => (
+                    <button key={h.id} className={s.hit} data-busy={!!busy} onClick={() => void addPixabayImage(h)} disabled={!project || !!busy} title="Thêm vào vạch hiện tại">
+                      {h.thumb && <img src={h.thumb} alt="" loading="lazy" />}
+                      <span className={s.add}>+ Thêm</span>
+                    </button>
+                  ))}
+                </div>
+                {imgHits.length > 0 && <span className={s.credit}>Ảnh từ <a href="https://pixabay.com" target="_blank" rel="noreferrer">Pixabay</a>, dùng miễn phí theo giấy phép của Pixabay.</span>}
                 {images.length === 0 && <p className={s.hint}>Chưa có ảnh nào trên dải.</p>}
                 {images.map((im) => (
                   <button key={im.id} className={s.listItem} data-on={selImage === im.id} onClick={() => setSelImage(im.id)}>

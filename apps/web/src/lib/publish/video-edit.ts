@@ -117,6 +117,26 @@ export interface EditProject {
   /** Có thể thiếu ở dự án cũ: coi như rỗng. */
   images?: ImageItem[];
   audio?: AudioItem[];
+  /** Thứ tự chồng lớp hình, TRÊN CÙNG trước (khớp thứ tự dòng trên dải). Thiếu = mặc định `DEFAULT_LAYERS`. */
+  layers?: LayerKind[];
+}
+
+/** Hai lớp hình phủ lên video chính; chữ luôn nằm trên cùng. */
+export type LayerKind = "broll" | "image";
+/** Mặc định: ảnh phủ trên B-roll (như trước khi cho đổi lớp). */
+export const DEFAULT_LAYERS: LayerKind[] = ["image", "broll"];
+
+/** Thứ tự lớp đã chuẩn hoá (trên cùng trước), luôn đủ cả hai lớp. */
+export function layerOrder(p: Pick<EditProject, "layers">): LayerKind[] {
+  const l = (p.layers ?? []).filter((k, i, a) => DEFAULT_LAYERS.includes(k) && a.indexOf(k) === i);
+  return [...l, ...DEFAULT_LAYERS.filter((k) => !l.includes(k))];
+}
+
+/** Đưa một lớp tới vị trí `to` (0 = trên cùng) trong thứ tự lớp. */
+export function moveLayer(p: EditProject, kind: LayerKind, to: number): EditProject {
+  const rest = layerOrder(p).filter((k) => k !== kind);
+  rest.splice(Math.max(0, Math.min(rest.length, to)), 0, kind);
+  return { ...p, layers: rest };
 }
 
 /** Đoạn ngắn nhất giữ lại khi cắt/xoá khoảng lặng (giây). */
@@ -148,6 +168,17 @@ export function overlapInto(clips: Clip[], i: number): number {
   const d = Math.min(c.trans.dur, MAX_TRANS, clipLen(prev) / 2, clipLen(c) / 2);
   return d >= MIN_TRANS ? r3(d) : 0;
 }
+
+/** Chuyển cảnh mở đầu của đoạn đầu tiên (từ màu đen vào video): không làm video ngắn đi. */
+export function introLen(clips: Clip[]): number {
+  const c = clips[0];
+  if (!c?.trans) return 0;
+  const d = Math.min(c.trans.dur, MAX_TRANS, clipLen(c) / 2);
+  return d >= MIN_TRANS ? r3(d) : 0;
+}
+
+/** Độ dài hiệu lực của chuyển cảnh vào đoạn `i` (đoạn đầu: chuyển cảnh mở đầu). */
+export const transLen = (clips: Clip[], i: number): number => (i === 0 ? introLen(clips) : overlapInto(clips, i));
 
 /** Mốc bắt đầu của từng đoạn trên dải chính (đã trừ phần chồng của chuyển cảnh). */
 export function clipStarts(clips: Clip[]): number[] {
@@ -250,10 +281,10 @@ export function clampOverlays(p: EditProject): EditProject {
   };
 }
 
-/** Đặt (hoặc bỏ, khi `trans` null) chuyển cảnh vào một đoạn; đoạn đầu tiên không có chuyển cảnh vào. */
+/** Đặt (hoặc bỏ, khi `trans` null) chuyển cảnh vào một đoạn; đoạn đầu tiên thì là chuyển cảnh mở đầu (từ màu đen). */
 export function setTransition(p: EditProject, id: string, trans: Transition | null): EditProject {
   const i = p.clips.findIndex((c) => c.id === id);
-  if (i <= 0) return p;
+  if (i < 0) return p;
   const next = trans ? { kind: trans.kind, dur: r3(Math.max(MIN_TRANS, Math.min(MAX_TRANS, trans.dur))) } : undefined;
   const clips = p.clips.map((c) => (c.id === id ? { ...c, trans: next } : c));
   return clampOverlays({ ...p, clips });
@@ -618,7 +649,15 @@ export function buildFfmpegArgs(
     graph.push(`[${cv}]null[vc]`, `[${ca}]anull[ac]`);
   }
   let last = "vc";
-  p.broll.forEach((b, j) => {
+  // Chuyển cảnh mở đầu: xfade từ một khung đen cùng cỡ vào video (offset 0), tổng độ dài không đổi.
+  const intro = introLen(p.clips);
+  if (intro > 0) {
+    graph.push(`color=c=black:s=${w}x${h}:r=${FPS}:d=${sec(intro)},format=yuv420p,settb=AVTB[blk]`);
+    graph.push(`[vc]settb=AVTB[vcb]`);
+    graph.push(`[blk][vcb]xfade=transition=${p.clips[0]!.trans!.kind}:duration=${sec(intro)}:offset=0[vi]`);
+    last = "vi";
+  }
+  const addBroll = () => p.broll.forEach((b, j) => {
     const src = sources[b.src];
     if (!src) throw new Error(`missing source ${b.src}`);
     args.push("-ss", sec(b.srcIn), "-t", sec(b.dur), "-i", src.file);
@@ -628,7 +667,7 @@ export function buildFfmpegArgs(
     last = `o${j}`;
   });
   const images = p.images ?? [];
-  images.forEach((im, j) => {
+  const addImages = () => images.forEach((im, j) => {
     const src = sources[im.src];
     if (!src) throw new Error(`missing source ${im.src}`);
     args.push("-loop", "1", "-framerate", String(FPS), "-t", sec(im.dur), "-i", src.file);
@@ -637,6 +676,8 @@ export function buildFfmpegArgs(
     graph.push(`[${last}][im${j}]overlay=0:0:enable='between(t,${sec(im.at)},${sec(im.at + im.dur)})':eof_action=pass[oi${j}]`);
     last = `oi${j}`;
   });
+  // Lớp dưới cùng phủ trước, lớp trên cùng phủ sau.
+  for (const k of [...layerOrder(p)].reverse()) (k === "broll" ? addBroll : addImages)();
   // Âm thanh thêm: trễ đến đúng vạch rồi trộn vào tiếng của dải chính (normalize=0 để không làm nhỏ tiếng gốc).
   let alast = "ac";
   const audio = p.audio ?? [];

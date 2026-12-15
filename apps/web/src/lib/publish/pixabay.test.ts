@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byOrientation, isPixabayCdn, parsePixabay, pixabayUrl } from "./pixabay";
+import { byOrientation, isPixabayCdn, parsePixabay, parsePixabayImages, pixabayUrl } from "./pixabay";
 
 const sample = {
   totalHits: 2,
@@ -50,5 +50,22 @@ describe("pixabay", () => {
     expect(u.searchParams.get("q")).toBe("cà phê");
     expect(u.searchParams.get("page")).toBe("20");
     expect(u.searchParams.get("safesearch")).toBe("true");
+  });
+});
+
+describe("pixabay ảnh", () => {
+  it("đọc ảnh, bỏ link ngoài CDN, gọi API ảnh", () => {
+    const r = parsePixabayImages({
+      totalHits: 2,
+      hits: [
+        { id: 7, tags: "sea", largeImageURL: "https://cdn.pixabay.com/photo/7_1280.jpg", webformatURL: "https://cdn.pixabay.com/photo/7_640.jpg", imageWidth: 4000, imageHeight: 3000 },
+        { id: 8, largeImageURL: "https://evil.example/8.jpg" },
+      ],
+    });
+    expect(r.hits.map((h) => h.id)).toEqual([7]);
+    expect(r.hits[0]).toMatchObject({ file: "https://cdn.pixabay.com/photo/7_1280.jpg", thumb: "https://cdn.pixabay.com/photo/7_640.jpg", width: 4000, duration: 0 });
+    const u = new URL(pixabayUrl("k", "sea", 1, "en", "image"));
+    expect(u.pathname).toBe("/api/");
+    expect(u.searchParams.get("image_type")).toBe("photo");
   });
 });

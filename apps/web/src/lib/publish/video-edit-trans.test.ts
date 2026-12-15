@@ -11,9 +11,14 @@ function three() {
 }
 
 describe("chuyển cảnh", () => {
-  it("đoạn đầu không nhận chuyển cảnh", () => {
-    const p = three();
-    expect(setTransition(p, p.clips[0]!.id, { kind: "fade", dur: 1 })).toBe(p);
+  it("đoạn đầu nhận chuyển cảnh mở đầu: không đổi độ dài, xfade từ khung đen", () => {
+    const one = emptyProject(src);
+    const p = setTransition(one, one.clips[0]!.id, { kind: "circleopen", dur: 1 });
+    expect(projectDuration(p)).toBe(projectDuration(one));
+    const a = buildFfmpegArgs(p, { s1: src }, { w: 720, h: 1280 }).join(" ");
+    expect(a).toContain("color=c=black:s=720x1280");
+    expect(a).toContain("xfade=transition=circleopen:duration=1:offset=0");
+    expect(buildFfmpegArgs(one, { s1: src }, { w: 720, h: 1280 }).join(" ")).not.toContain("xfade");
   });
   it("dải ngắn đi đúng phần chồng và locate theo mốc mới", () => {
     let p = three();
