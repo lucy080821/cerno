@@ -61,6 +61,8 @@ export interface Broll {
   dur: number;
   /** Bắt đầu lấy từ giây nào của file B-roll. */
   srcIn: number;
+  /** Dòng (layer) chứa mục này; thiếu hoặc dòng đã xoá = dòng mặc định của loại. */
+  lane?: string;
 }
 
 /** Ảnh tĩnh phủ kín khung trong một khoảng của dải chính (lớp Ảnh). */
@@ -69,6 +71,7 @@ export interface ImageItem {
   src: string;
   at: number;
   dur: number;
+  lane?: string;
 }
 
 /** Âm thanh thêm vào (lớp Âm thanh): trộn với tiếng của dải chính, không thay thế nó. */
@@ -79,6 +82,7 @@ export interface AudioItem {
   dur: number;
   /** Bắt đầu lấy từ giây nào của file âm thanh. */
   srcIn: number;
+  lane?: string;
 }
 
 export type TextPos = "top" | "middle" | "bottom";
@@ -108,6 +112,7 @@ export interface TextItem {
   /** Nền mờ sau chữ. */
   box: boolean;
   bold: boolean;
+  lane?: string;
 }
 
 export interface EditProject {
@@ -117,26 +122,65 @@ export interface EditProject {
   /** Có thể thiếu ở dự án cũ: coi như rỗng. */
   images?: ImageItem[];
   audio?: AudioItem[];
-  /** Thứ tự chồng lớp hình, TRÊN CÙNG trước (khớp thứ tự dòng trên dải). Thiếu = mặc định `DEFAULT_LAYERS`. */
-  layers?: LayerKind[];
+  /** Các dòng (layer) trên dải, TRÊN CÙNG trước; thứ tự = thứ tự chồng của hình và chữ. Thiếu = `DEFAULT_LANES`. */
+  lanes?: Lane[];
 }
 
-/** Hai lớp hình phủ lên video chính; chữ luôn nằm trên cùng. */
-export type LayerKind = "broll" | "image";
-/** Mặc định: ảnh phủ trên B-roll (như trước khi cho đổi lớp). */
-export const DEFAULT_LAYERS: LayerKind[] = ["image", "broll"];
+export type LaneKind = "broll" | "image" | "text" | "audio";
+export interface Lane {
+  id: string;
+  kind: LaneKind;
+}
+/** Mỗi loại luôn có một dòng mặc định (id = tên loại, không xoá được). Mặc định chữ trên ảnh trên B-roll. */
+export const DEFAULT_LANES: Lane[] = [
+  { id: "text", kind: "text" },
+  { id: "image", kind: "image" },
+  { id: "broll", kind: "broll" },
+  { id: "audio", kind: "audio" },
+];
+export const MAX_LANES = 10;
 
-/** Thứ tự lớp đã chuẩn hoá (trên cùng trước), luôn đủ cả hai lớp. */
-export function layerOrder(p: Pick<EditProject, "layers">): LayerKind[] {
-  const l = (p.layers ?? []).filter((k, i, a) => DEFAULT_LAYERS.includes(k) && a.indexOf(k) === i);
-  return [...l, ...DEFAULT_LAYERS.filter((k) => !l.includes(k))];
+/** Danh sách dòng đã chuẩn hoá (trên cùng trước): bỏ dòng sai/trùng, bù dòng mặc định còn thiếu ở cuối. */
+export function lanesOf(p: Pick<EditProject, "lanes">): Lane[] {
+  const seen = new Set<string>();
+  const kinds = DEFAULT_LANES.map((l) => l.kind);
+  const out = (p.lanes ?? []).filter((l) => kinds.includes(l.kind) && l.id && !seen.has(l.id) && !!seen.add(l.id));
+  return [...out, ...DEFAULT_LANES.filter((l) => !seen.has(l.id))];
 }
 
-/** Đưa một lớp tới vị trí `to` (0 = trên cùng) trong thứ tự lớp. */
-export function moveLayer(p: EditProject, kind: LayerKind, to: number): EditProject {
-  const rest = layerOrder(p).filter((k) => k !== kind);
-  rest.splice(Math.max(0, Math.min(rest.length, to)), 0, kind);
-  return { ...p, layers: rest };
+/** Các mục thuộc một dòng; mục không có dòng (hoặc dòng đã xoá/khác loại) rơi về dòng mặc định của loại. */
+export function laneItems<T extends { lane?: string }>(items: T[], lane: Lane, lanes: Lane[]): T[] {
+  return items.filter((x) => (x.lane && lanes.some((l) => l.id === x.lane && l.kind === lane.kind) ? x.lane : lane.kind) === lane.id);
+}
+
+/** Đưa dòng `id` tới vị trí `to` (0 = trên cùng). */
+export function moveLane(p: EditProject, id: string, to: number): EditProject {
+  const all = lanesOf(p);
+  const lane = all.find((l) => l.id === id);
+  if (!lane) return p;
+  const rest = all.filter((l) => l !== lane);
+  rest.splice(Math.max(0, Math.min(rest.length, to)), 0, lane);
+  return { ...p, lanes: rest };
+}
+
+/** Thêm một dòng mới của loại `kind` lên TRÊN CÙNG. */
+export function addLane(p: EditProject, kind: LaneKind): { project: EditProject; id: string } {
+  const all = lanesOf(p);
+  if (all.length >= MAX_LANES) return { project: p, id: "" };
+  const id = newId("l");
+  return { project: { ...p, lanes: [{ id, kind }, ...all] }, id };
+}
+
+/** Xoá một dòng thêm (không xoá dòng mặc định); các mục của nó rơi về dòng mặc định. */
+export function removeLane(p: EditProject, id: string): EditProject {
+  if (DEFAULT_LANES.some((l) => l.id === id)) return p;
+  return { ...p, lanes: lanesOf(p).filter((l) => l.id !== id) };
+}
+
+/** Đặt mục `id` (B-roll/ảnh/âm thanh/chữ) vào dòng `lane`. */
+export function assignLane(p: EditProject, id: string, lane: string): EditProject {
+  const set = <T extends { id: string }>(xs: T[]) => xs.map((x) => (x.id === id ? { ...x, lane } : x));
+  return { ...p, broll: set(p.broll), texts: set(p.texts), images: set(p.images ?? []), audio: set(p.audio ?? []) };
 }
 
 /** Đoạn ngắn nhất giữ lại khi cắt/xoá khoảng lặng (giây). */
@@ -604,7 +648,7 @@ export function buildFfmpegArgs(
   p: EditProject,
   sources: Record<string, EditSource>,
   out: { w: number; h: number },
-  opts: { assFile?: string; output?: string; crf?: number } = {},
+  opts: { /** id dòng chữ → file .ass của dòng đó. */ assFiles?: Record<string, string>; output?: string; crf?: number } = {},
 ): string[] {
   const { w, h } = out;
   const args: string[] = ["-hide_banner", "-y"];
@@ -657,7 +701,11 @@ export function buildFfmpegArgs(
     graph.push(`[blk][vcb]xfade=transition=${p.clips[0]!.trans!.kind}:duration=${sec(intro)}:offset=0[vi]`);
     last = "vi";
   }
-  const addBroll = () => p.broll.forEach((b, j) => {
+  const lanes = lanesOf(p);
+  let bi = 0;
+  let ii = 0;
+  const addBroll = (items: Broll[]) => items.forEach((b) => {
+    const j = bi++;
     const src = sources[b.src];
     if (!src) throw new Error(`missing source ${b.src}`);
     args.push("-ss", sec(b.srcIn), "-t", sec(b.dur), "-i", src.file);
@@ -666,8 +714,8 @@ export function buildFfmpegArgs(
     graph.push(`[${last}][b${j}]overlay=0:0:enable='between(t,${sec(b.at)},${sec(b.at + b.dur)})':eof_action=pass[o${j}]`);
     last = `o${j}`;
   });
-  const images = p.images ?? [];
-  const addImages = () => images.forEach((im, j) => {
+  const addImages = (items: ImageItem[]) => items.forEach((im) => {
+    const j = ii++;
     const src = sources[im.src];
     if (!src) throw new Error(`missing source ${im.src}`);
     args.push("-loop", "1", "-framerate", String(FPS), "-t", sec(im.dur), "-i", src.file);
@@ -676,8 +724,15 @@ export function buildFfmpegArgs(
     graph.push(`[${last}][im${j}]overlay=0:0:enable='between(t,${sec(im.at)},${sec(im.at + im.dur)})':eof_action=pass[oi${j}]`);
     last = `oi${j}`;
   });
-  // Lớp dưới cùng phủ trước, lớp trên cùng phủ sau.
-  for (const k of [...layerOrder(p)].reverse()) (k === "broll" ? addBroll : addImages)();
+  // Dòng dưới cùng phủ trước, dòng trên cùng phủ sau; mỗi dòng chữ là một lần in ass riêng đúng chỗ trong chuỗi.
+  [...lanes].reverse().forEach((lane, n) => {
+    if (lane.kind === "broll") addBroll(laneItems(p.broll, lane, lanes));
+    else if (lane.kind === "image") addImages(laneItems(p.images ?? [], lane, lanes));
+    else if (lane.kind === "text" && opts.assFiles?.[lane.id] && laneItems(p.texts, lane, lanes).length) {
+      graph.push(`[${last}]ass=${opts.assFiles[lane.id]}:fontsdir=/fonts[vt${n}]`);
+      last = `vt${n}`;
+    }
+  });
   // Âm thanh thêm: trễ đến đúng vạch rồi trộn vào tiếng của dải chính (normalize=0 để không làm nhỏ tiếng gốc).
   let alast = "ac";
   const audio = p.audio ?? [];
@@ -693,10 +748,6 @@ export function buildFfmpegArgs(
     });
     graph.push(`${mixIn.join("")}amix=inputs=${mixIn.length}:duration=first:dropout_transition=0:normalize=0[am]`);
     alast = "am";
-  }
-  if (opts.assFile && p.texts.length) {
-    graph.push(`[${last}]ass=${opts.assFile}:fontsdir=/fonts[vt]`);
-    last = "vt";
   }
   args.push(
     "-filter_complex", graph.join(";"),

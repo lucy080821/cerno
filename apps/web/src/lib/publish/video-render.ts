@@ -4,7 +4,7 @@ import { MAX_VIDEO_BYTES } from "@/lib/limits";
 import { BurnError, FONTS, abort, fetchBuf, load } from "./burn-in";
 import { downmix } from "./wav";
 import {
-  EDIT_FONT, buildFfmpegArgs, logHasAudio, projectDuration, renderSize, textsToAss, type EditProject, type EditQuality, type EditSource,
+  EDIT_FONT, buildFfmpegArgs, laneItems, lanesOf, logHasAudio, projectDuration, renderSize, textsToAss, type EditProject, type EditQuality, type EditSource,
 } from "./video-edit";
 
 /**
@@ -69,15 +69,22 @@ export async function renderProject(input: RenderInput): Promise<Blob> {
       sources[id] = { ...s, hasAudio };
       if (input.signal?.aborted) throw new EditError("Đã hủy.");
     }
+    const assFiles: Record<string, string> = {};
     if (fonts) {
       await ffmpeg.createDir("/fonts").catch(() => undefined);
       for (const f of FONTS) await ffmpeg.writeFile(`/fonts/${f}`, await fetchBuf(`/fonts/subtitle/${f}`));
-      await ffmpeg.writeFile("texts.ass", textsToAss(project.texts, out.w, out.h, EDIT_FONT));
-      written.push("texts.ass");
+      const lanes = lanesOf(project);
+      for (const l of lanes) {
+        const texts = l.kind === "text" ? laneItems(project.texts, l, lanes) : [];
+        if (!texts.length) continue;
+        await ffmpeg.writeFile(`texts-${l.id}.ass`, textsToAss(texts, out.w, out.h, EDIT_FONT));
+        written.push(`texts-${l.id}.ass`);
+        assFiles[l.id] = `texts-${l.id}.ass`;
+      }
     }
     stage("Đang xuất video… (giữ nguyên tab này)");
     log = "";
-    const args = buildFfmpegArgs(project, sources, out, { assFile: fonts ? "texts.ass" : undefined, output: "edit-out.mp4", crf: input.quality === "fast" ? 27 : 23 });
+    const args = buildFfmpegArgs(project, sources, out, { assFiles, output: "edit-out.mp4", crf: input.quality === "fast" ? 27 : 23 });
     written.push("edit-out.mp4");
     const code = await ffmpeg.exec(args);
     if (input.signal?.aborted) throw new EditError("Đã hủy.");

@@ -5,10 +5,10 @@ import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
 import { EditError, decodeMono, renderProject, videoMeta } from "@/lib/publish/video-render";
 import {
-  TEXT_COLORS, TEXT_ARTS, TRANSITIONS, MAX_TEXT_CHARS, MAX_TRANS, layerOrder, moveLayer, overlapInto, transLen, setTransition, activeAt, addAudio, addBroll, addImage, addText, appendSource, clipLen, clipStarts, emptyProject, fmtTime,
+  TEXT_COLORS, TEXT_ARTS, TRANSITIONS, MAX_TEXT_CHARS, MAX_TRANS, addLane, assignLane, laneItems, lanesOf, moveLane, removeLane, overlapInto, transLen, setTransition, activeAt, addAudio, addBroll, addImage, addText, appendSource, clipLen, clipStarts, emptyProject, fmtTime,
   flipClip, isUntouched, locate, moveClip, newId, patchAudio, patchImage, patchText, projectDuration, removeAudio, removeBroll, removeClip,
   removeImage, removeRanges, removeText, silentRanges, splitAt, turnClip,
-  type Clip, type EditProject, type EditSource, type LayerKind, type TextArt, type TextPos, type TextSize,
+  type Clip, type EditProject, type EditSource, type Lane, type LaneKind, type TextArt, type TextPos, type TextSize,
 } from "@/lib/publish/video-edit";
 import s from "./video-editor.module.css";
 
@@ -52,6 +52,8 @@ const LANES: Array<{ kind: string; icon: string; label: string }> = [
   { kind: "audio", icon: "♪", label: "Âm thanh" },
   { kind: "text", icon: "T", label: "Chữ" },
 ];
+
+const x2 = (base: string, n: number) => (n ? `${base} ${n}` : base);
 
 /** Biến đổi CSS của khung xem trước cho đoạn đang hiện (gần đúng với lệnh xuất: lật trước, xoay sau). */
 function viewTransform(c: Clip | undefined, ar: number): string | undefined {
@@ -119,8 +121,11 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
   const [imgHits, setImgHits] = useState<typeof hits>([]);
   const [searching, setSearching] = useState(false);
   /** Lớp đang được kéo trên dải, và lớp đang bị rê qua (để tô sáng chỗ thả). */
-  const [dragLayer, setDragLayer] = useState<LayerKind | null>(null);
-  const [overLayer, setOverLayer] = useState<LayerKind | null>(null);
+  const [dragLayer, setDragLayer] = useState<string | null>(null);
+  const [overLayer, setOverLayer] = useState<string | null>(null);
+  /** Dòng vừa bấm: mục mới thêm vào dòng này nếu cùng loại. */
+  const [activeLane, setActiveLane] = useState<string | null>(null);
+  const [addMenu, setAddMenu] = useState(false);
   const [quality, setQuality] = useState<"fast" | "keep">("fast");
   const videos = useRef<Record<string, HTMLVideoElement | null>>({});
   const audioEls = useRef<Record<string, HTMLAudioElement | null>>({});
@@ -128,7 +133,7 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
   const audRef = useRef<HTMLInputElement | null>(null);
   const [selImage, setSelImage] = useState<string | null>(null);
   const [selAudio, setSelAudio] = useState<string | null>(null);
-  const brollEl = useRef<HTMLVideoElement | null>(null);
+  const brollEls = useRef<Record<string, HTMLVideoElement | null>>({});
   const counter = useRef(0);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -184,11 +189,16 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
   const pct = (sec: number) => (total > 0 ? `${(sec / total) * 100}%` : "0%");
   const loc = project ? locate(project.clips, t) : null;
   const activeSrc = loc?.clip.src ?? MAIN;
-  const shownText = project ? activeAt(project.texts, t) : [];
-  const shownBroll = project ? activeAt(project.broll, t) : [];
-  const layers = project ? layerOrder(project) : layerOrder({});
-  /** Lớp trên cùng có z-index lớn nhất (1..n); chữ (z 4) luôn trên các lớp hình. */
-  const zOf = (k: LayerKind) => layers.length - layers.indexOf(k);
+  const lanes = lanesOf(project ?? {});
+  /** Dòng trên cùng có z-index lớn nhất (1..n). */
+  const zOf = (l: Lane) => lanes.length - lanes.indexOf(l);
+  /** Mục mới thêm vào dòng đang chọn nếu cùng loại, không thì dòng mặc định. */
+  const put = (pr: EditProject, id: string, kind: LaneKind) => (activeLane && activeLane !== kind && lanes.some((l) => l.id === activeLane && l.kind === kind) ? assignLane(pr, id, activeLane) : pr);
+  const laneName = (l: Lane) => {
+    const base = LANES[{ broll: 1, image: 2, audio: 3, text: 4 }[l.kind]]!.label;
+    const extra = lanes.filter((x) => x.kind === l.kind && x.id !== x.kind).reverse();
+    return x2(base, l.id === l.kind ? 0 : extra.indexOf(l) + 2);
+  };
   const edited = project && media[MAIN] ? !isUntouched(project, media[MAIN]!) : false;
   const ar = (media[MAIN]?.width || 16) / (media[MAIN]?.height || 9);
   /** Đoạn được tác động bởi Lật/Xoay: đoạn đang chọn, không có thì đoạn đang phát. */
@@ -206,11 +216,12 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
 
   // Video B-roll đang phủ: đặt đúng đoạn của nó.
   useEffect(() => {
-    const b = project ? activeAt(project.broll, t)[0] : undefined;
-    const el = brollEl.current;
-    if (!b || !el) return;
-    const want = b.srcIn + (t - b.at);
-    if (Math.abs(el.currentTime - want) > 0.2) el.currentTime = want;
+    for (const b of project ? activeAt(project.broll, t) : []) {
+      const el = brollEls.current[b.id];
+      if (!el) continue;
+      const want = b.srcIn + (t - b.at);
+      if (Math.abs(el.currentTime - want) > 0.2) el.currentTime = want;
+    }
   }, [t, project]);
 
   // Sau khi đổi zoom: giữ điểm neo đứng yên trong vùng nhìn.
@@ -441,7 +452,7 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
     setMedia((m) => ({ ...m, [id]: src }));
     const r = addImage(project, src, t, 3);
     if (!r.id) return setNotice("Đã đủ số ảnh trên dải.");
-    commit(() => r.project);
+    commit(() => put(r.project, r.id, "image"));
     setSelImage(r.id);
     setPanel("image");
   }
@@ -468,7 +479,7 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
       setMedia((m) => ({ ...m, [id]: src }));
       const r = addAudio(project, src, t);
       if (!r.id) return setNotice("Đã đủ số âm thanh trên dải.");
-      commit(() => r.project);
+      commit(() => put(r.project, r.id, "audio"));
       setSelAudio(r.id);
       setPanel("audio");
     } finally {
@@ -480,7 +491,7 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
     if (!project) return;
     const { project: next, id } = addText(project, t, undefined, art);
     if (!id) return setNotice("Đã đủ số lớp chữ.");
-    commit(() => next);
+    commit(() => put(next, id, "text"));
     setSelText(id);
     setPanel("text");
   };
@@ -531,7 +542,7 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
       setMedia((m) => ({ ...m, [id]: src }));
       const r = addBroll(project, src, t, 4);
       if (!r.id) return setNotice("Đã đủ số B-roll.");
-      commit(() => r.project);
+      commit(() => put(r.project, r.id, "broll"));
       setSelBroll(r.id);
       setPanel("broll");
     } catch {
@@ -629,19 +640,21 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
                       style={{ display: m.id === activeSrc ? "block" : "none", transform: m.id === activeSrc ? viewTransform(loc?.clip, ar) : undefined }}
                     />
                   ))}
-                  {activeAt(images, t).map((im) => (
-                    <img key={im.id} src={media[im.src]?.url} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", zIndex: zOf("image") }} />
-                  ))}
-                  {shownBroll.map((b) => (
-                    <video key={b.id} ref={brollEl} className={s.broll} src={media[b.src]?.url} muted playsInline style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", zIndex: zOf("broll") }} />
-                  ))}
-                  <div className={s.textLayer}>
-                    {shownText.map((x) => (
-                      <div key={x.id} className={s.text} data-pos={x.pos} data-box={x.box} data-art={x.art ?? "plain"} data-on={selText === x.id} style={{ color: x.color, ["--art" as string]: x.color, fontWeight: x.bold ? 700 : 400, fontSize: textFont(x.size, x.art) }}>
-                        <span>{x.text}</span>
+                  {lanes.map((lane) => {
+                    const z = zOf(lane);
+                    if (lane.kind === "image") return activeAt(laneItems(images, lane, lanes), t).map((im) => <img key={im.id} src={media[im.src]?.url} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", zIndex: z }} />);
+                    if (lane.kind === "broll") return activeAt(laneItems(project?.broll ?? [], lane, lanes), t).map((b) => <video key={b.id} ref={(el) => { brollEls.current[b.id] = el; }} className={s.broll} src={media[b.src]?.url} muted playsInline style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", zIndex: z }} />);
+                    if (lane.kind !== "text") return null;
+                    return (
+                      <div key={lane.id} className={s.textLayer} style={{ zIndex: z }}>
+                        {activeAt(laneItems(project?.texts ?? [], lane, lanes), t).map((x) => (
+                          <div key={x.id} className={s.text} data-pos={x.pos} data-box={x.box} data-art={x.art ?? "plain"} data-on={selText === x.id} style={{ color: x.color, ["--art" as string]: x.color, fontWeight: x.bold ? 700 : 400, fontSize: textFont(x.size, x.art) }}>
+                            <span>{x.text}</span>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
+                    );
+                  })}
                   {audio.map((a) => (
                     <audio key={a.id} ref={(el) => { audioEls.current[a.id] = el; }} src={media[a.src]?.url} preload="auto" />
                   ))}
@@ -748,78 +761,78 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
                   </div>
                 </div>
 
-                {/* Hai lớp hình phủ lên video: kéo tên lớp lên/xuống (hoặc phím ↑ ↓) để đổi thứ tự chồng; lớp trên cùng nằm trên. */}
-                {layers.map((kind, li) => {
-                  const lane = kind === "broll" ? LANES[1]! : LANES[2]!;
+                {/* Nút nhỏ thêm layer (dòng mới nằm trên cùng). */}
+                <div className={s.lane}>
+                  <span className={s.laneHead}>
+                    <button className={s.addLane} aria-expanded={addMenu} aria-label="Thêm layer" title="Thêm layer" onClick={() => setAddMenu((v) => !v)}>＋</button>
+                  </span>
+                  {addMenu && (
+                    <div className={s.addMenu}>
+                      {([1, 2, 4, 3] as const).map((i) => (
+                        <button key={i} disabled={!project} onClick={() => {
+                          if (!project) return;
+                          const kind = LANES[i]!.kind as LaneKind;
+                          const r = addLane(project, kind);
+                          if (!r.id) return setNotice("Đã đủ số layer.");
+                          commit(() => r.project);
+                          setActiveLane(r.id);
+                          setPanel(kind);
+                          setAddMenu(false);
+                        }}>{LANES[i]!.icon} {LANES[i]!.label}</button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Mọi layer đều kéo đổi chỗ được (hoặc phím ↑ ↓); layer trên cùng nằm trên khi xuất. */}
+                {lanes.map((lane, li) => {
+                  const meta = LANES[{ broll: 1, image: 2, audio: 3, text: 4 }[lane.kind]]!;
+                  const name = laneName(lane);
+                  const blocks: Array<{ id: string; at: number; dur: number; label: string; on: boolean; pick: () => void }> =
+                    lane.kind === "broll" ? laneItems(project?.broll ?? [], lane, lanes).map((b) => ({ id: b.id, at: b.at, dur: b.dur, label: media[b.src]?.name ?? "B-roll", on: selBroll === b.id, pick: () => { setSelBroll(b.id); setPanel("broll"); } }))
+                    : lane.kind === "image" ? laneItems(images, lane, lanes).map((im) => ({ id: im.id, at: im.at, dur: im.dur, label: media[im.src]?.name ?? "Ảnh", on: selImage === im.id, pick: () => { setSelImage(im.id); setPanel("image"); } }))
+                    : lane.kind === "audio" ? laneItems(audio, lane, lanes).map((a) => ({ id: a.id, at: a.at, dur: a.dur, label: media[a.src]?.name ?? "Âm thanh", on: selAudio === a.id, pick: () => { setSelAudio(a.id); setPanel("audio"); } }))
+                    : laneItems(project?.texts ?? [], lane, lanes).map((x) => ({ id: x.id, at: x.at, dur: x.dur, label: x.text, on: selText === x.id, pick: () => { setSelText(x.id); setPanel("text"); } }));
                   return (
                     <div
-                      key={kind}
+                      key={lane.id}
                       className={s.lane}
-                      data-drop={overLayer === kind && dragLayer !== kind}
-                      onDragOver={(e) => { if (dragLayer) { e.preventDefault(); setOverLayer(kind); } }}
-                      onDrop={(e) => { e.preventDefault(); if (dragLayer && dragLayer !== kind) commit((p) => moveLayer(p, dragLayer, li)); setDragLayer(null); setOverLayer(null); }}
+                      data-drop={overLayer === lane.id && dragLayer !== lane.id}
+                      data-active={activeLane === lane.id}
+                      onDragOver={(e) => { if (dragLayer) { e.preventDefault(); setOverLayer(lane.id); } }}
+                      onDrop={(e) => { e.preventDefault(); if (dragLayer && dragLayer !== lane.id) commit((p) => moveLane(p, dragLayer, li)); setDragLayer(null); setOverLayer(null); }}
                     >
                       <span
                         className={s.laneHead}
                         data-grab="true"
                         draggable
                         tabIndex={0}
-                        title="Kéo lên/xuống để đổi thứ tự chồng lớp"
-                        aria-label={`Lớp ${lane.label}. Nhấn mũi tên lên hoặc xuống để đổi thứ tự chồng lớp`}
-                        onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", kind); setDragLayer(kind); }}
+                        title="Kéo lên/xuống để đổi thứ tự layer"
+                        aria-label={`Layer ${name}. Nhấn mũi tên lên hoặc xuống để đổi thứ tự layer`}
+                        onClick={() => setActiveLane(lane.id)}
+                        onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", lane.id); setDragLayer(lane.id); }}
                         onDragEnd={() => { setDragLayer(null); setOverLayer(null); }}
                         onKeyDown={(e) => {
                           const to = e.key === "ArrowUp" ? li - 1 : e.key === "ArrowDown" ? li + 1 : -1;
-                          if (to < 0 || to >= layers.length) return;
+                          if (to < 0 || to >= lanes.length) return;
                           e.preventDefault();
-                          commit((p) => moveLayer(p, kind, to));
+                          commit((p) => moveLane(p, lane.id, to));
                         }}
                       >
-                        <i aria-hidden>{lane.icon}</i>{lane.label}<b aria-hidden>⠿</b>
+                        <i aria-hidden>{meta.icon}</i>{name}
+                        {lane.id !== lane.kind ? <button className={s.laneX} aria-label={`Xoá layer ${name}`} title="Xoá layer này (mục trong đó chuyển về layer mặc định)" onClick={(e) => { e.stopPropagation(); commit((p) => removeLane(p, lane.id)); }}>×</button> : <b aria-hidden>⠿</b>}
                       </span>
-                      <div className={s.track} data-kind={kind} onClick={(e) => seekFromX(e.clientX, e.currentTarget.getBoundingClientRect())}>
-                        {kind === "broll"
-                          ? project?.broll.map((b) => (
-                              <div key={b.id} className={s.block} data-kind="broll" data-on={selBroll === b.id} style={{ left: pct(b.at), width: pct(b.dur) }} onClick={(e) => { e.stopPropagation(); setSelBroll(b.id); setPanel("broll"); }}>
-                                {media[b.src]?.name ?? "B-roll"}
-                              </div>
-                            ))
-                          : images.map((im) => (
-                              <div key={im.id} className={s.block} data-kind="image" data-on={selImage === im.id} style={{ left: pct(im.at), width: pct(im.dur) }} onClick={(e) => { e.stopPropagation(); setSelImage(im.id); setPanel("image"); }}>
-                                {media[im.src]?.name ?? "Ảnh"}
-                              </div>
-                            ))}
+                      <div className={s.track} data-kind={lane.kind} onClick={(e) => { setActiveLane(lane.id); seekFromX(e.clientX, e.currentTarget.getBoundingClientRect()); }}>
+                        {blocks.map((b) => (
+                          <div key={b.id} className={s.block} data-kind={lane.kind} data-on={b.on} style={{ left: pct(b.at), width: pct(b.dur) }} onClick={(e) => { e.stopPropagation(); setActiveLane(lane.id); b.pick(); }}>
+                            {b.label}
+                          </div>
+                        ))}
                         {total > 0 && <div className={s.playhead} style={{ left: pct(t) }} />}
                       </div>
                     </div>
                   );
                 })}
-
-                {/* Lớp Âm thanh. */}
-                <div className={s.lane}>
-                  <span className={s.laneHead}><i aria-hidden>{LANES[3]!.icon}</i>{LANES[3]!.label}</span>
-                  <div className={s.track} data-kind="audio" onClick={(e) => seekFromX(e.clientX, e.currentTarget.getBoundingClientRect())}>
-                    {audio.map((a) => (
-                      <div key={a.id} className={s.block} data-kind="audio" data-on={selAudio === a.id} style={{ left: pct(a.at), width: pct(a.dur) }} onClick={(e) => { e.stopPropagation(); setSelAudio(a.id); setPanel("audio"); }}>
-                        {media[a.src]?.name ?? "Âm thanh"}
-                      </div>
-                    ))}
-                    {total > 0 && <div className={s.playhead} style={{ left: pct(t) }} />}
-                  </div>
-                </div>
-
-                {/* Lớp Chữ. */}
-                <div className={s.lane}>
-                  <span className={s.laneHead}><i aria-hidden>{LANES[4]!.icon}</i>{LANES[4]!.label}</span>
-                  <div className={s.track} data-kind="text" onClick={(e) => seekFromX(e.clientX, e.currentTarget.getBoundingClientRect())}>
-                    {project?.texts.map((x) => (
-                      <div key={x.id} className={s.block} data-kind="text" data-on={selText === x.id} style={{ left: pct(x.at), width: pct(x.dur) }} onClick={(e) => { e.stopPropagation(); setSelText(x.id); setPanel("text"); }}>
-                        {x.text}
-                      </div>
-                    ))}
-                    {total > 0 && <div className={s.playhead} style={{ left: pct(t) }} />}
-                  </div>
-                </div>
               </div>
               </div>
             </div>

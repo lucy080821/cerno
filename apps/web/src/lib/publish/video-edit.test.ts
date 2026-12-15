@@ -82,15 +82,15 @@ describe("xuất", () => {
     let p = appendSource(emptyProject(main), other);
     p = addBroll(p, br, 1, 2).project;
     p = addText(p, 0, "Xin chào").project;
-    const args = buildFfmpegArgs(p, { m: main, o: other, b: br }, { w: 720, h: 1280 }, { assFile: "t.ass" });
+    const args = buildFfmpegArgs(p, { m: main, o: other, b: br }, { w: 720, h: 1280 }, { assFiles: { text: "t.ass" } });
     const g = args[args.indexOf("-filter_complex") + 1]!;
     expect(args.filter((a) => a === "-i")).toHaveLength(3);
     expect(g).toContain("[0:a]");
     expect(g).toContain("anullsrc");
     expect(g).toContain("concat=n=2:v=1:a=1[vc][ac]");
     expect(g).toContain("enable='between(t,1,3)'");
-    expect(g).toContain("ass=t.ass:fontsdir=/fonts[vt]");
-    expect(args).toContain("[vt]");
+    expect(g).toMatch(/ass=t\.ass:fontsdir=\/fonts\[vt\d+\]/);
+    expect(args).toContain("[vt3]");
   });
   it("ASS: màu, vị trí, thoát ngoặc nhọn", () => {
     expect(assColor("#ff8000")).toBe("&H000080FF");

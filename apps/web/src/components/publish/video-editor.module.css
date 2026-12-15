@@ -188,7 +188,6 @@
 .textLayer {
   position: absolute;
   inset: 0;
-  z-index: 4;
   pointer-events: none;
 }
 .text {
@@ -620,7 +619,7 @@ textarea.input {
 .progress {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: 50;
   background: rgba(255, 255, 255, 0.92);
   display: grid;
   place-items: center;
@@ -976,4 +975,56 @@ textarea.input {
 @keyframes tdZoomOut { 0%, 10% { transform: none; } 90%, 100% { transform: scale(2.2); } }
 @media (prefers-reduced-motion: reduce) {
   .transDemo i, .transDemo b, .transDemo::after { animation: none !important; }
+}
+
+.addLane {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 1px dashed var(--violet);
+  background: #fff;
+  color: var(--violet);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+.addLane:hover,
+.addLane[aria-expanded="true"] {
+  background: rgba(37, 99, 235, 0.1);
+}
+.addMenu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 3px 0;
+}
+.addMenu button {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.addMenu button:hover:not(:disabled) {
+  border-color: var(--violet);
+  color: var(--violet);
+}
+.laneX {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.laneX:hover {
+  color: #d1264b;
+}
+.lane[data-active="true"] .laneHead i {
+  background: var(--violet);
+  color: #fff;
 }

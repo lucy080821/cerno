@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addAudio, addBroll, addImage, buildFfmpegArgs, layerOrder, moveLayer, emptyProject, flipClip, isUntouched, turnClip, turnFilters, type EditSource,
+  addAudio, addBroll, addImage, addLane, addText, assignLane, buildFfmpegArgs, emptyProject, lanesOf, moveLane, removeLane, flipClip, isUntouched, turnClip, turnFilters, type EditSource,
 } from "./video-edit";
 
 const main: EditSource = { id: "m", file: "in0.mp4", name: "a.mp4", duration: 10, width: 1280, height: 720, hasAudio: true, kind: "video" };
@@ -70,18 +70,39 @@ describe("lớp ảnh và âm thanh", () => {
   });
 });
 
-describe("thứ tự chồng lớp", () => {
+describe("layer (dòng) trên dải", () => {
   const br: EditSource = { id: "b", file: "br.mp4", name: "b.mp4", duration: 5, width: 640, height: 360, kind: "broll" };
-  const overlayOrder = (p: ReturnType<typeof emptyProject>) =>
-    buildFfmpegArgs(p, { ...sources, b: br }, { w: 1280, h: 720 }).join(" ").match(/\[(o|oi)\d+\]/g)!.filter((x, i, a) => a.indexOf(x) === i);
-  it("mặc định ảnh phủ trên B-roll, đổi lớp thì đổi thứ tự phủ", () => {
+  const all = { ...sources, b: br };
+  const chain = (p: ReturnType<typeof emptyProject>) =>
+    buildFfmpegArgs(p, all, { w: 1280, h: 720 }, { assFiles: { text: "t.ass" } }).join(" ").match(/\[(o|oi|vt)\d+\]/g)!.filter((x, i, a) => a.indexOf(x) === i);
+  const base = () => {
     let p = emptyProject(main);
     p = addBroll(p, br, 0, 3).project;
     p = addImage(p, img, 0, 3).project;
-    expect(layerOrder(p)).toEqual(["image", "broll"]);
-    expect(overlayOrder(p)).toEqual(["[o0]", "[oi0]"]); // B-roll phủ trước, ảnh phủ sau = ảnh trên cùng
-    p = moveLayer(p, "image", 1);
-    expect(layerOrder(p)).toEqual(["broll", "image"]);
-    expect(overlayOrder(p)).toEqual(["[oi0]", "[o0]"]);
+    return addText(p, 0).project;
+  };
+
+  it("mặc định chữ > ảnh > B-roll, kéo đổi chỗ đổi thứ tự phủ (kể cả chữ)", () => {
+    let p = base();
+    expect(lanesOf(p).map((l) => l.id)).toEqual(["text", "image", "broll", "audio"]);
+    expect(chain(p).map((x) => x.replace(/\d+/, ""))).toEqual(["[o]", "[oi]", "[vt]"]); // dưới cùng phủ trước
+    p = moveLane(p, "text", 3); // chữ xuống đáy
+    expect(chain(p)[0]).toMatch(/vt/);
+    p = moveLane(p, "broll", 0); // B-roll lên trên cùng
+    expect(chain(p).at(-1)).toBe("[o0]");
+  });
+
+  it("thêm dòng mới, đặt mục vào đó, xoá dòng thì mục về dòng mặc định", () => {
+    let p = base();
+    const r = addLane(p, "broll");
+    expect(r.id).toBeTruthy();
+    p = r.project;
+    expect(lanesOf(p)[0]).toEqual({ id: r.id, kind: "broll" });
+    p = assignLane(p, p.broll[0]!.id, r.id); // dòng mới nằm trên cùng → B-roll phủ sau cùng
+    expect(chain(p).at(-1)).toBe("[o0]");
+    p = removeLane(p, r.id);
+    expect(lanesOf(p).map((l) => l.id)).toEqual(["text", "image", "broll", "audio"]);
+    expect(chain(p)[0]).toBe("[o0]"); // về dòng mặc định (dưới cùng)
+    expect(removeLane(p, "broll")).toBe(p); // dòng mặc định không xoá được
   });
 });
