@@ -351,7 +351,13 @@ export function Composer({
         setMsg({ text: parts.join(" ") || "Đã lên lịch.", tone: "ok" });
       }
     } catch (e) {
-      setMsg({ text: e instanceof ApiError ? e.message : "Không lưu được.", tone: "err" });
+      // Tải lên lâu quá thì cổng/proxy cắt kết nối (502/504, không có JSON) dù máy chủ vẫn chạy tiếp và hẹn xong: đọc lại trạng thái thay vì báo lỗi.
+      if (e instanceof ApiError && [0, 502, 503, 504].includes(e.status) && mode !== "draft") {
+        const r = await api.posts({ video: video.id }).catch(() => null);
+        if (r) setPosts(r.posts);
+        await onSaved();
+        setMsg({ text: "Máy chủ đang tải video lên nền tảng nên phản hồi chậm. Xem trạng thái ở tab Trạng thái và số liệu.", tone: "ok" });
+      } else setMsg({ text: e instanceof ApiError ? e.message : "Không lưu được.", tone: "err" });
     } finally {
       setBusy(null);
     }

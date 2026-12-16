@@ -60,6 +60,7 @@ export const EN_PUBLISH: Dict = {
   "Không tải được bài đăng": "Could not load posts",
   "Bạn đăng hơi nhiều, thử lại sau ít phút nhé.": "You're posting a lot, please try again in a few minutes.",
   "Không lưu được bài đăng": "Could not save the post",
+  "Máy chủ đang tải video lên nền tảng nên phản hồi chậm. Xem trạng thái ở tab Trạng thái và số liệu.": "The server is still uploading the video to the platform, so the reply is slow. Check the Status & stats tab.",
   "Chưa thấy file video trên máy chủ, hãy tải lại.": "The video file isn't on the server yet, please upload it again.",
   "Video vượt dung lượng cho phép.": "The video exceeds the size limit.",
   "Không lưu được video": "Could not save the video",
