@@ -58,7 +58,7 @@ async function TeamTab({ selfId, canManage }: { selfId: string; canManage: boole
   const members = await loadTeam();
   return (
     <div className={s.section}>
-      <p className={s.hint}>Owner: toàn quyền. Quản trị: xem, đổi gói, chỉnh dùng thử, xem nhật ký. Hỗ trợ: xem, đổi gói. Chỉ xem: chỉ xem số liệu. Mất thiết bị xác thực: khôi phục bằng SQL (xem docs/admin-panel.md).</p>
+      <p className={s.hint}>Owner: toàn quyền. Quản trị: xem, đổi gói, chỉnh dùng thử, xem nhật ký. Hỗ trợ: xem, đổi gói. Kế toán: xem, đổi gói. Kiểm toán: xem, xem nhật ký. Chỉ xem: chỉ xem số liệu. Mất thiết bị xác thực: khôi phục bằng SQL (xem docs/admin-panel.md).</p>
       <TeamPanel members={members} selfId={selfId} canManage={canManage} />
     </div>
   );

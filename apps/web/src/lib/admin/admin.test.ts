@@ -25,6 +25,10 @@ describe("can", () => {
     expect(can("support", "plan.edit")).toBe(true);
     expect(can("viewer", "plan.edit")).toBe(false);
     expect(can("viewer", "view")).toBe(true);
+    expect(can("billing", "plan.edit")).toBe(true);
+    expect(can("billing", "audit.view")).toBe(false);
+    expect(can("auditor", "audit.view")).toBe(true);
+    expect(can("auditor", "plan.edit")).toBe(false);
     expect(can(null, "view")).toBe(false);
   });
 });
