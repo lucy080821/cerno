@@ -106,6 +106,9 @@
 
 /* Lưới thẻ */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+/* Lọc Short: thẻ dọc 9:16, nhiều thẻ hơn mỗi hàng. */
+.grid[data-tall="true"] { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.grid[data-tall="true"] .thumb { aspect-ratio: 9 / 16; }
 .card {
   position: relative; display: flex; flex-direction: column; background: var(--card-bg); border: 1px solid var(--edge); border-radius: 16px;
   overflow: hidden; transition: box-shadow 0.15s, border-color 0.15s, transform 0.15s;

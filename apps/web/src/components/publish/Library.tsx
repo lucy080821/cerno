@@ -453,7 +453,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
       <>{groupByPeriod(pageItems, group).map((g) => (
       <div key={g.key}>
       {g.label && <h3 className={s.groupHead}>{g.label}</h3>}
-      <div className={s.grid}>
+      <div className={s.grid} data-tall={!isImage && kind === "short"}>
         {g.items.map((v) => (
           <div key={v.id} className={s.card} data-on={v.id === detail} {...dnd(v)}>
             <button className={s.cardMain} onClick={() => setDetail(v.id)} aria-label={v.title}>
