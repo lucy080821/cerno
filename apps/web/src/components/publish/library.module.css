@@ -328,3 +328,25 @@
 }
 
 .groupHead { margin: 22px 0 10px; font-size: 13px; font-weight: 700; color: var(--text-2); letter-spacing: .02em; padding-bottom: 6px; border-bottom: 1px solid var(--line, #e5e7ef); }
+
+/* Hoạt động gần đây: thẻ lớn (video mới nhất) + hai lối tắt nền gradient. */
+.recent { display: grid; gap: 12px; }
+.recentH { margin: 0; font-size: 17px; font-weight: 700; color: var(--text-1); }
+.recentGrid { display: grid; grid-template-columns: 2.1fr 1fr 1fr; gap: 16px; height: 168px; }
+.rCard {
+  position: relative; overflow: hidden; border: 0; border-radius: 14px; padding: 18px; color: #fff; text-align: left; cursor: pointer;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; font: inherit; background: #1b1e36;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.rCard:hover { transform: translateY(-1px); box-shadow: 0 12px 26px -12px rgba(20, 22, 43, 0.5); }
+.rCard small { font-size: 12px; opacity: 0.8; }
+.rShade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(20, 22, 43, 0.78), rgba(20, 22, 43, 0.1) 70%); }
+.rText { position: relative; display: grid; gap: 4px; padding-right: 44px; }
+.rText b { font-size: 18px; line-height: 1.25; font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.rPlay { position: absolute; right: 14px; bottom: 14px; width: 34px; height: 30px; border-radius: 9px; background: rgba(255, 255, 255, 0.25); backdrop-filter: blur(8px); display: grid; place-items: center; font-size: 12px; }
+.rBig { font-size: 20px; line-height: 1.2; font-weight: 700; margin-bottom: auto; }
+.rSched { background: radial-gradient(circle at 20% 80%, #f59e0b, transparent 45%), radial-gradient(circle at 85% 15%, #22d3ee, transparent 50%), radial-gradient(circle at 60% 90%, #ef4444, transparent 50%), #7c3aed; }
+.rFail { background: radial-gradient(circle at 80% 15%, #ec4899, transparent 55%), radial-gradient(circle at 15% 85%, #6d28d9, transparent 55%), #1e1b4b; }
+.rFail[data-zero="true"] { background: #4b5563; }
+@media (max-width: 900px) { .recentGrid { grid-template-columns: 1fr 1fr; height: auto; } .rHero { grid-column: 1 / -1; height: 168px; } .rSched, .rFail { height: 110px; } }
+@media (prefers-reduced-motion: reduce) { .rCard, .rCard:hover { transition: none; transform: none; } }

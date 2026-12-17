@@ -93,6 +93,44 @@ export function Thumb({ video, className }: { video: VideoItem; className?: stri
   );
 }
 
+/** Đầu thư viện video: video mới nhất để soạn tiếp + lối tắt tới bài đã hẹn giờ và bài lỗi. */
+function RecentActivity({ videos, onOpen, onFilter }: { videos: VideoItem[]; onOpen: (id: string) => void; onFilter: (f: LibraryFilter) => void }) {
+  const newest = sortVideos(videos, "new");
+  const hero = newest.find((v) => v.status === "ready" && ["none", "draft"].includes(videoState(v))) ?? newest[0];
+  const count = (f: LibraryFilter) => videos.filter((v) => matchesFilter(v, f)).length;
+  const sched = count("scheduled");
+  const failed = count("failed");
+  return (
+    <section className={s.recent} aria-label="Hoạt động gần đây">
+      <h2 className={s.recentH}>Hoạt động gần đây</h2>
+      <div className={s.recentGrid}>
+        <button className={`${s.rCard} ${s.rHero}`} onClick={() => onOpen(hero.id)}>
+          {hero.thumbnailUrl && (
+            <>
+              <img className={s.thumbBg} src={hero.thumbnailUrl} alt="" aria-hidden draggable={false} />
+              <img className={s.thumbImg} src={hero.thumbnailUrl} alt="" draggable={false} />
+            </>
+          )}
+          <span className={s.rShade} />
+          <span className={s.rText}>
+            <small>{videoState(hero) === "none" || videoState(hero) === "draft" ? "Tiếp tục soạn bài" : "Mới tải lên"}</small>
+            <b data-i18n-skip>{hero.title}</b>
+          </span>
+          <span className={s.rPlay}>▶</span>
+        </button>
+        <button className={`${s.rCard} ${s.rSched}`} onClick={() => onFilter("scheduled")}>
+          <b className={s.rBig}>Đã lên lịch</b>
+          <small>{sched ? `${sched} video` : "Chưa có bài hẹn giờ"}</small>
+        </button>
+        <button className={`${s.rCard} ${s.rFail}`} data-zero={failed === 0} onClick={() => onFilter("failed")}>
+          <b className={s.rBig}>Cần xử lý</b>
+          <small>{failed ? `${failed} video` : "Không có bài lỗi"}</small>
+        </button>
+      </div>
+    </section>
+  );
+}
+
 export const KIND_LABEL: Record<VideoKind, string> = { short: "Short", long: "Video dài" };
 
 /** Nhãn Short / Video dài (tự nhận diện theo thời lượng + khung hình) ở góc ảnh bìa. */
@@ -502,6 +540,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
             {isImage ? "Tải ảnh lên" : "Tải video lên"}
           </button>
         </div>
+        {!isImage && data.videos && all.length > 0 && <RecentActivity videos={all} onOpen={onOpen} onFilter={setFilter} />}
         {data.accounts.length === 0 && (
           <p className={s.hint}>
             Chưa kết nối tài khoản nào để đăng.{" "}
