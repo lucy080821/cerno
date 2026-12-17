@@ -22,9 +22,6 @@
   padding: 0;
 }
 
-/* Thử nghiệm: ẩn mọi đường viền (giữ độ dày nên bố cục không xê dịch). Muốn bật lại thì xoá khối này. */
-*, *::before, *::after { border-color: transparent !important; }
-
 html {
   scroll-behavior: smooth;
   /* Thu nhỏ toàn bộ giao diện 10% để nhìn bao quát hơn (shortcut: zoom CSS, Firefox < 126 bỏ qua; muốn chỉnh thì đổi số này). */
