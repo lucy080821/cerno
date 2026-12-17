@@ -12,7 +12,7 @@ import { Brand } from "@/components/Brand";
 import { PlatformIcon } from "@/components/publish/PlatformIcon";
 import {
   BentoCard, Cta, Eyebrow, FeatureRow, HeroFloats, IconDatabase, IconShield, IconTrash, MockPublish, Orbit,
-  VizBroll, VizCalendar, VizInsight, VizLibrary,
+  VizBroll, VizCalendar, VizAsk, VizCaption, VizLibrary,
 } from "@/components/landing/parts";
 import { site } from "@/lib/site";
 import { jsonLd, siteUrl } from "@/lib/seo";
@@ -168,7 +168,7 @@ export default function HomePage() {
 
   const bento = BENTO_PAGES.map((name) => PAGES.find((pg) => pg.name === name)!);
   const morePages = PAGES.filter((pg) => !BENTO_PAGES.includes(pg.name));
-  const vizs = [<VizLibrary key="l" />, <VizBroll key="b" />, <VizCalendar key="c" />, <VizInsight key="i" />];
+  const vizs = [<VizLibrary key="l" />, <VizBroll key="b" />, <VizCalendar key="c" />, <VizAsk key="i" />];
   /** Bước thư viện dùng mô phỏng thư viện, bước sửa dùng ảnh minh hoạ (SVG), bước đăng dùng mô phỏng lịch đăng. */
   const mocks = [<VizLibrary key="l" />, <img key="e" className={s.illus} src="/img/landing/edit.svg" alt="" loading="lazy" />, <MockPublish key="p" />];
   const rowCta: Array<{ label: string; href: string }> = [
@@ -272,7 +272,7 @@ export default function HomePage() {
               cta="Xem các câu hỏi về AI"
               href="#hoi-dap"
             >
-              <VizInsight />
+              <VizCaption />
             </FeatureRow>
           </div>
           <dl className={s.pagesMore}>
