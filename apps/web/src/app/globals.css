@@ -24,6 +24,8 @@
 
 html {
   scroll-behavior: smooth;
+  /* Thu nhỏ toàn bộ giao diện 10% để nhìn bao quát hơn (shortcut: zoom CSS, Firefox < 126 bỏ qua; muốn chỉnh thì đổi số này). */
+  zoom: 0.9;
 }
 
 /* Vòng quay chờ tải (components/Spinner.tsx) */
