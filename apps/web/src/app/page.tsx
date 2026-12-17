@@ -37,12 +37,16 @@ const GB = Math.round(MAX_VIDEO_BYTES / 1024 / 1024 / 1024);
 /** Hai bước đầu: lợi ích trước, thao tác sau. */
 const STEPS = [
   {
-    title: "Video gọn hơn trước khi đăng",
-    body: "Cắt đoạn thừa, xoá khoảng lặng và thêm chữ ngay trong Cerno, không cần phần mềm dựng phim. Không cần sửa thì bấm bỏ qua.",
+    title: "Tải vào thư viện",
+    body: "Tải video và ảnh lên một lần. Gắn thẻ, lọc theo loại và trạng thái, tìm lại bất cứ lúc nào.",
   },
   {
-    title: "Viết caption và đăng",
-    body: "AI viết caption riêng cho từng nền tảng, bạn chọn giờ đăng theo giờ Việt Nam. Cerno đăng đúng giờ và báo trạng thái của từng nơi.",
+    title: "Sửa nhanh và để AI viết caption",
+    body: "Cắt đoạn thừa, xoá khoảng lặng, thêm chữ ngay trong Cerno; không cần sửa thì bấm bỏ qua. AI nghe lời thoại, xem vài khung hình rồi gợi ý caption riêng cho từng nền tảng.",
+  },
+  {
+    title: "Đăng hoặc hẹn giờ",
+    body: "Chọn nền tảng, đăng ngay hoặc hẹn theo giờ Việt Nam. Cerno đăng đúng giờ và báo trạng thái của từng nơi.",
   },
 ];
 
@@ -120,21 +124,21 @@ const PLATFORM_CHIPS: Array<{ name: string; p?: "facebook" | "youtube" | "tiktok
 ];
 
 const STATS: Array<{ n: string; label: string; note: string }> = [
-  { n: "5", label: "Nền tảng kết nối được", note: "Facebook, YouTube, TikTok, Instagram, LinkedIn" },
-  { n: `${GB} GB`, label: "Dung lượng mỗi video", note: "Video dài và Short đều đăng được" },
-  { n: "3", label: "Bước để đăng một video", note: "Tải lên, sửa nhanh nếu cần, đăng" },
+  { n: "2 thư viện", label: "Video và ảnh", note: "Có thẻ, bộ lọc và tìm kiếm" },
+  { n: "10 phút", label: "Lời thoại AI đọc mỗi video", note: "Cộng vài khung hình để hiểu cả hình ảnh" },
+  { n: `${GB} GB`, label: "Dung lượng mỗi video", note: "Video dài và Short đều lưu được" },
 ];
 
 /** Bốn ô bento hiện to (theo tên trong PAGES); các mục còn lại liệt kê gọn bên dưới. */
-const BENTO_PAGES = ["Thư viện video", "Lịch đăng", "Tìm B-roll", "Hỏi AI về media"];
+const BENTO_PAGES = ["Thư viện video", "Tìm B-roll", "Lịch đăng", "Hỏi AI về media"];
 
 const FEATURE_LIST = [
-  "Đăng video lên Facebook, YouTube, TikTok, Instagram và LinkedIn",
+  "Thư viện video và ảnh có thẻ, bộ lọc và tìm kiếm",
+  "Viết caption bằng AI từ lời thoại và hình ảnh (gói Trả phí có sẵn AI của Cerno)",
   "Sửa nhanh: cắt, ghép, xoá khoảng lặng, chữ, B-roll Pixabay",
-  "Viết caption bằng AI (gói Trả phí có sẵn AI của Cerno)",
+  "Phụ đề tự động in vào video",
   "Tách video dài thành nhiều Short bằng AI (gói Trả phí)",
-  "Hẹn giờ theo giờ Việt Nam và theo dõi trạng thái đăng",
-  "Phụ đề tự động và thư viện ảnh",
+  "Đăng lên Facebook, YouTube, TikTok, Instagram và LinkedIn, hẹn giờ theo giờ Việt Nam",
 ];
 
 export default function HomePage() {
@@ -164,10 +168,11 @@ export default function HomePage() {
 
   const bento = BENTO_PAGES.map((name) => PAGES.find((pg) => pg.name === name)!);
   const morePages = PAGES.filter((pg) => !BENTO_PAGES.includes(pg.name));
-  const vizs = [<VizLibrary key="l" />, <VizCalendar key="c" />, <VizBroll key="b" />, <VizInsight key="i" />];
-  /** Ảnh minh hoạ (SVG) cho bước sửa; bước đăng dùng mô phỏng lịch đăng. */
-  const mocks = [<img key="e" className={s.illus} src="/img/landing/edit.svg" alt="" loading="lazy" />, <MockPublish key="p" />];
+  const vizs = [<VizLibrary key="l" />, <VizBroll key="b" />, <VizCalendar key="c" />, <VizInsight key="i" />];
+  /** Bước thư viện dùng mô phỏng thư viện, bước sửa dùng ảnh minh hoạ (SVG), bước đăng dùng mô phỏng lịch đăng. */
+  const mocks = [<VizLibrary key="l" />, <img key="e" className={s.illus} src="/img/landing/edit.svg" alt="" loading="lazy" />, <MockPublish key="p" />];
   const rowCta: Array<{ label: string; href: string }> = [
+    { label: "Mở thư viện", href: START },
     { label: "Xem cách sửa nhanh", href: "#tinh-nang" },
     { label: "Xem lịch đăng", href: START },
   ];
@@ -230,26 +235,10 @@ export default function HomePage() {
           ))}
         </ul>
 
-        <section className={s.channels} aria-label="Nền tảng được hỗ trợ">
-          <p>Đăng lên các nền tảng bạn đang dùng</p>
-          <div className={s.marquee}>
-            <ul className={s.track}>
-              {[0, 1].map((copy) =>
-                PLATFORM_CHIPS.map((c) => (
-                  <li key={`${copy}-${c.name}`} aria-hidden={copy === 1 ? true : undefined} style={{ display: "inline-flex", alignItems: "center", gap: 8, fontWeight: 600, color: "#14162b" }}>
-                    {c.p && <PlatformIcon platform={c.p} size={22} />}
-                    <span>{c.name}</span>
-                  </li>
-                )),
-              )}
-            </ul>
-          </div>
-        </section>
-
         <section className={s.section} id="bat-dau" aria-labelledby="h-steps">
           <div className={s.head}>
             <Eyebrow>Bắt đầu</Eyebrow>
-            <h2 className={s.h2} id="h-steps">Bắt đầu trong hai bước</h2>
+            <h2 className={s.h2} id="h-steps">Bắt đầu trong ba bước</h2>
             <p className={s.lead}>Không cài đặt. Mở trình duyệt, đăng nhập bằng Google hoặc mã gửi qua email.</p>
           </div>
           <div className={s.rows}>
@@ -325,6 +314,22 @@ export default function HomePage() {
               </div>
             ))}
           </dl>
+        </section>
+
+        <section className={s.channels} aria-label="Nền tảng được hỗ trợ">
+          <p>Xuất ra mọi nền tảng bạn đang dùng</p>
+          <div className={s.marquee}>
+            <ul className={s.track}>
+              {[0, 1].map((copy) =>
+                PLATFORM_CHIPS.map((c) => (
+                  <li key={`${copy}-${c.name}`} aria-hidden={copy === 1 ? true : undefined} style={{ display: "inline-flex", alignItems: "center", gap: 8, fontWeight: 600, color: "#14162b" }}>
+                    {c.p && <PlatformIcon platform={c.p} size={22} />}
+                    <span>{c.name}</span>
+                  </li>
+                )),
+              )}
+            </ul>
+          </div>
         </section>
 
         <section className={s.section} id="bao-mat" aria-labelledby="h-trust">
@@ -415,8 +420,8 @@ export default function HomePage() {
         <section className={s.cta} aria-labelledby="h-cta">
           <div className={s.ctaBanner}>
             <div>
-              <h2 className={s.ctaTitle} id="h-cta">Đăng video đầu tiên của bạn trong vài phút</h2>
-              <p className={s.ctaLead}>Tải một video, chọn nền tảng, thế là xong. Không cần thẻ.</p>
+              <h2 className={s.ctaTitle} id="h-cta">Tải video đầu tiên vào thư viện của bạn</h2>
+              <p className={s.ctaLead}>Tải một video, để AI đọc và viết caption, đăng khi bạn muốn. Không cần thẻ.</p>
             </div>
             <div className={s.ctas}>
               <Cta href={START} tone="teal">Tải video lên</Cta>

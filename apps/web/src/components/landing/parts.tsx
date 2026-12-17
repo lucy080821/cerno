@@ -113,7 +113,7 @@ export function Orbit() {
   );
 }
 
-/** Hai thẻ nổi ở góc hero: một video mẫu đăng lên nhiều nền tảng (minh hoạ, không phải số của người dùng). */
+/** Hai thẻ nổi ở góc hero: một video mẫu có AI viết caption, rồi đăng lên nhiều nền tảng (minh hoạ, không phải số của người dùng). */
 export function HeroFloats() {
   return (
     <>
@@ -122,16 +122,16 @@ export function HeroFloats() {
           <span className={p.dots}><PlatformIcon platform="facebook" size={18} /><PlatformIcon platform="youtube" size={18} /><PlatformIcon platform="tiktok" size={18} /></span>
           <span className={p.floatTag}>Video mẫu</span>
         </div>
-        <b>Đăng cùng lúc 3 nền tảng</b>
+        <b>AI viết caption từ lời thoại</b>
         <small>Mỗi nền tảng một caption riêng</small>
       </div>
       <div className={`${p.float} ${p.floatRight}`}>
-        <small>Lịch đăng tuần này</small>
+        <small>Thư viện của bạn</small>
         <div className={p.floatRow}>
-          <b>9 bài</b>
-          <span className={p.floatBadge}><IconSend size={14} /></span>
+          <b>24 video</b>
+          <span className={p.floatBadge}><IconSheet size={14} /></span>
         </div>
-        <small>Hẹn giờ theo giờ Việt Nam</small>
+        <small>Có thẻ, bộ lọc và tìm kiếm</small>
       </div>
     </>
   );
