@@ -24,9 +24,9 @@ export function parseLibraryPrefs(raw: unknown): LibraryPrefs {
 }
 
 /** Mỗi ô trên cùng: video người dùng chọn (nếu còn trong thư viện), không thì video tự chọn chưa bị dùng. */
-export function pickTop<T extends { id: string }>(chosen: string[], all: T[], auto: T[]): { v: T; chosen: boolean }[] {
+export function pickTop<T extends { id: string }>(chosen: string[], all: T[], auto: T[], count = 2): { v: T; chosen: boolean }[] {
   const byId = new Map(all.map((v) => [v.id, v]));
-  const slots: ({ v: T; chosen: boolean } | null)[] = [0, 1].map((i) => {
+  const slots: ({ v: T; chosen: boolean } | null)[] = Array.from({ length: count }, (_, i) => {
     const v = chosen[i] ? byId.get(chosen[i]) : undefined;
     return v ? { v, chosen: true } : null;
   });

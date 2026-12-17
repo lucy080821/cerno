@@ -336,7 +336,7 @@
 /* Hoạt động gần đây: thẻ lớn (video mới nhất) + hai lối tắt nền gradient. */
 .recent { display: grid; gap: 12px; }
 .recentH { margin: 0; font-size: 17px; font-weight: 700; color: var(--text-1); }
-.recentGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 420px)); gap: 16px; }
+.recentGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .rCard {
   aspect-ratio: 16 / 9; position: relative; overflow: hidden; border: 0; border-radius: 14px; padding: 18px; color: #fff; text-align: left; cursor: pointer;
   display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; font: inherit; background: #1b1e36;

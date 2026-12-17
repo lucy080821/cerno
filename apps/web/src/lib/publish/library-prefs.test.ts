@@ -15,6 +15,9 @@ describe("parseLibraryPrefs", () => {
 
 describe("pickTop", () => {
   const all = ["a", "b", "c", "d"].map((id) => ({ id }));
+  it("count 3: ô thứ ba lấy video tự chọn", () => {
+    expect(pickTop(["c"], all, all, 3).map((x) => x.v.id)).toEqual(["c", "a", "b"]);
+  });
   it("ô tự chọn lấp chỗ trống, không trùng video đã chọn", () => {
     expect(pickTop(["c"], all, all.slice(0, 2)).map((x) => [x.v.id, x.chosen])).toEqual([["c", true], ["a", false]]);
   });
