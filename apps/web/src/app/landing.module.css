@@ -113,8 +113,8 @@
 .cta p { margin: 0 0 28px; opacity: 0.8; }
 
 .foot { background: #0a1330; color: #b7c1dc; padding: 44px 0 26px; font-size: 0.88rem; }
-.footGrid { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 40px; }
-.footLogo { display: inline-flex; color: #fff; margin-bottom: 10px; }
+.footGrid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1.2fr; gap: 40px; }
+.footLogo { display: inline-flex; --text: #fff; color: #fff; margin-bottom: 10px; }
 .foot h3 { margin: 0 0 12px; color: #fff; font-size: 0.9rem; text-transform: uppercase; }
 .foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .foot p { margin: 0; }

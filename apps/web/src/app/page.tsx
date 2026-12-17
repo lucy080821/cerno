@@ -352,7 +352,13 @@ export default function HomePage() {
             <ul>
               <li><Link href="/privacy">Chính sách quyền riêng tư</Link></li>
               <li><Link href="/terms">Điều khoản sử dụng</Link></li>
-              <li><a href={`mailto:${site.legal.contactEmail}`}>Liên hệ</a></li>
+            </ul>
+          </nav>
+          <nav aria-label="Liên hệ">
+            <h3>Liên hệ</h3>
+            <ul>
+              <li><a href={`mailto:${site.legal.contactEmail}`}>{site.legal.contactEmail}</a></li>
+              <li><a href={`mailto:${site.legal.infoEmail}`}>{site.legal.infoEmail}</a></li>
             </ul>
           </nav>
         </div>
