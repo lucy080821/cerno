@@ -13,7 +13,7 @@ export default async function PublishPage() {
   if (!user) redirect("/login");
   if ((await headers()).get("x-vertical") !== "social") notFound();
   return (
-    <AppShell title="Đăng bài">
+    <AppShell title="Thư viện">
       <PublishView />
     </AppShell>
   );

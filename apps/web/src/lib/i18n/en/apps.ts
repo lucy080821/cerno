@@ -391,7 +391,7 @@ export const EN_APPS: Dict = {
   "Đăng video lên Facebook, YouTube, TikTok cùng lúc hoặc hẹn giờ": "Post videos to Facebook, YouTube and TikTok at once, or schedule them",
   "Facebook · YouTube · TikTok": "Facebook · YouTube · TikTok",
   "Tìm trang hoặc tính năng…": "Search pages or features…",
-  "Đăng một video lên Facebook, YouTube và TikTok": "Post one video to Facebook, YouTube and TikTok",
+  "Kho media có AI cho video và ảnh của bạn": "An AI media library for your videos and images",
   "Tải video một lần, viết caption, chọn giờ rồi Cerno đăng lên Facebook Reels, YouTube Shorts và TikTok giúp bạn.": "Upload a video once, write the caption and pick a time, and Cerno posts it to Facebook Reels, YouTube Shorts and TikTok for you.",
   "Một video, ba nền tảng": "One video, three platforms",
   "Soạn riêng tiêu đề, caption và quyền xem cho từng nền tảng rồi đăng cùng lúc.": "Write a separate title, caption and visibility for each platform, then post them together.",
@@ -424,5 +424,5 @@ export const EN_APPS: Dict = {
   "Lịch đăng 7 ngày tới của tôi còn trống ngày nào?": "Which days in my next 7 days of schedule are still empty?",
   "Tôi đã đăng bao nhiêu bài trong 30 ngày qua, mỗi nền tảng bao nhiêu?": "How many posts did I publish in the last 30 days, and how many on each platform?",
   "Gợi ý kế hoạch đăng các video chưa đăng trong tuần tới.": "Suggest a plan for posting my unposted videos next week.",
-  "Tải video (ngắn hoặc dài) một lần, viết caption, chọn giờ rồi Cerno đăng lên Facebook, YouTube, TikTok, Instagram và LinkedIn giúp bạn.": "Upload a video (short or long) once, write the caption and pick a time, and Cerno posts it to Facebook, YouTube, TikTok, Instagram and LinkedIn for you.",
+  "Tải video và ảnh một lần, sửa nhanh, để AI viết caption rồi đăng hoặc hẹn giờ lên Facebook, YouTube, TikTok, Instagram và LinkedIn.": "Upload videos and images once, quick-edit, let AI write the captions, then publish or schedule to Facebook, YouTube, TikTok, Instagram and LinkedIn.",
 };

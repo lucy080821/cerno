@@ -23,7 +23,7 @@ import s from "./landing.module.css";
 export const metadata: Metadata = {
   title: site.titles.vi,
   description:
-    "Cerno: tải video một lần, sửa nhanh nếu cần, viết caption riêng cho từng nền tảng bằng AI và đăng lên Facebook, YouTube, TikTok, Instagram, LinkedIn. Hẹn giờ theo giờ Việt Nam.",
+    "Cerno: kho media có AI hiểu video của bạn. Tải video và ảnh một lần, sửa nhanh, viết caption bằng AI rồi đăng hoặc hẹn giờ lên Facebook, YouTube, TikTok, Instagram, LinkedIn.",
   alternates: { canonical: "/" },
 };
 
@@ -73,12 +73,16 @@ const MORE = [
 
 const FAQ: Array<{ q: string; a: string }> = [
   {
+    q: "Cerno khác gì các công cụ đăng bài?",
+    a: "Cerno là kho media trước, đăng bài sau: video và ảnh nằm trong một thư viện có thẻ và tìm kiếm, AI nghe lời thoại và xem hình để hiểu nội dung, bạn sửa nhanh ngay trên trình duyệt, rồi mới chọn đăng hoặc hẹn giờ ở đâu.",
+  },
+  {
     q: "Cerno đăng video lên những nền tảng nào?",
     a: "Facebook (Reels và video), YouTube (Shorts và video dài) và LinkedIn ở mọi gói; TikTok và Instagram (Reels) ở gói Trả phí. Bạn kết nối tài khoản một lần, sau đó chọn nền tảng cho từng video.",
   },
   {
     q: "Video của tôi có được lưu không?",
-    a: "Có, trong kho riêng tư của bạn để có thể đăng. Chỉ bạn xem được trong Cerno; các nền tảng chỉ nhận video khi bạn đăng.",
+    a: "Có, trong thư viện riêng tư của bạn để sửa, viết caption và đăng. Chỉ bạn xem được trong Cerno; các nền tảng chỉ nhận video khi bạn đăng.",
   },
   {
     q: "Có bắt buộc hẹn giờ không?",

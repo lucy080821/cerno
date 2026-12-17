@@ -69,8 +69,13 @@ export const EN_MEDIA: Dict = {
   "Cerno đăng video lên những nền tảng nào?": "Which platforms does Cerno publish to?",
   "Facebook (Reels và video), YouTube (Shorts và video dài), TikTok, Instagram (Reels) và LinkedIn. Bạn kết nối tài khoản một lần, sau đó chọn nền tảng cho từng video.":
     "Facebook (Reels and videos), YouTube (Shorts and long videos), TikTok, Instagram (Reels) and LinkedIn. Connect an account once, then pick platforms for each video.",
+  "Cerno: kho media có AI hiểu video của bạn. Tải video và ảnh một lần, sửa nhanh, viết caption bằng AI rồi đăng hoặc hẹn giờ lên Facebook, YouTube, TikTok, Instagram, LinkedIn.":
+    "Cerno: an AI media library that understands your videos. Upload videos and images once, quick-edit, write captions with AI, then publish or schedule to Facebook, YouTube, TikTok, Instagram and LinkedIn.",
+  "Cerno khác gì các công cụ đăng bài?": "How is Cerno different from posting tools?",
+  "Cerno là kho media trước, đăng bài sau: video và ảnh nằm trong một thư viện có thẻ và tìm kiếm, AI nghe lời thoại và xem hình để hiểu nội dung, bạn sửa nhanh ngay trên trình duyệt, rồi mới chọn đăng hoặc hẹn giờ ở đâu.":
+    "Cerno is a media library first and a publisher second: videos and images live in one library with tags and search, AI listens to the speech and looks at the frames to understand the content, you quick-edit right in the browser, and only then choose where to publish or schedule.",
   "Video của tôi có được lưu không?": "Are my videos stored?",
-  "Có, trong kho riêng tư của bạn để có thể đăng. Chỉ bạn xem được trong Cerno; các nền tảng chỉ nhận video khi bạn đăng.":
+  "Có, trong thư viện riêng tư của bạn để sửa, viết caption và đăng. Chỉ bạn xem được trong Cerno; các nền tảng chỉ nhận video khi bạn đăng.":
     "Yes, in your private library so they can be published. Only you can view them in Cerno; platforms receive a video only when you publish it.",
   "Có bắt buộc hẹn giờ không?": "Is scheduling required?",
   "Không. Bạn có thể đăng ngay hoặc hẹn theo giờ Việt Nam. YouTube và Facebook có hẹn giờ sẵn trên nền tảng; các nơi còn lại Cerno tự đăng đúng giờ.":

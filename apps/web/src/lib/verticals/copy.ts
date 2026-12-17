@@ -7,8 +7,8 @@ import type { VerticalId } from "./registry";
  */
 export const PUBLISH_COPY: Partial<Record<VerticalId, { headline: string; lead: string; features: { title: string; body: string }[]; steps: { title: string; body: string }[] }>> = {
   social: {
-    headline: "Đăng một video lên Facebook, YouTube và TikTok",
-    lead: "Tải video (ngắn hoặc dài) một lần, viết caption, chọn giờ rồi Cerno đăng lên Facebook, YouTube, TikTok, Instagram và LinkedIn giúp bạn.",
+    headline: "Kho media có AI cho video và ảnh của bạn",
+    lead: "Tải video và ảnh một lần, sửa nhanh, để AI viết caption rồi đăng hoặc hẹn giờ lên Facebook, YouTube, TikTok, Instagram và LinkedIn.",
     features: [
       { title: "Một video, ba nền tảng", body: "Soạn riêng tiêu đề, caption và quyền xem cho từng nền tảng rồi đăng cùng lúc." },
       { title: "Hẹn giờ đăng", body: "Đặt lịch theo giờ Việt Nam, xem trên lịch và kéo bài sang ngày khác khi cần đổi." },
