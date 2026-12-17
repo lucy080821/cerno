@@ -11,7 +11,7 @@ import { badgeText, initialsOf, usageRatio } from "@/lib/shell/sidebar";
 import { pendingCount, useDoneTodos } from "@/lib/profit/todos-done";
 import { useShell } from "@/lib/shell/store";
 import { useSidebarData } from "@/lib/shell/use-sidebar";
-import { useLibraryStore, useUsageStore, ensureLibrary, refreshUsage } from "@/components/publish/library-store";
+import { useLibraryPrefs, useLibraryStore, useUsageStore, ensureLibrary, refreshUsage } from "@/components/publish/library-store";
 import { formatBytes } from "@/lib/plan";
 import { defaultTagColorIndex, tagCounts } from "@/lib/publish/library";
 import { setTagColor, useTagColor, useTagColorStore } from "@/lib/publish/tag-colors";
@@ -234,6 +234,12 @@ export function Sidebar({ vertical = null }: { vertical?: VerticalId | null }) {
         )}
       </nav>
       <div className={styles.foot}>
+        {only && pathname === "/publish" && (
+          <button className={styles.customize} onClick={() => useLibraryPrefs.getState().setOpen(true)}>
+            <NavIcon name="settings" size={16} />
+            <span>Tùy chỉnh thư viện</span>
+          </button>
+        )}
         {only && <PublishStorage />}
         {sb && !only && (
           <Link href="/upgrade" className={styles.plan}>

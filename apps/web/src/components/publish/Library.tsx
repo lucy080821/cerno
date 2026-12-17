@@ -17,6 +17,9 @@ import { useAnalysisSettings } from "./use-analysis-settings";
 import type { PublishData } from "./PublishView";
 import { VideoDetail } from "./VideoDetail";
 import { Pager } from "./Pager";
+import { LibraryCustomize } from "./LibraryCustomize";
+import { loadLibraryPrefs, saveLibraryPrefs, useLibraryPrefs } from "./library-store";
+import { pickTop } from "@/lib/publish/library-prefs";
 import { PlatformIcon } from "./PlatformIcon";
 import { useTagColor } from "@/lib/publish/tag-colors";
 import s from "./library.module.css";
@@ -94,10 +97,11 @@ export function Thumb({ video, className }: { video: VideoItem; className?: stri
 }
 
 /** Đầu thư viện video: video đang soạn dở + video vừa tải lên, bấm để mở màn soạn bài. */
-function RecentActivity({ videos, onOpen }: { videos: VideoItem[]; onOpen: (id: string) => void }) {
+function RecentActivity({ videos, chosen, onOpen }: { videos: VideoItem[]; chosen: string[]; onOpen: (id: string) => void }) {
   const newest = sortVideos(videos, "new");
   const draft = newest.find((v) => v.status === "ready" && ["none", "draft"].includes(videoState(v)));
-  const cards = [draft && { v: draft, label: "Tiếp tục soạn bài" }, ...newest.filter((v) => v !== draft).slice(0, draft ? 1 : 2).map((v) => ({ v, label: "Mới tải lên" }))].filter((c): c is { v: VideoItem; label: string } => !!c);
+  const auto = [...(draft ? [draft] : []), ...newest.filter((v) => v !== draft)].slice(0, 2);
+  const cards = pickTop(chosen, videos, auto).map(({ v, chosen: c }) => ({ v, label: c ? "Video nổi bật" : v === draft ? "Tiếp tục soạn bài" : "Mới tải lên" }));
   return (
     <section className={s.recent} aria-label="Hoạt động gần đây">
       <h2 className={s.recentH}>Hoạt động gần đây</h2>
@@ -180,6 +184,8 @@ function CardMenu({ items }: { items: { label: string; danger?: boolean; run: ()
   );
 }
 
+/** Tỉ lệ khung của ô gallery so le: theo ảnh gốc, kẹp 9:16 đến 16:9 để không có ô quá cao/thấp. */
+const tileRatio = (v: VideoItem) => (v.width && v.height ? Math.min(1.78, Math.max(0.56, v.width / v.height)) : 1.6);
 const metaOf = (v: VideoItem) => [timeAgo(v.createdAt), fmtSize(v.sizeBytes)].filter(Boolean).join(" · ");
 
 /**
@@ -204,7 +210,10 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
   const [platform, setPlatform] = useState<"" | Platform>("");
   const [kind, setKind] = useState<"" | VideoKind>("");
   const [sort, setSort] = useState<LibrarySort>("new");
-  const [view, setView] = useState<"grid" | "list">("grid");
+  const { prefs, open: customizing, setOpen: setCustomizing } = useLibraryPrefs();
+  useEffect(loadLibraryPrefs, []);
+  const view = prefs.layout === "list" ? "list" : "grid";
+  const setView = (v: "grid" | "list") => void saveLibraryPrefs({ ...prefs, layout: v === "list" ? "list" : prefs.layout === "list" ? "grid" : prefs.layout });
   const groupKey = `cerno.library.group.${media}`;
   const [group, setGroupState] = useState<GroupBy>(() => { try { return (localStorage.getItem(groupKey) as GroupBy | null) ?? ""; } catch { return ""; } });
   const setGroup = (g: GroupBy) => { setGroupState(g); try { localStorage.setItem(groupKey, g); } catch { /* bỏ qua */ } };
@@ -483,7 +492,22 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
       <>{groupByPeriod(pageItems, group).map((g) => (
       <div key={g.key}>
       {g.label && <h3 className={s.groupHead}>{g.label}</h3>}
-      <div className={s.grid} data-tall={!isImage && kind === "short"}>
+      {prefs.layout === "masonry" || prefs.layout === "mosaic" ? (
+      <div className={prefs.layout === "masonry" ? s.masonry : s.mosaic}>
+        {g.items.map((v, i) => (
+          <div key={v.id} className={s.tile} data-on={v.id === detail} data-i={i % 7} style={prefs.layout === "masonry" ? { aspectRatio: tileRatio(v) } : undefined} {...dnd(v)}>
+            <button className={s.tileMain} onClick={() => setDetail(v.id)} aria-label={v.title}>
+              {v.thumbnailUrl ? <img src={v.thumbnailUrl} alt="" loading="lazy" draggable={false} /> : <span className={s.noThumb}>{isImage ? "🖼" : "▶"}</span>}
+              <span className={s.tileShade} />
+              <span className={s.tileTitle} data-i18n-skip>{v.title || "(chưa đặt tên)"}</span>
+              {!isImage && v.durationSec !== null && <span className={s.dur}>{fmtDuration(v.durationSec)}</span>}
+            </button>
+            <CardMenu items={menuFor(v)} />
+          </div>
+        ))}
+      </div>
+      ) : (
+      <div className={s.grid} data-tall={!isImage && kind === "short" && prefs.layout === "grid"} data-cols={prefs.layout === "grid3" ? 3 : prefs.layout === "grid5" ? 5 : undefined}>
         {g.items.map((v) => (
           <div key={v.id} className={s.card} data-on={v.id === detail} {...dnd(v)}>
             <button className={s.cardMain} onClick={() => setDetail(v.id)} aria-label={v.title}>
@@ -509,6 +533,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
           </div>
         ))}
       </div>
+      )}
       </div>
       ))}</>
     );
@@ -617,10 +642,11 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
             ))}
           </div>
         )}
-        {!isImage && data.videos && all.length > 0 && <RecentActivity videos={all} onOpen={onOpen} />}
+        {!isImage && prefs.showTop && data.videos && all.length > 0 && <RecentActivity videos={all} chosen={prefs.topIds} onOpen={onOpen} />}
         {grid}
         <Pager at={at} pages={pages} onPage={setPage} />
       </div>
+      {customizing && <LibraryCustomize prefs={prefs} videos={all} onSave={saveLibraryPrefs} onClose={() => setCustomizing(false)} />}
       {current && (
         <VideoDetail
           key={current.id}

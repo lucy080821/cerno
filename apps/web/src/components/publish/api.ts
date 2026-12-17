@@ -1,5 +1,6 @@
 "use client";
 
+import type { LibraryPrefs } from "@/lib/publish/library-prefs";
 import type { AccountItem, AnalysisStatus, ChannelItem, Platform, PostDraft, PostItem, VideoItem } from "@/lib/publish/types";
 import type { CreatorInfo } from "@/lib/publish/publishers/tiktok";
 import type { SubtitleDoc } from "@/lib/publish/subtitles";
@@ -89,6 +90,8 @@ export const api = {
   subtitledUpload: (id: string) => call<{ upload: string }>(`/api/publish/videos/${id}/subtitled`, body({})),
   subtitledDone: (id: string) => call<{ ok: true; size: number }>(`/api/publish/videos/${id}/subtitled`, body({}, "PUT")),
   deleteSubtitled: (id: string) => call<{ ok: true }>(`/api/publish/videos/${id}/subtitled`, { method: "DELETE" }),
+  libraryPrefs: () => call<{ prefs: LibraryPrefs; migrationNeeded?: boolean }>("/api/publish/library-prefs"),
+  saveLibraryPrefs: (v: LibraryPrefs) => call<{ ok: true }>("/api/publish/library-prefs", body(v, "PUT")),
   aiPrefs: () => call<{ prefs: AiPrefs; migrationNeeded?: boolean }>("/api/publish/ai-prefs"),
   saveAiPrefs: (v: AiPrefs) => call<{ ok: true }>("/api/publish/ai-prefs", body(v, "PUT")),
   /** Gửi âm thanh + khung hình đã tách để nhận dạng, xem hình và soạn caption. Dùng FormData nên không đi qua `call` (không đặt content-type JSON). */

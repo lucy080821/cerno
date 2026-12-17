@@ -1,0 +1,33 @@
+/** Tùy chỉnh bố cục Thư viện của từng người (lưu ở bảng library_prefs). Phần thuần, dùng cả API lẫn giao diện. */
+export const LIBRARY_LAYOUTS = ["grid", "grid3", "grid5", "masonry", "mosaic", "list"] as const;
+export type LibraryLayout = (typeof LIBRARY_LAYOUTS)[number];
+
+export interface LibraryPrefs {
+  layout: LibraryLayout;
+  /** Hiện khối "Hoạt động gần đây" (2 ô ngang trên cùng) của thư viện video. */
+  showTop: boolean;
+  /** Tối đa 2 video tự chọn cho hai ô trên cùng; ô trống thì tự chọn theo hoạt động gần đây. */
+  topIds: string[];
+}
+
+export const DEFAULT_LIBRARY_PREFS: LibraryPrefs = { layout: "grid", showTop: true, topIds: [] };
+
+/** Nhận dữ liệu thô (DB hoặc client), trả về cài đặt hợp lệ: giá trị lạ rơi về mặc định. */
+export function parseLibraryPrefs(raw: unknown): LibraryPrefs {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const layout = LIBRARY_LAYOUTS.find((l) => l === r.layout) ?? DEFAULT_LIBRARY_PREFS.layout;
+  const topIds = Array.isArray(r.topIds) ? [...new Set(r.topIds.filter((x): x is string => typeof x === "string" && x.length > 0 && x.length <= 64))].slice(0, 2) : [];
+  return { layout, showTop: r.showTop === false ? false : true, topIds };
+}
+
+/** Mỗi ô trên cùng: video người dùng chọn (nếu còn trong thư viện), không thì video tự chọn chưa bị dùng. */
+export function pickTop<T extends { id: string }>(chosen: string[], all: T[], auto: T[]): { v: T; chosen: boolean }[] {
+  const byId = new Map(all.map((v) => [v.id, v]));
+  const slots: ({ v: T; chosen: boolean } | null)[] = [0, 1].map((i) => {
+    const v = chosen[i] ? byId.get(chosen[i]) : undefined;
+    return v ? { v, chosen: true } : null;
+  });
+  const used = new Set(slots.flatMap((x) => (x ? [x.v.id] : [])));
+  const rest = auto.filter((v) => !used.has(v.id));
+  return slots.map((x) => x ?? (rest.length ? { v: rest.shift() as T, chosen: false } : null)).filter((x): x is { v: T; chosen: boolean } => !!x);
+}

@@ -1,0 +1,22 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_LIBRARY_PREFS, parseLibraryPrefs, pickTop } from "./library-prefs";
+
+describe("parseLibraryPrefs", () => {
+  it("mặc định khi rỗng hoặc sai kiểu", () => {
+    expect(parseLibraryPrefs(null)).toEqual(DEFAULT_LIBRARY_PREFS);
+    expect(parseLibraryPrefs({ layout: "xyz", topIds: "a" })).toEqual(DEFAULT_LIBRARY_PREFS);
+  });
+  it("giữ giá trị hợp lệ, bỏ trùng và cắt còn 2 video", () => {
+    expect(parseLibraryPrefs({ layout: "masonry", showTop: false, topIds: ["a", "a", "b", "c", 5] })).toEqual({ layout: "masonry", showTop: false, topIds: ["a", "b"] });
+  });
+});
+
+describe("pickTop", () => {
+  const all = ["a", "b", "c", "d"].map((id) => ({ id }));
+  it("ô tự chọn lấp chỗ trống, không trùng video đã chọn", () => {
+    expect(pickTop(["c"], all, all.slice(0, 2)).map((x) => [x.v.id, x.chosen])).toEqual([["c", true], ["a", false]]);
+  });
+  it("video đã xoá thì bị bỏ qua", () => {
+    expect(pickTop(["zzz", "b"], all, all).map((x) => x.v.id)).toEqual(["a", "b"]);
+  });
+});

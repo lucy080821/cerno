@@ -825,6 +825,13 @@
   color: var(--faint);
 }
 
+.customize {
+  display: flex; align-items: center; gap: 8px; width: 100%; margin-bottom: 8px; padding: 9px 12px; border: 0; border-radius: 12px;
+  background: var(--brand-soft, #eaf0fd); color: var(--brand-a, #2563eb); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.customize:hover { filter: brightness(0.97); }
+.frame[data-rail="1"] .customize span { display: none; }
+.frame[data-rail="1"] .customize { justify-content: center; padding: 9px 0; }
 .storage {
   display: flex;
   flex-direction: column;

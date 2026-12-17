@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import type { VideoItem } from "@/lib/publish/types";
+import { DEFAULT_LIBRARY_PREFS, type LibraryPrefs } from "@/lib/publish/library-prefs";
 import { api, type UsageInfo } from "./api";
 
 /**
@@ -43,4 +44,34 @@ export function refreshUsage() {
     .finally(() => {
       loadingUsage = false;
     });
+}
+
+/** Tùy chỉnh bố cục thư viện của người dùng (lưu ở tài khoản). `open` = hộp thoại Tùy chỉnh, mở từ nút ở thanh bên. */
+export const useLibraryPrefs = create<{ prefs: LibraryPrefs; open: boolean; setOpen: (o: boolean) => void }>((set) => ({
+  prefs: DEFAULT_LIBRARY_PREFS,
+  open: false,
+  setOpen: (open) => set({ open }),
+}));
+
+let prefsLoaded = false;
+export function loadLibraryPrefs() {
+  if (prefsLoaded) return;
+  prefsLoaded = true;
+  api
+    .libraryPrefs()
+    .then((r) => useLibraryPrefs.setState({ prefs: r.prefs }))
+    .catch(() => {
+      prefsLoaded = false;
+    });
+}
+
+/** Đổi ngay trên giao diện, lưu nền; lỗi lưu thì trả message để nơi gọi báo. */
+export async function saveLibraryPrefs(prefs: LibraryPrefs): Promise<string | null> {
+  useLibraryPrefs.setState({ prefs });
+  try {
+    await api.saveLibraryPrefs(prefs);
+    return null;
+  } catch (e) {
+    return e instanceof Error ? e.message : "Không lưu được tùy chỉnh";
+  }
 }

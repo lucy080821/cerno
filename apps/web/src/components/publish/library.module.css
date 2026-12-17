@@ -105,7 +105,9 @@
 .emptyIcon { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 24px; color: var(--violet); background: var(--violet-soft); }
 
 /* Lưới thẻ */
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 24px; }
+.grid[data-cols="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+.grid[data-cols="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; }
 /* Lọc Short: thẻ dọc 9:16, nhiều thẻ hơn mỗi hàng. */
 .grid[data-tall="true"] { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .grid[data-tall="true"] .thumb { aspect-ratio: 9 / 16; }
@@ -152,7 +154,7 @@
   background: rgba(255, 255, 255, 0.92); color: var(--text-1); box-shadow: 0 2px 8px rgba(20, 22, 43, 0.15);
   opacity: 0; transition: opacity 0.12s;
 }
-.card:hover .more, .listRow:hover .more, .menuWrap[data-open="true"] .more, .more:focus-visible { opacity: 1; }
+.card:hover .more, .tile:hover .more, .listRow:hover .more, .menuWrap[data-open="true"] .more, .more:focus-visible { opacity: 1; }
 @media (hover: none) { .more { opacity: 1; } }
 .menu {
   position: absolute; right: 0; top: calc(100% + 4px); min-width: 160px; padding: 5px; border-radius: 12px; background: #fff;
@@ -279,7 +281,9 @@
   }
 }
 @media (max-width: 640px) {
-  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .grid, .grid[data-cols] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .masonry { column-count: 2; }
+  .mosaic { grid-template-columns: repeat(2, 1fr); }
   .cardBody { padding: 8px 10px 10px; }
   .listMain { grid-template-columns: 72px minmax(0, 1fr); }
   .listMain > :nth-child(n + 3) { display: none; }
@@ -349,3 +353,24 @@
 
 /* Tiêu đề + bộ lọc dính dưới thanh trên khi cuộn danh sách. */
 .sticky { position: sticky; top: 52px; z-index: 20; display: grid; gap: 14px; padding: 10px 0 12px; margin: -10px 0 0; background: var(--bg, #f2f3f8); }
+
+/* Gallery so le (masonry) và khảm (mosaic): không viền, ảnh phủ kín, tên hiện trên ảnh. */
+.masonry { column-count: 4; column-gap: 20px; }
+.masonry .tile { margin-bottom: 20px; break-inside: avoid; }
+.mosaic { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 150px; grid-auto-flow: dense; gap: 20px; }
+.mosaic .tile[data-i="0"] { grid-column: span 2; grid-row: span 2; }
+.mosaic .tile[data-i="3"] { grid-row: span 2; }
+.mosaic .tile[data-i="5"] { grid-column: span 2; }
+.tile { position: relative; border-radius: 14px; overflow: hidden; background: #e9ebf3; transition: box-shadow 0.15s, transform 0.15s; }
+.tile:hover { box-shadow: 0 12px 28px -12px rgba(20, 22, 43, 0.4); transform: translateY(-1px); }
+.tile[data-on="true"] { box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.5); }
+.tileMain { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; }
+.mosaic .tileMain { position: absolute; inset: 0; }
+.tileMain img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tileShade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(20, 22, 43, 0.65), transparent 45%); opacity: 0; transition: opacity 0.15s; }
+.tile:hover .tileShade, .tile:focus-within .tileShade { opacity: 1; }
+.tileTitle { position: absolute; left: 12px; right: 12px; bottom: 10px; color: #fff; font-size: 13px; font-weight: 600; text-align: left; opacity: 0; transition: opacity 0.15s; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile:hover .tileTitle, .tile:focus-within .tileTitle { opacity: 1; }
+@media (hover: none) { .tileShade, .tileTitle { opacity: 1; } }
+.tile .dur { left: 10px; top: 10px; bottom: auto; }
+.recentGrid { gap: 24px; }
