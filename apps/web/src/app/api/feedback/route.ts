@@ -13,9 +13,9 @@ export const dynamic = "force-dynamic";
 
 const limited = createRateLimiter(5, 10 * 60_000);
 
-/** Nơi nhận thư báo góp ý mới: FEEDBACK_EMAIL, không có thì email liên hệ của trang, không có nữa thì info@cerno.cloud. */
+/** Nơi nhận thư báo góp ý mới: FEEDBACK_EMAIL, không có thì info@cerno.cloud. */
 function inbox(): string | null {
-  const to = process.env.FEEDBACK_EMAIL || process.env.NEXT_PUBLIC_CONTACT_EMAIL || "info@cerno.cloud";
+  const to = process.env.FEEDBACK_EMAIL || "info@cerno.cloud";
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) ? to : null;
 }
 

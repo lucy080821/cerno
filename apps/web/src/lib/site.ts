@@ -24,7 +24,8 @@ export const site = {
    */
   legal: {
     operator: process.env.NEXT_PUBLIC_OPERATOR_NAME || "[điền tên đơn vị vận hành: NEXT_PUBLIC_OPERATOR_NAME]",
-    contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "support@cerno.cloud",
+    // Cố định (không đọc biến môi trường): Hostinger từng giữ giá trị cũ của NEXT_PUBLIC_CONTACT_EMAIL (một địa chỉ Gmail) nên email hiển thị sai.
+    contactEmail: "support@cerno.cloud",
     /** Hộp thư thông tin chung (cùng hộp thư Workspace với contactEmail). */
     infoEmail: "info@cerno.cloud",
     /** Số điện thoại liên hệ (tuỳ chọn): chỉ hiện khi đã đặt NEXT_PUBLIC_OPERATOR_PHONE. */
