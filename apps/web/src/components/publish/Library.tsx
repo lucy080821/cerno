@@ -186,7 +186,11 @@ function CardMenu({ items }: { items: { label: string; danger?: boolean; run: ()
 
 /** Tỉ lệ khung của ô gallery so le: theo ảnh gốc, kẹp 9:16 đến 16:9 để không có ô quá cao/thấp. */
 const tileRatio = (v: VideoItem) => (v.width && v.height ? Math.min(1.78, Math.max(0.56, v.width / v.height)) : 1.6);
-const metaOf = (v: VideoItem) => [timeAgo(v.createdAt), fmtSize(v.sizeBytes)].filter(Boolean).join(" · ");
+/** "3 ngày trước · 16 MB": hai nút chữ riêng để bản dịch Anh khớp được từng phần ("{0} ngày trước"). */
+const metaOf = (v: VideoItem) => {
+  const parts = [timeAgo(v.createdAt), fmtSize(v.sizeBytes)].filter(Boolean);
+  return parts.map((x, i) => <span key={i} data-i18n-skip={i > 0 || undefined}>{i > 0 ? ` · ${x}` : x}</span>);
+};
 
 /**
  * Thư viện video: thanh trạng thái dạng viên thuốc, bộ lọc thẻ/nền tảng/sắp xếp, lưới thẻ (hoặc danh sách), phân trang và bảng
