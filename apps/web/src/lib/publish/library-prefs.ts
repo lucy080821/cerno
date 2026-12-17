@@ -6,7 +6,7 @@ export interface LibraryPrefs {
   layout: LibraryLayout;
   /** Hiện khối "Hoạt động gần đây" (2 ô ngang trên cùng) của thư viện video. */
   showTop: boolean;
-  /** Tối đa 2 video tự chọn cho hai ô trên cùng; ô trống thì tự chọn theo hoạt động gần đây. */
+  /** Video tự chọn cho [ô trái, ô phải]; "" = ô tự chọn theo hoạt động gần đây. */
   topIds: string[];
 }
 
@@ -16,7 +16,10 @@ export const DEFAULT_LIBRARY_PREFS: LibraryPrefs = { layout: "grid", showTop: tr
 export function parseLibraryPrefs(raw: unknown): LibraryPrefs {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const layout = LIBRARY_LAYOUTS.find((l) => l === r.layout) ?? DEFAULT_LIBRARY_PREFS.layout;
-  const topIds = Array.isArray(r.topIds) ? [...new Set(r.topIds.filter((x): x is string => typeof x === "string" && x.length > 0 && x.length <= 64))].slice(0, 2) : [];
+  const slots = Array.isArray(r.topIds) ? r.topIds.slice(0, 2).map((x) => (typeof x === "string" && x.length <= 64 ? x : "")) : [];
+  // Giữ vị trí ô (ô trái trống, ô phải có video là ["", "id"]); video trùng ở ô sau bị bỏ.
+  const ids = slots.map((x, i) => (x && slots.indexOf(x) === i ? x : ""));
+  const topIds = ids.some(Boolean) ? ids : [];
   return { layout, showTop: r.showTop === false ? false : true, topIds };
 }
 

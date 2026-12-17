@@ -6,8 +6,10 @@ describe("parseLibraryPrefs", () => {
     expect(parseLibraryPrefs(null)).toEqual(DEFAULT_LIBRARY_PREFS);
     expect(parseLibraryPrefs({ layout: "xyz", topIds: "a" })).toEqual(DEFAULT_LIBRARY_PREFS);
   });
-  it("giữ giá trị hợp lệ, bỏ trùng và cắt còn 2 video", () => {
-    expect(parseLibraryPrefs({ layout: "masonry", showTop: false, topIds: ["a", "a", "b", "c", 5] })).toEqual({ layout: "masonry", showTop: false, topIds: ["a", "b"] });
+  it("giữ giá trị hợp lệ, giữ vị trí ô, bỏ trùng và cắt còn 2 ô", () => {
+    expect(parseLibraryPrefs({ layout: "masonry", showTop: false, topIds: ["a", "a", "b", "c", 5] })).toEqual({ layout: "masonry", showTop: false, topIds: ["a", ""] });
+    expect(parseLibraryPrefs({ topIds: ["", "b"] }).topIds).toEqual(["", "b"]);
+    expect(parseLibraryPrefs({ topIds: ["", ""] }).topIds).toEqual([]);
   });
 });
 
