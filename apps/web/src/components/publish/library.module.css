@@ -344,11 +344,19 @@
 .rText { position: relative; display: grid; gap: 4px; padding-right: 44px; }
 .rText b { font-size: 18px; line-height: 1.25; font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .rPlay { position: absolute; right: 14px; bottom: 14px; width: 34px; height: 30px; border-radius: 9px; background: rgba(255, 255, 255, 0.25); backdrop-filter: blur(8px); display: grid; place-items: center; font-size: 12px; }
-.rBig { font-size: 20px; line-height: 1.2; font-weight: 700; margin-bottom: auto; }
-.rSched { background: radial-gradient(circle at 20% 80%, #f59e0b, transparent 45%), radial-gradient(circle at 85% 15%, #22d3ee, transparent 50%), radial-gradient(circle at 60% 90%, #ef4444, transparent 50%), #7c3aed; }
-.rFail { background: radial-gradient(circle at 80% 15%, #ec4899, transparent 55%), radial-gradient(circle at 15% 85%, #6d28d9, transparent 55%), #1e1b4b; }
-.rFail[data-zero="true"] { background: #4b5563; }
-@media (max-width: 900px) { .recentGrid { grid-template-columns: 1fr 1fr; height: auto; } .rHero { grid-column: 1 / -1; height: 168px; } .rSched, .rFail { height: 110px; } }
+.rStat { background: var(--card-bg); color: var(--text-1); border: 1px solid var(--edge); justify-content: space-between; gap: 0; }
+.rStat:hover { box-shadow: 0 10px 26px rgba(20, 22, 43, 0.09); }
+.rLabel { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.rDot { width: 8px; height: 8px; border-radius: 50%; background: #2563eb; }
+.rStat[data-k="failed"] .rDot { background: #e5484d; }
+.rStat[data-zero="true"] .rDot { background: #c8ccdc; }
+.rNum { font-size: 38px; line-height: 1; font-weight: 700; letter-spacing: -0.02em; }
+.rStat[data-k="failed"]:not([data-zero="true"]) .rNum { color: #c62f3a; }
+.rFoot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rStat small { color: var(--text-3); opacity: 1; }
+.rStack { display: flex; }
+.rStack > * { width: 30px; height: 30px; border-radius: 8px; border: 2px solid var(--card-bg); object-fit: cover; background: #e9ebf3; margin-left: -8px; }
+@media (max-width: 900px) { .recentGrid { grid-template-columns: 1fr 1fr; height: auto; } .rHero { grid-column: 1 / -1; height: 168px; } .rStat { height: 130px; } }
 @media (prefers-reduced-motion: reduce) { .rCard, .rCard:hover { transition: none; transform: none; } }
 
 /* Tiêu đề + bộ lọc dính dưới thanh trên khi cuộn danh sách. */

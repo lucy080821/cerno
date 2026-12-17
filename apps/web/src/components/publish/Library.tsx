@@ -97,9 +97,6 @@ export function Thumb({ video, className }: { video: VideoItem; className?: stri
 function RecentActivity({ videos, onOpen, onFilter }: { videos: VideoItem[]; onOpen: (id: string) => void; onFilter: (f: LibraryFilter) => void }) {
   const newest = sortVideos(videos, "new");
   const hero = newest.find((v) => v.status === "ready" && ["none", "draft"].includes(videoState(v))) ?? newest[0];
-  const count = (f: LibraryFilter) => videos.filter((v) => matchesFilter(v, f)).length;
-  const sched = count("scheduled");
-  const failed = count("failed");
   return (
     <section className={s.recent} aria-label="Hoạt động gần đây">
       <h2 className={s.recentH}>Hoạt động gần đây</h2>
@@ -118,14 +115,21 @@ function RecentActivity({ videos, onOpen, onFilter }: { videos: VideoItem[]; onO
           </span>
           <span className={s.rPlay}>▶</span>
         </button>
-        <button className={`${s.rCard} ${s.rSched}`} onClick={() => onFilter("scheduled")}>
-          <b className={s.rBig}>Đã lên lịch</b>
-          <small>{sched ? `${sched} video` : "Chưa có bài hẹn giờ"}</small>
-        </button>
-        <button className={`${s.rCard} ${s.rFail}`} data-zero={failed === 0} onClick={() => onFilter("failed")}>
-          <b className={s.rBig}>Cần xử lý</b>
-          <small>{failed ? `${failed} video` : "Không có bài lỗi"}</small>
-        </button>
+        {([["scheduled", "Đã lên lịch", "Chưa có bài hẹn giờ"], ["failed", "Cần xử lý", "Không có bài lỗi"]] as const).map(([f, label, none]) => {
+          const list = videos.filter((v) => matchesFilter(v, f));
+          return (
+            <button key={f} className={`${s.rCard} ${s.rStat}`} data-k={f} data-zero={list.length === 0} onClick={() => onFilter(f)}>
+              <span className={s.rLabel}><i className={s.rDot} />{label}</span>
+              <b className={s.rNum}>{list.length}</b>
+              <span className={s.rFoot}>
+                <small>{list.length === 0 ? none : list.length === 1 ? "1 video" : `${list.length} video`}</small>
+                <span className={s.rStack}>
+                  {list.slice(0, 3).map((v) => (v.thumbnailUrl ? <img key={v.id} src={v.thumbnailUrl} alt="" draggable={false} /> : <span key={v.id} />))}
+                </span>
+              </span>
+            </button>
+          );
+        })}
       </div>
     </section>
   );
