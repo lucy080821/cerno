@@ -106,10 +106,11 @@ export const EN_MEDIA: Dict = {
   "Sửa video nhanh và tìm B-roll ngay khi tải lên": "Quick-edit videos and find B-roll right after upload",
   "Xem cách làm →": "See how it works →",
   "Cách đăng": "How publishing works",
-  "Đăng một lần": "Publish once",
-  "Đăng video lên mọi nền tảng, một lần là đủ": "Publish a video to every platform in one go",
-  "Cerno là app quản lý media cho người làm nội dung: tải video một lần, sửa nhanh nếu cần, viết caption riêng cho từng nền tảng rồi hẹn giờ đăng theo giờ Việt Nam.":
-    "Cerno is a media manager for content creators: upload a video once, quick-edit if needed, write a caption for each platform, then schedule publishing in Vietnam time.",
+  "Kho media có AI": "AI-powered media library",
+  "Sửa · Viết caption · Đăng": "Edit · Caption · Publish",
+  "Kho media có AI hiểu video của bạn": "A media library whose AI understands your videos",
+  "Tải video và ảnh lên một lần. AI nghe lời thoại, xem hình để viết caption; sửa nhanh ngay trên trình duyệt; rồi đăng hoặc hẹn giờ lên Facebook, YouTube, TikTok, Instagram, LinkedIn khi bạn muốn.":
+    "Upload videos and images once. AI listens to the speech and looks at the frames to write captions; quick-edit right in your browser; then publish or schedule to Facebook, YouTube, TikTok, Instagram and LinkedIn whenever you like.",
   "Tải video lên": "Upload a video",
   "Xem cách làm": "See how it works",
   "Đăng cùng lúc 3 nền tảng": "Publish to 3 platforms at once",

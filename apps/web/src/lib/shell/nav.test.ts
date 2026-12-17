@@ -73,9 +73,9 @@ describe("subdomain chỉ còn Đăng bài", () => {
     const n = navFor("social");
     const items = n.filter((e) => "href" in e).map((e) => ("href" in e ? [e.key, e.href] : []));
     expect(items).toEqual([
-      ["edit", "/edit"],
       ["publish", "/publish"],
       ["publish-images", "/publish?tab=images"],
+      ["edit", "/edit"],
       ["publish-calendar", "/publish?tab=calendar"],
       ["publish-posts", "/publish?tab=posts"],
       ["publish-accounts", "/publish?tab=accounts"],

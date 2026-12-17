@@ -112,7 +112,7 @@ export const EN_LEAKS: Dict = {
   "Việc cải thiện: truy cập giảm, từ khóa đáng đẩy": "Improvements: falling traffic, keywords worth pushing",
   "Cắt, ghép, thêm chữ và xoá khoảng lặng cho video, tự viết caption bằng AI, rồi đăng hoặc hẹn giờ lên Facebook, YouTube, TikTok, Instagram và LinkedIn.":
     "Trim, join, add text and remove silence in your videos, write captions with AI, then post or schedule them to Facebook, YouTube, TikTok, Instagram and LinkedIn.",
-  "Cerno | Sửa video và đăng lên Facebook, YouTube, TikTok": "Cerno | Edit videos and post to Facebook, YouTube, TikTok",
+  "Cerno | Kho media có AI: sửa video, viết caption, đăng bài": "Cerno | AI media library: edit, caption, publish",
   "Từ nhiều nguồn dữ liệu tới dashboard, insight và phân tích trong ba bước": "From many data sources to dashboards, insights and analysis in three steps",
   "Kết nối nhiều nguồn dữ liệu": "Connect many data sources",
   "Đăng nhập bằng Google rồi nối Google Sheets, tải file Excel/CSV (đơn hàng, báo cáo quảng cáo, GA4, Search Console) hoặc kết nối kênh YouTube. Cerno tự nhận diện cột số, ngày, chữ, kể cả số kiểu Việt Nam (1.234,5) và ngày dd/mm/yyyy.":

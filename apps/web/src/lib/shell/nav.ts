@@ -78,11 +78,12 @@ export function publishTabOf(param: string | null | undefined): PublishTab {
   return (PUBLISH_TABS as readonly string[]).includes(param ?? "") ? (param as PublishTab) : "library";
 }
 const PUBLISH_NAV: NavEntry[] = [
+  { group: "Thư viện" },
+  { key: "publish", href: publishHref("library"), label: "Thư viện video", icon: "film" },
+  { key: "publish-images", href: publishHref("images"), label: "Thư viện ảnh", icon: "image" },
   { group: "Sửa video" },
   { key: "edit", href: "/edit", label: "Sửa video", icon: "scissors" },
   { group: "Đăng bài" },
-  { key: "publish", href: publishHref("library"), label: "Thư viện video", icon: "film" },
-  { key: "publish-images", href: publishHref("images"), label: "Thư viện ảnh", icon: "image" },
   { key: "publish-calendar", href: publishHref("calendar"), label: "Lịch đăng", icon: "calendar" },
   { key: "publish-posts", href: publishHref("posts"), label: "Trạng thái và số liệu", icon: "trend" },
   { key: "publish-accounts", href: publishHref("accounts"), label: "Tài khoản", icon: "link" },

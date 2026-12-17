@@ -234,7 +234,7 @@ export const EN_COMMON: Dict = {
   "Đồng ý": "OK",
   "← Danh sách": "← Dashboards",
   "Chỉnh sửa": "Edit",
-  "Biến dữ liệu thành dashboard đẹp, đặt tự do như bạn muốn": "Turn your data into beautiful dashboards, laid out any way you like",
+  "Kho media có AI hiểu video của bạn: sửa, viết caption và đăng": "An AI media library that understands your videos: edit, caption and publish",
   "Kết nối Google Sheets, thiết kế dashboard kéo-thả tự do với 12+ loại biểu đồ, bộ lọc và trợ lý AI. Chia sẻ bằng link hoặc nhúng vào website.": "Connect Google Sheets and design free-form drag-and-drop dashboards with 12+ chart types, filters and an AI assistant. Share by link or embed into a website.",
   "[điền tên đơn vị vận hành: NEXT_PUBLIC_OPERATOR_NAME]": "[fill in the operator name: NEXT_PUBLIC_OPERATOR_NAME]",
   "[điền email liên hệ: NEXT_PUBLIC_CONTACT_EMAIL]": "[fill in the contact email: NEXT_PUBLIC_CONTACT_EMAIL]",

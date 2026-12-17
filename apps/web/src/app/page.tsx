@@ -200,10 +200,10 @@ export default function HomePage() {
 
         <div className={s.hero}>
           <div className={s.heroBody}>
-            <div className={s.pills}><span>Đăng một lần</span><span>Facebook · YouTube · TikTok</span></div>
-            <h1 className={s.h1}>Đăng video lên mọi nền tảng, một lần là đủ</h1>
+            <div className={s.pills}><span>Kho media có AI</span><span>Sửa · Viết caption · Đăng</span></div>
+            <h1 className={s.h1}>Kho media có AI hiểu video của bạn</h1>
             <p className={s.lede}>
-              Cerno là app quản lý media cho người làm nội dung: tải video một lần, sửa nhanh nếu cần, viết caption riêng cho từng nền tảng rồi hẹn giờ đăng theo giờ Việt Nam.
+              Tải video và ảnh lên một lần. AI nghe lời thoại, xem hình để viết caption; sửa nhanh ngay trên trình duyệt; rồi đăng hoặc hẹn giờ lên Facebook, YouTube, TikTok, Instagram, LinkedIn khi bạn muốn.
             </p>
             <div className={s.ctas}>
               <Cta href={START}>Tải video lên</Cta>

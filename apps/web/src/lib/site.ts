@@ -1,7 +1,7 @@
 /** Thông tin thương hiệu, đổi ở đây là cập nhật toàn site. */
 export const site = {
   name: "Cerno",
-  tagline: "Biến dữ liệu thành dashboard đẹp, đặt tự do như bạn muốn",
+  tagline: "Kho media có AI hiểu video của bạn: sửa, viết caption và đăng",
   description:
     "Cắt, ghép, thêm chữ và xoá khoảng lặng cho video, tự viết caption bằng AI, rồi đăng hoặc hẹn giờ lên Facebook, YouTube, TikTok, Instagram và LinkedIn.",
 
@@ -10,8 +10,8 @@ export const site = {
    * `I18nRoot` đổi sang bản tiếng Anh ngay trên trình duyệt (xem lib/i18n/head.ts). Nói đủ các nhóm tính năng của Cerno.
    */
   titles: {
-    vi: "Cerno | Sửa video và đăng lên Facebook, YouTube, TikTok",
-    en: "Cerno | Edit videos and post to Facebook, YouTube, TikTok",
+    vi: "Cerno | Kho media có AI: sửa video, viết caption, đăng bài",
+    en: "Cerno | AI media library: edit, caption, publish",
   },
   descriptions: {
     vi: "Cắt, ghép, thêm chữ và xoá khoảng lặng cho video, tự viết caption bằng AI, rồi đăng hoặc hẹn giờ lên Facebook, YouTube, TikTok, Instagram và LinkedIn.",
