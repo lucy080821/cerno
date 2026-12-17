@@ -19,7 +19,7 @@ import { VideoDetail } from "./VideoDetail";
 import { Pager } from "./Pager";
 import { LibraryCustomize } from "./LibraryCustomize";
 import { loadLibraryPrefs, saveLibraryPrefs, useLibraryPrefs } from "./library-store";
-import { pickTop } from "@/lib/publish/library-prefs";
+import { TOP_SLOTS, pickTop } from "@/lib/publish/library-prefs";
 import { PlatformIcon } from "./PlatformIcon";
 import { useTagColor } from "@/lib/publish/tag-colors";
 import s from "./library.module.css";
@@ -100,8 +100,8 @@ export function Thumb({ video, className }: { video: VideoItem; className?: stri
 function RecentActivity({ videos, chosen, onOpen }: { videos: VideoItem[]; chosen: string[]; onOpen: (id: string) => void }) {
   const newest = sortVideos(videos, "new");
   const draft = newest.find((v) => v.status === "ready" && ["none", "draft"].includes(videoState(v)));
-  const auto = [...(draft ? [draft] : []), ...newest.filter((v) => v !== draft)].slice(0, 3);
-  const cards = pickTop(chosen, videos, auto, 3).map(({ v, chosen: c }) => ({ v, label: c ? "Video nổi bật" : v === draft ? "Tiếp tục soạn bài" : "Mới tải lên" }));
+  const auto = [...(draft ? [draft] : []), ...newest.filter((v) => v !== draft)].slice(0, TOP_SLOTS);
+  const cards = pickTop(chosen, videos, auto).map(({ v, chosen: c }) => ({ v, label: c ? "Video nổi bật" : v === draft ? "Tiếp tục soạn bài" : "Mới tải lên" }));
   return (
     <section className={s.recent} aria-label="Hoạt động gần đây">
       <h2 className={s.recentH}>Hoạt động gần đây</h2>

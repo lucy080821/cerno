@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { sortVideos } from "@/lib/publish/library";
-import { LIBRARY_LAYOUTS, type LibraryLayout, type LibraryPrefs } from "@/lib/publish/library-prefs";
+import { LIBRARY_LAYOUTS, TOP_SLOTS, type LibraryLayout, type LibraryPrefs } from "@/lib/publish/library-prefs";
 import type { VideoItem } from "@/lib/publish/types";
 import s from "./library-customize.module.css";
 
@@ -26,22 +26,24 @@ function Preview({ k }: { k: LibraryLayout }) {
   );
 }
 
-/** Hộp thoại Tùy chỉnh thư viện: kiểu bố cục, bật/tắt khối trên cùng, chọn 2 video cho hai ô ngang trên cùng. */
+/** Hộp thoại Tùy chỉnh thư viện: kiểu bố cục, bật/tắt khối trên cùng, chọn 3 video cho ba ô ngang trên cùng. */
+const SLOT_NAMES = ["Ô bên trái", "Ô ở giữa", "Ô bên phải"];
+const PICK_TITLES = ["Chọn video cho ô bên trái", "Chọn video cho ô ở giữa", "Chọn video cho ô bên phải"];
+
 export function LibraryCustomize({ prefs, videos, onSave, onClose }: { prefs: LibraryPrefs; videos: VideoItem[]; onSave: (p: LibraryPrefs) => Promise<string | null>; onClose: () => void }) {
   const dialog = useDialog();
   const [draft, setDraft] = useState(prefs);
   const [busy, setBusy] = useState(false);
-  /** Ô đang chọn video (0 trái, 1 phải) hoặc null khi không mở bảng chọn. */
+  /** Ô đang chọn video (0 trái, 1 giữa, 2 phải) hoặc null khi không mở bảng chọn. */
   const [picking, setPicking] = useState<number | null>(null);
   const options = sortVideos(videos.filter((v) => v.kind !== "image" && v.status === "ready"), "new");
   const setSlot = (i: number, id: string) => {
-    const ids = [draft.topIds[0] ?? "", draft.topIds[1] ?? ""];
+    const ids = Array.from({ length: TOP_SLOTS }, (_, k) => draft.topIds[k] ?? "");
     ids[i] = id;
     setDraft({ ...draft, topIds: ids.some(Boolean) ? ids : [] });
   };
   const slotValue = (i: number) => {
-    const ids = [draft.topIds[0], draft.topIds[1]];
-    return ids[i] ?? "";
+    return draft.topIds[i] ?? "";
   };
   const save = async () => {
     setBusy(true);
@@ -71,15 +73,15 @@ export function LibraryCustomize({ prefs, videos, onSave, onClose }: { prefs: Li
           <h3>Khối trên cùng (thư viện video)</h3>
           <label className={s.check}>
             <input type="checkbox" checked={draft.showTop} onChange={(e) => setDraft({ ...draft, showTop: e.target.checked })} />
-            Hiện khối "Hoạt động gần đây" với hai ô ngang
+            Hiện khối "Hoạt động gần đây" với ba ô ngang
           </label>
           {draft.showTop && (
             <div className={s.slots}>
-              {[0, 1].map((i) => {
+              {Array.from({ length: TOP_SLOTS }, (_, i) => i).map((i) => {
                 const v = options.find((x) => x.id === slotValue(i));
                 return (
                   <div key={i} className={s.slot}>
-                    <span>{i === 0 ? "Ô bên trái" : "Ô bên phải"}</span>
+                    <span>{SLOT_NAMES[i]}</span>
                     <button className={s.slotBtn} onClick={() => setPicking(i)}>
                       <span className={s.slotThumb}>{v?.thumbnailUrl ? <img src={v.thumbnailUrl} alt="" /> : <i aria-hidden>✦</i>}</span>
                       <b data-i18n-skip={v ? true : undefined}>{v ? v.title : "Tự chọn theo hoạt động gần đây"}</b>
@@ -102,7 +104,7 @@ export function LibraryCustomize({ prefs, videos, onSave, onClose }: { prefs: Li
         <div className={s.pickOverlay} role="dialog" aria-modal="true" aria-label="Chọn video" onClick={(e) => e.target === e.currentTarget && setPicking(null)}>
           <div className={s.pickBox}>
             <div className={s.head}>
-              <h2>{picking === 0 ? "Chọn video cho ô bên trái" : "Chọn video cho ô bên phải"}</h2>
+              <h2>{PICK_TITLES[picking]}</h2>
               <button className={s.x} onClick={() => setPicking(null)} aria-label="Đóng">✕</button>
             </div>
             <div className={s.pickGrid}>

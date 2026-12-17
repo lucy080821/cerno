@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { guard, jsonError, missingTable, readJson } from "@/lib/server/publish/http";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { DEFAULT_LIBRARY_PREFS, LIBRARY_LAYOUTS, parseLibraryPrefs } from "@/lib/publish/library-prefs";
+import { DEFAULT_LIBRARY_PREFS, LIBRARY_LAYOUTS, TOP_SLOTS, parseLibraryPrefs } from "@/lib/publish/library-prefs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ export async function GET(req: Request) {
   return NextResponse.json({ prefs: parseLibraryPrefs(data?.prefs) });
 }
 
-const Input = z.object({ layout: z.enum(LIBRARY_LAYOUTS), showTop: z.boolean(), topIds: z.array(z.string().max(64)).max(2) });
+const Input = z.object({ layout: z.enum(LIBRARY_LAYOUTS), showTop: z.boolean(), topIds: z.array(z.string().max(64)).max(TOP_SLOTS) });
 
 export async function PUT(req: Request) {
   const auth = await guard(req, { write: true });
