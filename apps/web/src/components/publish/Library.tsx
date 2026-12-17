@@ -525,6 +525,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
     <div className={s.lib} data-over={over} data-detail={current ? "1" : "0"} {...dropProps}>
       <input ref={input} type="file" accept={(isImage ? IMAGE_ACCEPT : ACCEPT).join(",")} multiple hidden onChange={(e) => e.target.files && void addFiles(e.target.files)} />
       <div className={s.mainCol}>
+        <div className={s.sticky}>
         <div className={s.head}>
           <h1 className={s.h}>{isImage ? "Thư viện ảnh" : "Thư viện video"}</h1>
           <div className={s.pills} role="tablist" aria-label="Lọc theo trạng thái">
@@ -540,7 +541,6 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
             {isImage ? "Tải ảnh lên" : "Tải video lên"}
           </button>
         </div>
-        {!isImage && data.videos && all.length > 0 && <RecentActivity videos={all} onOpen={onOpen} onFilter={setFilter} />}
         {data.accounts.length === 0 && (
           <p className={s.hint}>
             Chưa kết nối tài khoản nào để đăng.{" "}
@@ -594,6 +594,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
             </button>
           </div>
         </div>
+        </div>
         {tag && (
           <div className={s.tagBar}>
             <span className={s.chip} style={{ "--c": tagColor(tag) } as CSSProperties} data-i18n-skip>{`#${tag}`}</span>
@@ -624,6 +625,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
             ))}
           </div>
         )}
+        {!isImage && data.videos && all.length > 0 && <RecentActivity videos={all} onOpen={onOpen} onFilter={setFilter} />}
         {grid}
         <Pager at={at} pages={pages} onPage={setPage} />
       </div>

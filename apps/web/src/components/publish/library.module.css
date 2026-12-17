@@ -350,3 +350,6 @@
 .rFail[data-zero="true"] { background: #4b5563; }
 @media (max-width: 900px) { .recentGrid { grid-template-columns: 1fr 1fr; height: auto; } .rHero { grid-column: 1 / -1; height: 168px; } .rSched, .rFail { height: 110px; } }
 @media (prefers-reduced-motion: reduce) { .rCard, .rCard:hover { transition: none; transform: none; } }
+
+/* Tiêu đề + bộ lọc dính dưới thanh trên khi cuộn danh sách. */
+.sticky { position: sticky; top: 52px; z-index: 20; display: grid; gap: 14px; padding: 10px 0 12px; margin: -10px 0 0; background: var(--bg, #f2f3f8); }
