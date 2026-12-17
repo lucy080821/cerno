@@ -93,43 +93,31 @@ export function Thumb({ video, className }: { video: VideoItem; className?: stri
   );
 }
 
-/** Đầu thư viện video: video mới nhất để soạn tiếp + lối tắt tới bài đã hẹn giờ và bài lỗi. */
-function RecentActivity({ videos, onOpen, onFilter }: { videos: VideoItem[]; onOpen: (id: string) => void; onFilter: (f: LibraryFilter) => void }) {
+/** Đầu thư viện video: video đang soạn dở + video vừa tải lên, bấm để mở màn soạn bài. */
+function RecentActivity({ videos, onOpen }: { videos: VideoItem[]; onOpen: (id: string) => void }) {
   const newest = sortVideos(videos, "new");
-  const hero = newest.find((v) => v.status === "ready" && ["none", "draft"].includes(videoState(v))) ?? newest[0];
+  const draft = newest.find((v) => v.status === "ready" && ["none", "draft"].includes(videoState(v)));
+  const cards = [draft && { v: draft, label: "Tiếp tục soạn bài" }, ...newest.filter((v) => v !== draft).slice(0, draft ? 1 : 2).map((v) => ({ v, label: "Mới tải lên" }))].filter((c): c is { v: VideoItem; label: string } => !!c);
   return (
     <section className={s.recent} aria-label="Hoạt động gần đây">
       <h2 className={s.recentH}>Hoạt động gần đây</h2>
       <div className={s.recentGrid}>
-        <button className={`${s.rCard} ${s.rHero}`} onClick={() => onOpen(hero.id)}>
-          {hero.thumbnailUrl && (
-            <>
-              <img className={s.thumbBg} src={hero.thumbnailUrl} alt="" aria-hidden draggable={false} />
-              <img className={s.thumbImg} src={hero.thumbnailUrl} alt="" draggable={false} />
-            </>
-          )}
-          <span className={s.rShade} />
-          <span className={s.rText}>
-            <small>{videoState(hero) === "none" || videoState(hero) === "draft" ? "Tiếp tục soạn bài" : "Mới tải lên"}</small>
-            <b data-i18n-skip>{hero.title}</b>
-          </span>
-          <span className={s.rPlay}>▶</span>
-        </button>
-        {([["scheduled", "Đã lên lịch", "Chưa có bài hẹn giờ"], ["failed", "Cần xử lý", "Không có bài lỗi"]] as const).map(([f, label, none]) => {
-          const list = videos.filter((v) => matchesFilter(v, f));
-          return (
-            <button key={f} className={`${s.rCard} ${s.rStat}`} data-k={f} data-zero={list.length === 0} onClick={() => onFilter(f)}>
-              <span className={s.rLabel}><i className={s.rDot} />{label}</span>
-              <b className={s.rNum}>{list.length}</b>
-              <span className={s.rFoot}>
-                <small>{list.length === 0 ? none : list.length === 1 ? "1 video" : `${list.length} video`}</small>
-                <span className={s.rStack}>
-                  {list.slice(0, 3).map((v) => (v.thumbnailUrl ? <img key={v.id} src={v.thumbnailUrl} alt="" draggable={false} /> : <span key={v.id} />))}
-                </span>
-              </span>
-            </button>
-          );
-        })}
+        {cards.map(({ v, label }) => (
+          <button key={v.id} className={s.rCard} onClick={() => onOpen(v.id)}>
+            {v.thumbnailUrl && (
+              <>
+                <img className={s.thumbBg} src={v.thumbnailUrl} alt="" aria-hidden draggable={false} />
+                <img className={s.thumbImg} src={v.thumbnailUrl} alt="" draggable={false} />
+              </>
+            )}
+            <span className={s.rShade} />
+            <span className={s.rText}>
+              <small>{label}</small>
+              <b data-i18n-skip>{v.title}</b>
+            </span>
+            <span className={s.rPlay}>▶</span>
+          </button>
+        ))}
       </div>
     </section>
   );
@@ -629,7 +617,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
             ))}
           </div>
         )}
-        {!isImage && data.videos && all.length > 0 && <RecentActivity videos={all} onOpen={onOpen} onFilter={setFilter} />}
+        {!isImage && data.videos && all.length > 0 && <RecentActivity videos={all} onOpen={onOpen} />}
         {grid}
         <Pager at={at} pages={pages} onPage={setPage} />
       </div>

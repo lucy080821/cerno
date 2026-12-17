@@ -1027,8 +1027,5 @@ export const EN_PUBLISH: Dict = {
   "Hoạt động gần đây": "Recent activity",
   "Tiếp tục soạn bài": "Continue composing",
   "Mới tải lên": "Just uploaded",
-  "Chưa có bài hẹn giờ": "Nothing scheduled",
-  "1 video": "1 video",
-  "Không có bài lỗi": "No failed posts",
   "#review #thoitrang": "#review #fashion",
 };
