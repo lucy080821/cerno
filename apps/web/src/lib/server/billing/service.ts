@@ -25,7 +25,7 @@ const newOrderCode = (): number => 100_000_000 + Math.floor(Math.random() * 899_
  * Tạo đơn trả trước một tháng và link thanh toán. Đơn ở trạng thái `pending` cho đến khi webhook xác nhận đã trả.
  * Chỉ chủ workspace được nâng cấp (đã kiểm ở route).
  */
-export async function startCheckout(args: { admin: SupabaseClient; workspaceId: string; userId: string; origin: string }) {
+export async function startCheckout(args: { admin: SupabaseClient; workspaceId: string; userId: string; origin: string; expiresAt?: Date }) {
   const cfg = await payosConfig();
   if (!cfg) throw new BillingError("Thanh toán tự động chưa mở. Hãy liên hệ để nâng cấp.", 503, "not_configured");
   const amount = PLAN_PRICE.paidMonthlyVnd;
@@ -51,6 +51,7 @@ export async function startCheckout(args: { admin: SupabaseClient; workspaceId: 
       description: descriptionFor(orderCode),
       returnUrl: `${args.origin}/upgrade/return?order=${orderCode}`,
       cancelUrl: `${args.origin}/upgrade?cancelled=1`,
+      ...(args.expiresAt ? { expiredAt: Math.floor(args.expiresAt.getTime() / 1000) } : {}),
     });
     await args.admin.from("payments").update({ checkout_url: checkoutUrl }).eq("order_code", orderCode);
     return { checkoutUrl, orderCode };
@@ -97,8 +98,8 @@ export interface BillingJobs {
 }
 
 /**
- * Việc định kỳ (gọi từ cron báo cáo, mỗi 30 phút): hạ gói đã hết hạn, và nhắc chủ workspace gia hạn trước khi hết hạn `REMIND_DAYS` ngày
- * (mỗi kỳ hạn chỉ nhắc một lần).
+ * Việc định kỳ (gọi từ cron báo cáo, mỗi 30 phút): hạ gói đã hết hạn, và trước khi hết hạn `REMIND_DAYS` ngày thì gửi chủ workspace
+ * đang BẬT tự gia hạn một email kèm link thanh toán kỳ tiếp (mỗi kỳ hạn chỉ gửi một lần). Tắt tự gia hạn thì không gửi gì, gói chỉ hết hạn.
  */
 export async function runBillingJobs(args: {
   admin: SupabaseClient;
@@ -111,7 +112,7 @@ export async function runBillingJobs(args: {
   const horizon = new Date(args.now.getTime() + REMIND_DAYS * 86_400_000).toISOString();
   const { data: due, error } = await args.admin
     .from("workspaces")
-    .select("id, owner_id, name, plan_until, plan_reminded_for")
+    .select("id, owner_id, name, plan_until, plan_reminded_for, auto_renew")
     .eq("plan", "paid")
     .gt("plan_until", args.now.toISOString())
     .lte("plan_until", horizon);
@@ -119,6 +120,7 @@ export async function runBillingJobs(args: {
   let reminderFailed = 0;
   if (error) console.error("[billing] reminder query failed", error.message);
   for (const w of due ?? []) {
+    if (w.auto_renew === false) continue;
     if (w.plan_reminded_for && w.plan_reminded_for === w.plan_until) continue;
     const { data: owner } = await args.admin.auth.admin.getUserById(w.owner_id as string);
     const to = owner?.user?.email;
@@ -128,7 +130,11 @@ export async function runBillingJobs(args: {
     }
     const until = new Date(w.plan_until as string);
     const day = until.toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
-    const r = await args.sendMail(reminderMail(to, day, args.origin));
+    // Link thanh toán riêng cho kỳ tiếp, hết hạn đúng ngày gói hết; không tạo được (chưa có khoá PayOS...) thì dẫn về /upgrade.
+    const payUrl = await startCheckout({ admin: args.admin, workspaceId: w.id as string, userId: w.owner_id as string, origin: args.origin, expiresAt: until })
+      .then((c) => c.checkoutUrl)
+      .catch(() => undefined);
+    const r = await args.sendMail(reminderMail(to, day, args.origin, payUrl));
     if (!r.ok) {
       reminderFailed++;
       continue;

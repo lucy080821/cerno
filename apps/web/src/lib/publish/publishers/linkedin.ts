@@ -75,7 +75,9 @@ async function createPost(args: { post: PostRow; author: string; media: string; 
     commentary: littleText(post.caption, post.hashtags),
     visibility: o.success ? o.data.visibility : "PUBLIC",
     distribution: { feedDistribution: "MAIN_FEED", targetEntities: [], thirdPartyDistributionChannels: [] },
-    content: { media: { id: media, ...(args.title ? { title: args.title.slice(0, 200) } : {}) } },
+    content: media.includes(",")
+      ? { multiImage: { images: media.split(",").map((id) => ({ id })) } }
+      : { media: { id: media, ...(args.title ? { title: args.title.slice(0, 200) } : {}) } },
     lifecycleState: "PUBLISHED",
     isReshareDisabledByAuthor: false,
   };
@@ -169,6 +171,13 @@ async function mediaStatus(kind: "videos" | "images", urn: string, token: string
   }
 }
 
+/** Nhiều ảnh: sẵn sàng khi mọi ảnh sẵn sàng; một ảnh hỏng là hỏng; còn lại đợi (lỗi mạng cũng đợi). */
+async function imagesState(urns: string[], token: string, env: Record<string, string | undefined>, f: Fetch): Promise<"ready" | "waiting" | "failed" | "error"> {
+  const all = await Promise.all(urns.map((u) => mediaStatus("images", u, token, env, f)));
+  if (all.includes("failed")) return "failed";
+  return all.every((x) => x === "ready") ? "ready" : "waiting";
+}
+
 /** Hàm thuần: chuỗi trạng thái của LinkedIn → ready | waiting | failed. */
 export function mediaState(status: string | undefined): "ready" | "waiting" | "failed" {
   if (status === "AVAILABLE") return "ready";
@@ -178,29 +187,33 @@ export function mediaState(status: string | undefined): "ready" | "waiting" | "f
 
 export const linkedinPublisher: Publisher = {
   platform: "linkedin",
-  async publish({ post, video, file, accessToken, accountId, cover, env, f = fetch }) {
+  async publish({ post, video, file, extra = [], accessToken, accountId, cover, env, f = fetch }) {
     if (!accountId) return { state: "failed", retryable: false, message: "Chưa chọn tài khoản LinkedIn." };
     if (video.kind === "image") {
-      let urn: string;
-      try {
-        const res = await f(`${API}/images?action=initializeUpload`, {
-          method: "POST",
-          headers: headers(accessToken, env),
-          body: JSON.stringify({ initializeUploadRequest: { owner: `urn:li:person:${accountId}` } }),
-          signal: AbortSignal.timeout(30_000),
-        });
-        const json = await readJsonSafe<{ value?: { uploadUrl?: string; image?: string } } & LiError>(res);
-        if (!res.ok || !json?.value?.uploadUrl || !json.value.image) return liFailure(res.status, json);
-        urn = json.value.image;
-        const up = await f(json.value.uploadUrl, { method: "PUT", headers: { "content-type": file.mime || "image/jpeg" }, body: (await file.read(0, file.size)) as unknown as BodyInit, signal: AbortSignal.timeout(120_000) });
-        if (!up.ok) return liFailure(up.status, null);
-      } catch {
-        return networkFail("LinkedIn");
+      // Một ảnh hoặc carousel (`multiImage`): tải từng ảnh lên, `i:<urn>,<urn>...` đợi tới khi mọi ảnh sẵn sàng rồi mới tạo bài.
+      const urns: string[] = [];
+      for (const src of [file, ...extra]) {
+        try {
+          const res = await f(`${API}/images?action=initializeUpload`, {
+            method: "POST",
+            headers: headers(accessToken, env),
+            body: JSON.stringify({ initializeUploadRequest: { owner: `urn:li:person:${accountId}` } }),
+            signal: AbortSignal.timeout(30_000),
+          });
+          const json = await readJsonSafe<{ value?: { uploadUrl?: string; image?: string } } & LiError>(res);
+          if (!res.ok || !json?.value?.uploadUrl || !json.value.image) return liFailure(res.status, json);
+          urns.push(json.value.image);
+          const up = await f(json.value.uploadUrl, { method: "PUT", headers: { "content-type": src.mime || "image/jpeg" }, body: (await src.read(0, src.size)) as unknown as BodyInit, signal: AbortSignal.timeout(120_000) });
+          if (!up.ok) return liFailure(up.status, null);
+        } catch {
+          return networkFail("LinkedIn");
+        }
       }
-      const st = await mediaStatus("images", urn, accessToken, env, f);
+      const media = urns.join(",");
+      const st = await imagesState(urns, accessToken, env, f);
       if (st === "failed") return { state: "failed", retryable: true, message: "LinkedIn không xử lý được ảnh, sẽ thử lại." };
-      if (st !== "ready") return { state: "processing", publishRef: `i:${urn}` };
-      return createPost({ post: { ...post, publish_ref: `i:${urn}` }, author: accountId, media: urn, token: accessToken, env, f });
+      if (st !== "ready") return { state: "processing", publishRef: `i:${media}` };
+      return createPost({ post: { ...post, publish_ref: `i:${media}` }, author: accountId, media, token: accessToken, env, f });
     }
     const sec = Number(video.duration_sec);
     if (sec && sec < LI_VIDEO_MIN_SEC) return { state: "failed", retryable: false, message: `LinkedIn chỉ nhận video dài từ ${LI_VIDEO_MIN_SEC} giây.` };
@@ -218,7 +231,7 @@ export const linkedinPublisher: Publisher = {
     const kind = ref.startsWith("v:") ? "videos" : ref.startsWith("i:") ? "images" : null;
     if (!kind || !accountId) return { state: "failed", retryable: false, message: "Thiếu mã bài LinkedIn." };
     const urn = ref.slice(2);
-    const st = await mediaStatus(kind, urn, accessToken, env, f);
+    const st = kind === "images" ? await imagesState(urn.split(","), accessToken, env, f) : await mediaStatus(kind, urn, accessToken, env, f);
     if (st === "error" || st === "waiting") return { state: "processing", publishRef: ref };
     if (st === "failed") return { state: "failed", retryable: false, message: kind === "videos" ? "LinkedIn không xử lý được video." : "LinkedIn không xử lý được ảnh.", publishRef: ref };
     return createPost({ post, author: accountId, media: urn, title: kind === "videos" ? post.title : undefined, token: accessToken, env, f });

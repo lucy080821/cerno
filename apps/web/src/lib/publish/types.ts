@@ -228,6 +228,24 @@ export function coverOf(options: Record<string, unknown> | null | undefined): Po
 }
 
 /**
+ * Carousel và Story (không cần migration, lưu trong `options` của từng bài, mọi nền tảng):
+ * - `carousel`: mã các ảnh THƯ VIỆN đi kèm ảnh chính, theo thứ tự (tối đa `MAX_CAROUSEL - 1`), thành MỘT bài nhiều ảnh
+ *   (Facebook, Instagram, LinkedIn, TikTok). Chỉ áp cho bài ảnh.
+ * - `story`: đăng thành Story (Facebook Page, Instagram), ảnh hoặc video dọc, không có chữ bài. Không đi cùng carousel.
+ */
+export const MAX_CAROUSEL = 10;
+export const STORY_PLATFORMS: readonly Platform[] = ["facebook", "instagram"];
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const CarouselIds = z.array(z.string().regex(UUID_RE)).max(MAX_CAROUSEL - 1);
+
+/** Ảnh phụ của carousel (không gồm ảnh chính); không hợp lệ thì rỗng. */
+export function carouselOf(options: Record<string, unknown> | null | undefined): string[] {
+  const r = CarouselIds.safeParse(options?.carousel);
+  return r.success ? r.data : [];
+}
+export const isStory = (options: Record<string, unknown> | null | undefined): boolean => options?.story === true;
+
+/**
  * Ảnh bìa người dùng đã chọn cho MỘT video (để hiện ở thư viện thay cho khung hình tự động): lấy ảnh `cover.path` của bài
  * theo thứ tự YouTube → Facebook → LinkedIn → TikTok, bỏ bài đã huỷ. Chỉ nhận đường dẫn nằm trong thư mục `covers/` của đúng workspace.
  */
@@ -279,6 +297,11 @@ export const PostDraft = z
     const opt = d.platform === "youtube" ? YoutubeOptions : d.platform === "tiktok" ? TiktokOptions : d.platform === "linkedin" ? LinkedinOptions : null;
     if (d.options.cover !== undefined && !PostCover.safeParse(d.options.cover).success)
       ctx.addIssue({ code: "custom", message: "Ảnh bìa không hợp lệ", path: ["options", "cover"] });
+    if (d.options.carousel !== undefined) {
+      const c = CarouselIds.safeParse(d.options.carousel);
+      if (!c.success || new Set(c.data).size !== c.data.length) ctx.addIssue({ code: "custom", message: "Danh sách ảnh carousel không hợp lệ", path: ["options", "carousel"] });
+    }
+    if (d.options.story !== undefined && typeof d.options.story !== "boolean") ctx.addIssue({ code: "custom", message: "Tuỳ chọn Story không hợp lệ", path: ["options", "story"] });
     if (opt && !opt.safeParse(d.options).success) ctx.addIssue({ code: "custom", message: "Tuỳ chọn không hợp lệ", path: ["options"] });
     if (d.platform === "tiktok" && d.caption.length > LIMITS.tiktokCaption) ctx.addIssue({ code: "custom", message: "Caption quá dài", path: ["caption"] });
     if (d.platform === "facebook" && d.caption.length > LIMITS.facebookCaption) ctx.addIssue({ code: "custom", message: "Caption quá dài", path: ["caption"] });
@@ -301,6 +324,9 @@ export function readinessErrors(d: Pick<PostDraft, "platform" | "connectionId" |
   const errs: string[] = [];
   if (!PLATFORM_MEDIA[d.platform].includes(kind)) errs.push(kind === "image" ? `${PLATFORM_NAME[d.platform]} không nhận đăng ảnh qua API` : `${PLATFORM_NAME[d.platform]} không nhận đăng video qua API`);
   if (!d.connectionId) errs.push("Chưa chọn tài khoản");
+  if (isStory(d.options) && !STORY_PLATFORMS.includes(d.platform)) errs.push(`${PLATFORM_NAME[d.platform]} không có Story qua API`);
+  if (isStory(d.options) && carouselOf(d.options).length) errs.push("Story không đăng được nhiều ảnh, hãy bỏ carousel hoặc bỏ Story");
+  if (carouselOf(d.options).length && kind !== "image") errs.push("Carousel chỉ dùng cho bài ảnh");
   if (d.platform === "youtube" && !d.title.trim()) errs.push("YouTube cần tiêu đề");
   if (d.platform === "tiktok") {
     const o = TiktokOptions.safeParse(d.options);

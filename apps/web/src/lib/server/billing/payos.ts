@@ -30,6 +30,8 @@ export interface PaymentRequest {
   description: string;
   returnUrl: string;
   cancelUrl: string;
+  /** Hạn link (giây Unix); không nằm trong chữ ký. Bỏ trống = mặc định của PayOS. */
+  expiredAt?: number;
 }
 
 export class PayosError extends Error {}

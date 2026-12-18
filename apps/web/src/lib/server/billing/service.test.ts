@@ -71,4 +71,10 @@ describe("email nhắc gia hạn", () => {
     expect(m.text).toContain("https://cerno.cloud/upgrade");
     expect(m.html).toContain("English version");
   });
+  it("có link thanh toán riêng thì email dùng link đó thay vì trang /upgrade", () => {
+    const m = reminderMail("a@example.com", "15/01/2027", "https://cerno.cloud", "https://pay.example/abc");
+    expect(m.text).toContain("https://pay.example/abc");
+    expect(m.text).not.toContain("cerno.cloud/upgrade");
+    expect(m.text).toContain("tự gia hạn");
+  });
 });

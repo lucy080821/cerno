@@ -110,7 +110,7 @@ export async function creatorInfo(accessToken: string, f: Fetch = fetch): Promis
 
 export const tiktokPublisher: Publisher = {
   platform: "tiktok",
-  async publish({ post, video, file, accessToken, f = fetch }) {
+  async publish({ post, video, file, extra, accessToken, f = fetch }) {
     if (!post.consent_at) return { state: "failed", retryable: false, message: "Chưa có sự đồng ý gửi nội dung lên TikTok." };
     const o = TiktokOptions.safeParse(post.options ?? {});
     if (!o.success || !o.data.privacy_level) return { state: "failed", retryable: false, message: "Chưa chọn ai được xem video trên TikTok." };
@@ -118,7 +118,10 @@ export const tiktokPublisher: Publisher = {
     if ("error" in info) return { state: "failed", retryable: true, message: info.error };
     if (!info.privacyOptions.includes(o.data.privacy_level))
       return { state: "failed", retryable: false, message: "Quyền xem đã chọn không có trong lựa chọn TikTok cho phép (app chưa duyệt chỉ cho 'Chỉ mình tôi')." };
-    if (video.kind === "image") return publishPhoto(post, o.data, info, file.publicUrl ? await file.publicUrl().catch(() => null) : null, accessToken, f);
+    if (video.kind === "image") {
+      const urls = await Promise.all([file, ...(extra ?? [])].map((x) => (x.publicUrl ? x.publicUrl().catch(() => null) : null)));
+      return publishPhoto(post, o.data, info, urls.every((u): u is string => !!u) ? urls : null, accessToken, f);
+    }
     if (info.maxDurationSec && video.duration_sec && video.duration_sec > info.maxDurationSec)
       return { state: "failed", retryable: false, message: `Video dài ${Math.round(video.duration_sec)} giây, TikTok chỉ cho tài khoản này tối đa ${info.maxDurationSec} giây.` };
 
@@ -222,8 +225,8 @@ export function photoTitle(title: string, caption: string): string {
  * Bài ẢNH (photo mode) của TikTok: chỉ nhận PULL_FROM_URL từ tên miền/tiền tố URL đã xác minh trong TikTok Developer, nên ảnh đi qua
  * link proxy có chữ ký trên tên miền Cerno (`/api/publish/media/<mã>`). Theo dõi trạng thái bằng cùng `status/fetch` như video.
  */
-async function publishPhoto(post: { title: string; caption: string; hashtags: string[] }, o: TiktokOptions, info: CreatorInfo, url: string | null, accessToken: string, f: Fetch): Promise<PublishResult> {
-  if (!url) return { state: "failed", retryable: false, message: "Máy chủ chưa có địa chỉ https công khai (NEXT_PUBLIC_SITE_URL) nên chưa đăng được ảnh lên TikTok." };
+async function publishPhoto(post: { title: string; caption: string; hashtags: string[] }, o: TiktokOptions, info: CreatorInfo, urls: string[] | null, accessToken: string, f: Fetch): Promise<PublishResult> {
+  if (!urls) return { state: "failed", retryable: false, message: "Máy chủ chưa có địa chỉ https công khai (NEXT_PUBLIC_SITE_URL) nên chưa đăng được ảnh lên TikTok." };
   try {
     const { res, json } = await ttPost<{ publish_id?: string }>(
       `${API}/post/publish/content/init/`,
@@ -238,7 +241,7 @@ async function publishPhoto(post: { title: string; caption: string; hashtags: st
           brand_content_toggle: o.brand_content_toggle,
           brand_organic_toggle: o.brand_organic_toggle,
         },
-        source_info: { source: "PULL_FROM_URL", photo_cover_index: 0, photo_images: [url] },
+        source_info: { source: "PULL_FROM_URL", photo_cover_index: 0, photo_images: urls },
         post_mode: "DIRECT_POST",
         media_type: "PHOTO",
       },

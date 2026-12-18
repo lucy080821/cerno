@@ -1,5 +1,6 @@
 "use client";
 
+import { CarouselStory } from "./CarouselStory";
 import { CaptionEditor } from "./CaptionEditor";
 import { PlatformIcon } from "./PlatformIcon";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -601,6 +602,7 @@ export function Composer({
                     <div className={s.row}>
                       <button className={s.link} onClick={copyCaption}>Sao chép caption sang tab khác</button>
                     </div>
+                    {active !== "youtube" && <CarouselStory platform={active} kind={kind} video={video} options={d.options} onChange={(o) => opt(active, o)} />}
                     {active === "youtube" && <YoutubeOptionsForm options={d.options} connectionId={d.connectionId} onChange={(o) => opt("youtube", o)} onGoTab={onGoTab} />}
                     {active === "youtube" && !isImage && <YoutubeFunnel key={video.id} video={video} options={d.options} onChange={(o) => opt("youtube", o)} />}
                     {active === "linkedin" && (

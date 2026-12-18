@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { PLATFORM_MEDIA, PLATFORM_NAME, PLATFORM_PROVIDER, type MediaKind, coverOf, isEditable, nativeScheduleAt, readinessErrors, type PostDraft, type PostItem, type PostStatus } from "@/lib/publish/types";
+import { PLATFORM_MEDIA, PLATFORM_NAME, PLATFORM_PROVIDER, type MediaKind, carouselOf, coverOf, isEditable, nativeScheduleAt, readinessErrors, type PostDraft, type PostItem, type PostStatus } from "@/lib/publish/types";
 import { checkProcessing, publishOne, remoteAction } from "@/lib/publish/run-due";
 import type { PostRow } from "@/lib/publish/publishers/types";
 import { liveRunDeps } from "./live";
@@ -88,6 +88,12 @@ export async function upsertPosts(
     }
     const cover = coverOf(d.options);
     if (cover?.path && !cover.path.startsWith(`${workspaceId}/covers/${videoId}-`)) throw new PostError("Ảnh bìa không hợp lệ.");
+    const extras = carouselOf(d.options);
+    if (extras.length) {
+      if (extras.includes(videoId)) throw new PostError("Ảnh chính đã nằm trong carousel, hãy bỏ trùng.");
+      const { data: imgs } = await admin.from("social_videos").select("id").in("id", extras).eq("workspace_id", workspaceId).eq("kind", "image").eq("status", "ready");
+      if ((imgs?.length ?? 0) !== extras.length) throw new PostError("Có ảnh trong carousel không tồn tại hoặc chưa tải xong.");
+    }
     if (args.now || d.scheduledAt) {
       const errs = readinessErrors(d, kind);
       if (errs.length) throw new PostError(errs.join(". "));

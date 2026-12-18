@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Brand } from "@/components/Brand";
 import { LangSwitch } from "@/components/i18n/LangSwitch";
 import legal from "@/components/legal/legal.module.css";
+import { AutoRenew } from "@/components/upgrade/AutoRenew";
 import { CheckoutButton } from "@/components/upgrade/CheckoutButton";
 import u from "@/components/upgrade/upgrade.module.css";
 import { MAX_IMAGE_BYTES, MAX_SOCIAL_IMAGES, MAX_SOCIAL_VIDEOS, MAX_VIDEO_BYTES, PLAN_LIMITS, PLAN_PRICE } from "@/lib/limits";
@@ -93,6 +94,8 @@ export default function UpgradePage() {
           </p>
         </div>
 
+        <AutoRenew />
+
         <div className={u.plans}>
           <section className={u.plan} aria-label="Gói Miễn phí">
             <h2>Miễn phí</h2>
@@ -105,7 +108,7 @@ export default function UpgradePage() {
             <span className={u.ribbon}>Dành cho người quản lý nhiều kênh</span>
             <h2>Trả phí</h2>
             <p className={u.price}>{price}</p>
-            <p className={u.per}>mỗi tháng, trả trước theo tháng, không tự trừ tiền</p>
+            <p className={u.per}>mỗi tháng, trả trước theo tháng, tự gia hạn bằng link chuyển khoản, huỷ lúc nào cũng được</p>
             <ul>{paidHas.map((t) => <li key={t}>{t}</li>)}</ul>
             <CheckoutButton fallbackHref={contact} priceText={price} />
           </section>
@@ -143,7 +146,7 @@ export default function UpgradePage() {
 
         <h2 className={u.cmpTitle}>Thanh toán</h2>
         <p className={u.fine}>
-          Thanh toán qua chuyển khoản hoặc quét mã QR (PayOS), trả trước theo tháng. Hết hạn thì workspace tự về gói Miễn phí: media và kênh đã có
+          Thanh toán qua chuyển khoản hoặc quét mã QR (PayOS), trả trước theo tháng. Bật tự gia hạn thì trước hạn 3 ngày Cerno gửi email kèm link chuyển khoản kỳ tiếp (ngân hàng không cho tự trừ tiền); tắt lúc nào cũng được và gói vẫn dùng đến hết hạn. Hết hạn thì workspace tự về gói Miễn phí: media và kênh đã có
           được giữ nguyên, chỉ không thêm được kênh mới hoặc tải thêm khi đã vượt hạn mức. Chỉ chủ workspace nâng cấp được.
         </p>
 

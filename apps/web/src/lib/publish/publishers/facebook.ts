@@ -1,5 +1,5 @@
 import { graphBase, graphVersion } from "@/lib/oauth/facebook";
-import { composeCaption, postFormat } from "../types";
+import { composeCaption, isStory, postFormat } from "../types";
 import { count, networkFail, readJsonSafe, type Fetch, type PublishResult, type Publisher } from "./types";
 
 /**
@@ -109,10 +109,15 @@ async function publishLong(args: { caption: string; hashtags: string[]; title: s
 
 export const facebookPublisher: Publisher = {
   platform: "facebook",
-  async publish({ post, video, file, accessToken, accountId, env, cover, scheduleAt, f = fetch }) {
+  async publish({ post, video, file, extra = [], accessToken, accountId, env, cover, scheduleAt, f = fetch }) {
     if (!accountId) return { state: "failed", retryable: false, message: "Chưa chọn Fanpage." };
-    if (video.kind === "image") return publishPhoto(post.caption, post.hashtags, graphBase(env), accountId, file, accessToken, f);
-    if (postFormat("facebook", { durationSec: video.duration_sec, width: video.width ?? null, height: video.height ?? null }) === "long") {
+    const story = isStory(post.options);
+    if (video.kind === "image") {
+      if (story) return publishPhotoStory(graphBase(env), accountId, file, accessToken, f);
+      if (extra.length) return publishCarousel(post.caption, post.hashtags, graphBase(env), accountId, [file, ...extra], accessToken, f);
+      return publishPhoto(post.caption, post.hashtags, graphBase(env), accountId, file, accessToken, f);
+    }
+    if (!story && postFormat("facebook", { durationSec: video.duration_sec, width: video.width ?? null, height: video.height ?? null }) === "long") {
       let url: string;
       try {
         url = await file.signedUrl();
@@ -130,7 +135,7 @@ export const facebookPublisher: Publisher = {
       if (scheduleAt) return { state: "scheduled", remoteId: id, url: fbVideoUrl(id), publishRef: r.publishRef, notice: coverNote };
       return coverNote ? { ...r, notice: coverNote } : r;
     }
-    const reels = `${graphBase(env)}/${encodeURIComponent(accountId)}/video_reels`;
+    const reels = `${graphBase(env)}/${encodeURIComponent(accountId)}/${story ? "video_stories" : "video_reels"}`;
     let videoId: string;
     try {
       const res = await f(reels, {
@@ -160,11 +165,11 @@ export const facebookPublisher: Publisher = {
     }
     // Ảnh bìa đặt TRƯỚC khi xuất bản (sau đó Facebook có thể khoá ảnh của Reel). Lỗi không làm hỏng bài.
     let coverNote: string | null = null;
-    if (cover) {
+    if (cover && !story) {
       const bytes = await cover().catch(() => null);
       coverNote = bytes ? await setFacebookThumbnail(graphBase(env), videoId, bytes, accessToken, f) : "Không đọc được ảnh bìa đã chọn, Facebook dùng ảnh tự động.";
     }
-    const r = await finish(post.caption, post.hashtags, reels, videoId, accessToken, f, scheduleAt);
+    const r = await finish(post.caption, post.hashtags, reels, videoId, accessToken, f, scheduleAt, story);
     if (scheduleAt && r.state === "processing")
       return { state: "scheduled", remoteId: videoId, url: `https://www.facebook.com/reel/${videoId}`, publishRef: videoId, notice: coverNote };
     return coverNote && r.state === "processing" ? { ...r, notice: coverNote } : r;
@@ -195,6 +200,7 @@ export const facebookPublisher: Publisher = {
         json?.status?.uploading_phase?.status === "complete" &&
         (!ph || ph === "not_started") &&
         json?.status?.publishing_phase?.publish_status !== "scheduled" &&
+        !isStory(post.options) &&
         accountId
       ) {
         return finish(post.caption, post.hashtags, `${graphBase(env)}/${encodeURIComponent(accountId)}/video_reels`, videoId, accessToken, f);
@@ -310,9 +316,10 @@ export async function setFacebookThumbnail(base: string, videoId: string, bytes:
   return "Chưa đặt được ảnh bìa trên Facebook. Bạn có thể đổi ảnh bìa của Reel trong Meta Business Suite.";
 }
 
-async function finish(caption: string, hashtags: string[], reels: string, videoId: string, accessToken: string, f: typeof fetch, scheduleAt?: number | null): Promise<PublishResult> {
+async function finish(caption: string, hashtags: string[], reels: string, videoId: string, accessToken: string, f: typeof fetch, scheduleAt?: number | null, story = false): Promise<PublishResult> {
   try {
-    const params = new URLSearchParams({
+    // Story không có chữ bài và không hẹn giờ: chỉ cần chốt phiên tải lên.
+    const params = story ? new URLSearchParams({ upload_phase: "finish", video_id: videoId, access_token: accessToken }) : new URLSearchParams({
       upload_phase: "finish",
       video_id: videoId,
       video_state: scheduleAt ? "SCHEDULED" : "PUBLISHED",
@@ -320,7 +327,7 @@ async function finish(caption: string, hashtags: string[], reels: string, videoI
       access_token: accessToken,
     });
     // Hẹn giờ của Facebook: Reel tự công khai vào mốc này (giây Unix). CHƯA kiểm với Page thật.
-    if (scheduleAt) params.set("scheduled_publish_time", String(Math.floor(scheduleAt / 1000)));
+    if (scheduleAt && !story) params.set("scheduled_publish_time", String(Math.floor(scheduleAt / 1000)));
     const res = await f(reels, {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -332,5 +339,66 @@ async function finish(caption: string, hashtags: string[], reels: string, videoI
     return { state: "processing", publishRef: videoId };
   } catch {
     return { ...(networkFail("Facebook") as Extract<PublishResult, { state: "failed" }>), publishRef: videoId };
+  }
+}
+
+/** Tải MỘT ảnh lên Page ở dạng CHƯA đăng (`published=false`), trả mã ảnh. Facebook tự tải ảnh từ link có chữ ký. */
+async function uploadUnpublishedPhoto(base: string, pageId: string, file: { signedUrl(): Promise<string> }, accessToken: string, f: Fetch): Promise<{ id: string } | PublishResult> {
+  const res = await f(`${base}/${encodeURIComponent(pageId)}/photos`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ url: await file.signedUrl(), published: "false", access_token: accessToken }),
+    signal: AbortSignal.timeout(60_000),
+  });
+  const json = await readJsonSafe<{ id?: string } & GraphError>(res);
+  if (!res.ok || !json?.id) return fbFailure(res.status, json, null, true);
+  return { id: json.id };
+}
+
+/**
+ * Bài NHIỀU ẢNH (carousel) lên Page: tải từng ảnh ở dạng chưa đăng rồi `POST /{page}/feed` với `attached_media`. Ảnh chưa đăng nếu bước
+ * cuối lỗi thì không hiện ở đâu, nên thử lại không gây đăng trùng. CHƯA kiểm với Page thật.
+ */
+export async function publishCarousel(caption: string, hashtags: string[], base: string, pageId: string, files: { signedUrl(): Promise<string> }[], accessToken: string, f: Fetch): Promise<PublishResult> {
+  try {
+    const ids: string[] = [];
+    for (const file of files) {
+      const r = await uploadUnpublishedPhoto(base, pageId, file, accessToken, f);
+      if ("state" in r) return r;
+      ids.push(r.id);
+    }
+    const params = new URLSearchParams({ message: composeCaption(caption, hashtags).slice(0, 2200), access_token: accessToken });
+    ids.forEach((id, i) => params.set(`attached_media[${i}]`, JSON.stringify({ media_fbid: id })));
+    const res = await f(`${base}/${encodeURIComponent(pageId)}/feed`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: params,
+      signal: AbortSignal.timeout(60_000),
+    });
+    const json = await readJsonSafe<{ id?: string } & GraphError>(res);
+    if (!res.ok || !json?.id) return fbFailure(res.status, json, null, true);
+    return { state: "published", remoteId: json.id, url: `https://www.facebook.com/${encodeURIComponent(json.id)}` };
+  } catch {
+    return networkFail("Facebook");
+  }
+}
+
+/** Story ẢNH của Page: ảnh chưa đăng → `POST /{page}/photo_stories` với `photo_id`. CHƯA kiểm với Page thật. */
+export async function publishPhotoStory(base: string, pageId: string, file: { signedUrl(): Promise<string> }, accessToken: string, f: Fetch): Promise<PublishResult> {
+  try {
+    const up = await uploadUnpublishedPhoto(base, pageId, file, accessToken, f);
+    if ("state" in up) return up;
+    const res = await f(`${base}/${encodeURIComponent(pageId)}/photo_stories`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ photo_id: up.id, access_token: accessToken }),
+      signal: AbortSignal.timeout(60_000),
+    });
+    const json = await readJsonSafe<{ success?: boolean; post_id?: string } & GraphError>(res);
+    if (!res.ok || json?.success === false || json?.error) return fbFailure(res.status, json, null, true);
+    const id = json?.post_id ?? up.id;
+    return { state: "published", remoteId: id, url: `https://www.facebook.com/${encodeURIComponent(pageId)}/` };
+  } catch {
+    return networkFail("Facebook");
   }
 }

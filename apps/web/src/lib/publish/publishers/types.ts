@@ -86,6 +86,8 @@ export interface PublishArgs {
   /** Tên tài khoản (vd username TikTok) để dựng link bài. */
   accountId?: string | null;
   file: VideoSource;
+  /** Carousel: các ảnh còn lại theo thứ tự (sau `file`). Rỗng/không có = bài một ảnh. */
+  extra?: VideoSource[];
   /** Ảnh bìa JPEG người dùng chọn (YouTube, Facebook). Không có = để nền tảng tự chọn. */
   cover?: (() => Promise<Uint8Array | null>) | null;
   env: Record<string, string | undefined>;

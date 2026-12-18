@@ -1,5 +1,5 @@
 import { igBase } from "@/lib/oauth/instagram";
-import { IG_VIDEO_MAX_SEC, IG_VIDEO_MIN_SEC, LIMITS, composeCaption, coverOf } from "../types";
+import { IG_VIDEO_MAX_SEC, IG_VIDEO_MIN_SEC, LIMITS, composeCaption, coverOf, isStory } from "../types";
 import { count, networkFail, readJsonSafe, type Fetch, type PostRow, type PublishResult, type Publisher } from "./types";
 
 /**
@@ -100,11 +100,12 @@ async function advance(base: string, userId: string, containerId: string, token:
 
 export const instagramPublisher: Publisher = {
   platform: "instagram",
-  async publish({ post, video, file, accessToken, accountId, env, f = fetch }) {
+  async publish({ post, video, file, extra = [], accessToken, accountId, env, f = fetch }) {
     if (!accountId) return { state: "failed", retryable: false, message: "Chưa chọn tài khoản Instagram." };
     const base = igBase(env);
     const image = video.kind === "image";
-    if (!image && video.duration_sec !== null && (video.duration_sec < IG_VIDEO_MIN_SEC || video.duration_sec > IG_VIDEO_MAX_SEC + 0.5))
+    const story = isStory(post.options);
+    if (!image && !story && video.duration_sec !== null && (video.duration_sec < IG_VIDEO_MIN_SEC || video.duration_sec > IG_VIDEO_MAX_SEC + 0.5))
       return { state: "failed", retryable: false, message: "Instagram chỉ nhận video từ 3 giây tới 15 phút." };
     const caption = composeCaption(post.caption, post.hashtags).slice(0, LIMITS.instagramCaption);
     let url: string;
@@ -114,7 +115,27 @@ export const instagramPublisher: Publisher = {
       return { state: "failed", retryable: true, message: "Không tạo được link tải file cho Instagram, sẽ thử lại." };
     }
     const params: Record<string, string> = { caption, access_token: accessToken };
-    if (image) params.image_url = url;
+    if (story) {
+      // Story: không có caption; ảnh hoặc video dọc (video qua `video_url`, xử lý vài chục giây).
+      delete params.caption;
+      params.media_type = "STORIES";
+      params[image ? "image_url" : "video_url"] = url;
+    } else if (image && extra.length) {
+      // Carousel: mỗi ảnh một container con (`is_carousel_item`), rồi container cha `CAROUSEL` mang caption.
+      const ids: string[] = [];
+      try {
+        const urls = [url, ...(await Promise.all(extra.map((e) => e.signedUrl())))];
+        for (const u of urls) {
+          const { res, json } = await igPost<{ id?: string }>(`${base}/${encodeURIComponent(accountId)}/media`, { image_url: u, is_carousel_item: "true", access_token: accessToken }, f);
+          if (!res.ok || !json?.id) return igFailure(res.status, json);
+          ids.push(json.id);
+        }
+      } catch {
+        return networkFail("Instagram");
+      }
+      params.media_type = "CAROUSEL";
+      params.children = ids.join(",");
+    } else if (image) params.image_url = url;
     else {
       params.media_type = "REELS";
       params.video_url = url;

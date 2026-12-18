@@ -1,4 +1,4 @@
-import { coverOf, type Platform, type PostStats } from "./types";
+import { carouselOf, coverOf, type Platform, type PostStats } from "./types";
 import type { PostRow, Publisher, PublishResult, VideoRow, VideoSource } from "./publishers/types";
 
 /**
@@ -198,13 +198,21 @@ export async function publishOne(post: PostRow, deps: RunDeps, opts: { scheduleA
   const source = video ? deps.source(video, { subtitled: wantsSubtitled }) : null;
   if (!video || !source) return fail(video?.kind === "image" ? "Không tìm thấy file ảnh (có thể đã bị xoá)." : "Không tìm thấy file video (có thể đã bị xoá).", false);
 
+  // Carousel: nạp các ảnh phụ theo đúng thứ tự; thiếu một ảnh (đã xoá khỏi thư viện) thì báo lỗi, không đăng thiếu.
+  const extra: VideoSource[] = [];
+  for (const id of carouselOf(post.options)) {
+    const ev = await deps.video(id);
+    const es = ev && ev.kind === "image" ? deps.source(ev) : null;
+    if (!es) return fail("Một ảnh trong carousel không còn trong thư viện. Hãy bỏ ảnh đó khỏi bài rồi thử lại.", false);
+    extra.push(es);
+  }
   const coverPath = coverOf(post.options)?.path;
   const cover = coverPath && deps.cover ? () => deps.cover!(coverPath) : null;
-  let r = await publisher.publish({ post, video, accessToken: token, accountId: conn.accountId, file: source, cover, env: deps.env, scheduleAt });
+  let r = await publisher.publish({ post, video, accessToken: token, accountId: conn.accountId, file: source, extra, cover, env: deps.env, scheduleAt });
   if (r.state === "failed" && r.auth && !r.publishRef) {
     try {
       token = await deps.token(conn.id, true);
-      r = await publisher.publish({ post, video, accessToken: token, accountId: conn.accountId, file: source, cover, env: deps.env, scheduleAt });
+      r = await publisher.publish({ post, video, accessToken: token, accountId: conn.accountId, file: source, extra, cover, env: deps.env, scheduleAt });
     } catch (e) {
       r = { state: "failed", retryable: !isRevoked(e), message: errMessage(e, post.platform) };
     }

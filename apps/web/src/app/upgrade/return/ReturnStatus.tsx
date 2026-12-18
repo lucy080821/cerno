@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import legal from "@/components/legal/legal.module.css";
+import u from "@/components/upgrade/upgrade.module.css";
 
 type Status = "checking" | "pending" | "paid" | "failed" | "error";
 
@@ -58,8 +59,12 @@ export function ReturnStatus({ order }: { order: string }) {
         </>
       ) : status === "paid" ? (
         <>
-          <h1>Đã nâng cấp gói Trả phí</h1>
-          <p>Cảm ơn bạn. Gói Trả phí đang dùng đến {day || "—"}. Trước khi hết hạn, Cerno sẽ gửi email nhắc gia hạn.</p>
+          <svg className={u.tick} viewBox="0 0 52 52" width="96" height="96" role="img" aria-label="Thanh toán thành công">
+            <circle className={u.tickCircle} cx="26" cy="26" r="24" fill="none" />
+            <path className={u.tickCheck} d="M14 27l8 8 16-17" fill="none" />
+          </svg>
+          <h1 className={u.tickTitle}>Thanh toán thành công</h1>
+          <p>Cảm ơn bạn. Gói Trả phí đang dùng đến {day || "—"}. Trước khi hết hạn, Cerno sẽ gửi email kèm link gia hạn (bật hoặc tắt tự gia hạn ở trang Gói).</p>
           <p><Link href="/overview">Về trang tổng quan</Link></p>
         </>
       ) : status === "failed" ? (
