@@ -362,6 +362,8 @@ export const EN_MEDIA: Dict = {
   "Công cụ dòng thời gian": "Timeline tools",
   "Tách tại vạch": "Split at playhead",
   "Xoá đoạn đang chọn": "Delete the selected clip",
+  "Chuyển sang giao diện sáng": "Switch to light theme",
+  "Chuyển sang giao diện tối": "Switch to dark theme",
   "Lật ngang đoạn đang chọn": "Flip the selected clip horizontally",
   "Xoay 90 độ": "Rotate 90 degrees",
   "Xoay 90° đoạn đang chọn": "Rotate the selected clip 90°",

@@ -139,3 +139,9 @@ html[lang="en"] [data-vi-only] { display: none; }
   --brand-gradient: linear-gradient(135deg, #3b82f6, #2563eb);
   --bar-accent-rgb: 59, 130, 246;
 }
+
+/* Giao diện tối: đảo màu cả trang (mọi module CSS đều khai báo màu sáng), rồi đảo lại ảnh/video để giữ đúng màu gốc. */
+html[data-theme="dark"] { filter: invert(1) hue-rotate(180deg); background: #fff; }
+html[data-theme="dark"] img, html[data-theme="dark"] video, html[data-theme="dark"] canvas { filter: invert(1) hue-rotate(180deg); }
+.themeBtn { width: 34px; height: 34px; border-radius: 10px; border: 1px solid #e4e6ef; background: #fff; color: #5d6782; font-size: 16px; cursor: pointer; }
+.themeBtn:hover { color: #3b82f6; border-color: #bfdbfe; }
