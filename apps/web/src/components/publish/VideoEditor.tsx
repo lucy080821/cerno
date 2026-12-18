@@ -362,6 +362,11 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         undo();
+      } else if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        if (selText && project?.texts.some((x) => x.id === selText)) { commit((p) => removeText(p, selText)); setSelText(null); }
+        else if (selBroll && project?.broll.some((x) => x.id === selBroll)) { commit((p) => removeBroll(p, selBroll)); setSelBroll(null); }
+        else removeSelectedClip();
       } else if (e.key === "Escape") {
         onClose();
       }
