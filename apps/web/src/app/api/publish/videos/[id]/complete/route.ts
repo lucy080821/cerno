@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES } from "@/lib/limits";
 import { guard, jsonError, readJson } from "@/lib/server/publish/http";
+import { checkStorageRoom } from "@/lib/server/publish/quota";
 import { headBytes, objectSize, removeObjects, storedSize, thumbPath } from "@/lib/server/publish/storage";
 import { isJpeg } from "@/lib/publish/frames";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -40,6 +41,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     await removeObjects(admin, [row.storage_path as string]);
     await admin.from("social_videos").delete().eq("id", id);
     return jsonError("Video vượt dung lượng cho phép.", 413);
+  }
+  // Hạn mức theo gói tính theo dung lượng THẬT: `upload-url` chỉ tin số byte do trình duyệt khai nên khai thấp rồi tải lớn là lách được.
+  if (row.status !== "ready") {
+    const full = await checkStorageRoom(admin, auth.workspaceId, size);
+    if (full) {
+      await removeObjects(admin, [row.storage_path as string, thumbPath(auth.workspaceId, id)]);
+      await admin.from("social_videos").delete().eq("id", id);
+      return jsonError(full.message, 403, { code: full.code });
+    }
   }
   // Ảnh phải đúng là JPEG (không tin loại MIME trình duyệt gửi): nền tảng nhận ảnh qua link sẽ đọc file này như ảnh.
   if (row.kind === "image") {

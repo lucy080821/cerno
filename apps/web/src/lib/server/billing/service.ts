@@ -131,11 +131,11 @@ export async function runBillingJobs(args: {
     const until = new Date(w.plan_until as string);
     const day = until.toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
     // Link thanh toán riêng cho kỳ tiếp, hết hạn đúng ngày gói hết; không tạo được (chưa có khoá PayOS...) thì dẫn về /upgrade.
-    const payUrl = await startCheckout({ admin: args.admin, workspaceId: w.id as string, userId: w.owner_id as string, origin: args.origin, expiresAt: until })
-      .then((c) => c.checkoutUrl)
-      .catch(() => undefined);
-    const r = await args.sendMail(reminderMail(to, day, args.origin, payUrl));
+    const order = await startCheckout({ admin: args.admin, workspaceId: w.id as string, userId: w.owner_id as string, origin: args.origin, expiresAt: until }).catch(() => null);
+    const r = await args.sendMail(reminderMail(to, day, args.origin, order?.checkoutUrl));
     if (!r.ok) {
+      // Gửi lỗi thì lượt cron sau tạo đơn mới: huỷ đơn này để không dồn đơn treo (mỗi 30 phút một đơn).
+      if (order) await args.admin.from("payments").update({ status: "cancelled" }).eq("order_code", order.orderCode).eq("status", "pending");
       reminderFailed++;
       continue;
     }

@@ -3,7 +3,12 @@ import { sign } from "@/lib/billing/payos-core";
 
 vi.mock("server-only", () => ({}));
 
-const { handleWebhook } = await import("./service");
+vi.mock("./payos", () => ({
+  payosConfig: async () => ({ clientId: "c", apiKey: "k", checksumKey: "k" }),
+  PayosError: class extends Error {},
+  createPaymentLink: vi.fn(async (_c: unknown, r: { orderCode: number }) => ({ checkoutUrl: `https://pay.example/${r.orderCode}` })),
+}));
+const { handleWebhook, runBillingJobs } = await import("./service");
 const { reminderMail } = await import("./reminder-mail");
 
 const CFG = { clientId: "c", apiKey: "k", checksumKey: "checksum-test" };
@@ -76,5 +81,74 @@ describe("email nhắc gia hạn", () => {
     expect(m.text).toContain("https://pay.example/abc");
     expect(m.text).not.toContain("cerno.cloud/upgrade");
     expect(m.text).toContain("tự gia hạn");
+  });
+});
+
+/** DB giả cho runBillingJobs: workspaces sắp hết hạn, ghi lại đơn tạo mới, đơn bị huỷ và mốc đã nhắc. */
+function billingAdmin(workspaces: Record<string, unknown>[]) {
+  const orders: number[] = [];
+  const cancelled: number[] = [];
+  const reminded: unknown[] = [];
+  const admin = {
+    rpc: async () => ({ data: 0, error: null }),
+    auth: { admin: { getUserById: async () => ({ data: { user: { email: "o@example.com" } } }) } },
+    from: (table: string) => {
+      if (table === "payments") {
+        return {
+          insert: async (row: { order_code: number }) => (orders.push(row.order_code), { error: null }),
+          update: (patch: { status?: string; checkout_url?: string }) => ({
+            eq: (_k: string, code: number) => ({
+              eq: async () => (patch.status === "cancelled" && cancelled.push(code), { error: null }),
+              then: (r: (v: unknown) => void) => r({ error: null }),
+            }),
+          }),
+        };
+      }
+      const q: Record<string, unknown> = {};
+      q.select = () => q;
+      q.eq = () => q;
+      q.gt = () => q;
+      q.lte = async () => ({ data: workspaces, error: null });
+      q.update = (patch: unknown) => ({ eq: async () => (reminded.push(patch), { error: null }) });
+      return q;
+    },
+  };
+  return { admin: admin as never, orders, cancelled, reminded };
+}
+const until = "2026-12-20T00:00:00.000Z";
+const ws = (extra: Record<string, unknown> = {}) => ({ id: "w1", owner_id: "u1", name: "n", plan_until: until, plan_reminded_for: null, auto_renew: true, ...extra });
+
+describe("việc định kỳ của gói (tự gia hạn)", () => {
+  const now = new Date("2026-12-18T00:00:00Z");
+  it("bật tự gia hạn: tạo đơn kỳ tiếp, gửi email có link đó, ghi mốc đã nhắc", async () => {
+    const { admin, orders, reminded } = billingAdmin([ws()]);
+    const sent: { text: string }[] = [];
+    const r = await runBillingJobs({ admin, now, origin: "https://cerno.cloud", sendMail: async (m) => (sent.push(m), { ok: true }) });
+    expect(r).toMatchObject({ reminded: 1, reminderFailed: 0 });
+    expect(orders).toHaveLength(1);
+    expect(sent[0]!.text).toContain(`https://pay.example/${orders[0]}`);
+    expect(reminded).toEqual([{ plan_reminded_for: until }]);
+  });
+  it("tắt tự gia hạn: không tạo đơn, không gửi email", async () => {
+    const { admin, orders } = billingAdmin([ws({ auto_renew: false })]);
+    const send = vi.fn(async () => ({ ok: true }));
+    const r = await runBillingJobs({ admin, now, origin: "https://cerno.cloud", sendMail: send });
+    expect(r.reminded).toBe(0);
+    expect(orders).toHaveLength(0);
+    expect(send).not.toHaveBeenCalled();
+  });
+  it("đã nhắc kỳ này rồi thì không gửi lại", async () => {
+    const { admin, orders } = billingAdmin([ws({ plan_reminded_for: until })]);
+    const send = vi.fn(async () => ({ ok: true }));
+    await runBillingJobs({ admin, now, origin: "https://cerno.cloud", sendMail: send });
+    expect(send).not.toHaveBeenCalled();
+    expect(orders).toHaveLength(0);
+  });
+  it("gửi email lỗi: huỷ đơn vừa tạo, không ghi mốc đã nhắc (lượt sau thử lại)", async () => {
+    const { admin, orders, cancelled, reminded } = billingAdmin([ws()]);
+    const r = await runBillingJobs({ admin, now, origin: "https://cerno.cloud", sendMail: async () => ({ ok: false }) });
+    expect(r).toMatchObject({ reminded: 0, reminderFailed: 1 });
+    expect(cancelled).toEqual(orders);
+    expect(reminded).toEqual([]);
   });
 });

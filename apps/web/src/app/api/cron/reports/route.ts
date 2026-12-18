@@ -9,6 +9,7 @@ import { runDueReports } from "@/lib/server/reports/run-due";
 import { evaluateStaleRules } from "@/lib/server/alerts/evaluate";
 import { liveAlertDeps } from "@/lib/server/alerts/live";
 import { purgeOldReportImages } from "@/lib/server/mail/hosted-images";
+import { purgeStaleUploads } from "@/lib/server/publish/stale-uploads";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { syncDueYoutube } from "@/lib/youtube/source";
 import { syncDueYoutubeAnalytics } from "@/lib/youtube/analytics-sync";
@@ -99,6 +100,13 @@ async function handle(request: NextRequest) {
     } catch {
       billing = { error: "billing_failed" };
     }
+    // Dọn lượt tải video/ảnh bỏ dở quá 24 giờ (làm hết sức).
+    let staleUploads = 0;
+    try {
+      staleUploads = await purgeStaleUploads(createAdminClient(), new Date());
+    } catch {
+      /* lần sau thử lại */
+    }
     // Đăng bài hẹn giờ (lưới an toàn nếu cron 5 phút /api/cron/publish bị tắt; chạy chồng không đăng trùng).
     let publish: unknown = null;
     try {
@@ -106,7 +114,7 @@ async function handle(request: NextRequest) {
     } catch {
       publish = { error: "publish_failed" };
     }
-    return NextResponse.json({ ...summary, sync, youtube, stale, purgedImages: purged, actions, billing, publish });
+    return NextResponse.json({ ...summary, sync, youtube, stale, purgedImages: purged, staleUploads, actions, billing, publish });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Lỗi" }, { status: 500 });
   }
