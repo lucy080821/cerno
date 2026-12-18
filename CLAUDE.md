@@ -71,7 +71,7 @@ apps/web/src/
 ├─ lib/server/billing/                   PayOS (checkout, webhook, cron hạ gói + nhắc gia hạn)
 ├─ lib/verticals/registry.ts             cờ MEDIA_APP và danh sách vertical cũ
 └─ lib/i18n/                             từ điển Việt → Anh (en/publish.ts, en/media.ts cho media)
-supabase/migrations/                     0001…0047 (0036–0047 là của media/admin; 0034 thanh toán; các số khác của phần đã ẩn)
+supabase/migrations/                     0001…0048 (0036–0048 là của media/admin; 0034 thanh toán; các số khác của phần đã ẩn)
 docs/                                    social-publisher.md (kế hoạch đăng bài), legacy-profit-dashboard.md (tài liệu phần đã ẩn)
 ```
 
@@ -158,7 +158,7 @@ npm test                    # test mọi workspace (web: cd apps/web && npx vite
 
 ## Việc chưa làm / phải làm bên ngoài
 
-- Migration 0036→0046 đã chạy trên Supabase "dashboard" (kiểm 12/2026; migration mới thì chạy trước khi deploy). `0047_auto_renew.sql` (tự gia hạn) ĐÃ chạy 18/12/2026. **`0048_hardening.sql` (thu quyền INSERT bảng `workspaces` của người dùng, trước đây policy `ws_insert` cho tự tạo workspace với `plan = 'paid'`) CHƯA chạy**; workspace do trigger đăng ký và service role tạo nên không bị ảnh hưởng.
+- Migration 0036→0046 đã chạy trên Supabase "dashboard" (kiểm 12/2026; migration mới thì chạy trước khi deploy). `0047_auto_renew.sql` (tự gia hạn) ĐÃ chạy 18/12/2026. `0048_hardening.sql` (thu quyền INSERT bảng `workspaces` của người dùng, trước đây policy `ws_insert` cho tự tạo workspace với `plan = 'paid'`) ĐÃ chạy 18/12/2026 (đã kiểm: không còn grant INSERT, chỉ còn policy `ws_read`); workspace do trigger đăng ký và service role tạo.
 - **Duyệt app các nền tảng (cập nhật 18/12/2026): Meta (Facebook, Instagram), Google (YouTube) và LinkedIn ĐÃ duyệt, đăng công khai được. Chỉ còn TikTok chưa qua audit** (app chưa audit chỉ đăng được `SELF_ONLY`).
 - Chốt lại giá và dung lượng gói cho app media (199k, 300 MB/5 GB đang là con số tạm), đối chiếu với dung lượng Supabase thật.
 - Hạn mức theo gói còn thiếu: số bài đăng mỗi ngày, chặn lưu đè ảnh; chưa có thanh toán định kỳ tự trừ tiền.
