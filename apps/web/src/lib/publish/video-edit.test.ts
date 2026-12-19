@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  activeAt, addBroll, addText, appendSource, assColor, buildFfmpegArgs, clipStarts, emptyProject, fmtTime, isUntouched, locate, logHasAudio,
+  activeAt, addBroll, addText, appendSource, assColor, buildFfmpegArgs, canStreamCopy, streamCopy, clipStarts, emptyProject, fmtTime, isUntouched, locate, logHasAudio,
   moveClip, parseTime, projectDuration, removeClip, removeRanges, renderSize, silentRanges, splitAt, textsToAss, trimClip, type EditSource,
 } from "./video-edit";
 
@@ -109,5 +109,18 @@ describe("xuất", () => {
     expect(parseTime("1:05.5")).toBe(65.5);
     expect(parseTime("abc")).toBeNull();
     expect(fmtTime(65.5)).toBe("1:05.5");
+  });
+});
+
+describe("cắt ghép không mã hoá lại", () => {
+  it("chỉ áp dụng khi chỉ cắt đoạn của một video", () => {
+    const p = splitAt(emptyProject(main), 4);
+    expect(canStreamCopy(p)).toBe(true);
+    expect(canStreamCopy(p, true)).toBe(false);
+    expect(canStreamCopy(addText(p, "x", 0))).toBe(false);
+    expect(canStreamCopy(appendSource(p, other))).toBe(false);
+    const r = streamCopy(p, "in0.mp4", "list.txt", "o.mp4");
+    expect(r.list).toContain("inpoint 4.000");
+    expect(r.args).toContain("copy");
   });
 });

@@ -323,6 +323,7 @@ export const EN_MEDIA: Dict = {
   "Chữ": "Text",
   "Thêm chữ tại vạch": "Add text at playhead",
   "Đang chuẩn bị các đoạn video…": "Preparing the clips…",
+  "Đang cắt ghép nhanh (không mã hoá lại)…": "Quick cut and join (no re-encode)…",
   "Đang xuất video… (giữ nguyên tab này)": "Exporting video… (keep this tab open)",
   "Không xuất được video (định dạng chưa hỗ trợ?). Bạn có thể bỏ qua bước sửa và tải bản gốc.":
     "Couldn't export the video (unsupported format?). You can skip editing and upload the original.",

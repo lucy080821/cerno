@@ -4,7 +4,7 @@ import { MAX_VIDEO_BYTES } from "@/lib/limits";
 import { BurnError, FONTS, abort, fetchBuf, load } from "./burn-in";
 import { downmix } from "./wav";
 import {
-  EDIT_FONT, buildFfmpegArgs, logHasAudio, projectDuration, renderSize, verticalSize, textsToAss, type EditProject, type EditQuality, type EditSource,
+  EDIT_FONT, buildFfmpegArgs, canStreamCopy, logHasAudio, streamCopy, projectDuration, renderSize, verticalSize, textsToAss, type EditProject, type EditQuality, type EditSource,
 } from "./video-edit";
 
 /**
@@ -76,6 +76,24 @@ export async function renderProject(input: RenderInput): Promise<Blob> {
       for (const f of FONTS) await ffmpeg.writeFile(`/fonts/${f}`, await fetchBuf(`/fonts/subtitle/${f}`));
       await ffmpeg.writeFile("texts.ass", textsToAss(project.texts, out.w, out.h, EDIT_FONT));
       written.push("texts.ass");
+    }
+    if (canStreamCopy(project, input.vertical)) {
+      stage("Đang cắt ghép nhanh (không mã hoá lại)…");
+      const s = sources[project.clips[0]!.src]!;
+      const { list, args: cargs } = streamCopy(project, s.file, "list.txt", "edit-out.mp4");
+      await ffmpeg.writeFile("list.txt", list);
+      written.push("list.txt", "edit-out.mp4");
+      log = "";
+      const ok = (await ffmpeg.exec(cargs).catch(() => 1)) === 0;
+      if (input.signal?.aborted) throw new EditError("Đã hủy.");
+      if (ok) {
+        const d = (await ffmpeg.readFile("edit-out.mp4")) as Uint8Array;
+        if (d.byteLength && d.byteLength <= MAX_VIDEO_BYTES) {
+          input.onProgress?.(100);
+          return new Blob([new Uint8Array(d)], { type: "video/mp4" });
+        }
+      }
+      // Không sao chép được (codec lạ, quá lớn): rơi về mã hoá lại bên dưới.
     }
     stage("Đang xuất video… (giữ nguyên tab này)");
     log = "";

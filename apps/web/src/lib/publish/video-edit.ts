@@ -554,6 +554,18 @@ export function textsToAss(texts: TextItem[], w: number, h: number, font = EDIT_
   ].join("\n");
 }
 
+/** Chỉ cắt/ghép đoạn của MỘT video (không chữ, B-roll, ảnh, âm thanh, chuyển cảnh, lật/xoay, khung dọc) thì khỏi mã hoá lại. */
+export function canStreamCopy(p: EditProject, vertical = false): boolean {
+  if (vertical || p.broll.length || p.texts.length || p.images?.length || p.audio?.length) return false;
+  return p.clips.every((c) => c.src === p.clips[0]!.src && !c.trans && !c.flip && !c.turn);
+}
+
+/** Lệnh ffmpeg sao chép luồng theo danh sách concat. shortcut: chỗ cắt lệch tới khung hình khoá gần nhất (1–2 giây). */
+export function streamCopy(p: EditProject, file: string, listFile: string, output: string): { list: string; args: string[] } {
+  const list = p.clips.map((c) => `file '${file}'\ninpoint ${c.in.toFixed(3)}\noutpoint ${c.out.toFixed(3)}`).join("\n");
+  return { list, args: ["-y", "-f", "concat", "-safe", "0", "-i", listFile, "-c", "copy", "-avoid_negative_ts", "make_zero", "-movflags", "+faststart", output] };
+}
+
 export type EditQuality = "fast" | "keep";
 
 /** Kích thước đầu ra: theo video đầu tiên của dải chính, số chẵn; `fast` hạ cạnh ngắn xuống tối đa 720. */
