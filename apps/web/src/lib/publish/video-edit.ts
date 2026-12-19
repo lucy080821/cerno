@@ -554,15 +554,17 @@ export function textsToAss(texts: TextItem[], w: number, h: number, font = EDIT_
   ].join("\n");
 }
 
-/** Chỉ cắt/ghép đoạn của MỘT video (không chữ, B-roll, ảnh, âm thanh, chuyển cảnh, lật/xoay, khung dọc) thì khỏi mã hoá lại. */
-export function canStreamCopy(p: EditProject, vertical = false): boolean {
+/** Chỉ cắt/ghép đoạn (không chữ, B-roll, ảnh, âm thanh, chuyển cảnh, lật/xoay, khung dọc) và mọi nguồn cùng kích thước + cùng có/không tiếng thì khỏi mã hoá lại. */
+export function canStreamCopy(p: EditProject, sources: Record<string, EditSource>, vertical = false): boolean {
   if (vertical || p.broll.length || p.texts.length || p.images?.length || p.audio?.length) return false;
-  return p.clips.every((c) => c.src === p.clips[0]!.src && !c.trans && !c.flip && !c.turn);
+  if (p.clips.some((c) => c.trans || c.flip || c.turn)) return false;
+  const f = sources[p.clips[0]!.src];
+  return !!f && p.clips.every((c) => { const x = sources[c.src]; return !!x && x.width === f.width && x.height === f.height && !!x.hasAudio === !!f.hasAudio; });
 }
 
-/** Lệnh ffmpeg sao chép luồng theo danh sách concat. shortcut: chỗ cắt lệch tới khung hình khoá gần nhất (1–2 giây). */
-export function streamCopy(p: EditProject, file: string, listFile: string, output: string): { list: string; args: string[] } {
-  const list = p.clips.map((c) => `file '${file}'\ninpoint ${c.in.toFixed(3)}\noutpoint ${c.out.toFixed(3)}`).join("\n");
+/** Lệnh ffmpeg sao chép luồng theo danh sách concat. shortcut: chỗ cắt lệch tới khung hình khoá gần nhất (1–2 giây); các nguồn khác codec thì lệnh lỗi và rơi về mã hoá lại. */
+export function streamCopy(p: EditProject, sources: Record<string, EditSource>, listFile: string, output: string): { list: string; args: string[] } {
+  const list = p.clips.map((c) => `file '${sources[c.src]!.file}'\ninpoint ${c.in.toFixed(3)}\noutpoint ${c.out.toFixed(3)}`).join("\n");
   return { list, args: ["-y", "-f", "concat", "-safe", "0", "-i", listFile, "-c", "copy", "-avoid_negative_ts", "make_zero", "-movflags", "+faststart", output] };
 }
 

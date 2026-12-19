@@ -113,14 +113,17 @@ describe("xuất", () => {
 });
 
 describe("cắt ghép không mã hoá lại", () => {
-  it("chỉ áp dụng khi chỉ cắt đoạn của một video", () => {
+  it("chỉ áp dụng khi chỉ cắt/ghép các nguồn giống nhau", () => {
+    const S = { m: main, o: other, m2: { ...main, id: "m2", file: "in2.mp4" } };
     const p = splitAt(emptyProject(main), 4);
-    expect(canStreamCopy(p)).toBe(true);
-    expect(canStreamCopy(p, true)).toBe(false);
-    expect(canStreamCopy(addText(p, "x", 0))).toBe(false);
-    expect(canStreamCopy(appendSource(p, other))).toBe(false);
-    const r = streamCopy(p, "in0.mp4", "list.txt", "o.mp4");
+    expect(canStreamCopy(p, S)).toBe(true);
+    expect(canStreamCopy(p, S, true)).toBe(false);
+    expect(canStreamCopy(addText(p, 0).project, S)).toBe(false);
+    expect(canStreamCopy(appendSource(p, other), S)).toBe(false); // khác kích thước
+    expect(canStreamCopy(appendSource(p, S.m2), S)).toBe(true);
+    const r = streamCopy(appendSource(p, S.m2), S, "list.txt", "o.mp4");
     expect(r.list).toContain("inpoint 4.000");
+    expect(r.list).toContain("in2.mp4");
     expect(r.args).toContain("copy");
   });
 });

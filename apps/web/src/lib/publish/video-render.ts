@@ -77,10 +77,9 @@ export async function renderProject(input: RenderInput): Promise<Blob> {
       await ffmpeg.writeFile("texts.ass", textsToAss(project.texts, out.w, out.h, EDIT_FONT));
       written.push("texts.ass");
     }
-    if (canStreamCopy(project, input.vertical)) {
+    if (canStreamCopy(project, sources, input.vertical)) {
       stage("Đang cắt ghép nhanh (không mã hoá lại)…");
-      const s = sources[project.clips[0]!.src]!;
-      const { list, args: cargs } = streamCopy(project, s.file, "list.txt", "edit-out.mp4");
+      const { list, args: cargs } = streamCopy(project, sources, "list.txt", "edit-out.mp4");
       await ffmpeg.writeFile("list.txt", list);
       written.push("list.txt", "edit-out.mp4");
       log = "";
