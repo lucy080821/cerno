@@ -34,9 +34,23 @@ export function ytFailure(status: number, json: YtError | null, now = Date.now()
   return { state: "failed", retryable: false, message: `YouTube từ chối video${msg}` };
 }
 
+/** Tags hợp lệ với YouTube: bỏ `<` `>` `,` `#`, mỗi tag ≤ 100 ký tự, tổng ≤ 500 (tag có khoảng trắng tính thêm 2 dấu nháy, mỗi tag 1 dấu phẩy); vượt thì bỏ tag thừa. */
+export function cleanTags(raw: string[]): string[] {
+  const out: string[] = [];
+  let total = 0;
+  for (const r of raw) {
+    const t = r.replace(/[<>,#]/g, " ").replace(/\s+/g, " ").trim().slice(0, 100);
+    const cost = t.length + (t.includes(" ") ? 2 : 0) + 1;
+    if (!t || out.includes(t) || total + cost > 480) continue; // 480 < 500: chừa lề cho cách đếm của YouTube
+    out.push(t);
+    total += cost;
+  }
+  return out;
+}
+
 export function ytMetadata(post: PostRow, scheduleAt?: number | null) {
   const o = YoutubeOptions.parse(post.options ?? {});
-  const tags = [...new Set([...o.tags, ...post.hashtags.map((h) => h.replace(/^#/, ""))])].filter(Boolean).slice(0, 30);
+  const tags = cleanTags([...o.tags, ...post.hashtags]);
   return {
     snippet: {
       title: post.title.slice(0, 100),

@@ -190,3 +190,14 @@ describe("TikTok", () => {
     expect(calls[2]!.init?.method).toBe("PUT");
   });
 });
+
+import { cleanTags } from "./youtube";
+describe("cleanTags", () => {
+  it("bỏ ký tự cấm, trùng, và giữ tổng ≤ 500", () => {
+    expect(cleanTags(["#a<b>", "a b", "a b", "x,y", ""])).toEqual(["a b", "x y"]);
+    const many = Array.from({ length: 30 }, (_, i) => `tag${i}`.padEnd(40, "x"));
+    const out = cleanTags(many);
+    expect(out.join(",").length).toBeLessThanOrEqual(500);
+    expect(out.length).toBeLessThan(30);
+  });
+});
