@@ -122,7 +122,7 @@ Kế hoạch gốc + trạng thái: `docs/social-publisher.md`. Trang `/publish`
 
 ## Video quảng bá (giọng đọc)
 
-- Giọng đọc video giới thiệu/quảng bá dùng **ElevenLabs, model `eleven_v3`, voice ID `ueSxRO0nLF1bj93J2hVt`** (`POST /v1/text-to-speech/<voice>`, `voice_settings` stability 0.5). Không dùng `eleven_multilingual_v2` (không nhận tiếng Việt tốt). Khoá API KHÔNG ghi vào repo: lấy từ biến môi trường/người dùng đưa lúc làm.
+- Giọng đọc video giới thiệu/quảng bá dùng **ElevenLabs, model `eleven_v3`, voice ID `ueSxRO0nLF1bj93J2hVt`** (`POST /v1/text-to-speech/<voice>`, `voice_settings` stability 0.35, style 0.5; thẻ cảm xúc `[excited]`/`[warmly]` trong lời; tham số `speed` gần như không có tác dụng nên cắt lặng + `atempo=1.12` bằng ffmpeg). Không dùng `eleven_multilingual_v2` (không nhận tiếng Việt tốt). Khoá API KHÔNG ghi vào repo: lấy từ biến môi trường/người dùng đưa lúc làm.
 - Nhạc nền tạo bằng ElevenLabs `POST /v1/music` (không lời, piano + pad nhẹ, âm lượng ~0,15); ảnh minh hoạ lấy từ Pixabay API (tải về, thêm `User-Agent` kẻo bị 403); logo nền tảng lấy từ `components/publish/PlatformIcon.tsx`.
 
 ## Đăng nhập và tài khoản
@@ -156,7 +156,7 @@ npm test                    # test mọi workspace (web: cd apps/web && npx vite
 ## Quy ước
 
 - TypeScript strict. Package nội bộ import qua `@dashboard/schema` (`transpilePackages`). Giao diện tiếng Việt (`lang="vi"`), có bản Anh qua từ điển.
-- **Giao diện SÁNG**, màu theo `--brand-*` (`globals.css`); khung chỉ-media dùng `data-tone="light"`. Chưa có chế độ tối.
+- **Giao diện SÁNG**, màu theo `--brand-*` (`globals.css`); khung chỉ-media dùng `data-tone="light"`. **Chế độ tối (12/2026)**: nút ☾/☀ ở thanh trên (`components/shell/ThemeToggle.tsx`, nhớ ở `localStorage` `cerno-theme`) gắn `html[data-theme="dark"]`, CSS ở cuối `globals.css` ĐẢO MÀU cả trang bằng `filter: invert(1) hue-rotate(180deg)` rồi đảo lại `img/video/canvas`; chưa kiểm trên app thật, logo SVG/hộp thoại có thể lệch màu, lần tải đầu có thể chớp sáng.
 - **KHÔNG BAO GIỜ dùng `alert` / `confirm` / `prompt` của trình duyệt.** Mọi chỗ hỏi, xác nhận, nhập tên, báo lỗi dùng `useDialog()` (`components/ui/DialogProvider.tsx`): `await dialog.confirm({ title, message, tone: "danger" })`, `dialog.prompt(...)`, `dialog.alert(...)`. Test `lib/dialog-rule.test.ts` quét mã nguồn và fail nếu còn dùng hàm của trình duyệt.
 - Hạn mức theo gói luôn qua `PLAN_LIMITS` (API chặn thật, giao diện báo trước, cùng một bảng). Thêm hạn mức mới = thêm vào `PlanLimits`, hàm kiểm thuần ở `lib/plan.ts` có test, chặn ở route, bản dịch thông báo.
 - Bảo mật: RLS theo workspace; token OAuth và khoá AI của người dùng luôn mã hoá; không bao giờ log token/nội dung người dùng.
