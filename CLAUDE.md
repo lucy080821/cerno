@@ -120,6 +120,11 @@ Kế hoạch gốc + trạng thái: `docs/social-publisher.md`. Trang `/publish`
 
 - **Trang quản trị `admin.cerno.cloud`** (12/2026, migrations `0043_admin.sql`, `0044_admin_device.sql`, ĐÃ chạy trên Supabase "dashboard" 14/12/2026; giao diện tối kiểu dashboard, song ngữ Việt/Anh, avatar/tên lấy từ tài khoản đăng nhập): `app/admin/`, `components/admin/`, `lib/admin/` (thuần, có test), `lib/server/admin/`, `app/api/admin/`. Chỉ ở host admin, cần admin_users + TOTP; số liệu doanh thu/người dùng/sử dụng/hạ tầng, đổi gói workspace, chỉnh `TRIAL_ALL_PAID_UNTIL`, nhiều admin có phân quyền, nhật ký. Chi tiết và cách cài: `docs/admin-panel.md`.
 
+## Video quảng bá (giọng đọc)
+
+- Giọng đọc video giới thiệu/quảng bá dùng **ElevenLabs, model `eleven_v3`, voice ID `ueSxRO0nLF1bj93J2hVt`** (`POST /v1/text-to-speech/<voice>`, `voice_settings` stability 0.5). Không dùng `eleven_multilingual_v2` (không nhận tiếng Việt tốt). Khoá API KHÔNG ghi vào repo: lấy từ biến môi trường/người dùng đưa lúc làm.
+- Nhạc nền tạo bằng ElevenLabs `POST /v1/music` (không lời, piano + pad nhẹ, âm lượng ~0,15); ảnh minh hoạ lấy từ Pixabay API (tải về, thêm `User-Agent` kẻo bị 403); logo nền tảng lấy từ `components/publish/PlatformIcon.tsx`.
+
 ## Đăng nhập và tài khoản
 
 - **Google** (Supabase OAuth) hoặc **mã email** (`POST /api/auth/otp`, ai cũng đăng nhập được, email mới = tài khoản mới; cần mẫu email Magic Link có `{{ .Token }}` và SMTP riêng trên Supabase). Mỗi người có một workspace cá nhân (trigger migration 0002). Phiên nằm trong cookie Supabase dùng chung `.cerno.cloud`, `middleware.ts` làm mới phiên và chặn các trang cần đăng nhập.
