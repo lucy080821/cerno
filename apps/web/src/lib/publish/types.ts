@@ -1,4 +1,4 @@
-import { CardPlan, EndScreenPlan, MAX_CARDS, NextVideo, StudioDone } from "./yt-extras";
+import { CardPlan, EndScreenPlan, MAX_CARDS, NextVideo, StudioDone, YT_TAGS_MAX, ytTagsUsed } from "./yt-extras";
 import { z } from "zod";
 
 /**
@@ -320,8 +320,8 @@ export const CreatePostsInput = z.object({
 /**
  * Điều kiện để một bài được hẹn giờ/đăng (dùng ở cả giao diện lẫn máy chủ). Trả danh sách lỗi, rỗng = được.
  */
-export function readinessErrors(d: Pick<PostDraft, "platform" | "connectionId" | "title" | "options" | "consent">, kind: MediaKind = "video"): string[] {
-  const errs: string[] = [];
+export function readinessErrors(d: Pick<PostDraft, "platform" | "connectionId" | "title" | "options" | "consent"> & Partial<Pick<PostDraft, "caption" | "hashtags">>, kind: MediaKind = "video"): string[] {
+  const errs: string[] = [...contentIssues(d, kind)];
   if (!PLATFORM_MEDIA[d.platform].includes(kind)) errs.push(kind === "image" ? `${PLATFORM_NAME[d.platform]} không nhận đăng ảnh qua API` : `${PLATFORM_NAME[d.platform]} không nhận đăng video qua API`);
   if (!d.connectionId) errs.push("Chưa chọn tài khoản");
   if (isStory(d.options) && !STORY_PLATFORMS.includes(d.platform)) errs.push(`${PLATFORM_NAME[d.platform]} không có Story qua API`);
@@ -334,6 +334,38 @@ export function readinessErrors(d: Pick<PostDraft, "platform" | "connectionId" |
     if (o.success && o.data.brand_content_toggle && o.data.privacy_level === "SELF_ONLY")
       errs.push("Nội dung có thương hiệu không thể để chế độ Chỉ mình tôi");
     if (!d.consent) errs.push("Cần đồng ý gửi nội dung lên TikTok");
+  }
+  return errs;
+}
+
+/** Giới hạn ký tự của caption/mô tả (đã gồm hashtag ghép vào cuối) theo nền tảng và loại nội dung. */
+export function captionLimit(platform: Platform, kind: MediaKind = "video"): number {
+  if (platform === "youtube") return LIMITS.youtubeDescription;
+  if (platform === "tiktok") return kind === "image" ? LIMITS.tiktokPhotoDescription : LIMITS.tiktokCaption;
+  if (platform === "linkedin") return LIMITS.linkedinCaption;
+  if (platform === "instagram") return LIMITS.instagramCaption;
+  return LIMITS.facebookCaption;
+}
+
+/** Số hashtag tối đa: YouTube chỉ 15 (nhiều hơn thì bỏ qua TẤT CẢ hashtag), còn lại 30. */
+export const hashtagLimit = (platform: Platform): number => (platform === "youtube" ? 15 : LIMITS.hashtags);
+
+/** Nội dung vượt giới hạn của nền tảng (trước đây bị cắt âm thầm hoặc bị nền tảng từ chối). Chỉ kiểm phần có trong `d`. */
+export function contentIssues(d: Pick<PostDraft, "platform" | "title" | "options"> & Partial<Pick<PostDraft, "caption" | "hashtags">>, kind: MediaKind = "video"): string[] {
+  const errs: string[] = [];
+  const name = PLATFORM_NAME[d.platform];
+  const tags = d.hashtags ?? [];
+  if (d.caption !== undefined) {
+    const n = [...composeCaption(d.caption, tags)].length;
+    const max = captionLimit(d.platform, kind);
+    if (n > max) errs.push(`${d.platform === "youtube" ? "Mô tả" : "Caption"} và hashtag dài ${n} ký tự, vượt giới hạn ${max} của ${name} (thừa ${n - max})`);
+  }
+  if (tags.length > hashtagLimit(d.platform)) errs.push(`Có ${tags.length} hashtag, ${name} chỉ cho tối đa ${hashtagLimit(d.platform)}`);
+  const titleMax = d.platform === "youtube" ? LIMITS.youtubeTitle : d.platform === "tiktok" && kind === "image" ? LIMITS.tiktokPhotoTitle : 0;
+  if (titleMax && d.title.length > titleMax) errs.push(`Tiêu đề dài ${d.title.length} ký tự, ${name} cho tối đa ${titleMax}`);
+  if (d.platform === "youtube") {
+    const used = ytTagsUsed([...(Array.isArray(d.options.tags) ? (d.options.tags as string[]) : []), ...tags]);
+    if (used > YT_TAGS_MAX) errs.push(`Thẻ và hashtag YouTube dài ${used} ký tự, tối đa ${YT_TAGS_MAX}`);
   }
   return errs;
 }

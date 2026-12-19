@@ -201,3 +201,16 @@ describe("cleanTags", () => {
     expect(out.length).toBeLessThan(30);
   });
 });
+
+import { contentIssues } from "../types";
+describe("contentIssues", () => {
+  const base = { platform: "youtube" as const, title: "t", options: {}, caption: "", hashtags: [] as string[] };
+  it("báo caption + hashtag vượt giới hạn", () => {
+    expect(contentIssues({ ...base, platform: "facebook", caption: "a".repeat(2200), hashtags: ["x"] })).toHaveLength(1);
+    expect(contentIssues({ ...base, platform: "facebook", caption: "a".repeat(2200) })).toHaveLength(0);
+  });
+  it("YouTube: quá 15 hashtag hoặc tag quá 500 ký tự", () => {
+    expect(contentIssues({ ...base, hashtags: Array.from({ length: 16 }, (_, i) => `h${i}`) }).length).toBeGreaterThan(0);
+    expect(contentIssues({ ...base, options: { tags: Array.from({ length: 20 }, (_, i) => `tag${i}`.padEnd(40, "x")) } })).toHaveLength(1);
+  });
+});

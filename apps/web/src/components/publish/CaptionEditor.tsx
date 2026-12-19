@@ -28,6 +28,8 @@ interface Props {
   value: string;
   onChange(v: string): void;
   maxLength: number;
+  /** Độ dài chữ THỰC SỰ gửi đi (caption + hashtag ghép vào cuối); mặc định = độ dài ô. */
+  used?: number;
   placeholder?: string;
   /** Nút phụ ở thanh dưới (bên trái). */
   tools?: ReactNode;
@@ -41,7 +43,7 @@ const MAX_PX = 560;
  * rộng và cao cỡ ô mô tả của YouTube. Xuống dòng và dòng trống được giữ nguyên khi đăng (xem `composeCaption`).
  * Kỹ thuật: lớp chữ phía sau vẽ cùng nội dung có tô màu, textarea phía trên để chữ trong suốt chỉ giữ con trỏ.
  */
-export function CaptionEditor({ id, value, onChange, maxLength, placeholder, tools }: Props) {
+export function CaptionEditor({ id, value, onChange, maxLength, used, placeholder, tools }: Props) {
   const dialog = useDialog();
   const lang = useLang((st) => st.lang);
   const areaRef = useRef<HTMLTextAreaElement>(null);
@@ -67,7 +69,8 @@ export function CaptionEditor({ id, value, onChange, maxLength, placeholder, too
   useEffect(() => stopVoice, [stopVoice]);
 
   const parts = splitHashtags(value);
-  const over = value.length >= maxLength;
+  const total = Math.max(used ?? 0, value.length);
+  const over = total > maxLength;
 
   return (
     <div className={`${chat.cu} ${chat.composer} ${s.box}`} data-tone="light" data-listening={voice.listening ? "1" : "0"}>
@@ -96,7 +99,7 @@ export function CaptionEditor({ id, value, onChange, maxLength, placeholder, too
           {tools}
           {voice.listening && <span className={chat.listenHint}>Đang nghe…</span>}
         </div>
-        <span className={s.count} data-over={over ? "1" : "0"} data-i18n-skip>{value.length}/{maxLength}</span>
+        <span className={s.count} data-over={over ? "1" : "0"} data-i18n-skip>{total}/{maxLength}</span>
         {voice.supported && (
           <button
             type="button"

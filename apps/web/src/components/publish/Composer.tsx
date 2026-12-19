@@ -19,6 +19,9 @@ import {
   isEditable,
   isoToVnLocal,
   readinessErrors,
+  contentIssues,
+  hashtagLimit,
+  composeCaption,
   vnLocalToIso,
   type AccountItem,
   type MediaKind,
@@ -32,6 +35,7 @@ import {
   IG_VIDEO_MIN_SEC,
   postFormat,
 } from "@/lib/publish/types";
+import { YT_TAGS_MAX, ytTagsUsed } from "@/lib/publish/yt-extras";
 import type { CreatorInfo } from "@/lib/publish/publishers/tiktok";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
@@ -104,7 +108,7 @@ export function mergeCaptions(
   return n;
 }
 
-const parseTags = (t: string) => t.split(/[\s,]+/).map((x) => x.replace(/^#+/, "").trim()).filter(Boolean).slice(0, LIMITS.hashtags);
+const parseTags = (t: string) => t.split(/[\s,]+/).map((x) => x.replace(/^#+/, "").trim()).filter(Boolean);
 const defaultTime = () => isoToVnLocal(Date.now() + 60 * 60_000).slice(0, 14) + "00";
 
 /**
@@ -445,6 +449,8 @@ export function Composer({
   const d = drafts[active];
   const accs = accounts.filter((a) => a.platform === active);
   const post = postOf(active);
+  const tagCount = parseTags(d.hashtags).length;
+  const issues = contentIssues(build(active, null), kind);
   const captionMax =
     active === "youtube"
       ? LIMITS.youtubeDescription
@@ -587,12 +593,18 @@ export function Composer({
                     )}
                     <div className={s.field}>
                       <label className={s.label} htmlFor="caption">{active === "youtube" ? "Mô tả" : "Caption"}</label>
-                      <CaptionEditor id="caption" value={d.caption} maxLength={captionMax} placeholder={active === "youtube" ? "Viết mô tả video. Xuống dòng và cách dòng sẽ được giữ nguyên khi đăng." : "Viết caption. Xuống dòng và cách dòng sẽ được giữ nguyên khi đăng."} onChange={(v) => upd(active, { caption: v })} />
+                      <CaptionEditor id="caption" value={d.caption} maxLength={captionMax} used={composeCaption(d.caption, parseTags(d.hashtags)).length} placeholder={active === "youtube" ? "Viết mô tả video. Xuống dòng và cách dòng sẽ được giữ nguyên khi đăng." : "Viết caption. Xuống dòng và cách dòng sẽ được giữ nguyên khi đăng."} onChange={(v) => upd(active, { caption: v })} />
                     </div>
                     <div className={s.field}>
                       <label className={s.label} htmlFor="tags">Hashtag</label>
                       <input id="tags" className={s.input} value={d.hashtags} onChange={(e) => upd(active, { hashtags: e.target.value })} placeholder="#review #thoitrang" />
+                      <span className={s.count} data-over={tagCount > hashtagLimit(active) ? "1" : "0"} style={tagCount > hashtagLimit(active) ? { color: "#d92d20", fontWeight: 600 } : undefined}>{tagCount}/{hashtagLimit(active)} hashtag</span>
                     </div>
+                    {issues.length > 0 && (
+                      <div className={`${s.notice} ${s.err}`} role="alert">
+                        {issues.map((m) => <div key={m}>{m}</div>)}
+                      </div>
+                    )}
                     {!isImage && hasSubtitled && (
                       <label className={s.check}>
                         <input type="checkbox" checked={d.options.useSubtitled === true} onChange={(e) => opt(active, { useSubtitled: e.target.checked })} />
@@ -603,7 +615,7 @@ export function Composer({
                       <button className={s.link} onClick={copyCaption}>Sao chép caption sang tab khác</button>
                     </div>
                     {active !== "youtube" && <CarouselStory platform={active} kind={kind} video={video} options={d.options} onChange={(o) => opt(active, o)} />}
-                    {active === "youtube" && <YoutubeOptionsForm options={d.options} connectionId={d.connectionId} onChange={(o) => opt("youtube", o)} onGoTab={onGoTab} />}
+                    {active === "youtube" && <YoutubeOptionsForm options={d.options} hashtags={parseTags(d.hashtags)} connectionId={d.connectionId} onChange={(o) => opt("youtube", o)} onGoTab={onGoTab} />}
                     {active === "youtube" && !isImage && <YoutubeFunnel key={video.id} video={video} options={d.options} onChange={(o) => opt("youtube", o)} />}
                     {active === "linkedin" && (
                       <div className={s.field}>
@@ -672,7 +684,7 @@ function TiktokCreator({ creator }: { creator: CreatorInfo | { error: string } |
   );
 }
 
-function YoutubeOptionsForm({ options, connectionId, onChange, onGoTab }: { options: Record<string, unknown>; connectionId: string | null; onChange: (o: Record<string, unknown>) => void; onGoTab: (t: "accounts" | "ai") => void }) {
+function YoutubeOptionsForm({ options, hashtags, connectionId, onChange, onGoTab }: { options: Record<string, unknown>; hashtags: string[]; connectionId: string | null; onChange: (o: Record<string, unknown>) => void; onGoTab: (t: "accounts" | "ai") => void }) {
   // Playlist + danh mục lấy từ chính kênh đã chọn (đổi kênh thì tải lại).
   const [info, setInfo] = useState<YoutubeInfo | null>(null);
   const [loading, setLoading] = useState(false);
@@ -693,6 +705,7 @@ function YoutubeOptionsForm({ options, connectionId, onChange, onGoTab }: { opti
     };
   }, [connectionId]);
 
+  const ytUsed = ytTagsUsed([...(Array.isArray(options.tags) ? (options.tags as string[]) : []), ...hashtags]);
   const categories = info?.categories ?? YT_CATEGORIES.map(([id, title]) => ({ id, title }));
   const catId = String(options.categoryId ?? "22");
   const hasCat = categories.some((c) => c.id === catId);
@@ -752,6 +765,7 @@ function YoutubeOptionsForm({ options, connectionId, onChange, onGoTab }: { opti
           onChange={(e) => onChange({ tags: e.target.value.split(",").map((t) => t.trim()).filter(Boolean).slice(0, 30) })}
           placeholder="thời trang, review"
         />
+        <span className={s.count} style={ytUsed > YT_TAGS_MAX ? { color: "#d92d20", fontWeight: 600 } : undefined} >{`${ytUsed}/${YT_TAGS_MAX} ký tự (gồm cả hashtag)`}</span>
       </div>
       <label className={s.check} style={{ alignSelf: "end" }}>
         <input type="checkbox" checked={options.madeForKids === true} onChange={(e) => onChange({ madeForKids: e.target.checked })} />

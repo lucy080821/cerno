@@ -8,6 +8,27 @@ import { z } from "zod";
 
 const YT_ID = /^[A-Za-z0-9_-]{11}$/;
 
+/** YouTube: tổng độ dài các tag tối đa 500 ký tự (tag có khoảng trắng tính thêm 2 dấu nháy, mỗi tag 1 dấu phẩy). */
+export const YT_TAGS_MAX = 500;
+const tagText = (r: string) => r.replace(/[<>,#]/g, " ").replace(/\s+/g, " ").trim().slice(0, 100);
+const tagCost = (t: string) => t.length + (t.includes(" ") ? 2 : 0) + 1;
+
+/** Tags hợp lệ với YouTube: bỏ `< > , #`, mỗi tag ≤ 100 ký tự, bỏ trùng, tổng ≤ 480 (chừa lề cho cách đếm của YouTube); vượt thì bỏ tag thừa. */
+export function cleanTags(raw: string[]): string[] {
+  const out: string[] = [];
+  let total = 0;
+  for (const r of raw) {
+    const t = tagText(r);
+    if (!t || out.includes(t) || total + tagCost(t) > YT_TAGS_MAX - 20) continue;
+    out.push(t);
+    total += tagCost(t);
+  }
+  return out;
+}
+
+/** Độ dài các tag (không bỏ tag nào) để hiện "x/500" và báo đỏ khi vượt. */
+export const ytTagsUsed = (raw: string[]): number => [...new Set(raw.map(tagText).filter(Boolean))].reduce((n, t) => n + tagCost(t), 0);
+
 /** Mã video từ link YouTube (watch, youtu.be, shorts, live, embed) hoặc chính mã 11 ký tự; không nhận ra thì null. */
 export function youtubeIdOf(input: string): string | null {
   const s = input.trim();
