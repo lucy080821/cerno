@@ -12,7 +12,10 @@ async function ownerCount(): Promise<number> {
   return count ?? 0;
 }
 
-/** Thêm admin: { email, role }. Người đó phải đã có tài khoản Cerno. Chỉ owner. */
+/** Thời gian người mới được mời có thể quét QR đăng ký ứng dụng xác thực (cửa sổ đăng ký, xem lib/admin/device.ts). */
+const ENROLL_HOURS = 24;
+
+/** Thêm admin: { email, role }. Chưa có tài khoản Cerno thì tạo luôn (email xác nhận sẵn), người đó chỉ cần mã email + mã ứng dụng xác thực. Chỉ owner. */
 export async function POST(request: Request) {
   const g = await adminApi(request, "team.manage");
   if ("response" in g) return g.response;
@@ -22,10 +25,17 @@ export async function POST(request: Request) {
   if (!isAdminRole(b?.role)) return NextResponse.json({ error: "Vai trò không hợp lệ." }, { status: 400 });
   const db = createAdminClient();
   const { data: found } = await db.rpc("admin_find_user", { p_email: email });
-  const u = (found as { id: string; email: string }[] | null)?.[0];
-  if (!u) return NextResponse.json({ error: "Chưa có tài khoản Cerno với email này. Người đó cần đăng nhập Cerno một lần trước." }, { status: 404 });
+  let u = (found as { id: string; email: string }[] | null)?.[0];
+  if (!u) {
+    // Chưa từng đăng nhập: tạo tài khoản ngay (trigger đăng ký tự tạo workspace cá nhân) để không bắt họ đăng nhập Cerno trước.
+    const { data: created, error: cErr } = await db.auth.admin.createUser({ email, email_confirm: true });
+    if (cErr || !created.user) return NextResponse.json({ error: "Không tạo được tài khoản cho email này." }, { status: 500 });
+    u = { id: created.user.id, email };
+  }
   const { error } = await db.from("admin_users").upsert({ user_id: u.id, email: u.email, role: b.role, created_by: g.admin.userId }, { onConflict: "user_id" });
   if (error) return NextResponse.json({ error: "Không thêm được." }, { status: 500 });
+  // Admin chưa gắn thiết bị: mở cửa sổ để tự đăng ký ứng dụng xác thực ở lần vào đầu, khỏi chạy SQL. Đã gắn rồi thì giữ nguyên.
+  await db.from("admin_users").update({ enroll_until: new Date(Date.now() + ENROLL_HOURS * 3600_000).toISOString() }).eq("user_id", u.id).is("factor_id", null);
   await audit(g.admin, "team.add", u.email, { role: b.role });
   return NextResponse.json({ ok: true });
 }

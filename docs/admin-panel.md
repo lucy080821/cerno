@@ -10,7 +10,7 @@ Mọi API ghi kiểm quyền + cùng origin + ghi `admin_audit_log`.
 
 ## Cài đặt lần đầu
 1. Chạy `supabase/migrations/0043_admin.sql`.
-2. Tạo owner đầu tiên (người đó phải đã đăng nhập Cerno một lần):
+2. Tạo owner đầu tiên (người đó phải đã đăng nhập Cerno một lần; admin thêm SAU đó thì thêm ở tab Nhóm, chưa có tài khoản sẽ tự tạo và được mở cửa sổ đăng ký 24 giờ):
 ```sql
 insert into public.admin_users (user_id, email, role)
 select id, email, 'owner' from auth.users where email = '<email>';

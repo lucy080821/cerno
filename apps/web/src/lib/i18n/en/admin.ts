@@ -194,7 +194,7 @@ export const EN_ADMIN: Dict = {
   "Không thực hiện được": "Could not do that",
   "Người được thêm chỉ đăng ký được thiết bị xác thực khi owner mở cửa sổ đăng ký bằng SQL (docs/admin-panel.md).": "The person you add can only enroll an authenticator device when the owner opens an enrollment window with SQL (docs/admin-panel.md).",
   "Thêm admin": "Add admin",
-  "Thêm admin (đã có tài khoản Cerno)": "Add an admin (already has a Cerno account)",
+  "Thêm admin (chưa có tài khoản thì tự tạo)": "Add an admin (account is created if missing)",
   "Thêm lúc": "Added at",
   "Xoá quyền admin?": "Remove admin access?",
   "bạn": "you",

@@ -64,7 +64,7 @@ export function TeamPanel({ members, selfId, canManage }: { members: AdminMember
       {canManage ? (
         <div className={s.form}>
           <div className={s.field}>
-            <label htmlFor="adm-email">Thêm admin (đã có tài khoản Cerno)</label>
+            <label htmlFor="adm-email">Thêm admin (chưa có tài khoản thì tự tạo)</label>
             <div className={s.input}>
               <Icon name="mail" />
               <input id="adm-email" type="email" placeholder="email@vi-du.com" value={email} onChange={(e) => setEmail(e.target.value)} />
