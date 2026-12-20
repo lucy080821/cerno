@@ -882,3 +882,70 @@
 .tagDotBtn:hover .tagDot { transform: scale(1.35); }
 .tagDot { transition: transform 0.12s; }
 .tagPaint { position: absolute; left: 6px; right: 6px; top: calc(100% + 2px); z-index: 20; padding: 10px; border-radius: 12px; background: #fff; border: 1px solid #e3e5ef; box-shadow: 0 14px 34px -18px rgba(20, 22, 43, 0.4); }
+
+/*
+ * Giao diện TỐI kiểu admin (Orbit): trang tối vẫn là bản đảo màu của giao diện sáng (globals.css, filter: invert), nên ở đây khai báo màu SÁNG
+ * (trước khi đảo) = 255 trừ màu tối mong muốn: nền #0a0a0a ↔ #f5f5f5, viền #262626 ↔ #d9d9d9, chữ #fafafa ↔ #050505, chữ mờ #a3a3a3 ↔ #5c5c5c.
+ * Thanh bên thành cột phẳng sát mép (viền phải mảnh) thay cho thẻ nổi bo tròn, thanh trên phẳng, mục chọn là nền xám.
+ */
+:global(html[data-theme="dark"]) .frame[data-tone="light"] {
+  --bg: #f5f5f5;
+  --surface: #f5f5f5;
+  --surface-2: #ececec;
+  --bar-bg: #f5f5f5;
+  --bar-fg: #050505;
+  --bar-muted: #5c5c5c;
+  --bar-line: #d9d9d9;
+  --bar-field: transparent;
+  --bar-field-line: #d9d9d9;
+  --bar-field-focus: #f5f5f5;
+  --bar-hover: #e3e3e3;
+  --bar-chip: #ececec;
+}
+:global(html[data-theme="dark"]) .frame[data-tone="light"] {
+  /* globals.css thu nhỏ cả trang 0,9 lần (zoom): bù lại để thanh bên và nền phủ hết chiều cao màn hình. */
+  min-height: calc(100vh / 0.9);
+}
+:global(html[data-theme="dark"]) .frame[data-tone="light"] .side {
+  height: calc(100vh / 0.9 - 52px);
+  --text: #050505;
+  --muted: #5c5c5c;
+  --faint: #8c8c8c;
+  --line: #d9d9d9;
+  --card: #f0f0f0;
+  padding: 0;
+}
+:global(html[data-theme="dark"]) .frame[data-tone="light"] .card {
+  border: 0;
+  border-right: 1px solid #d9d9d9;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 16px 14px 14px;
+}
+:global(html[data-theme="dark"]) .frame[data-tone="light"] .iconBtn,
+:global(html[data-theme="dark"]) .frame[data-tone="light"] .find {
+  background: transparent;
+  border: 1px solid #d9d9d9;
+}
+:global(html[data-theme="dark"]) .frame[data-tone="light"] .find:hover,
+:global(html[data-theme="dark"]) .frame[data-tone="light"] .item:hover,
+:global(html[data-theme="dark"]) .frame[data-tone="light"] .leaf:hover,
+:global(html[data-theme="dark"]) .frame[data-tone="light"] .chev:hover {
+  background: #e3e3e3;
+}
+:global(html[data-theme="dark"]) .frame[data-tone="light"] .rule {
+  border-top-color: #d9d9d9;
+}
+:global(html[data-theme="dark"]) .frame[data-tone="light"] .on,
+:global(html[data-theme="dark"]) .frame[data-tone="light"] .on:hover {
+  background: #d9d9d9;
+  color: #050505;
+}
+:global(html[data-theme="dark"]) .frame[data-tone="light"] .on .icon {
+  color: #050505;
+}
+:global(html[data-theme="dark"]) .frame[data-tone="light"] .user,
+:global(html[data-theme="dark"]) .frame[data-tone="light"] .plan {
+  background: transparent;
+  border: 1px solid #d9d9d9;
+}
