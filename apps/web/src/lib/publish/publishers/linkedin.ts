@@ -35,7 +35,7 @@ interface LiError {
 export function liFailure(status: number, json: LiError | null, publishRef?: string | null): PublishResult {
   const ref = publishRef ?? null;
   const msg = json?.message ?? "";
-  const raw = rawErr(status, json?.code, json?.serviceErrorCode, msg);
+  const raw = rawErr("linkedin", status, json?.code, json?.serviceErrorCode, msg);
   if (status === 401) return { state: "failed", retryable: true, auth: true, message: "Phiên LinkedIn hết hạn, đang làm mới.", publishRef: ref };
   if (status === 403) return { state: "failed", retryable: false, message: "LinkedIn từ chối: tài khoản chưa cấp quyền đăng bài. Hãy kết nối lại LinkedIn." + raw, publishRef: ref };
   if (status === 426 || /version/i.test(msg) && status === 400)

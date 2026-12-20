@@ -152,7 +152,7 @@ describe("Bài ảnh trên các nền tảng khác", () => {
   it("Facebook lỗi bài ảnh nói về ảnh", async () => {
     const { f } = fake(() => json({ error: { code: 100, message: "bad" } }, 400));
     const r = await facebookPublisher.publish({ post: post({ platform: "facebook" }), video: image, accessToken: "t", accountId: "page", file: file(), env, f });
-    expect(r).toMatchObject({ state: "failed", message: "Facebook từ chối ảnh: bad [Lỗi gốc: 400 · code 100 · bad]" });
+    expect(r).toMatchObject({ state: "failed", message: expect.stringContaining("Facebook từ chối ảnh: bad Nguyên nhân: Facebook báo dữ liệu") });
   });
   it("TikTok: tiêu đề ảnh lấy dòng đầu caption, bỏ hashtag, tối đa 90 ký tự", () => {
     expect(photoTitle("", "\nDòng đầu #tag\nDòng hai")).toBe("Dòng đầu");

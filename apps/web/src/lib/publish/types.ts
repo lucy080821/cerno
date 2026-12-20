@@ -358,7 +358,10 @@ export function contentIssues(d: Pick<PostDraft, "platform" | "title" | "options
   if (d.caption !== undefined) {
     const n = [...composeCaption(d.caption, tags)].length;
     const max = captionLimit(d.platform, kind);
-    if (n > max) errs.push(`${d.platform === "youtube" ? "Mô tả" : "Caption"} và hashtag dài ${n} ký tự, vượt giới hạn ${max} của ${name} (thừa ${n - max})`);
+    // YouTube giới hạn mô tả theo BYTE (UTF-8), tiếng Việt có dấu chiếm 2–3 byte mỗi ký tự.
+    const bytes = d.platform === "youtube" ? new TextEncoder().encode(composeCaption(d.caption, tags)).length : 0;
+    if (bytes > 5000) errs.push(`Mô tả và hashtag YouTube dài ${bytes} byte (chữ có dấu chiếm 2–3 byte), tối đa 5000 byte`);
+    else if (n > max) errs.push(`${d.platform === "youtube" ? "Mô tả" : "Caption"} và hashtag dài ${n} ký tự, vượt giới hạn ${max} của ${name} (thừa ${n - max})`);
   }
   if (tags.length > hashtagLimit(d.platform)) errs.push(`Có ${tags.length} hashtag, ${name} chỉ cho tối đa ${hashtagLimit(d.platform)}`);
   const titleMax = d.platform === "youtube" ? LIMITS.youtubeTitle : d.platform === "tiktok" && kind === "image" ? LIMITS.tiktokPhotoTitle : 0;

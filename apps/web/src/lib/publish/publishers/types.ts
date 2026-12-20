@@ -1,3 +1,4 @@
+import { explainError, type ErrPlatform } from "./explain";
 import type { Platform, PostStats } from "../types";
 
 /**
@@ -122,10 +123,12 @@ export interface Publisher {
 /** Lỗi mạng (không gọi được) luôn là lỗi tạm. */
 export const networkFail = (platform: string): PublishResult => ({ state: "failed", retryable: true, message: `Không kết nối được tới ${platform}, sẽ thử lại.` });
 
-/** Đuôi "[Lỗi gốc: ...]" gắn vào thông báo lỗi không đăng được, để người dùng thấy đúng mã/tên lỗi của nền tảng mà sửa. */
-export function rawErr(...parts: (string | number | null | undefined)[]): string {
-  const s = parts.filter((x) => x !== undefined && x !== null && x !== "").join(" · ");
-  return s ? ` [Lỗi gốc: ${s.slice(0, 250)}]` : "";
+/** Đuôi gắn vào lỗi không đăng được: "Nguyên nhân: <câu tiếng Việt>" (nếu nhận ra) + "[Lỗi gốc: <mã, nội dung>]" để tra cứu. */
+export function rawErr(platform: ErrPlatform, ...parts: (string | number | null | undefined)[]): string {
+  const ok = parts.filter((x) => x !== undefined && x !== null && x !== "");
+  const why = explainError(platform, ok.join(" "));
+  const raw = ok.join(" · ").slice(0, 250);
+  return `${why ? ` Nguyên nhân: ${why}.` : ""}${raw ? ` [Lỗi gốc: ${raw}]` : ""}`;
 }
 
 export async function readJsonSafe<T>(res: Response): Promise<T | null> {

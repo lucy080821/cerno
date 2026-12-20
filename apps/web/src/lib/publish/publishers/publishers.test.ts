@@ -215,9 +215,8 @@ describe("contentIssues", () => {
   });
 });
 
-import { ytFailure } from "./youtube";
 it("lỗi không đăng được kèm lỗi gốc của nền tảng", () => {
-  const r = ytFailure(400, { error: { message: "invalid video keywords", errors: [{ reason: "invalidTags" }] } });
-  expect(r.message).toContain("invalidTags");
-  expect(ytFailure(403, { error: { errors: [{ reason: "forbidden" }] } }).message).toContain("[Lỗi gốc: 403 · forbidden]");
+  const r = ytFailure(400, { error: { message: "The request metadata specifies invalid video keywords.", errors: [{ reason: "invalidTags" }] } }) as { message: string };
+  expect(r.message).toContain("Nguyên nhân: Từ khoá (thẻ) không hợp lệ");
+  expect((ytFailure(403, { error: { errors: [{ reason: "forbidden" }] } }) as { message: string }).message).toContain("[Lỗi gốc: 403 · forbidden]");
 });

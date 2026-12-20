@@ -18,7 +18,7 @@ interface GraphError {
 export function fbFailure(status: number, json: GraphError | null, publishRef?: string | null, photo = false): PublishResult {
   const code = json?.error?.code;
   const ref = publishRef ?? null;
-  const raw = rawErr(status, code && `code ${code}`, json?.error?.error_subcode && `subcode ${json.error.error_subcode}`, json?.error?.message);
+  const raw = rawErr("facebook", status, code && `code ${code}`, json?.error?.error_subcode && `subcode ${json.error.error_subcode}`, json?.error?.message);
   if (code === 190 || code === 102 || status === 401) return { state: "failed", retryable: true, auth: true, message: "Phiên Facebook hết hạn, đang làm mới.", publishRef: ref };
   if (code === 4 || code === 17 || code === 32 || code === 613 || code === 368 || status === 429)
     return { state: "failed", retryable: true, message: photo ? "Facebook giới hạn số lần đăng, sẽ thử lại sau." : "Facebook giới hạn số lần đăng (tối đa 30 Reels/24 giờ), sẽ thử lại sau.", publishRef: ref };

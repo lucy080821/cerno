@@ -24,7 +24,7 @@ export function nextQuotaReset(now: number): number {
 /** Phân loại lỗi của YouTube. */
 export function ytFailure(status: number, json: YtError | null, now = Date.now()): PublishResult {
   const reasons = (json?.error?.errors ?? []).map((e) => e.reason ?? "");
-  const raw = rawErr(status, reasons.join(","), json?.error?.message);
+  const raw = rawErr("youtube", status, reasons.join(","), json?.error?.message);
   if (status === 401) return { state: "failed", retryable: true, auth: true, message: "Phiên YouTube hết hạn, đang làm mới." };
   if (reasons.some((r) => /quotaExceeded|uploadLimitExceeded|dailyLimitExceeded|rateLimitExceeded/.test(r)))
     return { state: "failed", retryable: true, retryAt: nextQuotaReset(now), message: "YouTube báo hết hạn mức tải lên hôm nay, sẽ thử lại khi hạn mức đặt lại." };
@@ -32,7 +32,7 @@ export function ytFailure(status: number, json: YtError | null, now = Date.now()
     return { state: "failed", retryable: false, message: "YouTube từ chối: tài khoản chưa có kênh hoặc thiếu quyền tải video. Hãy kết nối lại." + raw };
   if (status >= 500 || status === 429) return { state: "failed", retryable: true, message: "YouTube đang lỗi tạm thời, sẽ thử lại." };
   const msg = json?.error?.message ? `: ${json.error.message.slice(0, 200)}` : "";
-  return { state: "failed", retryable: false, message: `YouTube từ chối video${msg}${rawErr(status, reasons.join(","))}` };
+  return { state: "failed", retryable: false, message: `YouTube từ chối video${msg}${rawErr("youtube", status, reasons.join(","))}` };
 }
 
 export { cleanTags };

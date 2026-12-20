@@ -30,7 +30,7 @@ interface TtEnvelope<T> {
 export function ttFailure(status: number, code: string | undefined, message: string | undefined, publishRef?: string | null): PublishResult {
   const ref = publishRef ?? null;
   const c = code ?? "";
-  const raw = rawErr(status, c, message);
+  const raw = rawErr("tiktok", status, c, message);
   if (c === "access_token_invalid" || c === "scope_not_authorized" || status === 401)
     return c === "scope_not_authorized"
       ? { state: "failed", retryable: false, message: "TikTok chưa cấp quyền đăng video. Hãy kết nối lại TikTok." + raw, publishRef: ref }

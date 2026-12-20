@@ -23,7 +23,7 @@ export function igFailure(status: number, json: IgError | null, publishRef?: str
   const code = e?.code;
   const sub = e?.error_subcode;
   const ref = publishRef ?? null;
-  const raw = rawErr(status, code && `code ${code}`, sub && `subcode ${sub}`, e?.message);
+  const raw = rawErr("instagram", status, code && `code ${code}`, sub && `subcode ${sub}`, e?.message);
   if (code === 190 || status === 401) return { state: "failed", retryable: true, auth: true, message: "Phiên Instagram hết hạn, đang làm mới.", publishRef: ref };
   if (sub === 2207042 || code === 9 || code === 4 || code === 17 || code === 32 || code === 613 || status === 429)
     return { state: "failed", retryable: true, message: "Instagram giới hạn số bài đăng qua API (tối đa 100 bài/24 giờ), sẽ thử lại sau.", publishRef: ref };
