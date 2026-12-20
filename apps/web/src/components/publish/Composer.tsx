@@ -137,6 +137,8 @@ export function Composer({
   const [ratio, setRatio] = useState(() => previewRatio(video.width, video.height));
   const fitRatio = (w: number, h: number) => { if (w && h) setRatio(previewRatio(w, h)); };
   const isImage = kind === "image";
+  /** Khung xem trước theo đúng tỉ lệ gốc, cao tối đa ~48% màn hình (rộng tối đa bằng cột) để dọc hay ngang đều không làm vỡ giao diện. */
+  const frame = { width: `min(100%, calc(min(48vh, 400px) * ${ratio}))`, aspectRatio: ratio, maxHeight: "none", margin: "0 auto", display: "block" } as const;
   /** Nền tảng nhận loại nội dung này (ảnh: không có YouTube). */
   const plats = platformsFor(kind);
   /** Nhãn theo dạng thật sẽ đăng: video ngắn → Reels/Shorts, video dài → video thường (tự nhận diện từ thời lượng + khung hình). */
@@ -158,6 +160,7 @@ export function Composer({
   const [msg, setMsg] = useState<{ text: string; tone: "ok" | "err" | "warn" } | null>(null);
   const [creator, setCreator] = useState<CreatorInfo | { error: string } | null>(null);
   const [aiNote, setAiNote] = useState(video.note);
+  const [aiOpen, setAiOpen] = useState(false);
   const [tone, setTone] = useState("");
   /** Ảnh bìa dùng chung mọi nền tảng (lưu vào options.cover của từng bài). undefined = chưa đọc xong bài cũ. */
   const [cover, setCover] = useState<PostCover | null | undefined>(undefined);
@@ -481,35 +484,53 @@ export function Composer({
         <div className={s.modalBody}>
           <div className={s.form}>
             {isImage ? (
-              url ? <img className={s.preview} src={url} alt="" style={{ aspectRatio: ratio, objectFit: "contain", background: "#eef0f6" }} onLoad={(e) => fitRatio(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} /> : <div className={`${s.preview} ${s.thumbEmpty}`} style={{ aspectRatio: ratio }}>🖼</div>
+              url ? <img className={s.preview} src={url} alt="" style={{ ...frame, objectFit: "contain", background: "#eef0f6" }} onLoad={(e) => fitRatio(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} /> : <div className={`${s.preview} ${s.thumbEmpty}`} style={frame}>🖼</div>
             ) : url ? (
-              <video className={s.preview} style={{ aspectRatio: ratio }} src={`${url}#t=${previewAt}`} poster={poster} controls playsInline preload="metadata" onLoadedMetadata={(e) => fitRatio(e.currentTarget.videoWidth, e.currentTarget.videoHeight)} />
-            ) : <div className={`${s.preview} ${s.thumbEmpty}`} style={{ aspectRatio: ratio }}>▶</div>}
+              <video className={s.preview} style={frame} src={`${url}#t=${previewAt}`} poster={poster} controls playsInline preload="metadata" onLoadedMetadata={(e) => fitRatio(e.currentTarget.videoWidth, e.currentTarget.videoHeight)} />
+            ) : <div className={`${s.preview} ${s.thumbEmpty}`} style={frame}>▶</div>}
             {!isImage && cover !== undefined && (
               <CoverPicker videoId={video.id} videoUrl={url} durationSec={video.durationSec} ratio={ratio} value={cover} onChange={setCover} disabled={!!busy || live.length === 0} />
             )}
-            <div className={s.field}>
-              <label className={s.label} htmlFor="ai-note">{isImage ? "Mô tả cho AI (nội dung ảnh, sản phẩm, lời kêu gọi)" : "Mô tả cho AI (nội dung video, sản phẩm, lời kêu gọi)"}</label>
-              <textarea id="ai-note" className={s.textarea} value={aiNote} maxLength={2000} onChange={(e) => setAiNote(e.target.value)} placeholder="Ví dụ: hướng dẫn phối đồ áo thun trắng, giảm 20% tới chủ nhật" />
+            <div className={s.aiBox}>
+              <button type="button" className={s.aiToggle} aria-expanded={aiOpen} onClick={() => setAiOpen((o) => !o)}>
+                <span>✨ Nhờ AI viết caption</span>
+                <span aria-hidden>{aiOpen ? "▴" : "▾"}</span>
+              </button>
+              {aiOpen && (
+                <div className={s.form} style={{ marginTop: 10 }}>
+                  <div className={s.aiHint}>
+                    <strong>Cách dùng</strong>
+                    <ol>
+                      <li>{isImage ? "Bấm \"AI xem ảnh\" để AI hiểu nội dung ảnh, hoặc tự gõ vài dòng mô tả (sản phẩm, ưu đãi, lời kêu gọi)." : "Bấm \"AI xem và nghe video\" để AI hiểu nội dung video, hoặc tự gõ vài dòng mô tả (sản phẩm, ưu đãi, lời kêu gọi)."}</li>
+                      <li>Chọn giọng văn nếu muốn (để trống thì AI tự chọn).</li>
+                      <li>Bấm "AI viết caption": AI viết hook và caption cho các nền tảng đang bật, bạn đọc lại và sửa trước khi đăng.</li>
+                    </ol>
+                  </div>
+                  <div className={s.field}>
+                    <label className={s.label} htmlFor="ai-note">{isImage ? "Mô tả cho AI (nội dung ảnh, sản phẩm, lời kêu gọi)" : "Mô tả cho AI (nội dung video, sản phẩm, lời kêu gọi)"}</label>
+                    <textarea id="ai-note" className={s.textarea} value={aiNote} maxLength={2000} onChange={(e) => setAiNote(e.target.value)} placeholder="Ví dụ: hướng dẫn phối đồ áo thun trắng, giảm 20% tới chủ nhật" />
+                  </div>
+                  <div className={s.field}>
+                    <label className={s.label} htmlFor="ai-tone">Giọng văn</label>
+                    <input id="ai-tone" className={s.input} value={tone} maxLength={100} onChange={(e) => setTone(e.target.value)} placeholder="thân thiện, hài hước, chuyên gia…" />
+                  </div>
+                  <button className={s.btn} onClick={ai} disabled={!!busy}>{busy === "ai" ? <><Spinner size={12} inline />Đang viết…</> : "✨ AI viết caption"}</button>
+                  {!hasTranscript && (
+                    <>
+                      <button className={s.btn} onClick={analyzeNow} disabled={!!busy}>{busy === "analyze" ? <><Spinner size={12} inline />{isImage ? "Đang xem ảnh…" : "Đang xem và nghe video…"}</> : isImage ? "👁 AI xem ảnh" : "🎧 AI xem và nghe video"}</button>
+                      {!hasEnoughInfo({ note: aiNote }) && (
+                        <span className={`${s.small} ${s.muted}`}>
+                          {isImage
+                            ? "AI viết hook và caption dựa trên nội dung ảnh (sau khi bấm nút trên) hoặc mô tả bạn nhập. Chưa có gì trong số đó thì AI chưa viết được."
+                            : "AI viết hook và caption dựa trên lời thoại và hình ảnh của video (sau khi bấm nút trên) hoặc mô tả bạn nhập. Chưa có gì trong số đó thì AI chưa viết được."}
+                        </span>
+                      )}
+                    </>
+                  )}
+                  {hasTranscript && <span className={`${s.small} ${s.muted}`}>{isImage ? "AI đã xem ảnh này và dùng nó khi viết caption." : "AI đã xem và nghe video này và dùng nó khi viết caption."}</span>}
+                </div>
+              )}
             </div>
-            <div className={s.field}>
-              <label className={s.label} htmlFor="ai-tone">Giọng văn</label>
-              <input id="ai-tone" className={s.input} value={tone} maxLength={100} onChange={(e) => setTone(e.target.value)} placeholder="thân thiện, hài hước, chuyên gia…" />
-            </div>
-            <button className={s.btn} onClick={ai} disabled={!!busy}>{busy === "ai" ? <><Spinner size={12} inline />Đang viết…</> : "✨ AI viết caption"}</button>
-            {!hasTranscript && (
-              <>
-                <button className={s.btn} onClick={analyzeNow} disabled={!!busy}>{busy === "analyze" ? <><Spinner size={12} inline />{isImage ? "Đang xem ảnh…" : "Đang xem và nghe video…"}</> : isImage ? "👁 AI xem ảnh" : "🎧 AI xem và nghe video"}</button>
-                {!hasEnoughInfo({ note: aiNote }) && (
-                  <span className={`${s.small} ${s.muted}`}>
-                    {isImage
-                      ? "AI viết hook và caption dựa trên nội dung ảnh (sau khi bấm nút trên) hoặc mô tả bạn nhập. Chưa có gì trong số đó thì AI chưa viết được."
-                      : "AI viết hook và caption dựa trên lời thoại và hình ảnh của video (sau khi bấm nút trên) hoặc mô tả bạn nhập. Chưa có gì trong số đó thì AI chưa viết được."}
-                  </span>
-                )}
-              </>
-            )}
-            {hasTranscript && <span className={`${s.small} ${s.muted}`}>{isImage ? "AI đã xem ảnh này và dùng nó khi viết caption." : "AI đã xem và nghe video này và dùng nó khi viết caption."}</span>}
           </div>
           <div className={s.mid}>
             <span className={s.label}>Nền tảng</span>

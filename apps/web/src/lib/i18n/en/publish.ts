@@ -2,6 +2,12 @@ import type { Dict } from "../translate";
 
 /** Đăng bài lên Facebook, YouTube, TikTok, Instagram, LinkedIn (subdomain social): trang /publish, API, lỗi của các nền tảng. */
 export const EN_PUBLISH: Dict = {
+  "✨ Nhờ AI viết caption": "✨ Ask AI to write the caption",
+  "Cách dùng": "How to use",
+  "Bấm \"AI xem ảnh\" để AI hiểu nội dung ảnh, hoặc tự gõ vài dòng mô tả (sản phẩm, ưu đãi, lời kêu gọi).": "Click \"AI sees the image\" so the AI understands the image, or type a few lines of description (product, offer, call to action).",
+  "Bấm \"AI xem và nghe video\" để AI hiểu nội dung video, hoặc tự gõ vài dòng mô tả (sản phẩm, ưu đãi, lời kêu gọi).": "Click \"AI watches and listens\" so the AI understands the video, or type a few lines of description (product, offer, call to action).",
+  "Chọn giọng văn nếu muốn (để trống thì AI tự chọn).": "Pick a tone if you like (leave blank and the AI chooses).",
+  "Bấm \"AI viết caption\": AI viết hook và caption cho các nền tảng đang bật, bạn đọc lại và sửa trước khi đăng.": "Click \"AI writes caption\": the AI writes a hook and caption for the platforms that are on; review and edit before posting.",
   "Nền tảng này đang tắt. Bật công tắc ở danh sách Nền tảng để đăng.": "This platform is off. Turn it on in the Platforms list to post.",
   "Ngày đăng": "Post date",
   "Giờ nhanh": "Quick times",
