@@ -13,7 +13,7 @@ function siteRoot(): string {
 
 function Gate({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className={s.root} data-theme="dark">
+    <div className={s.root} data-theme="light">
       <div className={s.gate}>
         <div className={s.gateCard}>
           <LogoMark size={34} />
