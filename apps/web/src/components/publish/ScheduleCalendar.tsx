@@ -1,0 +1,44 @@
+"use client";
+
+import { useState } from "react";
+import { monthCells } from "@/lib/publish/schedule-cal";
+import { vnDay } from "@/lib/publish/types";
+import s from "./publish.module.css";
+
+const WEEK = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+const QUICK = ["07:30", "12:00", "19:30", "21:00"];
+
+/** Lịch chọn ngày + giờ đăng. value/onChange dùng dạng "yyyy-mm-ddThh:mm" (giờ VN) như ô datetime-local. `marked` = các ngày đã có bài của video này. */
+export function ScheduleCalendar({ value, onChange, marked }: { value: string; onChange: (v: string) => void; marked: Set<string> }) {
+  const today = vnDay(Date.now());
+  const day = value.slice(0, 10) || today;
+  const hhmm = value.slice(11, 16) || "19:30";
+  const [view, setView] = useState(() => ({ y: +day.slice(0, 4), m: +day.slice(5, 7) - 1 }));
+  const step = (n: number) => setView(({ y, m }) => ({ y: y + Math.floor((m + n) / 12), m: (m + n + 12) % 12 }));
+  return (
+    <div className={s.cal}>
+      <div className={s.calHead}>
+        <span className={s.label}>{`Tháng ${view.m + 1}/${view.y}`}</span>
+        <span className={s.spacer} />
+        <button type="button" className={s.calNav} onClick={() => step(-1)} aria-label="Tháng trước">‹</button>
+        <button type="button" className={s.calNav} onClick={() => step(1)} aria-label="Tháng sau">›</button>
+      </div>
+      <div className={s.calGrid}>
+        {WEEK.map((w) => <b key={w}>{w}</b>)}
+        {monthCells(view.y, view.m).map((d, i) =>
+          d ? (
+            <button key={d} type="button" className={s.calDay} data-sel={d === day} data-mark={marked.has(d)} data-today={d === today} disabled={d < today} onClick={() => onChange(`${d}T${hhmm}`)}>
+              {+d.slice(8)}
+            </button>
+          ) : <span key={`e${i}`} />,
+        )}
+      </div>
+      <span className={s.label} style={{ marginTop: 12 }}>Giờ nhanh</span>
+      <div className={s.calQuick}>
+        {QUICK.map((q) => (
+          <button key={q} type="button" className={s.calSlot} data-sel={q === hhmm} onClick={() => onChange(`${day}T${q}`)}>{q}</button>
+        ))}
+      </div>
+    </div>
+  );
+}

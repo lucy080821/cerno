@@ -34,8 +34,8 @@
 }
 .btn:hover:not(:disabled) { background: #f5f6fa; }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-.primary { background: #14162b; border-color: #14162b; color: #fff; }
-.primary:hover:not(:disabled) { background: #2a2d4d; }
+.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+.primary:hover:not(:disabled) { background: #1d4ed8; }
 .danger { color: #dc2626; }
 .link { border: 0; background: none; color: #3b82f6; font: inherit; font-weight: 600; cursor: pointer; padding: 0; }
 
@@ -92,7 +92,7 @@
 .closeBtn:hover:not(:disabled) { background: #e4e6f1; color: #14162b; }
 .closeBtn:disabled { opacity: 0.5; cursor: not-allowed; }
 .closeBtn:focus-visible, .switch input:focus-visible + .track { outline: 2px solid #3b82f6; outline-offset: 2px; }
-.modalBody { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 22px; padding: 20px 22px; }
+.modalBody { display: grid; grid-template-columns: 250px 300px minmax(0, 1fr); gap: 22px; padding: 20px 22px; }
 .modalFoot { display: flex; gap: 8px 10px; align-items: center; flex-wrap: wrap; padding: 14px 22px; border-top: 1px solid #e7e8f1; position: sticky; bottom: 0; background: #fff; }
 .modalFoot .btn { border-radius: 999px; padding: 9px 16px; }
 .modalFoot .input { padding: 6px 8px; }
@@ -109,7 +109,7 @@
 .switch input { position: absolute; opacity: 0; pointer-events: none; }
 .track { position: relative; flex: none; width: 40px; height: 24px; border-radius: 999px; background: #cfd2e2; transition: background 0.15s ease; }
 .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(20, 22, 43, 0.3); transition: transform 0.15s ease; }
-.switch input:checked + .track { background: #14162b; }
+.switch input:checked + .track { background: #2563eb; }
 .switch input:checked + .track::after { transform: translateX(16px); }
 @media (prefers-reduced-motion: reduce) { .track, .track::after { transition: none; } }
 .form { display: grid; gap: 12px; }
@@ -140,6 +140,7 @@
 @media (max-width: 760px) {
   .modal { width: 100%; }
   .modalBody { grid-template-columns: 1fr; }
+  .mid { border: 0 !important; padding: 0 !important; }
   .preview { max-height: 320px; }
   .two { grid-template-columns: 1fr; }
 }
@@ -155,3 +156,24 @@
 .waitLayer { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(255, 255, 255, 0.55); backdrop-filter: blur(2px); cursor: progress; }
 .waitCard { display: grid; justify-items: center; gap: 8px; max-width: 320px; padding: 22px 26px; border-radius: 18px; background: #fff; text-align: center; box-shadow: 0 24px 60px -24px rgba(20, 22, 43, 0.45), 0 0 0 1px rgba(20, 22, 43, 0.06); }
 .waitCard strong { font-size: 15px; color: #14162b; }
+
+/* Cột giữa của màn soạn bài: công tắc nền tảng + lịch chọn ngày giờ (xanh #2563eb) */
+.mid { display: flex; flex-direction: column; gap: 7px; border-left: 1px solid #e7e8f1; border-right: 1px solid #e7e8f1; padding: 0 20px; }
+.plat { display: flex; align-items: center; gap: 8px; border: 1px solid rgba(20, 22, 43, 0.12); border-radius: 10px; padding: 8px 12px; background: #fff; }
+.plat[data-on="true"] { border-color: #2563eb; background: #eff6ff; }
+.plat[data-off="true"] .platPick { opacity: 0.6; }
+.platPick { flex: 1; display: flex; align-items: center; gap: 10px; border: 0; background: none; font: inherit; font-weight: 600; color: var(--text); cursor: pointer; text-align: left; padding: 0; }
+.cal { display: flex; flex-direction: column; gap: 6px; }
+.calHead { display: flex; align-items: center; }
+.calNav { border: 0; background: #f1f2f8; border-radius: 8px; width: 26px; height: 26px; margin-left: 4px; cursor: pointer; font-size: 16px; line-height: 1; color: #4b5470; }
+.calGrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; font-size: 12.5px; }
+.calGrid b { font-size: 11px; font-weight: 600; color: var(--muted); padding-bottom: 2px; }
+.calDay { border: 0; background: none; font: inherit; padding: 6px 0; border-radius: 7px; cursor: pointer; color: var(--text); }
+.calDay:hover:not(:disabled) { background: #eff6ff; }
+.calDay:disabled { color: #b4b9cc; cursor: default; }
+.calDay[data-today="true"] { box-shadow: inset 0 0 0 1px #93b4f5; }
+.calDay[data-mark="true"] { background: #dbeafe; }
+.calDay[data-sel="true"] { background: #2563eb; color: #fff; font-weight: 700; }
+.calQuick { display: flex; gap: 6px; }
+.calSlot { flex: 1; border: 1px solid rgba(20, 22, 43, 0.14); background: #fff; border-radius: 8px; padding: 6px 0; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--text); }
+.calSlot[data-sel="true"] { border-color: #2563eb; background: #eff6ff; color: #2563eb; }

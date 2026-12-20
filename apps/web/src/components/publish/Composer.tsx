@@ -23,6 +23,7 @@ import {
   hashtagLimit,
   composeCaption,
   vnLocalToIso,
+  vnDay,
   type AccountItem,
   type MediaKind,
   type Platform,
@@ -46,6 +47,7 @@ import { hasEnoughInfo, hasPlaceholder } from "@/lib/publish/placeholder";
 import { previewRatio } from "@/lib/publish/library";
 import { ApiError, api, type DraftCaptions, type VideoAnalysis, type YoutubeInfo } from "./api";
 import { CoverPicker } from "./CoverPicker";
+import { ScheduleCalendar } from "./ScheduleCalendar";
 import { YoutubeFunnel } from "./YoutubeFunnel";
 import { useAnalysisSettings } from "./use-analysis-settings";
 import s from "./publish.module.css";
@@ -509,6 +511,27 @@ export function Composer({
               <CoverPicker videoId={video.id} videoUrl={url} durationSec={video.durationSec} ratio={ratio} value={cover} onChange={setCover} disabled={!!busy || live.length === 0} />
             )}
           </div>
+          <div className={s.mid}>
+            <span className={s.label}>Nền tảng</span>
+            {plats.map((p) => (
+              <div key={p} className={s.plat} data-on={active === p} data-off={!drafts[p].enabled || locked(p)}>
+                <button type="button" className={s.platPick} onClick={() => setActive(p)}>
+                  <PlatformIcon platform={p} size={22} className={s.picon} />
+                  <span>{label(p)}</span>
+                </button>
+                <label className={s.switch} title={locked(p) ? "Bài đã đăng hoặc đang đăng" : undefined}>
+                  <input type="checkbox" checked={drafts[p].enabled && !locked(p)} disabled={locked(p)} onChange={(e) => { upd(p, { enabled: e.target.checked }); setActive(p); }} aria-label={`Đăng lên ${label(p)}`} />
+                  <span className={s.track} aria-hidden />
+                </label>
+              </div>
+            ))}
+            <span className={s.label} style={{ marginTop: 14 }}>Ngày đăng</span>
+            <ScheduleCalendar
+              value={sameTime ? time : d.time || time}
+              onChange={(v) => (sameTime ? setTime(v) : upd(active, { time: v }))}
+              marked={new Set((posts ?? []).filter((x) => x.scheduledAt && x.status !== "canceled").map((x) => vnDay(x.scheduledAt!)))}
+            />
+          </div>
           <div>
             <div className={s.ptabs} role="tablist">
               {plats.map((p) => (
@@ -536,11 +559,7 @@ export function Composer({
               </div>
             ) : (
               <div className={s.form}>
-                <label className={s.switch}>
-                  <input type="checkbox" checked={d.enabled} onChange={(e) => upd(active, { enabled: e.target.checked })} />
-                  <span className={s.track} aria-hidden />
-                  <span>Đăng lên {label(active)}</span>
-                </label>
+                {!d.enabled && <p className={s.muted}>Nền tảng này đang tắt. Bật công tắc ở danh sách Nền tảng để đăng.</p>}
                 {post?.status === "failed" && post.lastError && <div className={`${s.notice} ${s.err}`} data-i18n-skip>{post.lastError}</div>}
                 {d.enabled && (
                   <>

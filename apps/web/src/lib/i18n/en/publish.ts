@@ -2,6 +2,14 @@ import type { Dict } from "../translate";
 
 /** Đăng bài lên Facebook, YouTube, TikTok, Instagram, LinkedIn (subdomain social): trang /publish, API, lỗi của các nền tảng. */
 export const EN_PUBLISH: Dict = {
+  "Nền tảng này đang tắt. Bật công tắc ở danh sách Nền tảng để đăng.": "This platform is off. Turn it on in the Platforms list to post.",
+  "Ngày đăng": "Post date",
+  "Giờ nhanh": "Quick times",
+  "Tháng {0}/{1}": "Month {0}/{1}",
+  "Tháng trước": "Previous month",
+  "Tháng sau": "Next month",
+  "Bài đã đăng hoặc đang đăng": "Already posted or posting",
+  "Đăng lên {0}": "Post to {0}",
   "Đăng bài": "Publish",
   "Viết mô tả video. Xuống dòng và cách dòng sẽ được giữ nguyên khi đăng.": "Write the video description. Line breaks and blank lines are kept when posting.",
   "Viết caption. Xuống dòng và cách dòng sẽ được giữ nguyên khi đăng.": "Write the caption. Line breaks and blank lines are kept when posting.",
