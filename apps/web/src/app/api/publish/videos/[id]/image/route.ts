@@ -5,6 +5,7 @@ import { MAX_IMAGE_BYTES } from "@/lib/limits";
 import { isJpeg } from "@/lib/publish/frames";
 import { MEDIA_PATH_RE } from "@/lib/publish/media-token";
 import { guard, jsonError, readJson } from "@/lib/server/publish/http";
+import { checkStorageRoom } from "@/lib/server/publish/quota";
 import { headBytes, imagePath, objectSize, removeObjects, thumbPath, VIDEO_BUCKET } from "@/lib/server/publish/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -21,13 +22,13 @@ async function loadImage(req: Request, id: string) {
   const auth = await guard(req, { write: true });
   if (auth instanceof NextResponse) return auth;
   const admin = createAdminClient();
-  const { data, error } = await admin.from("social_videos").select("id, kind, status, storage_path").eq("id", id).eq("workspace_id", auth.workspaceId).maybeSingle();
+  const { data, error } = await admin.from("social_videos").select("id, kind, status, storage_path, size_bytes").eq("id", id).eq("workspace_id", auth.workspaceId).maybeSingle();
   if (error?.code === "42703") return jsonError("Cần chạy migration 0040_linkedin_images.sql trên Supabase.", 409, { migrationNeeded: true });
   if (!data || data.kind !== "image") return jsonError("Không tìm thấy ảnh", 404);
   if (data.status !== "ready") return jsonError("Ảnh chưa tải xong.", 409);
   const { count } = await admin.from("social_posts").select("id", { count: "exact", head: true }).eq("video_id", id).in("status", ["publishing", "processing"]);
   if ((count ?? 0) > 0) return jsonError("Ảnh đang được đăng, đợi xong rồi hãy lưu đè.", 409);
-  return { auth, admin, row: data as { id: string; storage_path: string | null } };
+  return { auth, admin, row: data as { id: string; storage_path: string | null; size_bytes: number | string | null } };
 }
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -66,6 +67,12 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   if (size > MAX_IMAGE_BYTES || !head || !isJpeg(head)) {
     await removeObjects(ctx.admin, [path]);
     return jsonError("Ảnh mới không hợp lệ (phải là JPEG, tối đa 10 MB).", 400);
+  }
+  // Chỉ phần TĂNG so với ảnh cũ tính vào hạn mức (ảnh cũ đang nằm trong dung lượng đã dùng).
+  const room = await checkStorageRoom(ctx.admin, ws, Math.max(0, size - Number(ctx.row.size_bytes ?? 0)));
+  if (room) {
+    await removeObjects(ctx.admin, [path]);
+    return jsonError(room.message, 403, { code: room.code });
   }
   const now = new Date().toISOString();
   const base = {
