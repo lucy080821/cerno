@@ -52,6 +52,8 @@ export interface PlanLimits {
   storageBytes: number;
   /** Số PHÚT âm thanh mỗi tháng được nhận dạng lời thoại bằng key dùng chung của Cerno (cả workspace). Người có key riêng không bị tính. */
   sttMinutes: number;
+  /** Số bài đăng/hẹn giờ tối đa trong MỘT ngày (giờ VN) của cả workspace. Con số tạm, chưa chốt. */
+  postsPerDay: number;
   /** AI viết caption/đọc video bằng key của Cerno (không cần người dùng tự gắn key). Dùng chung hạn mức lượt Claude (claudeDaily/claudeMonthly). */
   cernoAi: boolean;
   /** Tách video dài thành nhiều Short (AI chọn đoạn hay, đổi khung 9:16). */
@@ -89,6 +91,7 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     maxChannels: 1,
     storageBytes: 300 * MB,
     sttMinutes: 60,
+    postsPerDay: 10,
     cernoAi: false,
     repurpose: false,
     savedScenarios: 3,
@@ -115,6 +118,7 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     maxChannels: 5,
     storageBytes: 20 * GB,
     sttMinutes: 600,
+    postsPerDay: 100,
     cernoAi: true,
     repurpose: true,
     savedScenarios: 100,

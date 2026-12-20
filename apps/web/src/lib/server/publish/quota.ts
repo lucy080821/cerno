@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PLAN_LIMITS } from "@/lib/limits";
 import { MAX_AUDIO_SECONDS } from "@/lib/publish/transcript";
-import { channelViolation, startOfMonthVn, storageViolation, type Plan, type PlanViolation } from "@/lib/plan";
+import { channelViolation, postsViolation, startOfDayVn, startOfMonthVn, storageViolation, type Plan, type PlanViolation } from "@/lib/plan";
 import { planForWorkspace } from "@/lib/server/plan";
 
 /**
@@ -70,4 +70,18 @@ export async function sttMinutesUsed(admin: SupabaseClient, workspaceId: string,
     .limit(5000);
   if (error) return null;
   return (data ?? []).reduce((sum, r) => sum + Math.min(Number(r.duration_sec ?? 0), MAX_AUDIO_SECONDS), 0) / 60;
+}
+
+/**
+ * Còn chỗ cho `adding` bài nữa trong ngày VN chứa `at` không? Đếm bài đã hẹn/đang đăng/đã đăng của workspace trong ngày đó, trừ các bài của video này (đang được lưu lại).
+ * null = được (kể cả khi không đếm được). Tính theo `scheduled_at` (đăng ngay cũng ghi giờ hiện tại vào đó). shortcut: không nguyên tử, hai lần lưu song song vẫn có thể cùng qua hạn mức.
+ */
+export async function checkPostsRoom(admin: SupabaseClient, workspaceId: string, at: Date, adding: number, excludeVideoId: string): Promise<PlanViolation | null> {
+  const from = startOfDayVn(at);
+  const to = new Date(Date.parse(from) + 86_400_000).toISOString();
+  const [plan, res] = await Promise.all([
+    planForWorkspace(workspaceId),
+    admin.from("social_posts").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId).neq("video_id", excludeVideoId).in("status", ["scheduled", "publishing", "published"]).gte("scheduled_at", from).lt("scheduled_at", to),
+  ]);
+  return res.error ? null : postsViolation(plan, res.count ?? 0, adding);
 }

@@ -936,6 +936,8 @@ export const EN_PUBLISH: Dict = {
   "Thư viện của gói Trả phí chứa tối đa 20 GB media. Hãy xoá bớt video, ảnh cũ hoặc nâng cấp để có thêm dung lượng.": "The Paid plan library holds at most 20 GB of media. Delete old videos or images to free up space.",
   "TikTok và Instagram chỉ có ở gói Trả phí. Hãy nâng cấp để kết nối và đăng bài lên hai nền tảng này.": "TikTok and Instagram are only on the Paid plan. Upgrade to connect and publish to them.",
   "Gói Miễn phí được AI nghe lời thoại tối đa 60 phút mỗi tháng và bạn đã dùng hết. Hãy nâng cấp, hoặc gắn key ElevenLabs/OpenAI của bạn ở Cài đặt AI để không bị giới hạn.": "The Free plan lets AI listen to at most 60 minutes of speech per month and you have used it all. Upgrade, or add your own ElevenLabs/OpenAI key in AI settings to remove the limit.",
+  "Gói Miễn phí đăng hoặc hẹn giờ tối đa 10 bài mỗi ngày. Hãy chọn ngày khác hoặc nâng cấp.": "The Free plan can post or schedule at most 10 posts per day. Pick another day or upgrade.",
+  "Gói Trả phí đăng hoặc hẹn giờ tối đa 100 bài mỗi ngày. Hãy chọn ngày khác hoặc nâng cấp.": "The Paid plan can post or schedule at most 100 posts per day. Pick another day or upgrade.",
   "Gói Trả phí được AI nghe lời thoại tối đa 600 phút mỗi tháng và bạn đã dùng hết. Hãy nâng cấp, hoặc gắn key ElevenLabs/OpenAI của bạn ở Cài đặt AI để không bị giới hạn.": "The Paid plan lets AI listen to at most 600 minutes of speech per month and you have used it all. Upgrade, or add your own ElevenLabs/OpenAI key in AI settings to remove the limit.",
   "{0} video · {1} ảnh": "{0} videos · {1} images",
   "Nâng cấp để có thêm dung lượng": "Upgrade for more storage",

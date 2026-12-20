@@ -111,6 +111,13 @@ export function sttViolation(plan: Plan, used: number, adding: number): PlanViol
   return violation(`Gói ${l.label} được AI nghe lời thoại tối đa ${l.sttMinutes} phút mỗi tháng và bạn đã dùng hết. Hãy nâng cấp, hoặc gắn key ElevenLabs/OpenAI của bạn ở Cài đặt AI để không bị giới hạn.`);
 }
 
+/** Kiểm số bài đăng/hẹn giờ trong một ngày VN: `used` đã có trong ngày đó, `adding` sắp thêm. */
+export function postsViolation(plan: Plan, used: number, adding: number): PlanViolation | null {
+  const l = limitsOf(plan);
+  if (used + adding <= l.postsPerDay) return null;
+  return violation(`Gói ${l.label} đăng hoặc hẹn giờ tối đa ${l.postsPerDay} bài mỗi ngày. Hãy chọn ngày khác hoặc nâng cấp.`);
+}
+
 /** Đầu tháng này theo giờ Việt Nam, dạng ISO UTC. */
 export function startOfMonthVn(now: Date): string {
   const vn = new Date(now.getTime() + 7 * 3_600_000);

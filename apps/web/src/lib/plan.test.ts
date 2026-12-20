@@ -175,3 +175,12 @@ describe("sttViolation", () => {
     expect(sttViolation("paid", 595, 10)?.code).toBe("plan_limit");
   });
 });
+
+describe("postsViolation", () => {
+  it("chặn khi vượt số bài mỗi ngày", async () => {
+    const { postsViolation } = await import("./plan");
+    expect(postsViolation("free", 9, 1)).toBeNull();
+    expect(postsViolation("free", 9, 2)?.code).toBe("plan_limit");
+    expect(postsViolation("paid", 99, 1)).toBeNull();
+  });
+});

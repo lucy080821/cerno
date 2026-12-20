@@ -6,8 +6,9 @@ import type { PostRow } from "@/lib/publish/publishers/types";
 import { liveRunDeps } from "./live";
 import { setYoutubeThumbnail } from "@/lib/publish/publishers/youtube";
 import { armUpcoming } from "./precise";
-import { platformViolation } from "@/lib/plan";
+import { platformViolation, startOfDayVn } from "@/lib/plan";
 import { planForWorkspace } from "@/lib/server/plan";
+import { checkPostsRoom } from "@/lib/server/publish/quota";
 
 const COLS =
   "id, video_id, platform, connection_id, title, caption, hashtags, options, consent_at, scheduled_at, status, remote_url, published_at, attempts, last_error, notice, stats, stats_at, social_videos(title), oauth_connections(account_name)";
@@ -99,6 +100,19 @@ export async function upsertPosts(
       if (errs.length) throw new PostError(errs.join(". "));
     }
     if (!args.now && d.scheduledAt && Date.parse(d.scheduledAt) < Date.now() - 5 * 60_000) throw new PostError("Giờ đăng đã qua, hãy chọn giờ khác.");
+  }
+
+  // Hạn mức bài/ngày: đếm theo từng ngày VN mà các bài lần này rơi vào.
+  const perDay = new Map<string, { at: Date; n: number }>();
+  for (const d of drafts) {
+    const at = args.now ? new Date() : d.scheduledAt ? new Date(d.scheduledAt) : null;
+    if (!at) continue;
+    const k = startOfDayVn(at);
+    perDay.set(k, { at, n: (perDay.get(k)?.n ?? 0) + 1 });
+  }
+  for (const { at, n } of perDay.values()) {
+    const v = await checkPostsRoom(admin, workspaceId, at, n, videoId);
+    if (v) throw new PostError(v.message, 403, "plan_limit");
   }
 
   const { data: existing } = await admin.from("social_posts").select(`${ROW_COLS}`).eq("video_id", videoId);
