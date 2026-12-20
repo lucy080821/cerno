@@ -214,3 +214,10 @@ describe("contentIssues", () => {
     expect(contentIssues({ ...base, options: { tags: Array.from({ length: 20 }, (_, i) => `tag${i}`.padEnd(40, "x")) } })).toHaveLength(1);
   });
 });
+
+import { ytFailure } from "./youtube";
+it("lỗi không đăng được kèm lỗi gốc của nền tảng", () => {
+  const r = ytFailure(400, { error: { message: "invalid video keywords", errors: [{ reason: "invalidTags" }] } });
+  expect(r.message).toContain("invalidTags");
+  expect(ytFailure(403, { error: { errors: [{ reason: "forbidden" }] } }).message).toContain("[Lỗi gốc: 403 · forbidden]");
+});

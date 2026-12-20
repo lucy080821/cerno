@@ -1,5 +1,5 @@
 import { LIMITS, TiktokOptions, composeCaption, coverOf, type TiktokPrivacy } from "../types";
-import { count, networkFail, readJsonSafe, type Fetch, type PublishResult, type Publisher } from "./types";
+import { count, networkFail, rawErr, readJsonSafe, type Fetch, type PublishResult, type Publisher } from "./types";
 
 /**
  * TikTok Content Posting API, Direct Post: hỏi `creator_info` (quyền xem được phép, thời lượng tối đa, cờ tắt bình luận/duet/stitch)
@@ -30,21 +30,22 @@ interface TtEnvelope<T> {
 export function ttFailure(status: number, code: string | undefined, message: string | undefined, publishRef?: string | null): PublishResult {
   const ref = publishRef ?? null;
   const c = code ?? "";
+  const raw = rawErr(status, c, message);
   if (c === "access_token_invalid" || c === "scope_not_authorized" || status === 401)
     return c === "scope_not_authorized"
-      ? { state: "failed", retryable: false, message: "TikTok chưa cấp quyền đăng video. Hãy kết nối lại TikTok.", publishRef: ref }
+      ? { state: "failed", retryable: false, message: "TikTok chưa cấp quyền đăng video. Hãy kết nối lại TikTok." + raw, publishRef: ref }
       : { state: "failed", retryable: true, auth: true, message: "Phiên TikTok hết hạn, đang làm mới.", publishRef: ref };
   if (c === "unaudited_client_can_only_post_to_private_accounts")
-    return { state: "failed", retryable: false, message: "App Cerno chưa được TikTok duyệt: chỉ đăng được khi tài khoản TikTok để RIÊNG TƯ và chọn quyền xem 'Chỉ mình tôi'.", publishRef: ref };
+    return { state: "failed", retryable: false, message: "App Cerno chưa được TikTok duyệt: chỉ đăng được khi tài khoản TikTok để RIÊNG TƯ và chọn quyền xem 'Chỉ mình tôi'." + raw, publishRef: ref };
   if (c === "privacy_level_option_mismatch")
-    return { state: "failed", retryable: false, message: "Quyền xem đã chọn không còn hợp lệ với tài khoản TikTok này. Hãy chọn lại.", publishRef: ref };
+    return { state: "failed", retryable: false, message: "Quyền xem đã chọn không còn hợp lệ với tài khoản TikTok này. Hãy chọn lại." + raw, publishRef: ref };
   if (c === "spam_risk_too_many_posts" || c === "spam_risk_user_banned_from_posting")
     return c === "spam_risk_too_many_posts"
       ? { state: "failed", retryable: true, message: "TikTok báo đã đăng quá nhiều bài hôm nay, sẽ thử lại sau.", publishRef: ref }
-      : { state: "failed", retryable: false, message: "Tài khoản TikTok đang bị chặn đăng bài.", publishRef: ref };
+      : { state: "failed", retryable: false, message: "Tài khoản TikTok đang bị chặn đăng bài." + raw, publishRef: ref };
   if (c === "rate_limit_exceeded" || status === 429 || status >= 500)
     return { state: "failed", retryable: true, message: "TikTok đang bận hoặc lỗi tạm thời, sẽ thử lại.", publishRef: ref };
-  return { state: "failed", retryable: false, message: `TikTok từ chối video${message ? `: ${message.slice(0, 200)}` : "."}`, publishRef: ref };
+  return { state: "failed", retryable: false, message: `TikTok từ chối video${message ? `: ${message.slice(0, 200)}` : "."}${raw}`, publishRef: ref };
 }
 
 /** Khung hình làm ảnh bìa TikTok: khung người dùng chọn (kẹp trong độ dài video), mặc định giây thứ 1. */

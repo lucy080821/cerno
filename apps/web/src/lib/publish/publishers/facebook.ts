@@ -1,6 +1,6 @@
 import { graphBase, graphVersion } from "@/lib/oauth/facebook";
 import { composeCaption, isStory, postFormat } from "../types";
-import { count, networkFail, readJsonSafe, type Fetch, type PublishResult, type Publisher } from "./types";
+import { count, networkFail, rawErr, readJsonSafe, type Fetch, type PublishResult, type Publisher } from "./types";
 
 /**
  * Facebook Reels Publishing API (đăng lên Fanpage): `upload_phase=start` → Facebook tự tải file từ link có chữ ký (`file_url`, máy chủ
@@ -18,14 +18,15 @@ interface GraphError {
 export function fbFailure(status: number, json: GraphError | null, publishRef?: string | null, photo = false): PublishResult {
   const code = json?.error?.code;
   const ref = publishRef ?? null;
+  const raw = rawErr(status, code && `code ${code}`, json?.error?.error_subcode && `subcode ${json.error.error_subcode}`, json?.error?.message);
   if (code === 190 || code === 102 || status === 401) return { state: "failed", retryable: true, auth: true, message: "Phiên Facebook hết hạn, đang làm mới.", publishRef: ref };
   if (code === 4 || code === 17 || code === 32 || code === 613 || code === 368 || status === 429)
     return { state: "failed", retryable: true, message: photo ? "Facebook giới hạn số lần đăng, sẽ thử lại sau." : "Facebook giới hạn số lần đăng (tối đa 30 Reels/24 giờ), sẽ thử lại sau.", publishRef: ref };
   if (code === 10 || code === 200 || code === 3)
-    return { state: "failed", retryable: false, message: photo ? "Facebook từ chối: Page chưa cấp quyền đăng bài. Hãy kết nối lại Page." : "Facebook từ chối: Page chưa cấp quyền đăng video. Hãy kết nối lại Page.", publishRef: ref };
+    return { state: "failed", retryable: false, message: photo ? "Facebook từ chối: Page chưa cấp quyền đăng bài. Hãy kết nối lại Page." : "Facebook từ chối: Page chưa cấp quyền đăng video. Hãy kết nối lại Page." + raw, publishRef: ref };
   if (json?.error?.is_transient || status >= 500) return { state: "failed", retryable: true, message: "Facebook đang lỗi tạm thời, sẽ thử lại.", publishRef: ref };
   const msg = json?.error?.message ? `: ${json.error.message.slice(0, 200)}` : "";
-  return { state: "failed", retryable: false, message: photo ? `Facebook từ chối ảnh${msg}` : `Facebook từ chối video${msg}`, publishRef: ref };
+  return { state: "failed", retryable: false, message: photo ? `Facebook từ chối ảnh${msg}${raw}` : `Facebook từ chối video${msg}${raw}`, publishRef: ref };
 }
 
 interface ReelStatus {

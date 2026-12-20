@@ -1,6 +1,6 @@
 import { igBase } from "@/lib/oauth/instagram";
 import { IG_VIDEO_MAX_SEC, IG_VIDEO_MIN_SEC, LIMITS, composeCaption, coverOf, isStory } from "../types";
-import { count, networkFail, readJsonSafe, type Fetch, type PostRow, type PublishResult, type Publisher } from "./types";
+import { count, networkFail, rawErr, readJsonSafe, type Fetch, type PostRow, type PublishResult, type Publisher } from "./types";
 
 /**
  * Instagram Content Publishing API (tài khoản chuyên nghiệp liên kết Fanpage, đăng nhập bằng Facebook;
@@ -23,16 +23,17 @@ export function igFailure(status: number, json: IgError | null, publishRef?: str
   const code = e?.code;
   const sub = e?.error_subcode;
   const ref = publishRef ?? null;
+  const raw = rawErr(status, code && `code ${code}`, sub && `subcode ${sub}`, e?.message);
   if (code === 190 || status === 401) return { state: "failed", retryable: true, auth: true, message: "Phiên Instagram hết hạn, đang làm mới.", publishRef: ref };
   if (sub === 2207042 || code === 9 || code === 4 || code === 17 || code === 32 || code === 613 || status === 429)
     return { state: "failed", retryable: true, message: "Instagram giới hạn số bài đăng qua API (tối đa 100 bài/24 giờ), sẽ thử lại sau.", publishRef: ref };
   if (code === 10 || code === 200 || code === 3)
-    return { state: "failed", retryable: false, message: "Instagram từ chối: tài khoản chưa cấp quyền đăng bài hoặc không phải tài khoản chuyên nghiệp. Hãy kết nối lại Instagram.", publishRef: ref };
+    return { state: "failed", retryable: false, message: "Instagram từ chối: tài khoản chưa cấp quyền đăng bài hoặc không phải tài khoản chuyên nghiệp. Hãy kết nối lại Instagram." + raw, publishRef: ref };
   if (sub === 2207026 || sub === 2207004 || sub === 2207009)
-    return { state: "failed", retryable: false, message: "Instagram không nhận định dạng/kích thước file này (Reels: MP4, 3 giây – 15 phút, tối đa 1 GB; ảnh: JPEG tối đa 8 MB).", publishRef: ref };
+    return { state: "failed", retryable: false, message: "Instagram không nhận định dạng/kích thước file này (Reels: MP4, 3 giây – 15 phút, tối đa 1 GB; ảnh: JPEG tối đa 8 MB)." + raw, publishRef: ref };
   if (e?.is_transient || status >= 500) return { state: "failed", retryable: true, message: "Instagram đang lỗi tạm thời, sẽ thử lại.", publishRef: ref };
   const msg = e?.error_user_msg || e?.message;
-  return { state: "failed", retryable: false, message: `Instagram từ chối bài đăng${msg ? `: ${String(msg).slice(0, 200)}` : "."}`, publishRef: ref };
+  return { state: "failed", retryable: false, message: `Instagram từ chối bài đăng${msg ? `: ${String(msg).slice(0, 200)}` : "."}${raw}`, publishRef: ref };
 }
 
 /** `publish_ref` → loại + mã. */

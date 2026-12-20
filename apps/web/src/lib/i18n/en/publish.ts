@@ -150,6 +150,7 @@ export const EN_PUBLISH: Dict = {
   "Chọn tài khoản…": "Choose an account…",
   "(cần kết nối lại)": "(needs reconnecting)",
   "Mô tả": "Description",
+  "[Lỗi gốc: {0}]": "[Original error: {0}]",
   "Sao chép caption sang tab khác": "Copy caption to other tabs",
   "Giờ đăng trên": "Posting time on",
   "(giờ Việt Nam)": "(Vietnam time)",

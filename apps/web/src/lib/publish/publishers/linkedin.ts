@@ -1,5 +1,5 @@
 import { LinkedinOptions, composeCaption } from "../types";
-import { networkFail, readJsonSafe, type Fetch, type PostRow, type PublishResult, type Publisher, type VideoSource } from "./types";
+import { networkFail, rawErr, readJsonSafe, type Fetch, type PostRow, type PublishResult, type Publisher, type VideoSource } from "./types";
 
 /**
  * LinkedIn Posts API (đăng lên TRANG CÁ NHÂN, tác giả `urn:li:person:<sub>`), API có phiên bản (`LinkedIn-Version: yyyymm`).
@@ -35,14 +35,15 @@ interface LiError {
 export function liFailure(status: number, json: LiError | null, publishRef?: string | null): PublishResult {
   const ref = publishRef ?? null;
   const msg = json?.message ?? "";
+  const raw = rawErr(status, json?.code, json?.serviceErrorCode, msg);
   if (status === 401) return { state: "failed", retryable: true, auth: true, message: "Phiên LinkedIn hết hạn, đang làm mới.", publishRef: ref };
-  if (status === 403) return { state: "failed", retryable: false, message: "LinkedIn từ chối: tài khoản chưa cấp quyền đăng bài. Hãy kết nối lại LinkedIn.", publishRef: ref };
+  if (status === 403) return { state: "failed", retryable: false, message: "LinkedIn từ chối: tài khoản chưa cấp quyền đăng bài. Hãy kết nối lại LinkedIn." + raw, publishRef: ref };
   if (status === 426 || /version/i.test(msg) && status === 400)
-    return { state: "failed", retryable: false, message: "Phiên bản API LinkedIn đã cũ. Quản trị cần cập nhật LINKEDIN_API_VERSION.", publishRef: ref };
-  if (status === 422 && /duplicate/i.test(msg)) return { state: "failed", retryable: false, message: "LinkedIn từ chối vì bài trùng nội dung với bài vừa đăng.", publishRef: ref };
+    return { state: "failed", retryable: false, message: "Phiên bản API LinkedIn đã cũ. Quản trị cần cập nhật LINKEDIN_API_VERSION." + raw, publishRef: ref };
+  if (status === 422 && /duplicate/i.test(msg)) return { state: "failed", retryable: false, message: "LinkedIn từ chối vì bài trùng nội dung với bài vừa đăng." + raw, publishRef: ref };
   if (status === 429) return { state: "failed", retryable: true, message: "LinkedIn giới hạn số lần đăng trong ngày, sẽ thử lại sau.", publishRef: ref };
   if (status >= 500) return { state: "failed", retryable: true, message: "LinkedIn đang lỗi tạm thời, sẽ thử lại.", publishRef: ref };
-  return { state: "failed", retryable: false, message: `LinkedIn từ chối bài đăng${msg ? `: ${msg.slice(0, 200)}` : "."}`, publishRef: ref };
+  return { state: "failed", retryable: false, message: `LinkedIn từ chối bài đăng${msg ? `: ${msg.slice(0, 200)}` : "."}${raw}`, publishRef: ref };
 }
 
 /**

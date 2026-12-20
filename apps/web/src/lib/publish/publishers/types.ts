@@ -122,6 +122,12 @@ export interface Publisher {
 /** Lỗi mạng (không gọi được) luôn là lỗi tạm. */
 export const networkFail = (platform: string): PublishResult => ({ state: "failed", retryable: true, message: `Không kết nối được tới ${platform}, sẽ thử lại.` });
 
+/** Đuôi "[Lỗi gốc: ...]" gắn vào thông báo lỗi không đăng được, để người dùng thấy đúng mã/tên lỗi của nền tảng mà sửa. */
+export function rawErr(...parts: (string | number | null | undefined)[]): string {
+  const s = parts.filter((x) => x !== undefined && x !== null && x !== "").join(" · ");
+  return s ? ` [Lỗi gốc: ${s.slice(0, 250)}]` : "";
+}
+
 export async function readJsonSafe<T>(res: Response): Promise<T | null> {
   try {
     return (await res.json()) as T;
