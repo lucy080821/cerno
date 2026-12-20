@@ -485,6 +485,9 @@ export function Composer({
             ) : url ? (
               <video className={s.preview} style={{ aspectRatio: ratio }} src={`${url}#t=${previewAt}`} poster={poster} controls playsInline preload="metadata" onLoadedMetadata={(e) => fitRatio(e.currentTarget.videoWidth, e.currentTarget.videoHeight)} />
             ) : <div className={`${s.preview} ${s.thumbEmpty}`} style={{ aspectRatio: ratio }}>▶</div>}
+            {!isImage && cover !== undefined && (
+              <CoverPicker videoId={video.id} videoUrl={url} durationSec={video.durationSec} ratio={ratio} value={cover} onChange={setCover} disabled={!!busy || live.length === 0} />
+            )}
             <div className={s.field}>
               <label className={s.label} htmlFor="ai-note">{isImage ? "Mô tả cho AI (nội dung ảnh, sản phẩm, lời kêu gọi)" : "Mô tả cho AI (nội dung video, sản phẩm, lời kêu gọi)"}</label>
               <textarea id="ai-note" className={s.textarea} value={aiNote} maxLength={2000} onChange={(e) => setAiNote(e.target.value)} placeholder="Ví dụ: hướng dẫn phối đồ áo thun trắng, giảm 20% tới chủ nhật" />
@@ -507,9 +510,6 @@ export function Composer({
               </>
             )}
             {hasTranscript && <span className={`${s.small} ${s.muted}`}>{isImage ? "AI đã xem ảnh này và dùng nó khi viết caption." : "AI đã xem và nghe video này và dùng nó khi viết caption."}</span>}
-            {!isImage && cover !== undefined && (
-              <CoverPicker videoId={video.id} videoUrl={url} durationSec={video.durationSec} ratio={ratio} value={cover} onChange={setCover} disabled={!!busy || live.length === 0} />
-            )}
           </div>
           <div className={s.mid}>
             <span className={s.label}>Nền tảng</span>
