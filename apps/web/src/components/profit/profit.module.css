@@ -73,7 +73,7 @@
 }
 
 .neg {
-  color: #dc2626;
+  color: var(--k-t-220-38-38-1000);
 }
 
 .muted {
@@ -102,7 +102,7 @@
 
 .table td {
   padding: 9px 10px;
-  border-bottom: 1px solid rgba(20, 22, 43, 0.045);
+  border-bottom: 1px solid var(--k-l-20-22-43-45);
   vertical-align: middle;
 }
 
@@ -113,7 +113,7 @@
 }
 
 .lossRow td {
-  background: rgba(248, 113, 113, 0.07);
+  background: var(--k-b-248-113-113-70);
 }
 
 .clickRow {
@@ -121,7 +121,7 @@
 }
 
 .clickRow:hover td {
-  background: rgba(20, 22, 43, 0.045);
+  background: var(--k-b-20-22-43-45);
 }
 
 .selRow td {
@@ -164,7 +164,7 @@
   padding: 7px 10px;
   border-radius: 9px;
   border: 1px solid var(--line);
-  background: rgba(20, 22, 43, 0.062);
+  background: var(--k-b-20-22-43-62);
   color: var(--text);
   font: inherit;
   font-size: 0.88rem;
@@ -184,7 +184,7 @@
   padding: 8px 14px;
   border-radius: 10px;
   border: 1px solid var(--line);
-  background: rgba(20, 22, 43, 0.036);
+  background: var(--k-b-20-22-43-36);
   color: var(--text);
   font: inherit;
   font-size: 0.88rem;
@@ -205,7 +205,7 @@
 .primary {
   background: var(--brand-gradient);
   border-color: transparent;
-  color: #fff;
+  color: var(--k-t-255-255-255-1000);
 }
 
 .badge {
@@ -215,7 +215,7 @@
   font-size: 0.74rem;
   font-weight: 650;
   white-space: nowrap;
-  background: rgba(20, 22, 43, 0.072);
+  background: var(--k-b-20-22-43-72);
 }
 
 .statusCell {
@@ -252,17 +252,17 @@
 }
 
 .bPos {
-  background: rgba(52, 211, 153, 0.15);
+  background: var(--k-b-52-211-153-150);
   color: var(--green);
 }
 
 .bNeg {
-  background: rgba(248, 113, 113, 0.15);
-  color: #dc2626;
+  background: var(--k-b-248-113-113-150);
+  color: var(--k-t-220-38-38-1000);
 }
 
 .bWarn {
-  background: rgba(251, 191, 36, 0.15);
+  background: var(--k-b-251-191-36-150);
   color: var(--amber);
 }
 
@@ -278,7 +278,7 @@
   padding: 12px 14px;
   border-radius: 12px;
   border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
-  background: rgba(251, 191, 36, 0.08);
+  background: var(--k-b-251-191-36-80);
   font-size: 0.88rem;
   line-height: 1.55;
   display: flex;
@@ -325,7 +325,7 @@
 
 .lines td {
   padding: 6px 2px;
-  border-bottom: 1px solid rgba(20, 22, 43, 0.045);
+  border-bottom: 1px solid var(--k-l-20-22-43-45);
 }
 
 .lines .r {
@@ -438,7 +438,7 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(20, 22, 43, 0.4);
+  background: var(--k-b-20-22-43-400);
 }
 
 .dialog {
@@ -495,7 +495,7 @@
 .result:hover,
 .result:focus-visible {
   border-color: var(--brand-a);
-  background: #f6f4ff;
+  background: var(--k-b-246-244-255-1000);
   outline: none;
 }
 
@@ -573,7 +573,7 @@
 .catLine { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .catPlatform { flex: 0 0 82px; font-size: 12px; font-weight: 700; color: var(--muted); }
 
-.platformTag { display: inline-block; padding: 2px 9px; border-radius: 999px; background: rgba(37, 99, 235, 0.1); color: var(--brand-a, #2563eb); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.platformTag { display: inline-block; padding: 2px 9px; border-radius: 999px; background: var(--k-b-37-99-235-100); color: var(--brand-a, var(--k-t-37-99-235-1000)); font-size: 12px; font-weight: 700; white-space: nowrap; }
 .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
 /* Logo sàn: nền trong suốt, không viền pill. Cả hai logo dạng ngang; Shopee có thêm túi nên cao hơn một chút để chữ cùng cỡ. */
@@ -583,11 +583,11 @@
 .platformLogo[data-platform="TikTok Shop"] img { height: 16px; }
 
 /* Màu chủ đạo của từng sàn */
-.platformTag[data-platform="Shopee"] { background: rgba(238, 77, 45, 0.12); color: #d0391b; }
-.platformTag[data-platform="TikTok Shop"] { background: rgba(37, 244, 238, 0.2); color: #010101; box-shadow: inset 0 0 0 1px rgba(254, 44, 85, 0.35); }
-.platformTag[data-platform="Lazada"] { background: rgba(15, 20, 109, 0.1); color: #0f146d; }
-.platformTag[data-platform="Tiki"] { background: rgba(26, 148, 255, 0.12); color: #0b74e5; }
-.platformTag[data-platform="Facebook"] { background: rgba(24, 119, 242, 0.12); color: #1877f2; }
+.platformTag[data-platform="Shopee"] { background: var(--k-b-238-77-45-120); color: var(--k-t-208-57-27-1000); }
+.platformTag[data-platform="TikTok Shop"] { background: var(--k-b-37-244-238-200); color: var(--k-t-1-1-1-1000); box-shadow: inset 0 0 0 1px rgba(254, 44, 85, 0.35); }
+.platformTag[data-platform="Lazada"] { background: var(--k-b-15-20-109-100); color: var(--k-t-15-20-109-1000); }
+.platformTag[data-platform="Tiki"] { background: var(--k-b-26-148-255-120); color: var(--k-t-11-116-229-1000); }
+.platformTag[data-platform="Facebook"] { background: var(--k-b-24-119-242-120); color: var(--k-t-24-119-242-1000); }
 
 /* Thanh chọn khoảng thời gian */
 .periodBar { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--surface); box-shadow: 0 1px 2px rgba(20, 22, 43, 0.06), 0 0 0 1px rgba(20, 22, 43, 0.06); }
@@ -638,7 +638,7 @@
 }
 
 .rangeInput[aria-invalid="true"] {
-  border-color: var(--red, #dc2626);
+  border-color: var(--red, var(--k-l-220-38-38-1000));
 }
 
 /* Tiêu đề mục nhỏ bên trong một thẻ (vd "Sản phẩm đang kéo lãi xuống"). */
@@ -653,27 +653,27 @@
 .verdict {
   padding: 14px 18px;
   border-radius: 12px;
-  border: 1px solid var(--line, rgba(20, 22, 43, 0.09));
-  background: #fff;
+  border: 1px solid var(--line, var(--k-l-20-22-43-90));
+  background: var(--k-b-255-255-255-1000);
   font-size: 15px;
   line-height: 1.55;
 }
-.verdictGood { border-left: 5px solid #059669; }
-.verdictWarn { border-left: 5px solid #d97706; }
-.verdictBad { border-left: 5px solid #dc2626; }
+.verdictGood { border-left: 5px solid var(--k-l-5-150-105-1000); }
+.verdictWarn { border-left: 5px solid var(--k-l-217-119-6-1000); }
+.verdictBad { border-left: 5px solid var(--k-l-220-38-38-1000); }
 
 .stackBar {
   display: flex;
   height: 26px;
   border-radius: 8px;
   overflow: hidden;
-  background: rgba(20, 22, 43, 0.06);
+  background: var(--k-b-20-22-43-60);
 }
 .seg { height: 100%; min-width: 0; }
-.segCost { background: #f59e0b; }
-.segFee { background: #2563eb; }
-.segAds { background: #ec4899; }
-.segProfit { background: #059669; }
+.segCost { background: var(--k-b-245-158-11-1000); }
+.segFee { background: var(--k-b-37-99-235-1000); }
+.segAds { background: var(--k-b-236-72-153-1000); }
+.segProfit { background: var(--k-b-5-150-105-1000); }
 .legend {
   display: flex;
   flex-wrap: wrap;

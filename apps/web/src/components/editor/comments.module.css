@@ -9,7 +9,7 @@
 .formRow select { flex: 1; min-width: 0; }
 .panel button[type="submit"] {
   border: 0; border-radius: 8px; padding: 6px 14px; font: inherit; font-weight: 600; cursor: pointer;
-  color: #fff; background: var(--brand-a, #2563eb);
+  color: var(--k-t-255-255-255-1000); background: var(--brand-a, var(--k-b-37-99-235-1000));
 }
 .panel button[type="submit"]:disabled { opacity: 0.5; cursor: default; }
 .list { display: flex; flex-direction: column; gap: 10px; }
@@ -23,7 +23,7 @@
 .actions button { background: none; border: 0; padding: 0; font: inherit; font-size: 11px; color: var(--muted); cursor: pointer; }
 .actions button:hover { color: var(--text); text-decoration: underline; }
 .hint { color: var(--muted); margin: 0; }
-.error { color: #dc2626; margin: 0; }
+.error { color: var(--k-t-220-38-38-1000); margin: 0; }
 
 /* Trình xem chỉ-đọc: nút nổi + ngăn trượt bên phải. */
 .fab {

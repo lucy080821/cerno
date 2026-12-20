@@ -6,7 +6,7 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(20, 22, 43, 0.4);
+  background: var(--k-b-20-22-43-400);
   backdrop-filter: blur(2px);
 }
 .dialog {
@@ -21,7 +21,7 @@
   background: var(--bg-2);
 }
 .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.industry { font-size: 12px; color: var(--brand-b, #19c3b1); }
+.industry { font-size: 12px; color: var(--brand-b, var(--k-t-25-195-177-1000)); }
 .title { margin: 2px 0 0; font-size: 1.2rem; }
 .close {
   border: 0;
@@ -43,7 +43,7 @@
   min-width: 720px;
   margin-inline: auto;
   aspect-ratio: var(--ratio, 1.6);
-  background: #14162b;
+  background: var(--k-b-20-22-43-1000);
   overflow: hidden;
 }
 .foot { display: flex; justify-content: flex-end; gap: 10px; }

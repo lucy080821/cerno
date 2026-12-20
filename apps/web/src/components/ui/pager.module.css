@@ -28,7 +28,7 @@
   padding: 0 10px;
   border-radius: 8px;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--k-b-255-255-255-1000);
   color: var(--text);
   font: inherit;
   font-size: 0.84rem;
@@ -38,7 +38,7 @@
 }
 
 .btn:hover:not(:disabled) {
-  background: rgba(20, 22, 43, 0.05);
+  background: var(--k-b-20-22-43-50);
 }
 
 .btn:disabled {
@@ -49,9 +49,9 @@
 .on,
 .on:disabled {
   opacity: 1;
-  background: var(--brand-a, #2563eb);
+  background: var(--brand-a, var(--k-b-37-99-235-1000));
   border-color: transparent;
-  color: #fff;
+  color: var(--k-t-255-255-255-1000);
   cursor: default;
 }
 

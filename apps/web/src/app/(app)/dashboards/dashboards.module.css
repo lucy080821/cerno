@@ -46,11 +46,11 @@
 }
 
 .kSource {
-  --k: #0d9488;
+  --k: var(--k-b-13-148-136-1000);
 }
 
 .kShared {
-  --k: #a06cf5;
+  --k: var(--k-b-160-108-245-1000);
 }
 
 .secHead {
@@ -215,17 +215,17 @@
 .primary {
   border: 1px solid var(--brand-a);
   background: var(--brand-a);
-  color: #ffffff;
+  color: var(--k-t-255-255-255-1000);
 }
 
 .ghost {
-  border: 1px solid rgba(20, 22, 43, 0.18);
+  border: 1px solid var(--k-l-20-22-43-180);
   background: var(--surface);
   color: var(--text);
 }
 
 .ghost:hover:not(:disabled) {
-  border-color: rgba(20, 22, 43, 0.34);
+  border-color: var(--k-l-20-22-43-340);
 }
 
 .primary:disabled,
@@ -241,7 +241,7 @@
 
 .warn {
   font-size: 0.8rem;
-  color: #dc2626;
+  color: var(--k-t-220-38-38-1000);
 }
 
 .head h2 {
@@ -300,7 +300,7 @@ a.ghost {
 }
 
 .item:has(.dashName):hover {
-  border-color: rgba(34, 211, 238, 0.4);
+  border-color: var(--k-l-34-211-238-400);
 }
 
 .item .row {
@@ -345,7 +345,7 @@ a.ghost {
 }
 
 .table tbody tr:hover {
-  background: rgba(20, 22, 43, 0.027);
+  background: var(--k-b-20-22-43-27);
 }
 
 .table .num {
@@ -373,7 +373,7 @@ a.ghost {
   z-index: 50;
   display: grid;
   place-items: center;
-  background: rgba(20, 22, 43, 0.4);
+  background: var(--k-b-20-22-43-400);
   backdrop-filter: blur(2px);
 }
 

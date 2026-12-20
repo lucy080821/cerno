@@ -37,7 +37,7 @@
   border: 0;
   border-radius: 10px;
   background: var(--brand-gradient);
-  color: #fff;
+  color: var(--k-t-255-255-255-1000);
   font-size: 0.95rem;
   font-weight: 700;
   cursor: pointer;
@@ -54,5 +54,5 @@
 }
 
 .err {
-  color: #dc2626 !important;
+  color: var(--k-t-220-38-38-1000) !important;
 }

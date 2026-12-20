@@ -64,13 +64,13 @@
 
 .section p {
   margin: 8px 0;
-  color: #2c3350;
+  color: var(--k-t-44-51-80-1000);
 }
 
 .section ul,
 .section ol {
   margin: 8px 0 8px 22px;
-  color: #2c3350;
+  color: var(--k-t-44-51-80-1000);
 }
 
 .section li {
@@ -87,16 +87,16 @@
 .section code {
   padding: 1px 6px;
   border-radius: 5px;
-  background: rgba(20, 22, 43, 0.072);
+  background: var(--k-b-20-22-43-72);
   font-size: 0.88em;
 }
 
 .callout {
   margin: 14px 0;
   padding: 14px 16px;
-  border: 1px solid rgba(34, 211, 238, 0.35);
+  border: 1px solid var(--k-l-34-211-238-350);
   border-radius: 10px;
-  background: rgba(34, 211, 238, 0.06);
+  background: var(--k-b-34-211-238-60);
   color: var(--text);
 }
 
@@ -125,7 +125,7 @@
 }
 
 .table th {
-  background: rgba(20, 22, 43, 0.036);
+  background: var(--k-b-20-22-43-36);
   color: var(--muted);
   font-weight: 600;
 }

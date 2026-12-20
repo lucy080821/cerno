@@ -141,8 +141,18 @@ html[lang="en"] [data-vi-only] { display: none; }
 }
 
 /* Giao diện tối: đảo màu cả trang (mọi module CSS đều khai báo màu sáng), rồi đảo lại ảnh/video để giữ đúng màu gốc. */
-/* contrast(.86) kéo nền đen tuyệt đối lên ~#121212 và chữ trắng xuống ~#e5e5e5 cho đỡ chói; ảnh/video đảo lại cả contrast (1/.86, các phép này giao hoán) để giữ màu gốc. */
-html[data-theme="dark"] { filter: invert(1) hue-rotate(180deg) contrast(.86); background: #fff; }
-html[data-theme="dark"] img, html[data-theme="dark"] video, html[data-theme="dark"] canvas { filter: invert(1) hue-rotate(180deg) contrast(1.163); }
-.themeBtn { width: 34px; height: 34px; border-radius: 10px; border: 1px solid #e4e6ef; background: #fff; color: #5d6782; font-size: 16px; cursor: pointer; }
+/* Giao diện tối THẬT: màu cố định của từng module đã thành biến --k-* (app/theme-tokens.css, có bản sáng và bản tối); ở đây chỉ đổi biến chung. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0b0c;
+  --bg-2: #151517;
+  --text: #e4e4e7;
+  --muted: #9a9aa6;
+  --line: rgba(255, 255, 255, 0.09);
+}
+html[data-theme="dark"] select { color-scheme: dark; }
+html[data-theme="dark"] select option,
+html[data-theme="dark"] select optgroup { background: #1a1a1d; color: #e4e4e7; }
+html[data-theme="dark"] select option:checked { background: #26324d; color: #e4e4e7; }
+.themeBtn { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--k-l-228-230-239-1000); background: var(--k-b-255-255-255-1000); color: var(--muted); font-size: 16px; cursor: pointer; }
 .themeBtn:hover { color: #3b82f6; border-color: #bfdbfe; }

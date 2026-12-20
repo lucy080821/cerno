@@ -2,13 +2,13 @@
    Màu nền tảng cố định (xanh Facebook, đỏ YouTube, teal TikTok) để nhận ra ngay; trạng thái hiện bằng viền/dấu nhỏ.
    Màu thao tác lấy theo logo Cerno (xanh #3b82f6), KHÔNG dùng --brand-a vì subdomain social đổi nó sang hồng. */
 .cal {
-  --c-ink: #14162b;
-  --c-violet: #3b82f6;
-  --c-teal: #19c3b1;
-  --c-line: #e7e8f1;
-  --c-muted: #6b7390;
-  background: #fff;
-  border: 1px solid var(--c-line);
+  --c-ink: var(--k-t-20-22-43-1000);
+  --c-violet: var(--k-b-59-130-246-1000);
+  --c-teal: var(--k-b-25-195-177-1000);
+  --c-line: var(--k-l-231-232-241-1000);
+  --c-muted: var(--k-t-107-115-144-1000);
+  background: var(--k-b-255-255-255-1000);
+  border: 1px solid var(--k-l-231-232-241-1000);
   border-radius: 26px;
   padding: 22px;
   display: flex;
@@ -31,16 +31,16 @@
   align-items: center;
   width: 56px;
   overflow: hidden;
-  border: 1px solid var(--c-line);
+  border: 1px solid var(--k-l-231-232-241-1000);
   border-radius: 14px;
-  background: #fff;
+  background: var(--k-b-255-255-255-1000);
   box-shadow: 0 6px 16px -12px rgba(20, 22, 43, 0.35);
 }
 .badge small {
   width: 100%;
   padding: 3px 0 2px;
-  background: #f1f2f8;
-  color: var(--c-muted);
+  background: var(--k-b-241-242-248-1000);
+  color: var(--k-t-107-115-144-1000);
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -60,7 +60,7 @@
   letter-spacing: -0.015em;
 }
 .date span {
-  color: var(--c-muted);
+  color: var(--k-t-107-115-144-1000);
   font-size: 13px;
 }
 .spacer { flex: 1; }
@@ -70,9 +70,9 @@
   align-items: center;
   gap: 2px;
   padding: 3px;
-  border: 1px solid var(--c-line);
+  border: 1px solid var(--k-l-231-232-241-1000);
   border-radius: 14px;
-  background: #fff;
+  background: var(--k-b-255-255-255-1000);
 }
 .navBtn {
   display: grid;
@@ -82,13 +82,13 @@
   border: 0;
   border-radius: 10px;
   background: transparent;
-  color: var(--c-ink);
+  color: var(--k-t-20-22-43-1000);
   font: inherit;
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
 }
-.navBtn:hover { background: #f1f2f8; }
+.navBtn:hover { background: var(--k-b-241-242-248-1000); }
 .navLabel {
   min-width: 112px;
   padding: 0 8px;
@@ -99,16 +99,16 @@
 }
 .pillBtn {
   padding: 8px 14px;
-  border: 1px solid var(--c-line);
+  border: 1px solid var(--k-l-231-232-241-1000);
   border-radius: 12px;
-  background: #fff;
-  color: var(--c-ink);
+  background: var(--k-b-255-255-255-1000);
+  color: var(--k-t-20-22-43-1000);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
-.pillBtn:hover { border-color: var(--c-ink); }
+.pillBtn:hover { border-color: var(--k-l-20-22-43-1000); }
 
 /* ----- Nhóm tab (lọc nền tảng, tuần/tháng) ----- */
 .tabs {
@@ -116,7 +116,7 @@
   gap: 2px;
   padding: 4px;
   border-radius: 14px;
-  background: #f3f4f9;
+  background: var(--k-b-243-244-249-1000);
 }
 .tab {
   display: inline-flex;
@@ -126,17 +126,17 @@
   border: 0;
   border-radius: 10px;
   background: transparent;
-  color: var(--c-muted);
+  color: var(--k-t-107-115-144-1000);
   font: inherit;
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
 }
-.tab:hover { color: var(--c-ink); }
+.tab:hover { color: var(--k-t-20-22-43-1000); }
 .tab[aria-pressed="true"] {
-  background: #fff;
-  color: var(--c-ink);
+  background: var(--k-b-255-255-255-1000);
+  color: var(--k-t-20-22-43-1000);
   font-weight: 600;
   box-shadow: 0 1px 3px rgba(20, 22, 43, 0.12);
 }
@@ -165,7 +165,7 @@
   width: 40px;
   height: 24px;
   border-radius: 999px;
-  background: #cfd2e2;
+  background: var(--k-b-207-210-226-1000);
   transition: background 0.15s ease;
 }
 .track::after {
@@ -180,14 +180,14 @@
   box-shadow: 0 1px 3px rgba(20, 22, 43, 0.3);
   transition: transform 0.15s ease;
 }
-.switch input:checked + .track { background: var(--c-ink); }
+.switch input:checked + .track { background: var(--k-b-20-22-43-1000); }
 .switch input:checked + .track::after { transform: translateX(16px); }
-.switch input:focus-visible + .track { outline: 2px solid var(--c-violet); outline-offset: 2px; }
+.switch input:focus-visible + .track { outline: 2px solid var(--k-l-59-130-246-1000); outline-offset: 2px; }
 
 /* ----- Khối bài đăng ----- */
 .ev {
-  --ev-bg: #eef0f7;
-  --ev-fg: #3b4263;
+  --ev-bg: var(--k-b-238-240-247-1000);
+  --ev-fg: var(--k-t-59-66-99-1000);
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
@@ -203,12 +203,12 @@
   cursor: default;
   transition: box-shadow 0.15s ease, transform 0.15s ease;
 }
-.ev[data-p="facebook"] { --ev-bg: #eaf1ff; --ev-fg: #1d4fc9; }
-.ev[data-p="youtube"] { --ev-bg: #fff0f0; --ev-fg: #b3202a; }
-.ev[data-p="tiktok"] { --ev-bg: #e5f8f5; --ev-fg: #0a7568; }
+.ev[data-p="facebook"] { --ev-bg: var(--k-b-234-241-255-1000); --ev-fg: var(--k-t-29-79-201-1000); }
+.ev[data-p="youtube"] { --ev-bg: var(--k-b-255-240-240-1000); --ev-fg: var(--k-t-179-32-42-1000); }
+.ev[data-p="tiktok"] { --ev-bg: var(--k-b-229-248-245-1000); --ev-fg: var(--k-t-10-117-104-1000); }
 .ev[draggable="true"] { cursor: grab; }
 .ev:hover { box-shadow: 0 8px 20px -12px rgba(20, 22, 43, 0.45); transform: translateY(-1px); }
-.ev:focus-visible { outline: 2px solid var(--c-violet); outline-offset: 1px; }
+.ev:focus-visible { outline: 2px solid var(--k-l-59-130-246-1000); outline-offset: 1px; }
 .ev[data-s="failed"] { box-shadow: inset 0 0 0 1.5px #e5484d; }
 .ev[data-s="published"] { opacity: 0.8; }
 .ev[data-s="publishing"], .ev[data-s="processing"] { box-shadow: inset 0 0 0 1.5px currentColor; }
@@ -231,7 +231,7 @@
 .evState {
   padding: 0 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.7);
+  background: var(--k-b-255-255-255-700);
   font-size: 10.5px;
   font-weight: 600;
 }
@@ -240,9 +240,9 @@
 .week {
   max-height: 640px;
   overflow: auto;
-  border: 1px solid var(--c-line);
+  border: 1px solid var(--k-l-231-232-241-1000);
   border-radius: 18px;
-  background: #fff;
+  background: var(--k-b-255-255-255-1000);
 }
 .weekHead,
 .weekBody {
@@ -254,24 +254,24 @@
   position: sticky;
   top: 0;
   z-index: 3;
-  background: #fff;
-  border-bottom: 1px solid var(--c-line);
+  background: var(--k-b-255-255-255-1000);
+  border-bottom: 1px solid var(--k-l-231-232-241-1000);
 }
 .colHead {
   padding: 12px 6px;
-  border-left: 1px solid var(--c-line);
-  color: var(--c-muted);
+  border-left: 1px solid var(--k-l-231-232-241-1000);
+  color: var(--k-t-107-115-144-1000);
   font-size: 13px;
   text-align: center;
 }
-.colHead b { color: var(--c-ink); font-weight: 600; margin-left: 3px; }
+.colHead b { color: var(--k-t-20-22-43-1000); font-weight: 600; margin-left: 3px; }
 .colHead[data-today="true"] b {
   display: inline-block;
   min-width: 26px;
   padding: 1px 6px;
   border-radius: 999px;
-  background: var(--c-violet);
-  color: #fff;
+  background: var(--k-b-59-130-246-1000);
+  color: var(--k-t-255-255-255-1000);
 }
 .weekBody { position: relative; }
 .gutter { position: relative; }
@@ -279,17 +279,17 @@
   position: absolute;
   right: 10px;
   transform: translateY(-50%);
-  color: var(--c-muted);
+  color: var(--k-t-107-115-144-1000);
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
 }
 .gutter span:first-child { transform: none; }
 .dayCol {
   position: relative;
-  border-left: 1px solid var(--c-line);
-  background: repeating-linear-gradient(to bottom, transparent 0 59px, var(--c-line) 59px 60px);
+  border-left: 1px solid var(--k-l-231-232-241-1000);
+  background: repeating-linear-gradient(to bottom, transparent 0 59px, var(--k-b-231-232-241-1000) 59px 60px);
 }
-.dayCol[data-over="true"] { background-color: rgba(59, 130, 246, 0.06); }
+.dayCol[data-over="true"] { background-color: var(--k-b-59-130-246-60); }
 .dayCol .ev {
   position: absolute;
   height: 54px;
@@ -301,7 +301,7 @@
   right: 0;
   z-index: 2;
   height: 0;
-  border-top: 2px solid var(--c-violet);
+  border-top: 2px solid var(--k-l-59-130-246-1000);
   pointer-events: none;
 }
 .now::before {
@@ -312,22 +312,22 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--c-violet);
+  background: var(--k-b-59-130-246-1000);
 }
 
 /* ----- Tháng ----- */
 .month {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  border: 1px solid var(--c-line);
+  border: 1px solid var(--k-l-231-232-241-1000);
   border-radius: 18px;
   overflow: hidden;
 }
 .dow {
   padding: 10px 6px;
-  border-bottom: 1px solid var(--c-line);
-  background: #fafbfd;
-  color: var(--c-muted);
+  border-bottom: 1px solid var(--k-l-231-232-241-1000);
+  background: var(--k-b-250-251-253-1000);
+  color: var(--k-t-107-115-144-1000);
   font-size: 12px;
   font-weight: 600;
   text-align: center;
@@ -338,14 +338,14 @@
   gap: 5px;
   min-height: 108px;
   padding: 8px 7px;
-  border-right: 1px solid var(--c-line);
-  border-bottom: 1px solid var(--c-line);
-  background: #fff;
+  border-right: 1px solid var(--k-l-231-232-241-1000);
+  border-bottom: 1px solid var(--k-l-231-232-241-1000);
+  background: var(--k-b-255-255-255-1000);
   min-width: 0;
 }
 .cell:nth-child(7n + 14) { border-right: 0; }
-.cell[data-out="true"] { background: #fafbfd; color: #a3a9bf; }
-.cell[data-over="true"] { background: rgba(59, 130, 246, 0.06); }
+.cell[data-out="true"] { background: var(--k-b-250-251-253-1000); color: var(--k-t-163-169-191-1000); }
+.cell[data-over="true"] { background: var(--k-b-59-130-246-60); }
 .num {
   align-self: flex-start;
   min-width: 24px;
@@ -355,12 +355,12 @@
   font-weight: 600;
   text-align: center;
 }
-.cell[data-today="true"] .num { background: var(--c-violet); color: #fff; }
+.cell[data-today="true"] .num { background: var(--k-b-59-130-246-1000); color: var(--k-t-255-255-255-1000); }
 .cell .ev { flex-direction: row; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 8px; font-size: 11.5px; }
 .cell .ev .evTitle { font-weight: 500; }
 .cell .ev time { font-weight: 700; font-variant-numeric: tabular-nums; flex: none; }
 
-.hint { color: var(--c-muted); font-size: 12px; }
+.hint { color: var(--k-t-107-115-144-1000); font-size: 12px; }
 
 @media (max-width: 760px) {
   .cal { padding: 14px; border-radius: 20px; }

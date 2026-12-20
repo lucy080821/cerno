@@ -97,12 +97,12 @@
 }
 
 .product:hover {
-  border-color: rgba(37, 99, 235, 0.45);
+  border-color: var(--k-l-37-99-235-450);
 }
 
 .productOn {
   border-color: var(--violet);
-  background: rgba(37, 99, 235, 0.06);
+  background: var(--k-b-37-99-235-60);
   box-shadow: inset 0 0 0 1px var(--violet);
 }
 
@@ -142,7 +142,7 @@
 .input {
   display: flex;
   align-items: center;
-  border: 1px solid #d5d7e5;
+  border: 1px solid var(--k-l-213-215-229-1000);
   border-radius: 10px;
   background: var(--surface);
   padding: 0 11px;
@@ -236,13 +236,13 @@
 }
 
 .chip:hover {
-  border-color: rgba(37, 99, 235, 0.45);
+  border-color: var(--k-l-37-99-235-450);
 }
 
 .chipOn {
   background: var(--violet);
   border-color: var(--violet);
-  color: #fff;
+  color: var(--k-t-255-255-255-1000);
 }
 
 .sliderRow {
@@ -315,7 +315,7 @@
   flex-direction: column;
   gap: 2px;
   padding-bottom: 12px;
-  border-bottom: 1px dashed #c9cbdc;
+  border-bottom: 1px dashed var(--k-l-201-203-220-1000);
 }
 
 .receiptHead span {
@@ -411,11 +411,11 @@
 }
 
 .verdict.good {
-  background: rgba(25, 195, 177, 0.12);
+  background: var(--k-b-25-195-177-120);
 }
 
 .verdict.bad {
-  background: rgba(214, 64, 64, 0.09);
+  background: var(--k-b-214-64-64-90);
 }
 
 .good {
@@ -427,7 +427,7 @@
 }
 
 .thin {
-  color: #a86206;
+  color: var(--k-t-168-98-6-1000);
 }
 
 .empty {

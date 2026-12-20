@@ -65,7 +65,7 @@
   top: 10px;
   right: 10px;
   z-index: 500000;
-  color: #14162b;
-  background: rgba(255, 255, 255, 0.94);
+  color: var(--k-t-20-22-43-1000);
+  background: var(--k-b-255-255-255-940);
   backdrop-filter: blur(6px);
 }

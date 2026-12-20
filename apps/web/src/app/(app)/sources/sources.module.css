@@ -80,7 +80,7 @@
 }
 
 .statWarn {
-  color: #b42318;
+  color: var(--k-t-180-35-24-1000);
 }
 
 .statNote {
@@ -92,14 +92,14 @@
   display: block;
   height: 4px;
   border-radius: 2px;
-  background: rgba(20, 22, 43, 0.1);
+  background: var(--k-b-20-22-43-100);
   overflow: hidden;
 }
 
 .meter i {
   display: block;
   height: 100%;
-  background: #3d4468;
+  background: var(--k-b-61-68-104-1000);
 }
 
 /* Khối nội dung có tiêu đề. */
@@ -165,7 +165,7 @@
 }
 
 .row:hover td {
-  background: rgba(20, 22, 43, 0.025);
+  background: var(--k-b-20-22-43-25);
 }
 
 .numHead,
@@ -198,7 +198,7 @@
 .type {
   display: inline-block;
   padding: 2px 8px;
-  border: 1px solid rgba(20, 22, 43, 0.16);
+  border: 1px solid var(--k-l-20-22-43-160);
   border-radius: 4px;
   font-size: 12px;
   white-space: nowrap;
@@ -222,23 +222,23 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #98a2b3;
+  background: var(--k-b-152-162-179-1000);
 }
 
 .st_ok i {
-  background: #12805c;
+  background: var(--k-b-18-128-92-1000);
 }
 
 .st_error {
-  color: #b42318;
+  color: var(--k-t-180-35-24-1000);
 }
 
 .st_error i {
-  background: #d92d20;
+  background: var(--k-b-217-45-32-1000);
 }
 
 .st_warn i {
-  background: #c27803;
+  background: var(--k-b-194-120-3-1000);
 }
 
 .actions {
@@ -252,7 +252,7 @@
 
 .btn {
   padding: 5px 10px;
-  border: 1px solid rgba(20, 22, 43, 0.18);
+  border: 1px solid var(--k-l-20-22-43-180);
   border-radius: 6px;
   background: var(--surface);
   color: var(--text);
@@ -263,7 +263,7 @@
 }
 
 .btn:hover:not(:disabled) {
-  border-color: rgba(20, 22, 43, 0.34);
+  border-color: var(--k-l-20-22-43-340);
 }
 
 .btn:disabled {
@@ -274,7 +274,7 @@
 .btnPrimary {
   border-color: var(--brand-a);
   background: var(--brand-a);
-  color: #fff;
+  color: var(--k-t-255-255-255-1000);
 }
 
 .btnPrimary:hover:not(:disabled) {
@@ -313,7 +313,7 @@ a.btn {
 }
 
 .btnDanger {
-  color: #b42318;
+  color: var(--k-t-180-35-24-1000);
 }
 
 .noteRow td {
@@ -336,8 +336,8 @@ a.btn {
 }
 
 .noteErr {
-  background: #fdf0ee;
-  color: #b42318;
+  background: var(--k-b-253-240-238-1000);
+  color: var(--k-t-180-35-24-1000);
 }
 
 .previewRow td {
@@ -391,10 +391,10 @@ a.btn {
   place-items: center;
   width: 32px;
   height: 32px;
-  border: 1px solid rgba(20, 22, 43, 0.16);
+  border: 1px solid var(--k-l-20-22-43-160);
   border-radius: 6px;
   background: var(--surface-2);
-  color: #3d4468;
+  color: var(--k-t-61-68-104-1000);
 }
 
 .cTag {
@@ -406,7 +406,7 @@ a.btn {
 }
 
 .cTagAuto {
-  color: #12805c;
+  color: var(--k-t-18-128-92-1000);
 }
 
 .connector h4 {
@@ -521,15 +521,15 @@ a.btn {
   font-size: 11.5px;
   padding: 1px 5px;
   border-radius: 5px;
-  background: rgba(20, 22, 43, 0.06);
+  background: var(--k-b-20-22-43-60);
   color: var(--text);
 }
 
 /* Nhóm theo subdomain */
 .filters { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
-.chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--k-b-255-255-255-1000); color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; }
 .chip:hover { border-color: var(--brand-a); }
-.chipOn { border-color: var(--brand-a); background: color-mix(in srgb, var(--brand-a) 9%, #fff); font-weight: 600; }
+.chipOn { border-color: var(--brand-a); background: color-mix(in srgb, var(--brand-a) 9%, var(--k-b-255-255-255-1000)); font-weight: 600; }
 .groupRow td { padding: 9px 16px; background: color-mix(in srgb, var(--text) 4%, transparent); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 13px; }
 .groupRow b { margin-right: 8px; }
 .groupDot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; flex: none; vertical-align: middle; }

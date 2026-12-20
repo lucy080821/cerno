@@ -4,37 +4,37 @@
  * Màu nhấn luôn là tím → ngọc của logo; subdomain đổi --brand-a nên dùng màu cố định ở nơi cần giữ đúng logo.
  */
 .cu {
-  --cu-violet: #2563eb;
+  --cu-violet: var(--k-b-37-99-235-1000);
   --cu-rgb: 37, 99, 235;
-  --cu-teal: #19c3b1;
-  --cu-grad: linear-gradient(135deg, #2563eb, #19c3b1);
+  --cu-teal: var(--k-b-25-195-177-1000);
+  --cu-grad: linear-gradient(135deg, var(--k-b-37-99-235-1000), var(--k-b-25-195-177-1000));
 }
 
 /* Subdomain chỉ có Đăng bài: màu nhấn xanh. */
 :global([data-accent="blue"]) .cu {
-  --cu-violet: #3b82f6;
+  --cu-violet: var(--k-b-59-130-246-1000);
   --cu-rgb: 59, 130, 246;
-  --cu-grad: linear-gradient(135deg, #3b82f6, #2563eb);
+  --cu-grad: linear-gradient(135deg, var(--k-b-59-130-246-1000), var(--k-b-37-99-235-1000));
 }
 
 .cu[data-tone="dark"] {
-  --cu-text: #eff6ff;
-  --cu-muted: rgba(238, 240, 255, 0.58);
-  --cu-faint: rgba(238, 240, 255, 0.36);
-  --cu-line: rgba(255, 255, 255, 0.12);
-  --cu-surface: rgba(255, 255, 255, 0.05);
-  --cu-surface-2: rgba(255, 255, 255, 0.09);
-  --cu-input: rgba(255, 255, 255, 0.05);
+  --cu-text: var(--k-t-239-246-255-1000);
+  --cu-muted: var(--k-t-238-240-255-580);
+  --cu-faint: var(--k-t-238-240-255-360);
+  --cu-line: var(--k-l-255-255-255-120);
+  --cu-surface: var(--k-b-255-255-255-50);
+  --cu-surface-2: var(--k-b-255-255-255-90);
+  --cu-input: var(--k-b-255-255-255-50);
 }
 
 .cu[data-tone="light"] {
-  --cu-text: var(--text, #14162b);
-  --cu-muted: var(--muted, #5d6782);
-  --cu-faint: rgba(20, 22, 43, 0.4);
-  --cu-line: rgba(20, 22, 43, 0.14);
-  --cu-surface: #f5f6fa;
-  --cu-surface-2: #eceef6;
-  --cu-input: #ffffff;
+  --cu-text: var(--text, var(--k-t-20-22-43-1000));
+  --cu-muted: var(--muted, var(--k-t-93-103-130-1000));
+  --cu-faint: var(--k-t-20-22-43-400);
+  --cu-line: var(--k-l-20-22-43-140);
+  --cu-surface: var(--k-b-245-246-250-1000);
+  --cu-surface-2: var(--k-b-236-238-246-1000);
+  --cu-input: var(--k-b-255-255-255-1000);
 }
 
 /* ---------- Ô nhập ---------- */
@@ -43,7 +43,7 @@
   border: 1px solid var(--cu-line);
   border-radius: 18px;
   background: var(--cu-input);
-  color: var(--cu-text);
+  color: var(--k-t-239-246-255-1000);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
@@ -53,7 +53,7 @@
 }
 
 .composer[data-listening="1"] {
-  border-color: rgba(25, 195, 177, 0.8);
+  border-color: var(--k-l-25-195-177-800);
   box-shadow: 0 0 0 3px rgba(25, 195, 177, 0.2);
 }
 
@@ -106,7 +106,7 @@
   border: 0;
   border-radius: 9px;
   background: none;
-  color: var(--cu-muted);
+  color: var(--k-t-238-240-255-580);
   cursor: pointer;
   font: inherit;
   font-size: 11px;
@@ -115,12 +115,12 @@
 
 .ico:hover:not(:disabled) {
   background: var(--cu-surface-2);
-  color: var(--cu-text);
+  color: var(--k-t-239-246-255-1000);
 }
 
 .ico[aria-pressed="true"],
 .ico[aria-expanded="true"] {
-  color: var(--cu-teal);
+  color: var(--k-t-25-195-177-1000);
   background: var(--cu-surface);
 }
 
@@ -146,7 +146,7 @@
   border: 0;
   border-radius: 11px;
   background: var(--cu-grad);
-  color: #fff;
+  color: var(--k-t-255-255-255-1000);
   cursor: pointer;
   box-shadow: 0 2px 10px rgba(var(--cu-rgb), 0.35);
 }
@@ -159,24 +159,24 @@
 
 .send[data-stop="1"] {
   background: var(--cu-surface-2);
-  color: var(--cu-text);
+  color: var(--k-t-239-246-255-1000);
   box-shadow: none;
 }
 
 /* Micro: sóng âm, khi đang nghe thì các vạch nhảy theo nhịp và có vòng sáng quanh nút. */
 .mic {
-  color: var(--cu-muted);
+  color: var(--k-t-238-240-255-580);
 }
 
 .mic[data-on="1"] {
-  color: #fff;
+  color: var(--k-t-255-255-255-1000);
   background: var(--cu-grad);
   box-shadow: 0 0 0 0 rgba(25, 195, 177, 0.55);
   animation: cuPulse 1.5s ease-out infinite;
 }
 
 .mic[data-on="1"]:hover {
-  color: #fff;
+  color: var(--k-t-255-255-255-1000);
   background: var(--cu-grad);
 }
 
@@ -208,7 +208,7 @@
   gap: 6px;
   padding: 0 8px;
   font-size: 12px;
-  color: var(--cu-teal);
+  color: var(--k-t-25-195-177-1000);
   white-space: nowrap;
 }
 
@@ -239,14 +239,14 @@
   padding: 6px;
   border: 1px solid var(--cu-line);
   border-radius: 14px;
-  background: #1c1f3a;
-  color: #eff6ff;
+  background: var(--k-b-28-31-58-1000);
+  color: var(--k-t-239-246-255-1000);
   box-shadow: 0 12px 32px rgba(20, 22, 43, 0.35);
 }
 
 .cu[data-tone="light"] .pop {
-  background: #fff;
-  color: var(--text, #14162b);
+  background: var(--k-b-255-255-255-1000);
+  color: var(--text, var(--k-t-20-22-43-1000));
 }
 
 .popItem {
@@ -279,13 +279,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  color: var(--cu-text);
+  color: var(--k-t-239-246-255-1000);
 }
 
 .chip {
   border: 1px solid var(--cu-line);
   background: transparent;
-  color: var(--cu-muted);
+  color: var(--k-t-238-240-255-580);
   border-radius: 999px;
   padding: 6px 13px;
   font: inherit;
@@ -298,7 +298,7 @@
 
 .chip:hover:not(:disabled) {
   border-color: rgba(var(--cu-rgb), 0.8);
-  color: var(--cu-text);
+  color: var(--k-t-239-246-255-1000);
   background: rgba(var(--cu-rgb), 0.14);
 }
 
@@ -314,7 +314,7 @@
   flex-wrap: wrap;
   gap: 2px;
   margin-top: 14px;
-  color: var(--cu-muted);
+  color: var(--k-t-238-240-255-580);
 }
 
 .act {
@@ -331,11 +331,11 @@
 
 .act:hover {
   background: var(--cu-surface-2);
-  color: var(--cu-text);
+  color: var(--k-t-239-246-255-1000);
 }
 
 .act[data-done="1"] {
-  color: var(--cu-teal);
+  color: var(--k-t-25-195-177-1000);
 }
 
 .actNote {
@@ -350,14 +350,14 @@
   flex-direction: column;
   min-height: 0;
   height: 100%;
-  color: var(--cu-text);
+  color: var(--k-t-239-246-255-1000);
 }
 
 .panelHead {
   font-size: 12px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--cu-muted);
+  color: var(--k-t-238-240-255-580);
   padding: 4px 2px 14px;
 }
 
@@ -379,7 +379,7 @@
   gap: 10px;
   font-size: 13px;
   line-height: 1.45;
-  color: var(--cu-muted);
+  color: var(--k-t-238-240-255-580);
 }
 
 .stepDot {
@@ -391,16 +391,16 @@
   place-items: center;
   border-radius: 50%;
   border: 1px solid var(--cu-line);
-  color: var(--cu-teal);
+  color: var(--k-t-25-195-177-1000);
 }
 
 .step[data-state="done"] .stepDot {
-  background: rgba(25, 195, 177, 0.16);
+  background: var(--k-b-25-195-177-160);
   border-color: transparent;
 }
 
 .step[data-state="active"] {
-  color: var(--cu-text);
+  color: var(--k-t-239-246-255-1000);
 }
 
 .panelEmpty {
@@ -428,12 +428,12 @@
   place-items: center;
   border-radius: 50%;
   background: var(--cu-surface-2);
-  color: var(--cu-teal);
+  color: var(--k-t-25-195-177-1000);
 }
 
 .progress[data-state="done"] .progressIcon {
   background: var(--cu-grad);
-  color: #fff;
+  color: var(--k-t-255-255-255-1000);
 }
 
 .progressText {
@@ -451,21 +451,21 @@
 
 .progressSub {
   font-size: 11.5px;
-  color: var(--cu-muted);
+  color: var(--k-t-238-240-255-580);
 }
 
 .progressCount {
   flex: none;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-  color: var(--cu-muted);
+  color: var(--k-t-238-240-255-580);
 }
 
 .spin {
   width: 14px;
   height: 14px;
-  border: 2px solid rgba(25, 195, 177, 0.25);
-  border-top-color: var(--cu-teal);
+  border: 2px solid var(--k-l-25-195-177-250);
+  border-top-color: var(--k-l-25-195-177-1000);
   border-radius: 50%;
   animation: cuSpin 0.8s linear infinite;
 }

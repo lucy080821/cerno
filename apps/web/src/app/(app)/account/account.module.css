@@ -60,14 +60,14 @@
   flex-direction: column;
   gap: 10px;
   padding: 20px;
-  border: 1px solid rgba(248, 113, 113, 0.5);
+  border: 1px solid var(--k-l-248-113-113-500);
   border-radius: 12px;
-  background: rgba(248, 113, 113, 0.05);
+  background: var(--k-b-248-113-113-50);
   line-height: 1.6;
 }
 
 .danger h2 {
-  color: #dc2626;
+  color: var(--k-t-220-38-38-1000);
   font-size: 1.2rem;
 }
 
@@ -100,14 +100,14 @@
 
 .input:focus {
   outline: none;
-  border-color: #dc2626;
+  border-color: var(--k-l-220-38-38-1000);
 }
 
 .error {
   padding: 10px 12px;
   border-radius: 8px;
-  background: rgba(248, 113, 113, 0.12);
-  color: #dc2626;
+  background: var(--k-b-248-113-113-120);
+  color: var(--k-t-220-38-38-1000);
   font-size: 0.88rem;
 }
 
@@ -115,8 +115,8 @@
   padding: 11px 14px;
   border: 0;
   border-radius: 9px;
-  background: #dc2626;
-  color: #fff;
+  background: var(--k-b-220-38-38-1000);
+  color: var(--k-t-255-255-255-1000);
   font: inherit;
   font-weight: 600;
   cursor: pointer;

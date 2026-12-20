@@ -24,7 +24,7 @@
   border: 0;
   border-radius: 10px;
   background: none;
-  color: var(--text);
+  color: var(--k-t-20-22-43-1000);
   cursor: pointer;
 }
 
@@ -62,7 +62,7 @@
   left: 12px;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--muted);
+  color: var(--k-t-93-103-130-1000);
   pointer-events: none;
 }
 
@@ -75,7 +75,7 @@
   padding: 0 64px 0 36px;
   font: inherit;
   font-size: 0.88rem;
-  color: var(--text);
+  color: var(--k-t-20-22-43-1000);
 }
 
 .searchInput::-webkit-search-cancel-button {
@@ -108,9 +108,9 @@
 }
 
 .results {
-  --text: #14162b;
-  --muted: #5d6782;
-  color: #14162b;
+  --text: var(--k-t-20-22-43-1000);
+  --muted: var(--k-t-93-103-130-1000);
+  color: var(--k-t-20-22-43-1000);
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
@@ -131,7 +131,7 @@
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--k-t-93-103-130-1000);
 }
 
 .res {
@@ -145,7 +145,7 @@
   background: none;
   text-align: left;
   font: inherit;
-  color: var(--text);
+  color: var(--k-t-20-22-43-1000);
   cursor: pointer;
 }
 
@@ -160,13 +160,13 @@
   display: grid;
   place-items: center;
   border-radius: 8px;
-  background: rgba(20, 22, 43, 0.05);
-  color: var(--muted);
+  background: var(--k-b-20-22-43-50);
+  color: var(--k-t-93-103-130-1000);
 }
 
 .resOn .resIcon {
   background: var(--brand-a);
-  color: #fff;
+  color: var(--k-t-255-255-255-1000);
 }
 
 .resText {
@@ -186,7 +186,7 @@
 
 .resText span {
   font-size: 0.75rem;
-  color: var(--muted);
+  color: var(--k-t-93-103-130-1000);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -195,7 +195,7 @@
 .resEmpty {
   padding: 8px 10px;
   font-size: 0.8rem;
-  color: var(--muted);
+  color: var(--k-t-93-103-130-1000);
 }
 
 .right {
@@ -228,7 +228,7 @@
 .chatOn {
   background: var(--brand-a);
   border-color: var(--brand-a);
-  color: #fff;
+  color: var(--k-t-255-255-255-1000);
 }
 
 .account {
@@ -244,7 +244,7 @@
   place-items: center;
   overflow: hidden;
   background: var(--brand-gradient);
-  color: #fff;
+  color: var(--k-t-255-255-255-1000);
   font-size: 0.78rem;
   font-weight: 800;
   cursor: pointer;
@@ -258,9 +258,9 @@
 }
 
 .menu {
-  --text: #14162b;
-  --muted: #5d6782;
-  color: #14162b;
+  --text: var(--k-t-20-22-43-1000);
+  --muted: var(--k-t-93-103-130-1000);
+  color: var(--k-t-20-22-43-1000);
   position: absolute;
   right: 0;
   top: calc(100% + 8px);
@@ -278,7 +278,7 @@
 .menuName {
   padding: 8px 10px;
   font-size: 0.8rem;
-  color: var(--muted);
+  color: var(--k-t-93-103-130-1000);
   border-bottom: 1px solid var(--line);
   margin-bottom: 4px;
   overflow: hidden;
@@ -295,14 +295,14 @@
   background: none;
   font: inherit;
   font-size: 0.88rem;
-  color: var(--text);
+  color: var(--k-t-20-22-43-1000);
   text-decoration: none;
   cursor: pointer;
 }
 
 .menu a:hover,
 .menu button:hover {
-  background: rgba(20, 22, 43, 0.06);
+  background: var(--k-b-20-22-43-60);
 }
 
 @media (max-width: 860px) {

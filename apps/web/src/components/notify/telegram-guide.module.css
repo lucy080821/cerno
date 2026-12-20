@@ -7,7 +7,7 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(20, 22, 43, 0.4);
+  background: var(--k-b-20-22-43-400);
   backdrop-filter: blur(3px);
 }
 
@@ -18,8 +18,8 @@
   padding: 18px 18px 16px;
   border: 0;
   border-radius: 14px;
-  background: #ffffff;
-  color: #14162b;
+  background: var(--k-b-255-255-255-1000);
+  color: var(--k-t-20-22-43-1000);
   box-shadow: 0 30px 80px rgba(20, 22, 43, 0.18);
 }
 
@@ -36,8 +36,8 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--brand-a, #2563eb) 18%, transparent);
-  color: var(--brand-a, #2563eb);
+  background: color-mix(in srgb, var(--brand-a, var(--k-b-37-99-235-1000)) 18%, transparent);
+  color: var(--brand-a, var(--k-t-37-99-235-1000));
 }
 
 .title {
@@ -55,19 +55,19 @@
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: #5d6782;
+  color: var(--k-t-93-103-130-1000);
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
 }
 
 .close:hover {
-  background: rgba(20, 22, 43, 0.063);
+  background: var(--k-b-20-22-43-63);
 }
 
 .lead {
   margin: 10px 0 0;
-  color: #4b5470;
+  color: var(--k-t-75-84-112-1000);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -99,8 +99,8 @@
   width: 21px;
   height: 21px;
   border-radius: 50%;
-  background: var(--brand-a, #2563eb);
-  color: #fff;
+  background: var(--brand-a, var(--k-b-37-99-235-1000));
+  color: var(--k-t-255-255-255-1000);
   font-size: 11.5px;
   font-weight: 700;
 }
@@ -111,15 +111,15 @@
 }
 
 .steps span {
-  color: #4b5470;
+  color: var(--k-t-75-84-112-1000);
 }
 
 .notes {
   margin: 12px 0 0;
   padding: 8px 12px;
   border-radius: 10px;
-  background: #f5f6fa;
-  color: #4b5470;
+  background: var(--k-b-245-246-250-1000);
+  color: var(--k-t-75-84-112-1000);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -151,19 +151,19 @@
 }
 
 .ghost {
-  border: 1px solid rgba(20, 22, 43, 0.162);
+  border: 1px solid var(--k-l-20-22-43-162);
   background: transparent;
-  color: #14162b;
+  color: var(--k-t-20-22-43-1000);
 }
 
 .ghost:hover {
-  background: rgba(20, 22, 43, 0.063);
+  background: var(--k-b-20-22-43-63);
 }
 
 .primary {
   border: 0;
-  background: linear-gradient(135deg, var(--brand-a, #2563eb), var(--brand-b, #19c3b1));
-  color: #fff;
+  background: linear-gradient(135deg, var(--brand-a, var(--k-b-37-99-235-1000)), var(--brand-b, var(--k-b-25-195-177-1000)));
+  color: var(--k-t-255-255-255-1000);
 }
 
 .primary:hover {

@@ -1,18 +1,18 @@
 .frame {
   /* Bảng màu dịu cho các trang sau đăng nhập: nền xám xanh nhạt, thẻ và thanh trên màu ngà lạnh (không trắng tinh gây chói). */
-  --bg: #e9ecf4;
-  --surface: #f7f8fc;
-  --surface-2: #eef0f6;
+  --bg: var(--k-b-233-236-244-1000);
+  --surface: var(--k-b-247-248-252-1000);
+  --surface-2: var(--k-b-238-240-246-1000);
   /* Thanh trên (components/shell/shellbar.module.css đọc các biến này): xanh đậm liền với thanh bên. */
   --bar-bg: var(--brand-ink);
-  --bar-fg: #eef0fb;
-  --bar-muted: #9aa1c3;
-  --bar-line: rgba(255, 255, 255, 0.08);
-  --bar-field: rgba(255, 255, 255, 0.09);
-  --bar-field-line: rgba(255, 255, 255, 0.16);
-  --bar-field-focus: rgba(255, 255, 255, 0.15);
-  --bar-hover: rgba(255, 255, 255, 0.12);
-  --bar-chip: rgba(255, 255, 255, 0.09);
+  --bar-fg: var(--k-t-238-240-251-1000);
+  --bar-muted: var(--k-t-154-161-195-1000);
+  --bar-line: var(--k-l-255-255-255-80);
+  --bar-field: var(--k-b-255-255-255-90);
+  --bar-field-line: var(--k-l-255-255-255-160);
+  --bar-field-focus: var(--k-b-255-255-255-150);
+  --bar-hover: var(--k-b-255-255-255-120);
+  --bar-chip: var(--k-b-255-255-255-90);
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -30,10 +30,10 @@
  * nền mực #14162b (ô logo), tím (--brand-a) và ngọc (--brand-b) là hai đầu gradient của chữ C, chấm ngọc là điểm nhấn. Có hai dạng: đầy đủ và cột icon (data-rail).
  */
 .side {
-  --text: #eef0fb;
-  --muted: #a6acce;
-  --faint: #838aae;
-  --line: rgba(255, 255, 255, 0.1);
+  --text: var(--k-t-238-240-251-1000);
+  --muted: var(--k-t-166-172-206-1000);
+  --faint: var(--k-t-131-138-174-1000);
+  --line: var(--k-l-255-255-255-100);
   --card: var(--brand-ink);
   width: 276px;
   flex: none;
@@ -52,7 +52,7 @@
   padding: 16px 14px 14px;
   border-radius: 24px;
   background: var(--card);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--k-l-255-255-255-80);
   box-shadow: 0 0 0 5px rgba(20, 22, 43, 0.1), 0 16px 38px rgba(20, 22, 43, 0.28);
   overflow: hidden;
 }
@@ -127,14 +127,14 @@
   place-items: center;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--k-b-255-255-255-60);
   color: var(--muted);
   cursor: pointer;
 }
 
 .iconBtn:hover {
   color: var(--brand-b);
-  border-color: rgba(25, 195, 177, 0.5);
+  border-color: var(--k-l-25-195-177-500);
 }
 
 /* Ô tìm kiếm (mở ô tìm ở thanh trên bằng Ctrl+K). */
@@ -147,7 +147,7 @@
   padding: 0 12px;
   border: 0;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--k-b-255-255-255-70);
   color: var(--faint);
   font: inherit;
   font-size: 0.86rem;
@@ -156,7 +156,7 @@
 }
 
 .find:hover {
-  background: rgba(255, 255, 255, 0.11);
+  background: var(--k-b-255-255-255-110);
   color: var(--muted);
 }
 
@@ -178,7 +178,7 @@
   flex: none;
   height: 0;
   border: 0;
-  border-top: 1px dashed rgba(255, 255, 255, 0.18);
+  border-top: 1px dashed var(--k-l-255-255-255-180);
   margin: 0;
 }
 
@@ -209,7 +209,7 @@
 }
 
 .chev:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--k-b-255-255-255-80);
   color: var(--text);
 }
 
@@ -240,7 +240,7 @@
 
 .leaf:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--k-b-255-255-255-70);
 }
 
 /* Danh sách mục: phần duy nhất cuộn, đầu và cuối thẻ đứng yên. */
@@ -254,7 +254,7 @@
   padding: 0 4px;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+  scrollbar-color: var(--k-b-255-255-255-220) transparent;
   /* Mờ dần ở mép dưới để mục bị cắt không trông như lỗi. */
   mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent);
   padding-bottom: 14px;
@@ -287,7 +287,7 @@
 }
 
 .item:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--k-b-255-255-255-70);
 }
 
 .item:focus-visible,
@@ -303,9 +303,9 @@
 /* Mục đang chọn: viên thuốc phủ gradient tím → ngọc của logo (mờ để chữ trắng vẫn đọc rõ), viền tím, icon ngọc. */
 .on,
 .on:hover {
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.42), rgba(25, 195, 177, 0.24));
-  border-color: rgba(138, 126, 255, 0.55);
-  color: #fff;
+  background: linear-gradient(135deg, var(--k-b-37-99-235-420), var(--k-b-25-195-177-240));
+  border-color: var(--k-l-138-126-255-550);
+  color: var(--k-t-255-255-255-1000);
   box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28);
   font-weight: 600;
 }
@@ -339,8 +339,8 @@
   place-items: center;
   font-size: 0.72rem;
   font-weight: 700;
-  color: #fff;
-  background: #ef4444;
+  color: var(--k-t-255-255-255-1000);
+  background: var(--k-b-239-68-68-1000);
 }
 
 /* Cuối thẻ: gói + thẻ người dùng. */
@@ -357,7 +357,7 @@
   gap: 4px;
   padding: 9px 12px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--k-b-255-255-255-60);
   border: 1px solid var(--line);
   color: var(--text);
   font-size: 0.74rem;
@@ -365,7 +365,7 @@
 }
 
 .plan:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--k-b-255-255-255-100);
 }
 
 .plan b {
@@ -380,7 +380,7 @@
   display: block;
   height: 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--k-b-255-255-255-140);
   overflow: hidden;
 }
 
@@ -403,13 +403,13 @@
   padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--k-b-255-255-255-60);
   color: var(--text);
   text-decoration: none;
 }
 
 .user:hover {
-  border-color: rgba(25, 195, 177, 0.5);
+  border-color: var(--k-l-25-195-177-500);
 }
 
 .shopAvatar {
@@ -421,7 +421,7 @@
   place-items: center;
   font-weight: 800;
   font-size: 0.82rem;
-  color: #fff;
+  color: var(--k-t-255-255-255-1000);
   background: var(--brand-gradient);
   overflow: hidden;
 }
@@ -504,7 +504,7 @@
     margin: 12px 0;
     overflow: hidden;
     font-size: 0;
-    border-top: 1px dashed rgba(255, 255, 255, 0.18);
+    border-top: 1px dashed var(--k-l-255-255-255-180);
   }
   .frame[data-rail="1"] .itemRow {
     width: 100%;
@@ -625,7 +625,7 @@
     position: fixed;
     inset: 52px 0 0 0;
     z-index: 54;
-    background: rgba(20, 22, 43, 0.4);
+    background: var(--k-b-20-22-43-400);
   }
   .dock {
     position: fixed;
@@ -643,7 +643,7 @@
 
 /* Khung xương khi đang tải (thanh bên và tiêu đề). */
 .skel {
-  background: linear-gradient(90deg, rgba(128, 138, 170, 0.18), rgba(128, 138, 170, 0.32), rgba(128, 138, 170, 0.18));
+  background: linear-gradient(90deg, var(--k-b-128-138-170-180), var(--k-b-128-138-170-320), var(--k-b-128-138-170-180));
   background-size: 200% 100%;
   animation: skel 1.4s ease-in-out infinite;
 }
@@ -672,32 +672,32 @@
  * tím nhạt. Màu nhấn trả về tím logo Cerno (subdomain social mặc định đổi --brand-a sang hồng).
  */
 .frame[data-tone="light"] {
-  --brand-a: #3b82f6;
-  --violet: #3b82f6;
-  --brand-gradient: linear-gradient(135deg, #3b82f6, #19c3b1);
-  --bg: #f2f3f8;
-  --surface: #fdfdff;
-  --bar-bg: #fdfdff;
-  --bar-fg: #1d2036;
-  --bar-muted: #7a8099;
-  --bar-line: #e6e8f0;
-  --bar-field: #f3f4f9;
-  --bar-field-line: #e4e6ef;
-  --bar-field-focus: #fff;
-  --bar-hover: #eef0f6;
-  --bar-chip: #f0f1f7;
+  --brand-a: var(--k-b-59-130-246-1000);
+  --violet: var(--k-b-59-130-246-1000);
+  --brand-gradient: linear-gradient(135deg, var(--k-b-59-130-246-1000), var(--k-b-25-195-177-1000));
+  --bg: var(--k-b-242-243-248-1000);
+  --surface: var(--k-b-253-253-255-1000);
+  --bar-bg: var(--k-b-253-253-255-1000);
+  --bar-fg: var(--k-t-29-32-54-1000);
+  --bar-muted: var(--k-t-122-128-153-1000);
+  --bar-line: var(--k-l-230-232-240-1000);
+  --bar-field: var(--k-b-243-244-249-1000);
+  --bar-field-line: var(--k-l-228-230-239-1000);
+  --bar-field-focus: var(--k-b-255-255-255-1000);
+  --bar-hover: var(--k-b-238-240-246-1000);
+  --bar-chip: var(--k-b-240-241-247-1000);
 }
 
 .frame[data-tone="light"] .side {
-  --text: #1d2036;
-  --muted: #5d6782;
-  --faint: #8b91aa;
-  --line: #e6e8f0;
-  --card: #fdfdff;
+  --text: var(--k-t-29-32-54-1000);
+  --muted: var(--k-t-93-103-130-1000);
+  --faint: var(--k-t-139-145-170-1000);
+  --line: var(--k-l-230-232-240-1000);
+  --card: var(--k-b-253-253-255-1000);
 }
 
 .frame[data-tone="light"] .card {
-  border-color: #e6e8f0;
+  border-color: var(--k-l-230-232-240-1000);
   box-shadow: 0 1px 2px rgba(20, 22, 43, 0.04), 0 12px 30px rgba(20, 22, 43, 0.06);
 }
 
@@ -707,62 +707,62 @@
 }
 
 .frame[data-tone="light"] .iconBtn {
-  background: #fff;
+  background: var(--k-b-255-255-255-1000);
 }
 
 .frame[data-tone="light"] .iconBtn:hover {
-  color: #3b82f6;
-  border-color: #bfdbfe;
+  color: var(--k-t-59-130-246-1000);
+  border-color: var(--k-l-191-219-254-1000);
 }
 
 .frame[data-tone="light"] .find {
-  background: #f3f4f9;
-  border: 1px solid #e8eaf1;
+  background: var(--k-b-243-244-249-1000);
+  border: 1px solid var(--k-l-232-234-241-1000);
 }
 
 .frame[data-tone="light"] .find:hover {
-  background: #eceef5;
+  background: var(--k-b-236-238-245-1000);
 }
 
 .frame[data-tone="light"] .rule {
-  border-top: 1px solid #eceef4;
+  border-top: 1px solid var(--k-l-236-238-244-1000);
 }
 
 .frame[data-tone="light"] .nav {
-  scrollbar-color: rgba(20, 22, 43, 0.18) transparent;
+  scrollbar-color: var(--k-b-20-22-43-180) transparent;
 }
 
 .frame[data-tone="light"] .item:hover,
 .frame[data-tone="light"] .leaf:hover,
 .frame[data-tone="light"] .chev:hover {
-  background: #f2f3f8;
+  background: var(--k-b-242-243-248-1000);
 }
 
 .frame[data-tone="light"] .on,
 .frame[data-tone="light"] .on:hover {
-  background: #eff6ff;
+  background: var(--k-b-239-246-255-1000);
   border-color: transparent;
-  color: #1d4ed8;
+  color: var(--k-t-29-78-216-1000);
   box-shadow: none;
 }
 
 .frame[data-tone="light"] .on .icon {
-  color: #3b82f6;
+  color: var(--k-t-59-130-246-1000);
 }
 
 .frame[data-tone="light"] .user,
 .frame[data-tone="light"] .plan {
-  background: #f6f7fb;
+  background: var(--k-b-246-247-251-1000);
 }
 
 .frame[data-tone="light"] .user:hover {
-  border-color: #bfdbfe;
+  border-color: var(--k-l-191-219-254-1000);
 }
 
 .frame[data-tone="light"] .item:focus-visible,
 .frame[data-tone="light"] .find:focus-visible,
 .frame[data-tone="light"] .user:focus-visible {
-  outline-color: #3b82f6;
+  outline-color: var(--k-l-59-130-246-1000);
 }
 
 /* Khối Thẻ và Dung lượng ở thanh bên của Đăng bài. */
@@ -790,11 +790,11 @@
 }
 
 .tagItem:hover {
-  background: #f2f3f8;
+  background: var(--k-b-242-243-248-1000);
 }
 
 .tagOn {
-  background: #f2f3f8;
+  background: var(--k-b-242-243-248-1000);
   font-weight: 600;
 }
 
@@ -827,7 +827,7 @@
 
 .customize {
   display: flex; align-items: center; gap: 8px; width: 100%; margin-bottom: 8px; padding: 9px 12px; border: 0; border-radius: 12px;
-  background: var(--brand-soft, #eaf0fd); color: var(--brand-a, #2563eb); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  background: var(--brand-soft, var(--k-b-234-240-253-1000)); color: var(--brand-a, var(--k-t-37-99-235-1000)); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
 }
 .customize:hover { filter: brightness(0.97); }
 .frame[data-rail="1"] .customize span { display: none; }
@@ -838,7 +838,7 @@
   gap: 6px;
   padding: 11px 12px;
   border-radius: 14px;
-  background: #f6f7fb;
+  background: var(--k-b-246-247-251-1000);
   border: 1px solid var(--line);
   font-size: 0.74rem;
   color: var(--muted);
@@ -850,7 +850,7 @@
 }
 
 .storageUp {
-  color: var(--brand-b, #19c3b1);
+  color: var(--brand-b, var(--k-t-25-195-177-1000));
   font-size: 0.78rem;
   font-weight: 600;
   text-decoration: none;
@@ -878,29 +878,29 @@
 .tagRow { position: relative; display: flex; align-items: center; }
 .tagRow .tagItem { flex: 1; min-width: 0; padding-left: 4px; }
 .tagDotBtn { display: grid; place-items: center; width: 24px; height: 24px; margin-left: 4px; border: 0; border-radius: 8px; background: none; cursor: pointer; flex: none; }
-.tagDotBtn:hover { background: rgba(20, 22, 43, 0.06); }
+.tagDotBtn:hover { background: var(--k-b-20-22-43-60); }
 .tagDotBtn:hover .tagDot { transform: scale(1.35); }
 .tagDot { transition: transform 0.12s; }
-.tagPaint { position: absolute; left: 6px; right: 6px; top: calc(100% + 2px); z-index: 20; padding: 10px; border-radius: 12px; background: #fff; border: 1px solid #e3e5ef; box-shadow: 0 14px 34px -18px rgba(20, 22, 43, 0.4); }
+.tagPaint { position: absolute; left: 6px; right: 6px; top: calc(100% + 2px); z-index: 20; padding: 10px; border-radius: 12px; background: var(--k-b-255-255-255-1000); border: 1px solid var(--k-l-227-229-239-1000); box-shadow: 0 14px 34px -18px rgba(20, 22, 43, 0.4); }
 
 /*
  * Giao diện TỐI kiểu admin (Orbit): trang tối vẫn là bản đảo màu của giao diện sáng (globals.css, filter: invert), nên ở đây khai báo màu SÁNG
- * (trước khi đảo) = 255 trừ màu tối mong muốn: nền #0a0a0a ↔ #f5f5f5, viền #262626 ↔ #d9d9d9, chữ #fafafa ↔ #050505, chữ mờ #a3a3a3 ↔ #5c5c5c.
+ * (trước khi đảo) = 255 trừ màu tối mong muốn: nền #0a0a0a ↔ #f5f5f5, viền #262626 ↔ #d9d9d9, chữ #e6e6e8 ↔ #050505, chữ mờ #a3a3a3 ↔ #5c5c5c.
  * Thanh bên thành cột phẳng sát mép (viền phải mảnh) thay cho thẻ nổi bo tròn, thanh trên phẳng, mục chọn là nền xám.
  */
 :global(html[data-theme="dark"]) .frame[data-tone="light"] {
-  --bg: #f5f5f5;
-  --surface: #f5f5f5;
-  --surface-2: #ececec;
-  --bar-bg: #f5f5f5;
-  --bar-fg: #050505;
-  --bar-muted: #5c5c5c;
-  --bar-line: #d9d9d9;
+  --bg: #0a0a0a;
+  --surface: #0a0a0a;
+  --surface-2: #131313;
+  --bar-bg: #0a0a0a;
+  --bar-fg: #e6e6e8;
+  --bar-muted: #a3a3a3;
+  --bar-line: #262626;
   --bar-field: transparent;
-  --bar-field-line: #d9d9d9;
-  --bar-field-focus: #f5f5f5;
-  --bar-hover: #e3e3e3;
-  --bar-chip: #ececec;
+  --bar-field-line: #262626;
+  --bar-field-focus: #0a0a0a;
+  --bar-hover: #1c1c1c;
+  --bar-chip: #131313;
 }
 :global(html[data-theme="dark"]) .frame[data-tone="light"] {
   /* globals.css thu nhỏ cả trang 0,9 lần (zoom): bù lại để thanh bên và nền phủ hết chiều cao màn hình. */
@@ -908,16 +908,16 @@
 }
 :global(html[data-theme="dark"]) .frame[data-tone="light"] .side {
   height: calc(100vh / 0.9 - 52px);
-  --text: #050505;
-  --muted: #5c5c5c;
-  --faint: #8c8c8c;
-  --line: #d9d9d9;
-  --card: #f0f0f0;
+  --text: #e6e6e8;
+  --muted: #a3a3a3;
+  --faint: #737373;
+  --line: #262626;
+  --card: #0f0f0f;
   padding: 0;
 }
 :global(html[data-theme="dark"]) .frame[data-tone="light"] .card {
   border: 0;
-  border-right: 1px solid #d9d9d9;
+  border-right: 1px solid #262626;
   border-radius: 0;
   box-shadow: none;
   padding: 16px 14px 14px;
@@ -925,27 +925,27 @@
 :global(html[data-theme="dark"]) .frame[data-tone="light"] .iconBtn,
 :global(html[data-theme="dark"]) .frame[data-tone="light"] .find {
   background: transparent;
-  border: 1px solid #d9d9d9;
+  border: 1px solid #262626;
 }
 :global(html[data-theme="dark"]) .frame[data-tone="light"] .find:hover,
 :global(html[data-theme="dark"]) .frame[data-tone="light"] .item:hover,
 :global(html[data-theme="dark"]) .frame[data-tone="light"] .leaf:hover,
 :global(html[data-theme="dark"]) .frame[data-tone="light"] .chev:hover {
-  background: #e3e3e3;
+  background: #1c1c1c;
 }
 :global(html[data-theme="dark"]) .frame[data-tone="light"] .rule {
-  border-top-color: #d9d9d9;
+  border-top-color: #262626;
 }
 :global(html[data-theme="dark"]) .frame[data-tone="light"] .on,
 :global(html[data-theme="dark"]) .frame[data-tone="light"] .on:hover {
-  background: #d9d9d9;
-  color: #050505;
+  background: #262626;
+  color: #e6e6e8;
 }
 :global(html[data-theme="dark"]) .frame[data-tone="light"] .on .icon {
-  color: #050505;
+  color: #e6e6e8;
 }
 :global(html[data-theme="dark"]) .frame[data-tone="light"] .user,
 :global(html[data-theme="dark"]) .frame[data-tone="light"] .plan {
   background: transparent;
-  border: 1px solid #d9d9d9;
+  border: 1px solid #262626;
 }

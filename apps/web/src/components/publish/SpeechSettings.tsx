@@ -105,7 +105,7 @@ export function SpeechSettings({ eleven, hasOpenAi, shared = false, onChanged }:
         )}
         {msg && <div className={`${s.notice} ${msg.tone === "ok" ? s.ok : s.err}`} role="status">{msg.text}</div>}
 
-        <hr style={{ border: 0, borderTop: "1px solid #e7e8f1", margin: "4px 0" }} />
+        <hr style={{ border: 0, borderTop: "1px solid var(--line)", margin: "4px 0" }} />
 
         <label className={s.switch}>
           <input type="checkbox" checked={prefs.autoAnalyze} disabled={!ready || busy === "prefs" || prefsMissing} onChange={(e) => savePrefs({ ...prefs, autoAnalyze: e.target.checked })} />

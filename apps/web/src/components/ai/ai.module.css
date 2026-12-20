@@ -5,22 +5,22 @@
  * Subdomain đổi --brand-a nên màu nhấn dùng giá trị cố định của logo.
  */
 .wrap {
-  --c-ink: #14162b;
-  --c-violet: #2563eb;
-  --c-teal: #19c3b1;
-  --c-text: #eff6ff;
-  --c-muted: rgba(238, 240, 255, 0.66);
-  --c-faint: rgba(238, 240, 255, 0.4);
-  --c-line: rgba(255, 255, 255, 0.1);
-  --c-surface: rgba(255, 255, 255, 0.05);
+  --c-ink: var(--k-t-20-22-43-1000);
+  --c-violet: var(--k-b-37-99-235-1000);
+  --c-teal: var(--k-b-25-195-177-1000);
+  --c-text: var(--k-t-239-246-255-1000);
+  --c-muted: var(--k-t-238-240-255-660);
+  --c-faint: var(--k-t-238-240-255-400);
+  --c-line: var(--k-l-255-255-255-100);
+  --c-surface: var(--k-b-255-255-255-50);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   height: calc(100vh - 52px - 24px);
   min-height: 520px;
-  background: var(--c-ink);
-  color: var(--c-text);
+  background: var(--k-b-20-22-43-1000);
+  color: var(--k-t-239-246-255-1000);
   border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--k-l-255-255-255-80);
   box-shadow: 0 10px 36px rgba(20, 22, 43, 0.22);
   overflow: hidden;
 }
@@ -74,18 +74,18 @@
   height: 34px;
   display: inline-grid;
   place-items: center;
-  border: 1px solid var(--c-line);
+  border: 1px solid var(--k-l-255-255-255-100);
   border-radius: 10px;
   background: transparent;
-  color: var(--c-muted);
+  color: var(--k-t-238-240-255-660);
   cursor: pointer;
   text-decoration: none;
 }
 
 .barBtn:hover,
 .barBtn[aria-expanded="true"] {
-  color: var(--c-text);
-  background: rgba(255, 255, 255, 0.09);
+  color: var(--k-t-239-246-255-1000);
+  background: var(--k-b-255-255-255-90);
 }
 
 .histAnchor {
@@ -105,9 +105,9 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px;
-  border: 1px solid var(--c-line);
+  border: 1px solid var(--k-l-255-255-255-100);
   border-radius: 16px;
-  background: #1c1f3a;
+  background: var(--k-b-28-31-58-1000);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
 }
 
@@ -119,8 +119,8 @@
   border: 0;
   border-radius: 10px;
   padding: 9px 12px;
-  background: linear-gradient(135deg, #2563eb, #19c3b1);
-  color: #fff;
+  background: linear-gradient(135deg, var(--k-b-37-99-235-1000), var(--k-b-25-195-177-1000));
+  color: var(--k-t-255-255-255-1000);
   font-weight: 600;
   font-size: 13px;
   cursor: pointer;
@@ -136,14 +136,14 @@
 }
 
 .histNote {
-  color: var(--c-muted);
+  color: var(--k-t-238-240-255-660);
   font-size: 13px;
   line-height: 1.5;
   padding: 10px 8px;
 }
 
 .histNote a {
-  color: var(--c-teal);
+  color: var(--k-t-25-195-177-1000);
 }
 
 .retryBtn {
@@ -152,7 +152,7 @@
   padding: 0;
   font: inherit;
   font-weight: 700;
-  color: var(--c-teal);
+  color: var(--k-t-25-195-177-1000);
   text-decoration: underline;
   cursor: pointer;
 }
@@ -164,12 +164,12 @@
 }
 
 .histItem:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--k-b-255-255-255-70);
 }
 
 .histActive,
 .histActive:hover {
-  background: rgba(37, 99, 235, 0.22);
+  background: var(--k-b-37-99-235-220);
   box-shadow: inset 3px 0 0 var(--c-violet);
 }
 
@@ -181,7 +181,7 @@
   background: none;
   padding: 9px 10px;
   font-size: 13px;
-  color: var(--c-text);
+  color: var(--k-t-239-246-255-1000);
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
@@ -205,14 +205,14 @@
   cursor: pointer;
   padding: 5px;
   border-radius: 6px;
-  color: var(--c-muted);
+  color: var(--k-t-238-240-255-660);
   display: grid;
   place-items: center;
 }
 
 .histActions button:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--c-text);
+  background: var(--k-b-255-255-255-120);
+  color: var(--k-t-239-246-255-1000);
 }
 
 /* ---------- Vùng hội thoại ---------- */
@@ -242,8 +242,8 @@
   height: 46px;
   margin-bottom: 16px;
   border-radius: 14px;
-  color: #fff;
-  background: linear-gradient(135deg, #2563eb, #19c3b1);
+  color: var(--k-t-255-255-255-1000);
+  background: linear-gradient(135deg, var(--k-b-37-99-235-1000), var(--k-b-25-195-177-1000));
   box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
 }
 
@@ -254,14 +254,14 @@
 }
 
 .emptyBox p {
-  color: var(--c-muted);
+  color: var(--k-t-238-240-255-660);
   line-height: 1.65;
   font-size: 14px;
   margin: 0 0 14px;
 }
 
 .emptyBox a {
-  color: var(--c-teal);
+  color: var(--k-t-25-195-177-1000);
 }
 
 .msgs {
@@ -284,8 +284,8 @@
   max-width: 78%;
   padding: 8px 15px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--c-text);
+  background: var(--k-b-255-255-255-100);
+  color: var(--k-t-239-246-255-1000);
   font-size: 13.5px;
   line-height: 1.55;
   white-space: pre-wrap;
@@ -300,8 +300,8 @@
   place-items: center;
   overflow: hidden;
   border-radius: 50%;
-  color: #fff;
-  background: linear-gradient(135deg, #2563eb, #19c3b1);
+  color: var(--k-t-255-255-255-1000);
+  background: linear-gradient(135deg, var(--k-b-37-99-235-1000), var(--k-b-25-195-177-1000));
 }
 
 .avatar img {
@@ -320,7 +320,7 @@
 .report {
   font-size: 14px;
   line-height: 1.8;
-  color: var(--c-muted);
+  color: var(--k-t-238-240-255-660);
   overflow-wrap: anywhere;
 }
 
@@ -331,12 +331,12 @@
 .rTitle {
   font-size: 16px;
   font-weight: 600;
-  color: var(--c-text);
+  color: var(--k-t-239-246-255-1000);
   margin-bottom: 4px;
 }
 
 .rScope {
-  color: var(--c-faint);
+  color: var(--k-t-238-240-255-400);
   font-size: 12.5px;
   padding-bottom: 8px;
 }
@@ -344,7 +344,7 @@
 .rHead {
   font-weight: 600;
   font-size: 14.5px;
-  color: var(--c-text);
+  color: var(--k-t-239-246-255-1000);
   margin-top: 10px;
 }
 
@@ -355,13 +355,13 @@
 }
 
 .rItem > span:first-child {
-  color: var(--c-faint);
+  color: var(--k-t-238-240-255-400);
 }
 
 .aiInfo {
   margin-top: 6px;
   font-size: 12px;
-  color: var(--c-faint);
+  color: var(--k-t-238-240-255-400);
   line-height: 1.5;
 }
 
@@ -371,12 +371,12 @@
   flex-direction: column;
   gap: 14px;
   margin-bottom: 16px;
-  color: #14162b;
+  color: var(--k-t-20-22-43-1000);
 }
 
 .vCard {
   margin: 0;
-  background: #fff;
+  background: var(--k-b-255-255-255-1000);
   border-radius: 14px;
   padding: 14px 18px 10px;
 }
@@ -388,7 +388,7 @@
 }
 
 .vNote {
-  color: #5d6782;
+  color: var(--k-t-93-103-130-1000);
   font-size: 12px;
   margin: 4px 0 2px;
 }
@@ -406,7 +406,7 @@
 }
 
 .kpiCard {
-  background: #fff;
+  background: var(--k-b-255-255-255-1000);
   border-radius: 14px;
   padding: 16px 18px;
   min-width: 0;
@@ -415,7 +415,7 @@
 .kpiLabel {
   font-size: 12.5px;
   font-weight: 600;
-  color: #5d6782;
+  color: var(--k-t-93-103-130-1000);
 }
 
 .kpiValue {
@@ -432,14 +432,14 @@
   margin-left: 6px;
   font-size: 13px;
   font-weight: 600;
-  color: #5d6782;
+  color: var(--k-t-93-103-130-1000);
   letter-spacing: 0;
 }
 
 /* Chỉ số chính do AI đánh dấu: nét bút dạ quang. */
 .hl {
-  background: linear-gradient(180deg, transparent 52%, rgba(25, 195, 177, 0.42) 52%);
-  color: var(--c-text);
+  background: linear-gradient(180deg, transparent 52%, var(--k-b-25-195-177-420) 52%);
+  color: var(--k-t-239-246-255-1000);
   font-weight: 600;
   padding: 0 2px;
   border-radius: 2px;
@@ -451,7 +451,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--c-muted);
+  color: var(--k-t-238-240-255-660);
   font-size: 13px;
   margin-top: 10px;
 }
@@ -461,9 +461,9 @@
   justify-content: space-between;
   gap: 12px;
   align-items: center;
-  border: 1px solid rgba(248, 113, 113, 0.4);
-  background: rgba(248, 113, 113, 0.1);
-  color: #fecaca;
+  border: 1px solid var(--k-l-248-113-113-400);
+  background: var(--k-b-248-113-113-100);
+  color: var(--k-t-254-202-202-1000);
   border-radius: 12px;
   padding: 10px 14px;
   font-size: 13.5px;
@@ -477,8 +477,8 @@
 }
 
 .errLink {
-  background: linear-gradient(135deg, #2563eb, #19c3b1);
-  color: #fff !important;
+  background: linear-gradient(135deg, var(--k-b-37-99-235-1000), var(--k-b-25-195-177-1000));
+  color: var(--k-t-255-255-255-1000) !important;
   border-radius: 8px;
   padding: 4px 10px;
   white-space: nowrap;
@@ -513,7 +513,7 @@
 }
 
 .fine {
-  color: var(--c-faint);
+  color: var(--k-t-238-240-255-400);
   font-size: 11px;
   text-align: center;
 }
@@ -533,7 +533,7 @@
   border: 0;
   border-radius: 9px;
   background: none;
-  color: var(--c-muted);
+  color: var(--k-t-238-240-255-660);
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
@@ -541,8 +541,8 @@
 
 .srcBtn:hover,
 .srcBtn[aria-expanded="true"] {
-  background: rgba(255, 255, 255, 0.09);
-  color: var(--c-text);
+  background: var(--k-b-255-255-255-90);
+  color: var(--k-t-239-246-255-1000);
 }
 
 .backdrop {
@@ -559,12 +559,12 @@
   width: 340px;
   max-height: 320px;
   overflow-y: auto;
-  background: #1c1f3a;
-  border: 1px solid var(--c-line);
+  background: var(--k-b-28-31-58-1000);
+  border: 1px solid var(--k-l-255-255-255-100);
   border-radius: 14px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
   padding: 6px;
-  color: var(--c-text);
+  color: var(--k-t-239-246-255-1000);
 }
 
 .pickItem {
@@ -578,7 +578,7 @@
 }
 
 .pickItem:hover {
-  background: rgba(37, 99, 235, 0.2);
+  background: var(--k-b-37-99-235-200);
 }
 
 .pickOff {
@@ -596,15 +596,15 @@
 
 .pickKind {
   font-size: 11px;
-  color: var(--c-faint);
+  color: var(--k-t-238-240-255-400);
   white-space: nowrap;
 }
 
 .pickHint {
-  color: var(--c-faint);
+  color: var(--k-t-238-240-255-400);
   font-size: 12px;
   padding: 8px;
-  border-top: 1px solid var(--c-line);
+  border-top: 1px solid var(--k-l-255-255-255-100);
   margin-top: 4px;
 }
 
@@ -612,14 +612,14 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: rgba(37, 99, 235, 0.2);
+  background: var(--k-b-37-99-235-200);
   border-radius: 999px;
   padding: 3px 4px 3px 10px;
   font-size: 12px;
   max-width: 180px;
   flex: 0 1 auto;
   min-width: 0;
-  color: var(--c-text);
+  color: var(--k-t-239-246-255-1000);
 }
 
 .chip > span {
@@ -634,7 +634,7 @@
   cursor: pointer;
   font-size: 15px;
   line-height: 1;
-  color: var(--c-muted);
+  color: var(--k-t-238-240-255-660);
   padding: 0 4px;
 }
 
@@ -643,8 +643,8 @@
   display: none;
   min-height: 0;
   padding: 16px;
-  border-left: 1px solid var(--c-line);
-  background: rgba(255, 255, 255, 0.025);
+  border-left: 1px solid var(--k-l-255-255-255-100);
+  background: var(--k-b-255-255-255-25);
 }
 
 @media (min-width: 1100px) {

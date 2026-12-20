@@ -6,7 +6,7 @@
   width: 46px;
   height: 46px;
   border-radius: 13px;
-  color: #fff;
+  color: var(--k-t-255-255-255-1000);
   background: var(--brand-gradient);
   box-shadow: 0 6px 16px color-mix(in srgb, var(--brand-a) 32%, transparent);
 }
@@ -98,10 +98,10 @@
 }
 
 .t_brand { --tone: var(--brand-a); --tone-text: var(--text); --tone-bg: color-mix(in srgb, var(--brand-a) 13%, transparent); }
-.t_good { --tone: #10b981; --tone-text: #047857; --tone-bg: rgba(16, 185, 129, 0.13); }
-.t_bad { --tone: #ef4444; --tone-text: #dc2626; --tone-bg: rgba(239, 68, 68, 0.12); }
-.t_warn { --tone: #f59e0b; --tone-text: #b45309; --tone-bg: rgba(245, 158, 11, 0.14); }
-.t_mute { --tone: #b6bccd; --tone-text: var(--muted); --tone-bg: rgba(20, 22, 43, 0.06); }
+.t_good { --tone: var(--k-b-16-185-129-1000); --tone-text: var(--k-t-4-120-87-1000); --tone-bg: var(--k-b-16-185-129-130); }
+.t_bad { --tone: var(--k-b-239-68-68-1000); --tone-text: var(--k-t-220-38-38-1000); --tone-bg: var(--k-b-239-68-68-120); }
+.t_warn { --tone: var(--k-b-245-158-11-1000); --tone-text: var(--k-t-180-83-9-1000); --tone-bg: var(--k-b-245-158-11-140); }
+.t_mute { --tone: var(--k-b-182-188-205-1000); --tone-text: var(--muted); --tone-bg: var(--k-b-20-22-43-60); }
 
 .pill {
   display: inline-flex;
@@ -170,7 +170,7 @@
 .table th {
   padding: 10px 16px;
   border-bottom: 1px solid var(--line);
-  background: rgba(20, 22, 43, 0.025);
+  background: var(--k-b-20-22-43-25);
   color: var(--muted);
   font-size: 0.72rem;
   font-weight: 700;
@@ -182,7 +182,7 @@
 
 .table td {
   padding: 13px 16px;
-  border-bottom: 1px solid rgba(20, 22, 43, 0.06);
+  border-bottom: 1px solid var(--k-l-20-22-43-60);
   vertical-align: middle;
 }
 
@@ -191,7 +191,7 @@
 }
 
 .table tbody tr:hover td {
-  background: rgba(20, 22, 43, 0.02);
+  background: var(--k-b-20-22-43-20);
 }
 
 .table .r {
@@ -200,7 +200,7 @@
 }
 
 .rowAlert td {
-  background: rgba(239, 68, 68, 0.045);
+  background: var(--k-b-239-68-68-45);
 }
 
 .cellMain {
@@ -267,7 +267,7 @@
   padding: 0 16px;
   border-radius: 10px;
   background: var(--brand-gradient);
-  color: #fff;
+  color: var(--k-t-255-255-255-1000);
   font-size: 0.88rem;
   font-weight: 650;
   text-decoration: none;
@@ -283,9 +283,9 @@
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  border: 1px solid rgba(245, 158, 11, 0.4);
+  border: 1px solid var(--k-l-245-158-11-400);
   border-radius: 12px;
-  background: rgba(245, 158, 11, 0.08);
+  background: var(--k-b-245-158-11-80);
   font-size: 0.88rem;
   line-height: 1.55;
 }
@@ -312,7 +312,7 @@
 
 .groupRow td {
   padding: 9px 16px;
-  background: rgba(20, 22, 43, 0.035);
+  background: var(--k-b-20-22-43-35);
   font-size: 0.78rem;
   letter-spacing: 0.02em;
 }
@@ -321,11 +321,11 @@
   margin-left: 8px;
   padding: 1px 8px;
   border-radius: 999px;
-  background: rgba(20, 22, 43, 0.08);
+  background: var(--k-b-20-22-43-80);
   color: var(--muted);
   font-weight: 700;
 }
 
 .table tbody tr.groupRow:hover td {
-  background: rgba(20, 22, 43, 0.035);
+  background: var(--k-b-20-22-43-35);
 }

@@ -2,10 +2,10 @@
 .pager { display: flex; justify-content: center; align-items: center; gap: 4px; padding: 8px 0 4px; }
 .group { display: inline-flex; gap: 4px; align-items: center; }
 .pager button {
-  min-width: 34px; height: 34px; padding: 0 8px; border-radius: 10px; border: 1px solid rgba(20, 22, 43, 0.12); background: #fff;
-  font: inherit; font-size: 13px; color: #3d4560; cursor: pointer;
+  min-width: 34px; height: 34px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--k-l-20-22-43-120); background: var(--k-b-255-255-255-1000);
+  font: inherit; font-size: 13px; color: var(--k-t-61-69-96-1000); cursor: pointer;
 }
-.pager button:hover:not(:disabled):not([aria-current="page"]) { background: #f5f6fa; }
-.pager button[aria-current="page"] { background: #14162b; border-color: #14162b; color: #fff; }
+.pager button:hover:not(:disabled):not([aria-current="page"]) { background: var(--k-b-245-246-250-1000); }
+.pager button[aria-current="page"] { background: var(--k-b-20-22-43-1000); border-color: var(--k-l-20-22-43-1000); color: var(--k-t-255-255-255-1000); }
 .pager button:disabled { opacity: 0.4; cursor: default; }
-.gap { color: #8a91a8; padding: 0 2px; }
+.gap { color: var(--k-t-138-145-168-1000); padding: 0 2px; }

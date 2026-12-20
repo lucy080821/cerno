@@ -484,7 +484,7 @@ export function Composer({
         <div className={s.modalBody}>
           <div className={s.form}>
             {isImage ? (
-              url ? <img className={s.preview} src={url} alt="" style={{ ...frame, objectFit: "contain", background: "#eef0f6" }} onLoad={(e) => fitRatio(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} /> : <div className={`${s.preview} ${s.thumbEmpty}`} style={frame}>🖼</div>
+              url ? <img className={s.preview} src={url} alt="" style={{ ...frame, objectFit: "contain", background: "var(--k-b-238-240-246-1000, #eef0f6)" }} onLoad={(e) => fitRatio(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} /> : <div className={`${s.preview} ${s.thumbEmpty}`} style={frame}>🖼</div>
             ) : url ? (
               <video className={s.preview} style={frame} src={`${url}#t=${previewAt}`} poster={poster} controls playsInline preload="metadata" onLoadedMetadata={(e) => fitRatio(e.currentTarget.videoWidth, e.currentTarget.videoHeight)} />
             ) : <div className={`${s.preview} ${s.thumbEmpty}`} style={frame}>▶</div>}

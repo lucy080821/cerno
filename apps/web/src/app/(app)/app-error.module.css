@@ -2,8 +2,8 @@
   max-width: 520px;
   margin: 12vh auto 0;
   padding: 28px 30px;
-  background: var(--surface, #fff);
-  border: 1px solid var(--line, rgba(20, 22, 43, 0.12));
+  background: var(--surface, var(--k-b-255-255-255-1000));
+  border: 1px solid var(--line, var(--k-l-20-22-43-120));
   border-radius: 16px;
   text-align: center;
 }
@@ -14,7 +14,7 @@
 }
 
 .box p {
-  color: var(--muted, #5d6782);
+  color: var(--muted, var(--k-t-93-103-130-1000));
   line-height: 1.6;
   margin-bottom: 18px;
 }
@@ -36,12 +36,12 @@
 
 .primary {
   border: 0;
-  background: var(--brand-a, #2563eb);
-  color: #fff;
+  background: var(--brand-a, var(--k-b-37-99-235-1000));
+  color: var(--k-t-255-255-255-1000);
 }
 
 .ghost {
-  border: 1px solid var(--line, rgba(20, 22, 43, 0.18));
+  border: 1px solid var(--line, var(--k-l-20-22-43-180));
   background: transparent;
   color: inherit;
 }

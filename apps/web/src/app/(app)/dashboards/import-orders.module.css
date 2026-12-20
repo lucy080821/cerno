@@ -4,7 +4,7 @@
   align-items: center;
   gap: 6px;
   padding: 28px 16px;
-  border: 2px dashed var(--border, #d7d9e4);
+  border: 2px dashed var(--border, var(--k-l-215-217-228-1000));
   border-radius: 12px;
   text-align: center;
   cursor: pointer;
@@ -15,8 +15,8 @@
 }
 .drop:hover,
 .dropOver {
-  border-color: var(--brand-a, #2563eb);
-  background: rgba(37, 99, 235, 0.06);
+  border-color: var(--brand-a, var(--k-l-37-99-235-1000));
+  background: var(--k-b-37-99-235-60);
 }
 .dropTitle { font-weight: 600; }
 .dropHint { font-size: 13px; opacity: 0.7; }
@@ -27,7 +27,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 12px;
-  background: rgba(25, 195, 177, 0.15);
+  background: var(--k-b-25-195-177-150);
 }
 .summary {
   display: grid;
@@ -38,13 +38,13 @@
 .stat {
   padding: 8px 10px;
   border-radius: 8px;
-  background: rgba(37, 99, 235, 0.07);
+  background: var(--k-b-37-99-235-70);
   font-size: 13px;
 }
 .stat b { display: block; font-size: 16px; }
 .list { margin: 6px 0; padding-left: 18px; font-size: 13px; }
-.warn { color: #9a6b00; }
-.problem { color: #c0392b; }
+.warn { color: var(--k-t-154-107-0-1000); }
+.problem { color: var(--k-t-192-57-43-1000); }
 .mapTitle { font-weight: 600; margin: 14px 0 6px; font-size: 14px; }
 .fee { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; }
 .chip {
@@ -53,12 +53,12 @@
   gap: 4px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(37, 99, 235, 0.1);
+  background: var(--k-b-37-99-235-100);
 }
 .chipX { border: 0; background: none; cursor: pointer; font: inherit; color: inherit; padding: 0 2px; }
 .tableWrap { overflow-x: auto; margin-top: 8px; }
 .table { border-collapse: collapse; font-size: 12px; min-width: 100%; }
-.table th, .table td { padding: 4px 8px; border-bottom: 1px solid rgba(128, 128, 150, 0.25); text-align: left; white-space: nowrap; }
+.table th, .table td { padding: 4px 8px; border-bottom: 1px solid var(--k-l-128-128-150-250); text-align: left; white-space: nowrap; }
 .num { text-align: right !important; }
 .working { display: flex; align-items: center; gap: 8px; font-size: 13px; opacity: 0.8; margin: 8px 0; }
 .done { font-size: 15px; line-height: 1.5; }

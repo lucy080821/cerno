@@ -25,7 +25,7 @@
 .chipOn {
   color: var(--text);
   border-color: var(--brand-a);
-  background: rgba(37, 99, 235, 0.18);
+  background: var(--k-b-37-99-235-180);
 }
 
 .grid {
@@ -54,7 +54,7 @@
   padding: 0;
   border: 0;
   background: var(--brand-gradient);
-  color: #fff;
+  color: var(--k-t-255-255-255-1000);
   font: inherit;
   font-size: 2.4rem;
   font-weight: 800;
@@ -120,7 +120,7 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(20, 22, 43, 0.4);
+  background: var(--k-b-20-22-43-400);
   backdrop-filter: blur(2px);
 }
 
@@ -198,13 +198,13 @@
   border-radius: 999px;
   font-size: 0.68rem;
   font-weight: 700;
-  background: rgba(25, 195, 177, 0.16);
+  background: var(--k-b-25-195-177-160);
   color: var(--cyan);
 }
 
 .badgeAi {
-  background: rgba(37, 99, 235, 0.2);
-  color: #5b4cf0;
+  background: var(--k-b-37-99-235-200);
+  color: var(--k-t-91-76-240-1000);
 }
 
 .note {
@@ -216,7 +216,7 @@
 .error {
   margin: 0;
   font-size: 0.85rem;
-  color: #dc2626;
+  color: var(--k-t-220-38-38-1000);
 }
 
 .actions {
@@ -239,7 +239,7 @@
   display: grid;
   place-items: center;
   border-radius: 16px;
-  background: rgba(20, 22, 43, 0.4);
+  background: var(--k-b-20-22-43-400);
 }
 
 @media (max-width: 560px) {

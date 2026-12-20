@@ -1,5 +1,5 @@
 .link {
-  color: var(--brand-b, #19c3b1);
+  color: var(--brand-b, var(--k-t-25-195-177-1000));
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -10,9 +10,9 @@
   align-items: center;
   gap: 14px;
   padding: 10px 12px;
-  border: 1px solid rgba(37, 99, 235, 0.45);
+  border: 1px solid var(--k-l-37-99-235-450);
   border-radius: 10px;
-  background: rgba(37, 99, 235, 0.1);
+  background: var(--k-b-37-99-235-100);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -29,9 +29,9 @@
   border: 0;
   padding: 7px 14px;
   border-radius: 10px;
-  background: var(--brand-gradient, linear-gradient(135deg, #2563eb, #19c3b1));
+  background: var(--brand-gradient, linear-gradient(135deg, var(--k-b-37-99-235-1000), var(--k-b-25-195-177-1000)));
   box-shadow: 0 4px 14px rgba(37, 99, 235, 0.28);
-  color: #fff;
+  color: var(--k-t-255-255-255-1000);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -49,7 +49,7 @@
 }
 
 .btn:focus-visible {
-  outline: 2px solid #4b3fd6;
+  outline: 2px solid var(--k-l-75-63-214-1000);
   outline-offset: 2px;
 }
 
@@ -96,7 +96,7 @@
   padding: 12px 14px;
   text-align: left;
   vertical-align: top;
-  border-bottom: 1px solid var(--line, rgba(20, 22, 43, 0.09));
+  border-bottom: 1px solid var(--line, var(--k-l-20-22-43-90));
 }
 
 .table tr:last-child th,
@@ -114,7 +114,7 @@
 }
 
 .paid {
-  background: rgba(37, 99, 235, 0.1);
+  background: var(--k-b-37-99-235-100);
 }
 
 .cta {
@@ -126,7 +126,7 @@
 
 .ghost {
   padding: 7px 14px;
-  border: 1px solid var(--line, rgba(20, 22, 43, 0.18));
+  border: 1px solid var(--line, var(--k-l-20-22-43-180));
   border-radius: 8px;
   color: var(--text);
   font-size: 13px;
@@ -135,7 +135,7 @@
 }
 
 .ghost:hover {
-  background: rgba(20, 22, 43, 0.054);
+  background: var(--k-b-20-22-43-54);
 }
 
 .big {
@@ -164,7 +164,7 @@
   padding: 22px;
   border: 0;
   border-radius: 14px;
-  background: #fff;
+  background: var(--k-b-255-255-255-1000);
   box-shadow: 0 1px 2px rgba(20, 22, 43, 0.05), 0 2px 10px rgba(20, 22, 43, 0.045);
 }
 
@@ -186,8 +186,8 @@
 }
 
 .planPaid {
-  border-color: rgba(37, 99, 235, 0.6);
-  background: linear-gradient(180deg, rgba(37, 99, 235, 0.07), #fff 40%);
+  border-color: var(--k-l-37-99-235-600);
+  background: linear-gradient(180deg, var(--k-b-37-99-235-70), var(--k-b-255-255-255-1000) 40%);
   box-shadow: 0 6px 24px rgba(37, 99, 235, 0.14);
 }
 
@@ -196,8 +196,8 @@
   margin-bottom: 6px;
   padding: 2px 10px;
   border-radius: 999px;
-  background: rgba(37, 99, 235, 0.14);
-  color: #4b3fd6;
+  background: var(--k-b-37-99-235-140);
+  color: var(--k-t-75-63-214-1000);
   font-size: 12px;
   font-weight: 600;
 }
@@ -233,7 +233,7 @@
 
 .groupRow th {
   padding-top: 18px;
-  background: rgba(20, 22, 43, 0.04);
+  background: var(--k-b-20-22-43-40);
   color: var(--muted);
   font-size: 0.78rem;
   font-weight: 700;
@@ -246,8 +246,8 @@
   margin-left: 8px;
   padding: 1px 8px;
   border-radius: 999px;
-  background: rgba(217, 119, 6, 0.14);
-  color: #b45309;
+  background: var(--k-b-217-119-6-140);
+  color: var(--k-t-180-83-9-1000);
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
@@ -273,8 +273,8 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: rgba(5, 150, 105, 0.14);
-  color: #047857;
+  background: var(--k-b-5-150-105-140);
+  color: var(--k-t-4-120-87-1000);
   font-weight: 700;
   font-size: 0.85rem;
 }
@@ -309,8 +309,8 @@
 
 /* Dấu tick xanh khi thanh toán thành công: vòng tròn vẽ ra, rồi nét tick. */
 .tick { display: block; margin: 0 auto 12px; }
-.tickCircle { stroke: #16a34a; stroke-width: 3; stroke-dasharray: 151; stroke-dashoffset: 151; stroke-linecap: round; animation: tickDraw 0.6s ease-out forwards; }
-.tickCheck { stroke: #16a34a; stroke-width: 4; stroke-dasharray: 36; stroke-dashoffset: 36; stroke-linecap: round; stroke-linejoin: round; animation: tickDraw 0.4s 0.5s ease-out forwards; }
+.tickCircle { stroke: var(--k-t-22-163-74-1000); stroke-width: 3; stroke-dasharray: 151; stroke-dashoffset: 151; stroke-linecap: round; animation: tickDraw 0.6s ease-out forwards; }
+.tickCheck { stroke: var(--k-t-22-163-74-1000); stroke-width: 4; stroke-dasharray: 36; stroke-dashoffset: 36; stroke-linecap: round; stroke-linejoin: round; animation: tickDraw 0.4s 0.5s ease-out forwards; }
 .tickTitle { animation: tickFade 0.4s 0.7s ease-out both; }
 @keyframes tickDraw { to { stroke-dashoffset: 0; } }
 @keyframes tickFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

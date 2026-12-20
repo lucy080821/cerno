@@ -1,10 +1,10 @@
 /* Trang Sửa video (tông sáng, màu cố định theo logo). */
 .page {
-  --ink: #14162b;
-  --violet: #2563eb;
-  --line: rgba(20, 22, 43, 0.12);
-  --muted: #5d6782;
-  color: var(--ink);
+  --ink: var(--k-t-20-22-43-1000);
+  --violet: var(--k-b-37-99-235-1000);
+  --line: var(--k-l-20-22-43-120);
+  --muted: var(--k-t-93-103-130-1000);
+  color: var(--k-t-20-22-43-1000);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -22,15 +22,15 @@
   margin: 0;
   font-size: 14px;
   line-height: 1.6;
-  color: var(--muted);
+  color: var(--k-t-93-103-130-1000);
 }
 .primary {
   font: inherit;
   font-size: 14px;
   font-weight: 600;
-  border: 1px solid var(--violet);
-  background: var(--violet);
-  color: #fff;
+  border: 1px solid var(--k-l-37-99-235-1000);
+  background: var(--k-b-37-99-235-1000);
+  color: var(--k-t-255-255-255-1000);
   border-radius: 999px;
   padding: 9px 18px;
   cursor: pointer;
@@ -38,7 +38,7 @@
 .heading {
   font-size: 13px;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--k-t-93-103-130-1000);
   text-transform: uppercase;
   letter-spacing: 0.03em;
   margin: 8px 0 0;
@@ -50,20 +50,20 @@
   padding: 10px 14px;
 }
 .ok {
-  background: rgba(25, 195, 177, 0.1);
-  color: #0f766e;
+  background: var(--k-b-25-195-177-100);
+  color: var(--k-t-15-118-110-1000);
 }
 .ok a {
-  color: var(--violet);
+  color: var(--k-t-37-99-235-1000);
   font-weight: 600;
 }
 .err {
-  background: rgba(220, 38, 38, 0.08);
-  color: #dc2626;
+  background: var(--k-b-220-38-38-80);
+  color: var(--k-t-220-38-38-1000);
 }
 .empty {
   font-size: 14px;
-  color: var(--muted);
+  color: var(--k-t-93-103-130-1000);
 }
 .grid {
   display: grid;
@@ -75,16 +75,16 @@
   flex-direction: column;
   gap: 6px;
   text-align: left;
-  border: 1px solid var(--line);
-  background: #fff;
+  border: 1px solid var(--k-l-20-22-43-120);
+  background: var(--k-b-255-255-255-1000);
   border-radius: 14px;
   padding: 8px;
   cursor: pointer;
   font: inherit;
-  color: var(--ink);
+  color: var(--k-t-20-22-43-1000);
 }
 .card:hover:not(:disabled) {
-  border-color: var(--violet);
+  border-color: var(--k-l-37-99-235-1000);
 }
 .card:disabled {
   opacity: 0.5;
@@ -104,20 +104,20 @@
 }
 .meta {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--k-t-93-103-130-1000);
 }
 .busy {
   position: fixed;
   inset: 0;
   z-index: 70;
-  background: rgba(20, 22, 43, 0.55);
+  background: var(--k-b-20-22-43-550);
   display: grid;
   place-items: center;
-  color: #fff;
+  color: var(--k-t-255-255-255-1000);
 }
 .busy > div {
-  background: #fff;
-  color: var(--ink);
+  background: var(--k-b-255-255-255-1000);
+  color: var(--k-t-20-22-43-1000);
   border-radius: 16px;
   padding: 24px;
   width: min(380px, 90vw);
@@ -129,14 +129,14 @@
 .bar2 {
   height: 8px;
   border-radius: 999px;
-  background: #eef0f6;
+  background: var(--k-b-238-240-246-1000);
   overflow: hidden;
 }
 .bar2 > span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #2563eb, #19c3b1);
+  background: linear-gradient(90deg, var(--k-b-37-99-235-1000), var(--k-b-25-195-177-1000));
 }
 
-.groupSel { margin: 0 0 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid #d9dce8; background: #fff; font: inherit; font-size: 13px; }
-.groupHead { margin: 18px 0 10px; font-size: 13px; font-weight: 700; color: #64748b; }
+.groupSel { margin: 0 0 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--k-l-217-220-232-1000); background: var(--k-b-255-255-255-1000); font: inherit; font-size: 13px; }
+.groupHead { margin: 18px 0 10px; font-size: 13px; font-weight: 700; color: var(--k-t-100-116-139-1000); }

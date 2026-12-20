@@ -5,6 +5,7 @@ import { siteUrl } from "@/lib/seo";
 import { I18nRoot } from "@/components/i18n/I18nRoot";
 import { DialogProvider } from "@/components/ui/DialogProvider";
 import "./globals.css";
+import "./theme-tokens.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
