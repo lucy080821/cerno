@@ -214,7 +214,7 @@ function ChannelCard({ channel, accounts, configured, busy, onDisconnect, onRena
       </header>
       <ul className={a.list}>
         {VISIBLE_PLATFORMS.map((p) => {
-          const x = accounts.find((acc) => acc.platform === p);
+          const x = BETA_LOCKED.includes(p) ? undefined : accounts.find((acc) => acc.platform === p);
           return (
             <li key={p} className={a.item}>
               <span className={a.logo}><PlatformIcon platform={p} size={22} /></span>
@@ -247,7 +247,8 @@ function ChannelCard({ channel, accounts, configured, busy, onDisconnect, onRena
   );
 }
 
-function PlatformCard({ platform: p, accounts, ready, busy, onDisconnect }: { platform: Platform; accounts: AccountItem[]; ready: boolean; busy: string | null; onDisconnect: (x: AccountItem) => void }) {
+function PlatformCard({ platform: p, accounts: all, ready, busy, onDisconnect }: { platform: Platform; accounts: AccountItem[]; ready: boolean; busy: string | null; onDisconnect: (x: AccountItem) => void }) {
+  const accounts = BETA_LOCKED.includes(p) ? [] : all;
   const has = accounts.length > 0;
   return (
     <section className={a.card} data-p={p}>
