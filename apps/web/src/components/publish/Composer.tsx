@@ -10,6 +10,8 @@ import {
   PLATFORM_LABEL,
   platformLabel,
   platformsFor,
+  BETA_LOCKED,
+  BETA_LOCK_NOTE,
   STATUS_LABEL,
   isPlatformScheduled,
   postStatusLabel,
@@ -247,7 +249,7 @@ export function Composer({
   const postOf = (p: Platform) => posts?.find((x) => x.platform === p) ?? null;
   const locked = (p: Platform) => {
     const post = postOf(p);
-    return !!post && !isEditable(post.status);
+    return BETA_LOCKED.includes(p) || (!!post && !isEditable(post.status));
   };
   const upd = (p: Platform, patch: Partial<Draft>) => setDrafts((d) => ({ ...d, [p]: { ...d[p], ...patch } }));
   const opt = (p: Platform, patch: Record<string, unknown>) => setDrafts((d) => ({ ...d, [p]: { ...d[p], options: { ...d[p].options, ...patch } } }));
@@ -540,7 +542,7 @@ export function Composer({
                   <PlatformIcon platform={p} size={22} className={s.picon} />
                   <span>{label(p)}</span>
                 </button>
-                <label className={s.switch} title={locked(p) ? "Bài đã đăng hoặc đang đăng" : undefined}>
+                <label className={s.switch} title={BETA_LOCKED.includes(p) ? BETA_LOCK_NOTE : locked(p) ? "Bài đã đăng hoặc đang đăng" : undefined}>
                   <input type="checkbox" checked={drafts[p].enabled && !locked(p)} disabled={locked(p)} onChange={(e) => { upd(p, { enabled: e.target.checked }); setActive(p); }} aria-label={`Đăng lên ${label(p)}`} />
                   <span className={s.track} aria-hidden />
                 </label>
@@ -564,7 +566,9 @@ export function Composer({
               ))}
             </div>
             {prefilled && <div className={`${s.notice} ${s.info}`} style={{ marginBottom: 12 }}>{isImage ? "AI đã soạn sẵn nội dung từ ảnh. Hãy đọc lại và sửa trước khi đăng." : "AI đã soạn sẵn nội dung từ lời thoại của video. Hãy đọc lại và sửa trước khi đăng."}</div>}
-            {locked(active) && post ? (
+            {BETA_LOCKED.includes(active) ? (
+              <div className={s.form}><div className={`${s.notice} ${s.info}`}>🔒 {BETA_LOCK_NOTE}</div></div>
+            ) : locked(active) && post ? (
               <div className={s.form}>
                 <div className={`${s.notice} ${post.status === "published" ? s.ok : s.warn}`}>
                   {postStatusLabel(post)}

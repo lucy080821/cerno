@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { VISIBLE_PLATFORMS, PLATFORM_LABEL, PLATFORM_PROVIDER, type AccountItem, type ChannelItem, type Platform } from "@/lib/publish/types";
+import { BETA_LOCKED, BETA_LOCK_NOTE, VISIBLE_PLATFORMS, PLATFORM_LABEL, PLATFORM_PROVIDER, type AccountItem, type ChannelItem, type Platform } from "@/lib/publish/types";
 import { showPlanLimit } from "@/lib/upgrade";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { vnDateTime } from "@/lib/format/vn-time";
@@ -236,7 +236,7 @@ function ChannelCard({ channel, accounts, configured, busy, onDisconnect, onRena
                     <span className={a.name}>{PLATFORM_LABEL[p]}</span>
                     <span className={a.state}>{FORMATS[p]}</span>
                   </div>
-                  {configured[p] ? <a className={a.connect} href={startUrl(p, channel.id)}>{`Kết nối ${PLATFORM_LABEL[p]}`}</a> : <span className={a.off} title="Chưa cấu hình trên máy chủ">Chưa bật</span>}
+                  {BETA_LOCKED.includes(p) ? <span className={a.off} title={BETA_LOCK_NOTE}>🔒 Chỉ có ở bản chính thức</span> : configured[p] ? <a className={a.connect} href={startUrl(p, channel.id)}>{`Kết nối ${PLATFORM_LABEL[p]}`}</a> : <span className={a.off} title="Chưa cấu hình trên máy chủ">Chưa bật</span>}
                 </>
               )}
             </li>
@@ -258,7 +258,9 @@ function PlatformCard({ platform: p, accounts, ready, busy, onDisconnect }: { pl
           <span className={a.formats}>{FORMATS[p]}</span>
         </div>
         {has && <span className={a.count}>{COUNT[unitOf(p)](accounts.length)}</span>}
-        {ready ? (
+        {BETA_LOCKED.includes(p) ? (
+          <span className={a.off} title={BETA_LOCK_NOTE}>🔒 Chỉ có ở bản chính thức</span>
+        ) : ready ? (
           <a className={a.cardAdd} href={startUrl(p)} title={p === "linkedin" ? "Kết nối lại hoặc thêm tài khoản" : ADD_TITLE[unitOf(p)]}>
             ＋ <span>{p === "linkedin" && has ? "Kết nối lại" : "Thêm"}</span>
           </a>
@@ -287,7 +289,9 @@ function PlatformCard({ platform: p, accounts, ready, busy, onDisconnect }: { pl
       ) : (
         <div className={a.empty}>
           <span>{EMPTY[unitOf(p)]}</span>
-          {ready ? (
+          {BETA_LOCKED.includes(p) ? (
+            <span className={a.off}>{BETA_LOCK_NOTE}</span>
+          ) : ready ? (
             <a className={a.connect} href={startUrl(p)}>Kết nối {PLATFORM_LABEL[p]}</a>
           ) : (
             <span className={a.off}>Chưa bật trên máy chủ</span>
@@ -334,14 +338,15 @@ function AddConnection({ data, onClose }: { data: PublishData; onClose: () => vo
         <div className={a.pickGrid}>
           {VISIBLE_PLATFORMS.map((p) => {
             const n = data.accounts.filter((x) => x.platform === p).length;
-            const ready = data.configured[p];
+            const beta = BETA_LOCKED.includes(p);
+            const ready = data.configured[p] && !beta;
             const body = (
               <>
                 <span className={a.logo}><PlatformIcon platform={p} size={26} /></span>
                 <span className={a.pickText}>
                   <strong>{PLATFORM_LABEL[p]}</strong>
                   <span className={a.formats}>{FORMATS[p]}</span>
-                  <span className={a.pickState}>{!ready ? "Chưa bật trên máy chủ" : n ? CONNECTED[unitOf(p)](n) : "Chưa kết nối"}</span>
+                  <span className={a.pickState}>{beta ? `🔒 ${BETA_LOCK_NOTE}` : !ready ? "Chưa bật trên máy chủ" : n ? CONNECTED[unitOf(p)](n) : "Chưa kết nối"}</span>
                 </span>
                 {ready && <span className={a.arrow} aria-hidden>→</span>}
               </>
