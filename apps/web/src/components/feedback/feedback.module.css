@@ -163,6 +163,63 @@
   border-color: var(--brand-a, var(--k-l-37-99-235-1000));
 }
 
+.shots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+}
+
+.shot {
+  position: relative;
+  width: 64px;
+  height: 64px;
+}
+
+.shot img {
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--k-l-20-22-43-150);
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.shot button {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--k-l-20-22-43-150);
+  border-radius: 50%;
+  background: var(--k-b-255-255-255-1000);
+  color: var(--k-t-20-22-43-1000);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.addShot {
+  height: 64px;
+  padding: 0 14px;
+  border: 1px dashed var(--k-l-20-22-43-160);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--k-t-20-22-43-1000);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hint {
+  margin: 8px 0 0;
+  color: var(--k-t-93-103-130-1000);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
 .check {
   display: flex;
   align-items: center;

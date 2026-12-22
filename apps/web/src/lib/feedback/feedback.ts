@@ -12,6 +12,9 @@ export const FEEDBACK_LABEL: Record<FeedbackKind, string> = {
 };
 
 export const MAX_FEEDBACK_CHARS = 4000;
+export const MAX_FEEDBACK_IMAGES = 10;
+/** Mỗi ảnh sau khi trình duyệt nén: 10 ảnh vẫn lọt giới hạn 25 MB một thư của Gmail (base64 phình thêm 1/3). */
+export const MAX_FEEDBACK_IMAGE_BYTES = 1.5 * 1024 * 1024;
 
 export const FeedbackInput = z.object({
   kind: z.enum(FEEDBACK_KINDS),

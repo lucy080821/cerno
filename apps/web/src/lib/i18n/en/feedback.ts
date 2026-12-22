@@ -26,6 +26,14 @@ export const EN_FEEDBACK: Dict = {
   "Điều gì ở Cerno giúp ích cho bạn nhất?": "What helps you most in Cerno?",
   "Bạn muốn nói gì với Cerno?": "What would you like to tell Cerno?",
   "Cho phép Cerno trả lời qua email đăng nhập của tôi": "Let Cerno reply to my sign-in email",
+  "Ảnh chụp màn hình": "Screenshots",
+  "Ảnh {0}": "Image {0}",
+  "Bỏ ảnh {0}": "Remove image {0}",
+  "＋ Thêm ảnh": "＋ Add images",
+  "Đang đọc ảnh…": "Reading images…",
+  "Chụp màn hình rồi dán thẳng vào đây (Ctrl+V), hoặc chọn từ máy. Nhớ che thông tin riêng tư.": "Take a screenshot and paste it right here (Ctrl+V), or pick files. Remember to hide private information.",
+  "Tối đa 10 ảnh cho mỗi góp ý.": "Up to 10 images per message.",
+  "Phần chữ đã tới nơi nhưng ảnh chưa gửi được. Bạn có thể gửi ảnh tới support@cerno.cloud.": "Your message arrived but the images could not be sent. You can email them to support@cerno.cloud.",
   "Để sau": "Later",
   "Gửi góp ý": "Send feedback",
   "Đang gửi…": "Sending…",
@@ -41,6 +49,6 @@ export const EN_FEEDBACK: Dict = {
   "Người gửi": "Sender",
   "Ẩn danh (không cho liên hệ lại)": "Anonymous (no reply wanted)",
   "[Góp ý Cerno] {0}{1}": "[Cerno feedback] {0}{1}",
-  "Góp ý bạn gửi qua nút “Góp ý”: loại góp ý, điểm đánh giá, nội dung, trang đang mở (chỉ đường dẫn) và, nếu bạn cho phép liên hệ lại, tên và email đăng nhập. Góp ý được lưu để cải thiện sản phẩm và được gửi bằng email tới hộp thư hỗ trợ của chúng tôi; không dùng cho quảng cáo.":
-    "Feedback you send with the “Feedback” button: its type, rating, message, the page you were on (path only) and, if you allow us to reply, your name and sign-in email. Feedback is stored to improve the product and emailed to our support inbox; it is never used for advertising.",
+  "Góp ý bạn gửi qua nút “Góp ý”: loại góp ý, điểm đánh giá, nội dung, ảnh bạn tự đính kèm (chỉ gửi trong email, không lưu trên máy chủ của chúng tôi), trang đang mở (chỉ đường dẫn) và, nếu bạn cho phép liên hệ lại, tên và email đăng nhập. Góp ý được lưu để cải thiện sản phẩm và được gửi bằng email tới hộp thư hỗ trợ của chúng tôi; không dùng cho quảng cáo.":
+    "Feedback you send with the “Feedback” button: its type, rating, message, any images you attach (sent by email only, not stored on our servers), the page you were on (path only) and, if you allow us to reply, your name and sign-in email. Feedback is stored to improve the product and emailed to our support inbox; it is never used for advertising.",
 };

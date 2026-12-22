@@ -60,6 +60,8 @@ export interface MailMessage {
   replyTo?: string;
   /** Ảnh nội tuyến (CID), vd biểu đồ trong báo cáo. */
   images?: InlineImage[];
+  /** File đính kèm thường, chỉ nằm trong thư. Khác `images` (được đưa lên kho ảnh CÔNG KHAI): ảnh riêng tư phải đi đường này. */
+  files?: Omit<InlineImage, "cid">[];
   /** Tiêu đề thư thêm, vd List-Unsubscribe. */
   headers?: Record<string, string>;
 }
@@ -90,13 +92,16 @@ export async function sendMail(m: MailMessage): Promise<SendResult> {
       html,
       text: m.text,
       headers: m.headers,
-      attachments: attach?.map((i) => ({
-        filename: i.filename,
-        content: i.content,
-        cid: i.cid,
-        contentType: i.contentType,
-        contentDisposition: "inline" as const,
-      })),
+      attachments: [
+        ...(attach ?? []).map((i) => ({
+          filename: i.filename,
+          content: i.content,
+          cid: i.cid,
+          contentType: i.contentType,
+          contentDisposition: "inline" as const,
+        })),
+        ...(m.files ?? []),
+      ],
     });
     return { ok: true };
   } catch (err) {

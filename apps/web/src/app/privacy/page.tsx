@@ -70,7 +70,7 @@ export default function PrivacyPage() {
             đều xem được ảnh đó. Vì vậy đừng tải lên ảnh nhạy cảm.
           </li>
           <li>
-            Góp ý bạn gửi qua nút “Góp ý”: loại góp ý, điểm đánh giá, nội dung, trang đang mở (chỉ đường dẫn) và,
+            Góp ý bạn gửi qua nút “Góp ý”: loại góp ý, điểm đánh giá, nội dung, ảnh bạn tự đính kèm (chỉ gửi trong email, không lưu trên máy chủ của chúng tôi), trang đang mở (chỉ đường dẫn) và,
             nếu bạn cho phép liên hệ lại, tên và email đăng nhập. Góp ý được lưu để cải thiện sản phẩm và được gửi bằng email
             tới hộp thư hỗ trợ của chúng tôi; không dùng cho quảng cáo.
           </li>
