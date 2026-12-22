@@ -7,7 +7,8 @@ import { z } from "zod";
 import { decrypt } from "@/lib/server/crypto";
 import { PLAN_LIMITS } from "@/lib/limits";
 import { planForWorkspace } from "@/lib/server/plan";
-import { QUOTA_MESSAGES, reservePaid } from "@/lib/server/ai/quota";
+import { costMicro, type AnthropicUsage } from "@/lib/server/ai/anthropic";
+import { QUOTA_MESSAGES, recordPaid, reservePaid } from "@/lib/server/ai/quota";
 import { LIMITS, type MediaKind, type Platform } from "@/lib/publish/types";
 import { isOpenAiReasoning } from "@/lib/publish/ai-models";
 import { MAX_VISUAL_CHARS } from "@/lib/publish/frames";
@@ -26,6 +27,8 @@ export interface AiKey {
   baseUrl: string | null;
   model: string;
   apiKey: string;
+  /** Nhận số token thật sau mỗi lượt gọi Claude (dùng để ghi chi phí khi là key của Cerno). */
+  onUsage?: (usage: AnthropicUsage) => void;
 }
 
 export const DEFAULT_MODEL: Record<AiProvider, string> = { anthropic: "claude-haiku-5-5", openai: "gpt-4o-mini", openai_compatible: "qwen2.5" };
@@ -208,6 +211,7 @@ export async function callAi(key: AiKey, system: string, user: string, maxTokens
         ? [...images.map((data) => ({ type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data } })), { type: "text" as const, text: user }]
         : user;
       const msg = await client.messages.create({ model: key.model, max_tokens: maxTokens, system, messages: [{ role: "user", content }] });
+      key.onUsage?.(msg.usage);
       return msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
     } catch (e) {
       const status = (e as { status?: number }).status;
@@ -299,7 +303,7 @@ export async function loadUserKey(admin: SupabaseClient, userId: string, provide
 /**
  * Key AI để viết caption/xem hình: key của người dùng trước; không có thì gói Trả phí dùng key Anthropic của Cerno (`ANTHROPIC_API_KEY`),
  * trừ vào hạn mức lượt Claude của gói (`reservePaid`). `shared` = true khi dùng key của Cerno. Hết lượt thì ném CaptionError 429.
- * shortcut: chi phí token của lượt dùng chung chưa ghi vào ngân sách tháng (`recordPaid`), chỉ đếm lượt; thêm khi cần trần chi phí chặt hơn.
+ * Token và chi phí của key Cerno được ghi vào `ai_usage` qua `onUsage`; key riêng của người dùng thì không ghi.
  */
 export async function loadAiKey(admin: SupabaseClient, userId: string, workspaceId: string): Promise<(AiKey & { shared?: boolean }) | null> {
   const own = await loadUserKey(admin, userId);
@@ -308,7 +312,10 @@ export async function loadAiKey(admin: SupabaseClient, userId: string, workspace
   if (!apiKey || !PLAN_LIMITS[await planForWorkspace(workspaceId)].cernoAi) return null;
   const r = await reservePaid(userId);
   if (r !== "ok") throw new CaptionError(QUOTA_MESSAGES[r], 429);
-  return { provider: "anthropic", baseUrl: null, model: DEFAULT_MODEL.anthropic, apiKey, shared: true };
+  const model = DEFAULT_MODEL.anthropic;
+  const onUsage = (u: AnthropicUsage) =>
+    void recordPaid(userId, u.input_tokens + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0), u.output_tokens, costMicro(model, u));
+  return { provider: "anthropic", baseUrl: null, model, apiKey, shared: true, onUsage };
 }
 
 /** Gói này có AI của Cerno và máy chủ đã có key không (giao diện dùng để khỏi bắt người dùng gắn key). */

@@ -18,6 +18,7 @@ const GROUPS: { label: string; items: { href: string; label: string; icon: strin
       { href: "/admin/revenue", label: "Doanh thu và gói", icon: "money" },
       { href: "/admin/users", label: "Người dùng", icon: "users" },
       { href: "/admin/usage", label: "Sử dụng sản phẩm", icon: "pulse" },
+      { href: "/admin/claude", label: "Claude API", icon: "spark" },
       { href: "/admin/infra", label: "Hạ tầng và chi phí", icon: "server" },
     ],
   },

@@ -32,6 +32,13 @@ describe("AI viết caption", () => {
     ).rejects.toThrow();
     expect(f).not.toHaveBeenCalled();
   });
+  it("gọi Claude xong thì báo số token thật để ghi chi phí", async () => {
+    const usage = { input_tokens: 120, output_tokens: 30 };
+    const f = vi.fn(async () => new Response(JSON.stringify({ content: [{ type: "text", text: "ok" }], usage }), { status: 200, headers: { "content-type": "application/json" } }));
+    const onUsage = vi.fn();
+    expect(await callAi({ provider: "anthropic", model: "claude-haiku-5-5", baseUrl: null, apiKey: "k", onUsage }, "s", "u", 100, { f: f as unknown as typeof fetch })).toBe("ok");
+    expect(onUsage.mock.calls).toEqual([[usage]]);
+  });
   it("model suy luận của OpenAI dùng max_completion_tokens, model thường dùng max_tokens", async () => {
     const bodies: Record<string, unknown>[] = [];
     const f = vi.fn(async (_u: unknown, init?: RequestInit) => {

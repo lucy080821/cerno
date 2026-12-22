@@ -28,16 +28,17 @@ const bad = (provider: "groq" | "anthropic", status: number, body: Record<string
 });
 
 describe("chi phí Anthropic", () => {
-  it("Haiku 5.5: 1 triệu token vào + 1 triệu token ra = 0,60 USD", () => {
-    expect(costMicro("claude-haiku-5-5", { input_tokens: 1_000_000, output_tokens: 1_000_000 })).toBe(600_000);
+  it("Haiku 5.5: lời nhắc tới 100.000 token giá thường, dài hơn thì giá gấp 5", () => {
+    expect(costMicro("claude-haiku-5-5", { input_tokens: 100_000, output_tokens: 100_000 })).toBe(60_000);
+    expect(costMicro("claude-haiku-5-5", { input_tokens: 1_000_000, output_tokens: 1_000_000 })).toBe(3_000_000);
   });
   it("Sonnet 5.5 đắt gấp 20 lần ở phần vào", () => {
     expect(costMicro("claude-sonnet-5-5", { input_tokens: 1_000_000, output_tokens: 0 })).toBe(2_000_000);
   });
   it("ghi cache đắt hơn 25%, đọc cache rẻ hơn 90%", () => {
     const u = { input_tokens: 0, output_tokens: 0 };
-    expect(costMicro("claude-haiku-5-5", { ...u, cache_creation_input_tokens: 1_000_000 })).toBe(125_000);
-    expect(costMicro("claude-haiku-5-5", { ...u, cache_read_input_tokens: 1_000_000 })).toBe(10_000);
+    expect(costMicro("claude-haiku-5-5", { ...u, cache_creation_input_tokens: 100_000 })).toBe(12_500);
+    expect(costMicro("claude-haiku-5-5", { ...u, cache_read_input_tokens: 100_000 })).toBe(1_000);
   });
   it("model lạ tính theo giá cao nhất để không đánh giá thấp chi phí", () => {
     expect(costMicro("model-la", { input_tokens: 1_000_000, output_tokens: 0 })).toBe(10_000_000);

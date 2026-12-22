@@ -5,6 +5,7 @@ import { MAX_AUDIO_SECONDS } from "@/lib/publish/transcript";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ensureRuntimeConfig } from "@/lib/server/runtime-config";
 import { TRIAL_KEY } from "@/lib/admin/trial";
+import { summarizeAiUsage, vnDays, type AiUsageRow, type AiUsageSummary } from "@/lib/admin/ai-usage";
 import type { AdminMember, AuditRow, Overview, WorkspaceRow } from "@/lib/admin/types";
 
 const memo = new Map<string, { at: number; value: Overview }>();
@@ -70,6 +71,37 @@ export async function loadUsers(): Promise<User[] | null> {
     return null;
   }
   return data.users.sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+/** Mức dùng Claude bằng key của Cerno trong `days` ngày gần nhất (giờ VN) + email của 20 người tốn nhất; null nếu đọc lỗi. */
+export async function loadAiUsage(days: number): Promise<(AiUsageSummary & { emails: Map<string, string> }) | null> {
+  const admin = createAdminClient();
+  const range = vnDays(days);
+  const rows: AiUsageRow[] = [];
+  const PAGE = 1000; // Supabase trả tối đa 1.000 dòng mỗi lần
+  for (;;) {
+    const { data, error } = await admin
+      .from("ai_usage")
+      .select("user_id, day, requests, input_tokens, output_tokens, cost_micro")
+      .eq("provider", "anthropic")
+      .gte("day", range[0]!)
+      .order("day")
+      .order("user_id")
+      .range(rows.length, rows.length + PAGE - 1);
+    if (error) {
+      console.warn("[admin] ai_usage:", error.message);
+      return null;
+    }
+    rows.push(...(data as AiUsageRow[]));
+    if (data.length < PAGE) break;
+  }
+  const sum = summarizeAiUsage(rows, range);
+  const emails = new Map<string, string>();
+  await Promise.all(sum.users.slice(0, 20).map(async (u) => {
+    const { data } = await admin.auth.admin.getUserById(u.key);
+    if (data.user?.email) emails.set(u.key, data.user.email);
+  }));
+  return { ...sum, emails };
 }
 
 export async function loadTeam(): Promise<AdminMember[]> {

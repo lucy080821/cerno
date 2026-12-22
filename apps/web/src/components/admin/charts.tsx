@@ -1,7 +1,7 @@
 import s from "./admin.module.css";
 
 /** Biểu đồ vùng nhỏ bằng SVG thuần (chạy được ở server). `points` = giá trị theo ngày, `labels` tuỳ chọn (nhãn đầu/cuối). */
-export function Area({ points, labels, height = 120 }: { points: number[]; labels?: string[]; height?: number }) {
+export function Area({ points, labels, height = 120, format = String }: { points: number[]; labels?: string[]; height?: number; format?: (n: number) => string }) {
   const W = 600;
   const H = height;
   const max = Math.max(1, ...points);
@@ -17,7 +17,7 @@ export function Area({ points, labels, height = 120 }: { points: number[]; label
       <path className={s.chartLine} d={line} />
       <text className={s.chartAxis} x="0" y={H - 1}>{labels?.[0] ?? ""}</text>
       <text className={s.chartAxis} x={W} y={H - 1} textAnchor="end">{labels?.[n - 1] ?? ""}</text>
-      <text className={s.chartAxis} x={W} y="10" textAnchor="end">tối đa {max}</text>
+      <text className={s.chartAxis} x={W} y="10" textAnchor="end">tối đa {format(max)}</text>
     </svg>
   );
 }

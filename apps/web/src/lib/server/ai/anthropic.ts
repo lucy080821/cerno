@@ -16,6 +16,9 @@ export const PRICING: Record<string, { in: number; out: number }> = {
 };
 /** Model lạ (người dùng đặt tên khác) thì tính theo giá cao nhất để không đánh giá thấp chi phí. */
 const FALLBACK_PRICE = { in: 10, out: 50 };
+/** Haiku 5.5: lời nhắc dài hơn 100.000 token (tính cả cache) thì cả lượt gọi theo bảng giá cao hơn. */
+const LONG_PROMPT = 100_000;
+const LONG_PRICING: typeof PRICING = { "claude-haiku-5-5": { in: 0.5, out: 2.5 } };
 
 export interface AnthropicUsage {
   input_tokens: number;
@@ -26,7 +29,8 @@ export interface AnthropicUsage {
 
 /** Chi phí của một lượt gọi, đơn vị micro-USD. Ghi cache đắt hơn 25%, đọc cache rẻ hơn 90%. */
 export function costMicro(model: string, u: AnthropicUsage): number {
-  const p = PRICING[model] ?? FALLBACK_PRICE;
+  const prompt = u.input_tokens + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0);
+  const p = (prompt > LONG_PROMPT ? LONG_PRICING[model] : undefined) ?? PRICING[model] ?? FALLBACK_PRICE;
   const cost =
     u.input_tokens * p.in +
     (u.cache_creation_input_tokens ?? 0) * p.in * 1.25 +
