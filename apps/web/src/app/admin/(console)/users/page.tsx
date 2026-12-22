@@ -1,8 +1,11 @@
+import Link from "next/link";
 import { adminFor } from "@/lib/server/admin/guard";
 import { daysParam, overviewWithAlerts } from "@/lib/server/admin/page";
+import { loadUsers } from "@/lib/server/admin/data";
 import { Denied, Kpi, NoData, PageHead, RangeChips, Section } from "@/components/admin/ui";
 import { Area } from "@/components/admin/charts";
-import { fmtNum, pct } from "@/lib/admin/format";
+import { cleanSource } from "@/lib/auth/source";
+import { fmtDateTime, fmtNum, pct } from "@/lib/admin/format";
 import s from "@/components/admin/admin.module.css";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function UsersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (!(await adminFor("view"))) return <Denied />;
   const days = daysParam((await searchParams).days);
-  const d = await overviewWithAlerts(days);
+  const [d, users] = await Promise.all([overviewWithAlerts(days), loadUsers()]);
   if (!d) return <NoData />;
   const { o } = d;
   const f = o.funnel;
@@ -55,6 +58,30 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           </div>
         </Section>
       </div>
+      <Section title="Người đã đăng ký" hint="100 người mới nhất, giờ Việt Nam">
+        <div className={s.tableWrap}>
+          <table className={s.table}>
+            <thead><tr><th>Email</th><th>Tên</th><th>Đăng ký lúc</th><th>Đăng nhập gần nhất</th><th>Cách đăng nhập</th><th>Nguồn truy cập</th><th>Workspace</th></tr></thead>
+            <tbody>
+              {users?.length ? users.map((u) => {
+                const source = cleanSource(typeof u.user_metadata.signup_source === "string" ? u.user_metadata.signup_source : null);
+                const provider = u.app_metadata.provider;
+                return (
+                  <tr key={u.id}>
+                    <td data-i18n-skip><b>{u.email ?? "—"}</b></td>
+                    <td data-i18n-skip>{String(u.user_metadata.full_name ?? u.user_metadata.name ?? "—")}</td>
+                    <td className={s.muted}>{fmtDateTime(u.created_at)}</td>
+                    <td className={s.muted}>{u.last_sign_in_at ? fmtDateTime(u.last_sign_in_at) : "Chưa xác nhận email"}</td>
+                    <td>{provider === "google" ? "Google" : provider === "email" ? "Mã email" : (provider ?? "—")}</td>
+                    <td>{!source ? "—" : source === "direct" ? "Vào thẳng" : source}</td>
+                    <td>{u.email ? <Link href={`/admin/workspaces?q=${encodeURIComponent(u.email)}`}>Xem gói và mức dùng</Link> : "—"}</td>
+                  </tr>
+                );
+              }) : <tr><td colSpan={7} className={s.empty}>{users ? "Chưa có người dùng" : "Không đọc được danh sách người dùng"}</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </Section>
     </>
   );
 }

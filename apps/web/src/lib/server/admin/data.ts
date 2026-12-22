@@ -1,4 +1,5 @@
 import "server-only";
+import type { User } from "@supabase/supabase-js";
 import { startOfMonthVn } from "@/lib/plan";
 import { MAX_AUDIO_SECONDS } from "@/lib/publish/transcript";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -60,6 +61,16 @@ export async function saveConfig(key: string, value: string): Promise<boolean> {
 
 export const loadTrial = () => loadConfig(TRIAL_KEY);
 export const saveTrial = (value: string) => saveConfig(TRIAL_KEY, value);
+
+/** Người đăng ký mới nhất trước; null nếu đọc lỗi. shortcut: chỉ 100 người mới nhất, thêm phân trang khi vượt. */
+export async function loadUsers(): Promise<User[] | null> {
+  const { data, error } = await createAdminClient().auth.admin.listUsers({ page: 1, perPage: 100 });
+  if (error) {
+    console.warn("[admin] listUsers:", error.message);
+    return null;
+  }
+  return data.users.sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
 
 export async function loadTeam(): Promise<AdminMember[]> {
   const { data } = await createAdminClient().from("admin_users").select("user_id, email, role, created_at").order("created_at");

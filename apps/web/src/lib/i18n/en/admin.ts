@@ -2,6 +2,20 @@ import type { Dict } from "../translate";
 
 /** Trang quản trị admin.cerno.cloud (song ngữ Việt ↔ Anh). */
 export const EN_ADMIN: Dict = {
+  // Danh sách người đăng ký
+  "Theo workspace": "By workspace",
+  "Người đã đăng ký": "Registered users",
+  "100 người mới nhất, giờ Việt Nam": "100 most recent, Vietnam time",
+  "Đăng ký lúc": "Signed up at",
+  "Đăng nhập gần nhất": "Last sign-in",
+  "Chưa xác nhận email": "Email not confirmed",
+  "Cách đăng nhập": "Sign-in method",
+  "Mã email": "Email code",
+  "Nguồn truy cập": "Source",
+  "Vào thẳng": "Direct",
+  "Xem gói và mức dùng": "View plan and usage",
+  "Chưa có người dùng": "No users yet",
+  "Không đọc được danh sách người dùng": "Could not load the user list",
   // Báo người dùng mới
   "Báo người dùng mới": "New-user alerts",
   "Email nhận thông báo": "Notification emails",
