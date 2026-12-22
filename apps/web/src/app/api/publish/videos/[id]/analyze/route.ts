@@ -4,7 +4,7 @@ import { isJpeg, MAX_FRAME_BYTES, MAX_FRAMES } from "@/lib/publish/frames";
 import { sttViolation } from "@/lib/plan";
 import { sttMinutesUsed } from "@/lib/server/publish/quota";
 import { planForWorkspace } from "@/lib/server/plan";
-import { hasSpeech, MAX_AUDIO_BYTES, MAX_AUDIO_SECONDS, plainText, type Transcript } from "@/lib/publish/transcript";
+import { applyGlossary, hasSpeech, MAX_AUDIO_BYTES, MAX_AUDIO_SECONDS, plainText, type Transcript } from "@/lib/publish/transcript";
 import { platformsFor, type MediaKind } from "@/lib/publish/types";
 import { CaptionError, loadAiKey, writeCaptions } from "@/lib/server/publish/caption-ai";
 import { guard, jsonError, missingTable } from "@/lib/server/publish/http";
@@ -108,6 +108,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (audio && sttKey) {
       try {
         transcript = await transcribe(sttKey, audio, language);
+        // Sửa thuật ngữ theo từ điển của người dùng (thiếu cột/bảng thì bỏ qua).
+        const { data: gp } = await admin.from("social_ai_prefs").select("glossary").eq("user_id", auth.user.id).maybeSingle();
+        if (gp?.glossary) transcript = applyGlossary(transcript, gp.glossary as string);
         speech = hasSpeech(plainText(transcript));
       } catch (e) {
         if (!canSee) throw e;

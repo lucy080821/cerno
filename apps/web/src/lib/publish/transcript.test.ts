@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSegments, clipForPrompt, hasSpeech, parseTranscript, plainText, type TWord } from "./transcript";
+import { applyGlossary, buildSegments, clipForPrompt, hasSpeech, parseTranscript, plainText, type TWord } from "./transcript";
 import { downmix, encodeWav } from "./wav";
 
 const w = (t: string, s: number, e: number): TWord => ({ t, s, e });
@@ -71,5 +71,23 @@ describe("WAV", () => {
     expect(v.getInt16(44, true)).toBe(32767);
     expect(v.getInt16(46, true)).toBe(-32768);
     expect(Array.from(downmix([new Float32Array([1, 0]), new Float32Array([0, 1])]))).toEqual([0.5, 0.5]);
+  });
+});
+
+describe("applyGlossary", () => {
+  const tr = (words: TWord[]) => ({ v: 1 as const, provider: "elevenlabs" as const, model: "m", language: "vi", text: "", segments: buildSegments(words), words });
+  it("sửa chữ gần đúng và giữ dấu câu", () => {
+    const out = applyGlossary(tr([w("dùng", 0, 1), w("Kubernets,", 1, 2), w("nhé.", 2, 3)]), "Kubernetes");
+    expect(out.text).toBe("dùng Kubernetes, nhé.");
+  });
+  it("dòng sai => đúng gộp nhiều từ thành một", () => {
+    const out = applyGlossary(tr([w("chạy", 0, 1), w("post", 1, 2), w("gres", 2, 3), w("kiu", 3, 4), w("eo.", 4, 5)]), "post gres => PostgreSQL");
+    expect(out.words.map((x) => x.t)).toEqual(["chạy", "PostgreSQL", "kiu", "eo."]);
+    expect(out.words[1]).toMatchObject({ s: 1, e: 3 });
+  });
+  it("không đổi từ khác và trả lại nguyên bản khi không có gì để sửa", () => {
+    const t = tr([w("xin", 0, 1), w("chào", 1, 2)]);
+    expect(applyGlossary(t, "Kubernetes")).toBe(t);
+    expect(applyGlossary(t, "")).toBe(t);
   });
 });

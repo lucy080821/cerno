@@ -82,3 +82,67 @@ export function parseTranscript(raw: unknown): Transcript | null {
   if (!ok(r.segments) || !ok(r.words)) return null;
   return r as Transcript;
 }
+
+/** Từ điển thuật ngữ: mỗi dòng "Đúng" hoặc "sai1, sai2 => Đúng". Tối đa 50 dòng, mỗi dòng ≤ 120 ký tự. */
+export const MAX_GLOSSARY_CHARS = 2000;
+const GLOSSARY_SPAN = 4;
+
+const squash = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+function distance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/**
+ * Sửa thuật ngữ trong lời thoại theo từ điển của người dùng (chạy sau khi nhận dạng, không gọi AI).
+ * Dòng "sai => Đúng" khớp đúng chữ (bỏ dấu, hoa thường); dòng chỉ có "Đúng" khớp gần đúng (lệch ≤ 1–2 ký tự, từ ≥ 5 ký tự).
+ * shortcut: chỉ so khớp theo chữ viết, không nghe âm, nên cách đọc lạ ("cu bơ nét") phải khai báo dạng "sai => Đúng".
+ */
+export function applyGlossary(t: Transcript, glossary: string): Transcript {
+  const rules: { from: string[]; to: string }[] = [];
+  for (const line of glossary.split(/\r?\n/).slice(0, 50)) {
+    const [l, r] = line.includes("=>") ? line.split("=>", 2) : ["", line];
+    const to = r.trim().slice(0, 120);
+    if (!to) continue;
+    rules.push({ from: l.split(",").map(squash).filter(Boolean), to });
+  }
+  if (!rules.length || !t.words.length) return t;
+  const words: TWord[] = [];
+  let changed = false;
+  for (let i = 0; i < t.words.length; ) {
+    let hit: { n: number; to: string } | null = null;
+    for (let n = Math.min(GLOSSARY_SPAN, t.words.length - i); n >= 1 && !hit; n--) {
+      const key = squash(t.words.slice(i, i + n).map((w) => w.t).join(""));
+      if (!key) continue;
+      for (const r of rules) {
+        const goal = squash(r.to);
+        const fuzzy = goal.length >= 5 && distance(key, goal) <= (goal.length >= 10 ? 2 : 1);
+        if (r.from.includes(key) || key === goal || fuzzy) {
+          hit = { n, to: r.to };
+          break;
+        }
+      }
+    }
+    if (!hit) {
+      words.push(t.words[i++]);
+      continue;
+    }
+    const first = t.words[i];
+    const last = t.words[i + hit.n - 1];
+    const pre = /^[^\p{L}\p{N}]*/u.exec(first.t)?.[0] ?? "";
+    const post = /[^\p{L}\p{N}]*$/u.exec(last.t)?.[0] ?? "";
+    const t2 = `${pre}${hit.to}${post}`;
+    if (hit.n > 1 || t2 !== first.t) changed = true;
+    words.push({ s: first.s, e: last.e, t: t2 });
+    i += hit.n;
+  }
+  if (!changed) return t;
+  const segments = buildSegments(words);
+  return { ...t, words, segments, text: segments.map((x) => x.t).join(" ") };
+}

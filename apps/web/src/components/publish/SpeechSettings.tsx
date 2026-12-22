@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useDialog } from "@/components/ui/DialogProvider";
+import { MAX_GLOSSARY_CHARS } from "@/lib/publish/transcript";
 import { ApiError, api, type AiPrefs } from "./api";
 import s from "./publish.module.css";
 
@@ -15,7 +16,8 @@ export function SpeechSettings({ eleven, hasOpenAi, shared = false, onChanged }:
   const [apiKey, setApiKey] = useState("");
   const [busy, setBusy] = useState<"test" | "save" | "prefs" | null>(null);
   const [msg, setMsg] = useState<{ text: string; tone: "ok" | "err" } | null>(null);
-  const [prefs, setPrefs] = useState<AiPrefs>({ autoAnalyze: false, language: "vi" });
+  const [prefs, setPrefs] = useState<AiPrefs>({ autoAnalyze: false, language: "vi", glossary: "" });
+  const [glossary, setGlossary] = useState("");
   const [prefsMissing, setPrefsMissing] = useState(false);
 
   useEffect(() => {
@@ -23,6 +25,7 @@ export function SpeechSettings({ eleven, hasOpenAi, shared = false, onChanged }:
       .aiPrefs()
       .then((r) => {
         setPrefs(r.prefs);
+        setGlossary(r.prefs.glossary);
         setPrefsMissing(!!r.migrationNeeded);
       })
       .catch(() => undefined);
@@ -123,6 +126,21 @@ export function SpeechSettings({ eleven, hasOpenAi, shared = false, onChanged }:
             <option value="vi">Tiếng Việt</option>
             <option value="en">Tiếng Anh</option>
           </select>
+        </div>
+        <div className={s.field}>
+          <label className={s.label} htmlFor="el-glossary">Từ điển thuật ngữ</label>
+          <textarea
+            id="el-glossary"
+            className={s.textarea}
+            rows={5}
+            maxLength={MAX_GLOSSARY_CHARS}
+            value={glossary}
+            disabled={busy === "prefs" || prefsMissing}
+            placeholder={"Kubernetes\nPostgreSQL\ncu bơ nét, cu be nết => Kubernetes"}
+            onChange={(e) => setGlossary(e.target.value)}
+            onBlur={() => glossary !== prefs.glossary && savePrefs({ ...prefs, glossary })}
+          />
+          <span className={`${s.small} ${s.muted}`}>{"Mỗi dòng một thuật ngữ. Chữ nhận dạng sai chính tả gần giống sẽ được sửa tự động. Nếu máy nghe ra chữ rất khác, ghi dạng 'chữ sai, chữ sai khác => chữ đúng'. Áp dụng cho video phân tích từ giờ."}</span>
         </div>
       </div>
     </div>

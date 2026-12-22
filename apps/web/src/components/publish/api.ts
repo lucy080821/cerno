@@ -29,6 +29,7 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
 export interface AiPrefs {
   autoAnalyze: boolean;
   language: "auto" | "vi" | "en";
+  glossary: string;
 }
 export interface DraftCaptions {
   hooks?: string[];
