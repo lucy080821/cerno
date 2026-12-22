@@ -3,7 +3,8 @@ import { z } from "zod";
 import { parseTranscript, plainText } from "@/lib/publish/transcript";
 import { NEED_INFO_MESSAGE, hasEnoughInfo } from "@/lib/publish/placeholder";
 import { PLATFORMS, PLATFORM_MEDIA, type MediaKind } from "@/lib/publish/types";
-import { CaptionError, loadAiKey, writeCaptions } from "@/lib/server/publish/caption-ai";
+import { CaptionError, loadAiKey, writeBrandCaptions } from "@/lib/server/publish/caption-ai";
+import { loadMediaSettings } from "@/lib/server/publish/media-settings";
 import { guard, jsonError, readJson } from "@/lib/server/publish/http";
 import { createRateLimiter } from "@/lib/server/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -19,6 +20,8 @@ const Input = z.object({
   platforms: z.array(z.enum(PLATFORMS)).min(1).max(PLATFORMS.length),
   note: z.string().max(2000).optional(),
   tone: z.string().max(100).optional(),
+  /** Tài khoản sẽ đăng của từng nền tảng: để lấy hồ sơ thương hiệu của đúng kênh. */
+  connections: z.record(z.enum(PLATFORMS), z.string().uuid()).optional(),
   lang: z.enum(["vi", "en"]).default("vi"),
 });
 
@@ -35,7 +38,7 @@ export async function POST(req: Request) {
   } catch (e) {
     return jsonError(e instanceof CaptionError ? e.message : "Không kiểm tra được hạn mức AI.", e instanceof CaptionError ? e.status : 500);
   }
-  if (!key) return jsonError("Chưa có API key AI. Vào thẻ Cài đặt AI để gắn key Claude, OpenAI hoặc máy chủ AI của bạn.", 409, { needKey: true });
+  if (!key) return jsonError("Chưa có API key AI. Vào mục AI và thương hiệu ở trang Cài đặt để gắn key Claude, OpenAI hoặc máy chủ AI của bạn.", 409, { needKey: true });
   // Có lời thoại đã nhận dạng (AI đọc video) thì dùng luôn; chưa chạy migration 0037 thì đọc lại không có cột đó.
   const run = (cols: string) => auth.supabase.from("social_videos").select(cols).eq("id", parsed.data.videoId).eq("workspace_id", auth.workspaceId).maybeSingle();
   let res = await run("title, note, transcript");
@@ -58,7 +61,14 @@ export async function POST(req: Request) {
   try {
     const platforms = parsed.data.platforms.filter((p) => PLATFORM_MEDIA[p].includes(media));
     if (!platforms.length) return jsonError("Các nền tảng đã chọn không nhận loại nội dung này.", 400);
-    const captions = await writeCaptions(key, { platforms, ...info, media, lang: parsed.data.lang, tone: parsed.data.tone ?? "" });
+    const wanted = parsed.data.connections ?? {};
+    const ids = platforms.map((p) => wanted[p]).filter((x): x is string => !!x);
+    // Qua RLS + lọc workspace: mã tài khoản lạ thì chỉ dùng hồ sơ chung.
+    const conns = ids.length ? ((await auth.supabase.from("oauth_connections").select("id, channel_id").eq("workspace_id", auth.workspaceId).in("id", ids)).data ?? []) : [];
+    const channelById = new Map(conns.map((c) => [c.id as string, c.channel_id as string | null]));
+    const channelOf = Object.fromEntries(platforms.map((p) => [p, channelById.get(wanted[p] ?? "") ?? null]));
+    const settings = await loadMediaSettings(auth.supabase, auth.workspaceId);
+    const captions = await writeBrandCaptions(key, { platforms, ...info, media, lang: parsed.data.lang, tone: parsed.data.tone ?? "" }, settings, channelOf, tr?.language);
     return NextResponse.json({ captions });
   } catch (e) {
     if (e instanceof CaptionError) return jsonError(e.message, e.status, e.code ? { needInfo: true } : undefined);

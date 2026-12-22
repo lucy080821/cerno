@@ -69,7 +69,7 @@ describe("navFor", () => {
 });
 
 describe("subdomain chỉ còn Đăng bài", () => {
-  it("thanh bên có Sửa video (tính năng riêng), sáu tab của Đăng bài và Hỏi AI về media; trang đầu là /publish", () => {
+  it("thanh bên có Sửa video (tính năng riêng), năm tab của Đăng bài, Hỏi AI về media và Cài đặt; trang đầu là /publish", () => {
     const n = navFor("social");
     const items = n.filter((e) => "href" in e).map((e) => ("href" in e ? [e.key, e.href] : []));
     expect(items).toEqual([
@@ -79,8 +79,8 @@ describe("subdomain chỉ còn Đăng bài", () => {
       ["publish-calendar", "/publish?tab=calendar"],
       ["publish-posts", "/publish?tab=posts"],
       ["publish-accounts", "/publish?tab=accounts"],
-      ["publish-ai", "/publish?tab=ai"],
       ["ai", "/ai"],
+      ["settings", "/settings"],
     ]);
     expect(verticalById("social").entry).toBe("/publish");
   });
@@ -91,7 +91,7 @@ describe("subdomain chỉ còn Đăng bài", () => {
     expect(activeKey("/publish", n, "tab=bogus")).toBe("publish");
     expect(activeKey("/publish", n, "tab=calendar")).toBe("publish-calendar");
     expect(activeKey("/publish", n, "tab=images&tag=x")).toBe("publish-images");
-    expect(activeKey("/publish", n, new URLSearchParams("tab=ai"))).toBe("publish-ai");
+    expect(activeKey("/settings", n, "s=ai")).toBe("settings");
     expect(activeKey("/ai", n, "tab=calendar")).toBe("ai");
   });
   it("publishTabOf chỉ nhận tab hợp lệ", () => {

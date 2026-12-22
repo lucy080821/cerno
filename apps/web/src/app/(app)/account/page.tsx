@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { site } from "@/lib/site";
+import { MEDIA_APP } from "@/lib/verticals/registry";
 import { AppShell } from "../AppShell";
 import { DeleteAccount } from "./DeleteAccount";
 import styles from "./account.module.css";
@@ -9,6 +10,7 @@ import styles from "./account.module.css";
 export const dynamic = "force-dynamic";
 
 export default async function AccountPage() {
+  if (MEDIA_APP) redirect("/settings?s=account");
   const supabase = await createClient();
   const {
     data: { user },

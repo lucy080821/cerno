@@ -1,6 +1,7 @@
 "use client";
 
 import type { LibraryPrefs } from "@/lib/publish/library-prefs";
+import type { BrandProfile, MediaSettings } from "@/lib/publish/media-settings";
 import type { AccountItem, AnalysisStatus, ChannelItem, Platform, PostDraft, PostItem, VideoItem } from "@/lib/publish/types";
 import type { CreatorInfo } from "@/lib/publish/publishers/tiktok";
 import type { SubtitleDoc } from "@/lib/publish/subtitles";
@@ -91,6 +92,8 @@ export const api = {
   subtitledDone: (id: string) => call<{ ok: true; size: number }>(`/api/publish/videos/${id}/subtitled`, body({}, "PUT")),
   deleteSubtitled: (id: string) => call<{ ok: true }>(`/api/publish/videos/${id}/subtitled`, { method: "DELETE" }),
   libraryPrefs: () => call<{ prefs: LibraryPrefs; migrationNeeded?: boolean }>("/api/publish/library-prefs"),
+  settings: () => call<{ settings: MediaSettings; channels: ChannelItem[]; migrationNeeded?: boolean }>("/api/publish/settings"),
+  saveSettings: (v: { times: MediaSettings["times"] } | { mail: MediaSettings["mail"] } | { brand: BrandProfile; channelId?: string }) => call<{ settings: MediaSettings }>("/api/publish/settings", body(v, "PUT")),
   saveLibraryPrefs: (v: LibraryPrefs) => call<{ ok: true }>("/api/publish/library-prefs", body(v, "PUT")),
   aiPrefs: () => call<{ prefs: AiPrefs; migrationNeeded?: boolean }>("/api/publish/ai-prefs"),
   saveAiPrefs: (v: AiPrefs) => call<{ ok: true }>("/api/publish/ai-prefs", body(v, "PUT")),
@@ -133,7 +136,7 @@ export const api = {
   pending: (id: string) => call<{ provider: string; accounts: { id: string; name: string }[] }>(`/api/publish/accounts/pending?id=${encodeURIComponent(id)}`),
   pickPending: (id: string, accountIds: string[]) => call<{ saved: number }>("/api/publish/accounts/pending", body({ id, accountIds })),
   repurposeSuggest: (id: string) => call<{ clips: { start: number; end: number; title: string; reason: string }[]; segments: { s: number; e: number; t: string }[] }>(`/api/publish/videos/${id}/repurpose`, body({})),
-  caption: (v: { videoId: string; platforms: Platform[]; note?: string; tone?: string; lang: "vi" | "en" }) =>
+  caption: (v: { videoId: string; platforms: Platform[]; note?: string; tone?: string; lang: "vi" | "en"; connections?: Partial<Record<Platform, string>> }) =>
     call<{ captions: DraftCaptions }>(
       "/api/publish/caption",
       body(v),

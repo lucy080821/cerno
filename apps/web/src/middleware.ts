@@ -14,7 +14,7 @@ import { MEDIA_APP, MEDIA_ENTRY, MEDIA_PATHS, PUBLISH_ONLY_PATHS, appVertical, c
  * hoặc tới trang đầu của vertical nếu đang ở subdomain của nó (ecom.cerno.cloud → /overview).
  * Subdomain vertical được nhận ra từ host (lib/verticals/registry.ts) và truyền cho trang qua header `x-vertical`.
  */
-const PROTECTED = ["/apps", "/dashboards", "/editor", "/account", "/d", "/orders", "/products", "/profit", "/returns", "/todos", "/overview", "/sources", "/costs", "/ai", "/alerts", "/reports", "/templates", "/sharing", "/insights", "/publish", "/edit"];
+const PROTECTED = ["/apps", "/dashboards", "/editor", "/account", "/d", "/orders", "/products", "/profit", "/returns", "/todos", "/overview", "/sources", "/costs", "/ai", "/alerts", "/reports", "/templates", "/sharing", "/insights", "/publish", "/edit", "/settings"];
 const isProtected = (path: string) => PROTECTED.some((p) => path === p || path.startsWith(`${p}/`));
 
 /**
@@ -171,5 +171,5 @@ async function handle(request: NextRequest, onAdminHost: boolean) {
 }
 
 export const config = {
-  matcher: ["/", "/apps/:path*", "/dashboards/:path*", "/editor/:path*", "/account/:path*", "/d/:path*", "/orders/:path*", "/products/:path*", "/profit/:path*", "/returns/:path*", "/todos/:path*", "/overview/:path*", "/sources/:path*", "/costs/:path*", "/ai/:path*", "/alerts/:path*", "/reports/:path*", "/templates/:path*", "/sharing/:path*", "/insights/:path*", "/publish/:path*", "/edit/:path*", "/login", "/embed/:path*", "/admin/:path*", "/api/admin/:path*"],
+  matcher: ["/", "/apps/:path*", "/dashboards/:path*", "/editor/:path*", "/account/:path*", "/d/:path*", "/orders/:path*", "/products/:path*", "/profit/:path*", "/returns/:path*", "/todos/:path*", "/overview/:path*", "/sources/:path*", "/costs/:path*", "/ai/:path*", "/alerts/:path*", "/reports/:path*", "/templates/:path*", "/sharing/:path*", "/insights/:path*", "/publish/:path*", "/edit/:path*", "/settings/:path*", "/login", "/embed/:path*", "/admin/:path*", "/api/admin/:path*"],
 };

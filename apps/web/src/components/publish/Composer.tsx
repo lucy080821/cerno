@@ -1,5 +1,6 @@
 "use client";
 
+import { timeKind } from "@/lib/publish/media-settings";
 import { CarouselStory } from "./CarouselStory";
 import { CaptionEditor } from "./CaptionEditor";
 import { PlatformIcon } from "./PlatformIcon";
@@ -393,7 +394,7 @@ export function Composer({
     }
     setBusy("ai");
     try {
-      const r = await api.caption({ videoId: video.id, platforms: live.length ? live : plats, note: aiNote, tone, lang });
+      const r = await api.caption({ videoId: video.id, platforms: live.length ? live : plats, note: aiNote, tone, lang, connections: Object.fromEntries((live.length ? live : plats).flatMap((p) => (drafts[p].connectionId ? [[p, drafts[p].connectionId]] : []))) });
       setDrafts((d) => mergeCaptions(d, r.captions, (p) => !locked(p), false));
       if (r.captions.hooks?.length) setHooks(r.captions.hooks);
       setMsg({ text: "AI đã viết caption. Hãy đọc lại và sửa trước khi đăng.", tone: "ok" });
@@ -552,6 +553,7 @@ export function Composer({
             <ScheduleCalendar
               value={sameTime ? time : d.time || time}
               onChange={(v) => (sameTime ? setTime(v) : upd(active, { time: v }))}
+              kind={timeKind(kind, video)}
               marked={new Set((posts ?? []).filter((x) => x.scheduledAt && x.status !== "canceled").map((x) => vnDay(x.scheduledAt!)))}
             />
           </div>

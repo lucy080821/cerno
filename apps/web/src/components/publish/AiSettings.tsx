@@ -85,7 +85,7 @@ export function AiSettings() {
     <div className={s.panel}>
       <div className={s.panelTitle}>AI viết caption bằng API key của bạn</div>
       <p className={`${s.muted} ${s.small}`} style={{ marginBottom: 12 }}>
-        Cerno chỉ gửi tên video và phần mô tả bạn nhập cho nhà cung cấp AI bạn chọn, khi bạn bấm &quot;AI viết caption&quot;. Chi phí tính vào tài khoản AI của bạn. Key được mã hoá và không bao giờ hiện lại đầy đủ.
+        Cerno gửi tên video, mô tả bạn nhập, lời thoại đã nhận dạng và hồ sơ thương hiệu cho nhà cung cấp AI bạn chọn, khi AI viết caption. Chi phí tính vào tài khoản AI của bạn. Key được mã hoá và không bao giờ hiện lại đầy đủ.
       </p>
       <div className={s.form} style={{ maxWidth: 560 }}>
         <div className={s.field}>

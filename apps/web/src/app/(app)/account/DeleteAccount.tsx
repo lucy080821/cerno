@@ -37,7 +37,7 @@ export function DeleteAccount({ email }: { email: string }) {
   return (
     <div className={styles.confirmBox}>
       <label className={styles.label}>
-        Gõ lại email <strong>{email}</strong> để xác nhận
+        <span>Gõ lại email <strong>{email}</strong> để xác nhận</span>
         <input
           className={styles.input}
           value={typed}

@@ -31,7 +31,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (e) {
     return jsonError(e instanceof CaptionError ? e.message : "Không kiểm tra được hạn mức AI.", e instanceof CaptionError ? e.status : 500);
   }
-  if (!key) return jsonError("Chưa có API key AI. Vào thẻ Cài đặt AI để gắn key.", 409, { needKey: true });
+  if (!key) return jsonError("Chưa có API key AI. Vào mục AI và thương hiệu ở trang Cài đặt để gắn key.", 409, { needKey: true });
   const duration = Math.floor(Number((data as { duration_sec?: number | null }).duration_sec) || tr.segments.at(-1)?.e || 0);
   // Mỗi câu kèm mốc giây để AI trả đúng giờ; cắt giữ đầu + cuối khi quá dài.
   const text = clipForPrompt(tr.segments.map((s) => `[${Math.floor(s.s)}s] ${s.t}`).join("\n"));

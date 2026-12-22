@@ -112,7 +112,7 @@
 .switch input:checked + .track { background: var(--k-b-37-99-235-1000); }
 .switch input:checked + .track::after { transform: translateX(16px); }
 @media (prefers-reduced-motion: reduce) { .track, .track::after { transition: none; } }
-.form { display: grid; gap: 12px; align-content: start; }
+.form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .creator { display: flex; gap: 10px; align-items: center; padding: 8px 10px; background: var(--k-b-247-248-252-1000); border-radius: 6px; }
 .avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: var(--k-b-221-221-221-1000); }

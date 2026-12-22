@@ -1,0 +1,50 @@
+/* Trang Cài đặt: menu trái, nội dung phải; dùng lại nút, ô nhập, thẻ của publish.module.css. */
+.wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px; align-items: start; max-width: 1080px; margin: 0 auto; font-size: 13px; }
+.menu { position: sticky; top: 16px; display: grid; gap: 2px; padding: 8px; border-radius: 12px; background: var(--k-b-255-255-255-1000); box-shadow: 0 1px 2px rgba(20, 22, 43, 0.05), 0 2px 10px rgba(20, 22, 43, 0.045); }
+.item { display: flex; gap: 10px; align-items: center; padding: 9px 11px; border-radius: 8px; color: var(--text); text-decoration: none; }
+.item span { display: grid; gap: 1px; min-width: 0; }
+.item b { font-weight: 600; }
+.item small, .line small { color: var(--muted); font-size: 12px; line-height: 1.45; }
+.item svg { flex: none; color: var(--muted); }
+.item:hover { background: var(--k-b-245-246-250-1000); }
+.item[aria-current] { background: var(--k-b-239-246-255-1000); }
+.item[aria-current] b, .item[aria-current] svg { color: var(--k-t-29-78-216-1000); }
+.item:focus-visible { outline: 2px solid var(--k-l-59-130-246-1000); outline-offset: -2px; }
+
+.content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+.title { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.lead { margin-bottom: 8px; color: var(--muted); line-height: 1.55; max-width: 640px; }
+
+.line { display: flex; justify-content: space-between; align-items: center; gap: 12px 24px; padding: 14px 0; border-top: 1px solid var(--line); }
+.line:first-child { border-top: 0; padding-top: 2px; }
+.line > :first-child { display: grid; gap: 3px; }
+.line b { font-weight: 600; }
+label.line { cursor: pointer; }
+
+.times { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
+.time { display: inline-flex; align-items: center; gap: 4px; padding: 5px 5px 5px 11px; border-radius: 999px; background: var(--k-b-239-246-255-1000); color: var(--k-t-29-78-216-1000); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.time button { width: 24px; height: 24px; border: 0; border-radius: 50%; background: none; color: inherit; font: inherit; font-size: 15px; line-height: 1; cursor: pointer; }
+.time button:hover { background: var(--k-b-255-255-255-1000); }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 12px; }
+.samples { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.samples textarea { min-height: 60px; }
+
+.meter { display: grid; gap: 7px; padding: 12px 0; border-top: 1px solid var(--line); }
+.renew:not(:empty) { padding-top: 14px; border-top: 1px solid var(--line); }
+.renew section { margin: 0 !important; font-size: 13px; }
+.renew h2 { color: var(--text); font-size: 13px; }
+.renew p { margin: 4px 0 10px; font-size: 13px; }
+
+@media (max-width: 860px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .menu { position: static; display: flex; overflow-x: auto; }
+  .item { flex: none; }
+  .item small { display: none; }
+}
+@media (max-width: 600px) {
+  .line { flex-wrap: wrap; }
+  label.line { flex-wrap: nowrap; }
+  .times { justify-content: flex-start; }
+}

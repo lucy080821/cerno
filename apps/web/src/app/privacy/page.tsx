@@ -80,6 +80,8 @@ export default function PrivacyPage() {
         <ul>
           <li>Cookie phiên đăng nhập (xem mục 9).</li>
           <li>Nguồn truy cập khi bạn tạo tài khoản: tên trang web đã dẫn bạn tới hoặc nhãn chiến dịch (UTM) trên link. Thông tin này lưu trong hồ sơ tài khoản, bị xóa cùng tài khoản, và không dùng cho quảng cáo.</li>
+          <li>Cài đặt của workspace ở trang Cài đặt: giờ đăng ưa thích, lựa chọn nhận email và hồ sơ thương hiệu bạn nhập (giới thiệu, giọng văn, từ nên dùng và cần tránh, liên hệ, hashtag, caption mẫu). Khi AI viết caption, hồ sơ thương hiệu được gửi cùng thông tin video tới nhà cung cấp AI đang dùng. Các cài đặt này bị xóa cùng workspace.</li>
+          <li>Email báo bài đăng bị lỗi hoặc kết nối sắp hết hạn: gửi tới email đăng nhập của chủ workspace, gồm tên bài, nền tảng, tên tài khoản, giờ đăng và lý do lỗi. Bạn tắt từng loại ở trang Cài đặt.</li>
           <li>Khi có tài khoản mới, hệ thống gửi email nội bộ cho người quản trị {name}, gồm email, tên, thời điểm và cách đăng ký, nguồn truy cập, tên workspace và gói.</li>
           <li>
             Địa chỉ IP được dùng tạm thời trong bộ nhớ máy chủ để giới hạn tần suất gọi trợ lý AI (chống lạm dụng), không lưu
@@ -157,7 +159,7 @@ export default function PrivacyPage() {
         <p>
           Nếu bạn bấm “AI viết caption”, Cerno gửi tên video và phần mô tả bạn nhập (không gửi file video) tới nhà cung cấp AI bạn tự chọn
           bằng API key của chính bạn (Anthropic, OpenAI hoặc máy chủ AI bạn tự vận hành). API key được mã hóa trước khi lưu và không bao
-          giờ hiện lại đầy đủ; bạn xóa key bất kỳ lúc nào ở thẻ Cài đặt AI. Việc xử lý ở nhà cung cấp đó theo chính sách riêng của họ.
+          giờ hiện lại đầy đủ; bạn xóa key bất kỳ lúc nào ở mục AI và thương hiệu ở trang Cài đặt. Việc xử lý ở nhà cung cấp đó theo chính sách riêng của họ.
         </p>
         <p>
           Khi các tính năng AI chạy bằng Claude, dù là key riêng của bạn hay khóa của Cerno, Cerno lưu số lượt gọi, số token và chi phí ước tính theo từng ngày và từng tài khoản (kèm tên model nếu là key riêng) để theo dõi mức sử dụng. Các số đếm này không chứa nội dung bạn gửi hay câu trả lời của AI, và bị xóa khi bạn xóa tài khoản.
@@ -258,7 +260,7 @@ export default function PrivacyPage() {
               <tr><td>Groq</td><td>Trợ lý AI (khi bạn dùng)</td><td>Bản tóm tắt dashboard ở mục 5. Groq xử lý theo thỏa thuận dịch vụ và chính sách riêng của họ: <a href="https://groq.com/privacy-policy" target="_blank" rel="noreferrer">groq.com/privacy-policy</a></td></tr>
               <tr><td>Anthropic</td><td>Trợ lý AI và AI viết báo cáo khi dịch vụ AI miễn phí hết hạn mức (dự phòng, trả phí); AI viết caption, xem hình và chọn đoạn tách Short cho gói Trả phí chưa gắn key riêng</td><td>Bản tóm tắt như mục 5. Anthropic xử lý theo chính sách riêng của họ: <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noreferrer">anthropic.com/legal/privacy</a></td></tr>
               <tr><td>Telegram</td><td>Gửi báo cáo và cảnh báo vào Telegram, chỉ khi bạn tự kết nối Telegram và bật kênh này</td><td>Mã cuộc trò chuyện Telegram và tên hiển thị bạn dùng trên Telegram; nội dung báo cáo hoặc cảnh báo (số liệu, tên chỉ số, link). Telegram xử lý theo chính sách riêng của họ: <a href="https://telegram.org/privacy" target="_blank" rel="noreferrer">telegram.org/privacy</a></td></tr>
-              <tr><td>Google (Gmail)</td><td>Gửi email mời chia sẻ dashboard, mã đăng nhập một lần, và báo cáo định kỳ cho người nhận</td><td>Email người nhận; tên và email của người mời, tên dashboard, vai trò, link mở dashboard; nội dung báo cáo (số liệu, phân tích, ảnh biểu đồ)</td></tr>
+              <tr><td>Google (Gmail)</td><td>Gửi email mời chia sẻ dashboard, mã đăng nhập một lần, báo cáo định kỳ và email báo về bài đăng cho người nhận</td><td>Email người nhận; tên và email của người mời, tên dashboard, vai trò, link mở dashboard; nội dung báo cáo (số liệu, phân tích, ảnh biểu đồ); tên bài đăng, tên tài khoản và lý do lỗi</td></tr>
               <tr><td>Google (YouTube API Services)</td><td>Đọc số liệu của kênh YouTube khi bạn kết nối YouTube Analytics, và số liệu công khai của các kênh đã kết nối bằng link trước đây</td><td>Mã kênh và quyền chỉ-đọc bạn cấp; chỉ nhận về số liệu của kênh và video</td></tr>
               <tr><td>Google hoặc Microsoft (nhận dạng giọng nói của trình duyệt)</td><td>Chuyển giọng nói thành chữ khi bạn bấm nút micro ở khung chat AI, tùy trình duyệt bạn dùng</td><td>Âm thanh bạn nói trong lúc micro bật. Dữ liệu đi thẳng từ trình duyệt của bạn tới dịch vụ đó, không qua máy chủ Cerno; xử lý theo chính sách riêng của nhà cung cấp trình duyệt</td></tr>
               <tr><td>ElevenLabs (hoặc OpenAI)</td><td>Nhận dạng giọng nói để AI đọc nội dung video, chỉ khi bạn dùng tính năng (bằng key dùng chung của Cerno hoặc key của bạn)</td><td>Phần âm thanh của video bạn chọn phân tích (không phải file video). Xử lý theo chính sách riêng của nhà cung cấp</td></tr>
@@ -288,7 +290,7 @@ export default function PrivacyPage() {
           <li>Lịch sử trang Hỏi AI (câu hỏi, câu trả lời): lưu cho tới khi bạn xóa cuộc trò chuyện hoặc xóa tài khoản.</li>
           <li>Video, ảnh và bài đăng của tính năng Đăng bài, mã truy cập Facebook/YouTube/TikTok/Instagram/LinkedIn và API key AI: lưu cho tới khi bạn xóa video, ngắt kết nối, xóa key hoặc xóa tài khoản.</li>
           <li>
-            <strong>Tự xóa tài khoản:</strong> vào trang “Tài khoản” trong ứng dụng, gõ lại email để xác nhận. Chúng tôi xóa ngay khỏi hệ
+            <strong>Tự xóa tài khoản:</strong> vào trang Cài đặt, mục “Hồ sơ và tài khoản”, gõ lại email để xác nhận. Chúng tôi xóa ngay khỏi hệ
             thống đang chạy: toàn bộ dashboard, nguồn dữ liệu và bản sao, ảnh và video đã tải lên, mã làm mới Google (đồng thời thu hồi quyền ở phía
             Google) và tài khoản đăng nhập. Thao tác không thể khôi phục. File Google Sheets gốc của bạn không bị ảnh hưởng.
           </li>

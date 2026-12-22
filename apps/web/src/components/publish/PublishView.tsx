@@ -11,7 +11,6 @@ import { Composer } from "./Composer";
 import { CalendarView } from "./CalendarView";
 import { PostsTable } from "./PostsTable";
 import { Accounts } from "./Accounts";
-import { AiSettings } from "./AiSettings";
 import { refreshUsage, useLibraryStore } from "./library-store";
 import s from "./publish.module.css";
 
@@ -39,7 +38,7 @@ export interface PublishData {
 
 /**
  * Trang Đăng bài: thư viện video → soạn bài (mỗi nền tảng caption riêng) → đăng ngay cả 3 hoặc hẹn giờ; lịch; trạng thái + số liệu;
- * tài khoản; cài đặt AI. Dữ liệu tải ở trình duyệt từ /api/publish/*.
+ * tài khoản. Dữ liệu tải ở trình duyệt từ /api/publish/*.
  */
 export function PublishView() {
   // Năm tab nằm ở thanh bên; tab đang mở lấy từ `?tab=` trên địa chỉ.
@@ -113,16 +112,16 @@ export function PublishView() {
       {tab === "calendar" && <CalendarView version={version} onOpen={setOpen} />}
       {tab === "posts" && <PostsTable version={version} onOpen={setOpen} onChanged={reload} />}
       {tab === "accounts" && <Accounts data={data} pick={pick} onPicked={() => setPick(null)} />}
-      {tab === "ai" && <AiSettings />}
       {video && (
         <Composer
           video={video}
           accounts={accounts}
           onClose={() => setOpen(null)}
           onSaved={reload}
-          onGoTab={(t: PublishTab) => {
+          onGoTab={(t) => {
             setOpen(null);
-            setTab(t);
+            if (t === "ai") router.push("/settings?s=ai");
+            else setTab(t);
           }}
         />
       )}

@@ -7,7 +7,9 @@ import { AppShell } from "../AppShell";
 export const dynamic = "force-dynamic";
 
 /** Đăng bài lên Facebook, YouTube, TikTok, Instagram, LinkedIn (video ngắn lẫn dài, ảnh): chỉ có ở subdomain social (host khác 404, như /insights). */
-export default async function PublishPage() {
+export default async function PublishPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  // Tab "Cài đặt AI" cũ nay nằm ở trang Cài đặt.
+  if ((await searchParams).tab === "ai") redirect("/settings?s=ai");
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");

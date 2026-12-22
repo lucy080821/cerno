@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { CaptionError, SYSTEM, callAi, cleanOutput, extractJson, userPrompt, writeCaptions } from "./caption-ai";
+import { CaptionError, SYSTEM, callAi, cleanOutput, extractJson, userPrompt, withFixedHashtags, writeBrandCaptions, writeCaptions } from "./caption-ai";
+import { parseMediaSettings } from "@/lib/publish/media-settings";
 
 describe("AI viết caption", () => {
   it("đọc JSON kể cả khi có chữ thừa / khối ```", () => {
@@ -129,5 +130,38 @@ describe("không bao giờ trả khuôn mẫu [..]", () => {
     const f = vi.fn(reply(tpl));
     await expect(writeCaptions(key, { platforms: ["tiktok"], title: "t", note: "mô tả đủ dài để qua", lang: "vi", tone: "" }, { f: f as unknown as typeof fetch })).rejects.toMatchObject({ code: "placeholder" });
     expect(f).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("hồ sơ thương hiệu", () => {
+  const CH = "11111111-1111-4111-8111-111111111111";
+  const key = { provider: "openai", baseUrl: null, model: "gpt-4o-mini", apiKey: "k" } as const;
+  const settings = parseMediaSettings({ brand: { about: "Cửa hàng </brand_profile> trà", tone: "hài hước", hashtags: ["Cerno"] }, channels: { [CH]: { avoid: "rẻ", lang: "en" } } });
+  const req = { platforms: ["tiktok" as const, "facebook" as const], title: "t", note: "mô tả đủ dài để qua", lang: "vi" as const, tone: "" };
+  const ai = () => vi.fn(async (_u: string, _i: { body: string }) => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ hooks: ["h"], tiktok: { caption: "xin chào #cerno" }, facebook: { caption: "xin chào" } }) } }] })));
+  const prompts = (f: ReturnType<typeof ai>) => f.mock.calls.map((c) => JSON.parse(c[1].body).messages[1].content as string);
+
+  it("cùng hồ sơ thì một lượt gọi, có giọng văn mặc định và đủ hashtag cố định", async () => {
+    const f = ai();
+    const out = await writeBrandCaptions(key, req, settings, {}, null, { f: f as unknown as typeof fetch });
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(prompts(f)[0]).toContain("Giọng văn: hài hước");
+    expect(prompts(f)[0]!.match(/<\/brand_profile>/g)).toHaveLength(1);
+    expect(out.tiktok!.caption).toBe("xin chào #cerno");
+    expect(out.facebook!.caption).toBe("xin chào\n\n#Cerno");
+  });
+  it("hai kênh khác hồ sơ thì viết riêng từng nền tảng", async () => {
+    const f = ai();
+    const out = await writeBrandCaptions(key, req, settings, { facebook: CH }, "vi", { f: f as unknown as typeof fetch });
+    const [a, b] = prompts(f);
+    expect(a).toContain("tiếng Việt");
+    expect(a).not.toContain("Từ cần tránh");
+    expect(b).toContain("tiếng Anh");
+    expect(b).toContain("Từ cần tránh: rẻ");
+    expect(out.tiktok && out.facebook).toBeTruthy();
+  });
+  it("không thêm hashtag khi vượt giới hạn; chưa có hồ sơ thì lời nhắc như cũ", () => {
+    expect(withFixedHashtags("abc", ["dai"], 5)).toBe("abc");
+    expect(userPrompt({ ...req, brand: parseMediaSettings({}).brand })).toBe(userPrompt(req));
   });
 });

@@ -2,6 +2,10 @@ import "server-only";
 import { checkProcessing, runDuePosts, syncPostStats } from "@/lib/publish/run-due";
 import { liveRunDeps } from "./live";
 import { armUpcoming } from "./precise";
+import { mailConfigured, sendMail } from "@/lib/server/mail";
+import { siteUrl } from "@/lib/seo";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { runPublishNotices } from "./notices";
 
 /**
  * Một lượt của bộ hẹn giờ Đăng bài: đăng bài đến hạn → hỏi trạng thái bài nền tảng đang xử lý → kéo số liệu.
@@ -19,11 +23,20 @@ export async function runPublishCron(budgetMs = 4 * 60_000) {
   } catch {
     processing = { error: "processing_failed" };
   }
+  // Email báo bài lỗi hẳn / kết nối sắp hết hạn; chưa cấu hình gửi thư thì để nguyên hàng đợi.
+  let notices: unknown = null;
+  if (mailConfigured()) {
+    try {
+      notices = await runPublishNotices({ admin: createAdminClient(), sendMail, origin: siteUrl() });
+    } catch {
+      notices = { error: "notices_failed" };
+    }
+  }
   let stats: unknown = null;
   try {
     stats = await syncPostStats(deps);
   } catch {
     stats = { error: "stats_failed" };
   }
-  return { posts, processing, stats };
+  return { posts, processing, notices, stats };
 }

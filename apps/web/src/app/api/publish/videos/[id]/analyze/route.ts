@@ -6,7 +6,10 @@ import { sttMinutesUsed } from "@/lib/server/publish/quota";
 import { planForWorkspace } from "@/lib/server/plan";
 import { hasSpeech, MAX_AUDIO_BYTES, MAX_AUDIO_SECONDS, plainText, type Transcript } from "@/lib/publish/transcript";
 import { platformsFor, type MediaKind } from "@/lib/publish/types";
-import { CaptionError, loadAiKey, writeCaptions } from "@/lib/server/publish/caption-ai";
+import { CaptionError, loadAiKey, writeBrandCaptions } from "@/lib/server/publish/caption-ai";
+import { brandFor, captionLang } from "@/lib/publish/media-settings";
+import { listChannels } from "@/lib/server/publish/channels";
+import { loadMediaSettings } from "@/lib/server/publish/media-settings";
 import { guard, jsonError, missingTable } from "@/lib/server/publish/http";
 import { loadSttKey, SttError, transcribe, type SttLanguage } from "@/lib/server/publish/stt";
 import { describeFrames, supportsVision } from "@/lib/server/publish/vision";
@@ -85,8 +88,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   // Không có gì để dùng: có âm thanh mà thiếu key nhận dạng giọng nói, và cũng không xem hình được.
   if (!canSee && !sttKey) {
     return audio
-      ? jsonError("Chưa có key nhận dạng giọng nói. Vào thẻ Cài đặt AI để gắn key ElevenLabs (hoặc OpenAI).", 409, { needKey: "stt" })
-      : jsonError("Chưa có API key AI xem được hình ảnh. Vào thẻ Cài đặt AI để gắn key Claude hoặc OpenAI.", 409, { needKey: "llm" });
+      ? jsonError("Chưa có key nhận dạng giọng nói. Vào mục AI và thương hiệu ở trang Cài đặt để gắn key ElevenLabs (hoặc OpenAI).", 409, { needKey: "stt" })
+      : jsonError("Chưa có API key AI xem được hình ảnh. Vào mục AI và thương hiệu ở trang Cài đặt để gắn key Claude hoặc OpenAI.", 409, { needKey: "llm" });
   }
 
   // Cột visual_summary đến từ migration 0039: chưa chạy thì ghi lại không có cột đó (vẫn lưu lời thoại và bản nháp).
@@ -135,10 +138,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     let draft: { at: string; lang: "vi" | "en"; captions: unknown } | null = null;
     if (!llm) notes.push("Chưa có API key AI viết caption nên chỉ có lời thoại.");
     else {
-      const lang: "vi" | "en" = transcript?.language === "en" ? "en" : "vi";
+      let lang: "vi" | "en" = transcript?.language === "en" ? "en" : "vi";
       try {
-        const captions = await writeCaptions(llm, {
-          platforms: platformsFor(media),
+        const [settings, channels] = await Promise.all([loadMediaSettings(admin, auth.workspaceId), listChannels(admin, auth.workspaceId)]);
+        // Lúc này chưa biết sẽ đăng ở kênh nào: chỉ có một kênh thì dùng hồ sơ của kênh đó, nhiều kênh thì dùng hồ sơ chung.
+        const only = channels?.length === 1 ? channels[0]!.id : null;
+        lang = captionLang(brandFor(settings, only), transcript?.language, lang);
+        const platforms = platformsFor(media);
+        const captions = await writeBrandCaptions(llm, {
+          platforms,
           media,
           title: (video.title as string) ?? "",
           note: (video.note as string) ?? "",
@@ -146,7 +154,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           tone: "",
           transcript: speech && transcript ? plainText(transcript) : undefined,
           visual: visual ?? undefined,
-        });
+        }, settings, Object.fromEntries(platforms.map((p) => [p, only])), transcript?.language);
         draft = { at: new Date().toISOString(), lang, captions };
       } catch (e) {
         notes.push(e instanceof CaptionError ? e.message : "AI chưa viết được caption.");

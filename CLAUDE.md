@@ -4,7 +4,7 @@ Tên "Cerno" (Latin *cernere*: nhìn rõ) đổi ở `apps/web/src/lib/site.ts`.
 
 > **ĐỊNH VỊ (12/2026): Cerno là KHO MEDIA CÓ AI, đăng bài chỉ là một đầu ra.** Vì tool đăng bài đã quá nhiều, trang giới thiệu, thanh bên (Thư viện → Sửa video → Đăng bài) và tiêu đề đều đặt thư viện, AI hiểu nội dung (lời thoại + hình), sửa nhanh và tách Short lên trước; lõi đăng bài vẫn giữ nguyên. Bảng giá còn chia theo số kênh (kế thừa từ thời tool đăng bài), chưa chuyển sang dung lượng/lượt AI.
 > **Cerno chỉ còn là MỘT app quản lý media.** Các tính năng cũ (lãi từng đơn Shopee/TikTok, dashboard kéo-thả, báo cáo/cảnh báo định kỳ, Hỏi AI về số liệu, subdomain ecom/ad/digital) đã bị **ẨN TẠM THỜI** nhưng mã vẫn còn trong repo.
-> Cờ `MEDIA_APP = true` ở `apps/web/src/lib/verticals/registry.ts` làm mọi host (tên miền gốc và mọi subdomain) chạy như app media: thanh bên chỉ có các mục media, ô tìm kiếm chỉ tìm trang media, trang `/` là trang giới thiệu app media, và `middleware.ts` chuyển mọi trang cần đăng nhập ngoài `MEDIA_PATHS` (`/publish`, `/edit`, `/ai`, `/account`) về `/publish`. Route `/api` không đi qua cờ này, nên cron cũ (báo cáo, cảnh báo, đồng bộ nguồn) vẫn chạy với dữ liệu đã tạo trước đó.
+> Cờ `MEDIA_APP = true` ở `apps/web/src/lib/verticals/registry.ts` làm mọi host (tên miền gốc và mọi subdomain) chạy như app media: thanh bên chỉ có các mục media, ô tìm kiếm chỉ tìm trang media, trang `/` là trang giới thiệu app media, và `middleware.ts` chuyển mọi trang cần đăng nhập ngoài `MEDIA_PATHS` (`/publish`, `/edit`, `/ai`, `/settings`, `/account`) về `/publish`. Route `/api` không đi qua cờ này, nên cron cũ (báo cáo, cảnh báo, đồng bộ nguồn) vẫn chạy với dữ liệu đã tạo trước đó.
 > **Tài liệu của phần đã ẩn nằm ở `docs/legacy-profit-dashboard.md`** (bản `CLAUDE.md` cũ, giữ nguyên). Đọc nó trước khi bật lại hoặc gỡ hẳn phần đó. Khi sửa mã dùng chung (Supabase, i18n, plan, billing) chú ý các tính năng ẩn vẫn biên dịch và có test.
 
 ## Tổng quan
@@ -58,7 +58,7 @@ apps/web/src/
 │  ├─ (app)/publish/                     trang Đăng bài (thư viện, ảnh, lịch, trạng thái, tài khoản, cài đặt AI)
 │  ├─ (app)/edit/                        trang "Sửa video" riêng
 │  ├─ (app)/ai/                          Hỏi AI về media (trợ lý chỉ ĐỌC thư viện/lịch/bài)
-│  ├─ (app)/account/                     tài khoản, xoá tài khoản
+│  ├─ (app)/settings/                    trang Cài đặt (menu trái `?s=`); `/account` chuyển về `?s=account`
 │  ├─ upgrade/                           bảng gói + thanh toán PayOS (+ /upgrade/return)
 │  ├─ login/, privacy/, terms/, guide/   đăng nhập, pháp lý, hướng dẫn
 │  └─ api/{publish,oauth,billing,cron,ai,account,auth,telegram...}
@@ -71,7 +71,7 @@ apps/web/src/
 ├─ lib/server/billing/                   PayOS (checkout, webhook, cron hạ gói + nhắc gia hạn)
 ├─ lib/verticals/registry.ts             cờ MEDIA_APP và danh sách vertical cũ
 └─ lib/i18n/                             từ điển Việt → Anh (en/publish.ts, en/media.ts cho media)
-supabase/migrations/                     0001…0050 (0036–0050 là của media/admin; 0034 thanh toán; các số khác của phần đã ẩn)
+supabase/migrations/                     0001…0051 (0036–0051 là của media/admin; 0034 thanh toán; các số khác của phần đã ẩn)
 docs/                                    social-publisher.md (kế hoạch đăng bài), legacy-profit-dashboard.md (tài liệu phần đã ẩn)
 ```
 
@@ -119,6 +119,13 @@ Kế hoạch gốc + trạng thái: `docs/social-publisher.md`. Trang `/publish`
 - **Chưa làm**: hạn mức theo gói còn lại (kênh, dung lượng, số bài/ngày đã ép, xem mục "Gói và thanh toán"), lượt xem Instagram (cần quyền insights), sửa caption bài đã đăng, dọn ảnh bìa mồ côi, ghép số liệu bài đăng vào trang Phân tích kênh, LinkedIn trang công ty, số liệu bài LinkedIn.
 
 - **Trang quản trị `admin.cerno.cloud`** (12/2026, migrations `0043_admin.sql`, `0044_admin_device.sql`, ĐÃ chạy trên Supabase "dashboard" 14/12/2026; giao diện tối kiểu dashboard, song ngữ Việt/Anh, avatar/tên lấy từ tài khoản đăng nhập): `app/admin/`, `components/admin/`, `lib/admin/` (thuần, có test), `lib/server/admin/`, `app/api/admin/`. Chỉ ở host admin, cần admin_users + TOTP; số liệu doanh thu/người dùng/sử dụng/hạ tầng, đổi gói workspace, chỉnh `TRIAL_ALL_PAID_UNTIL`, nhiều admin có phân quyền, nhật ký. **Email báo người dùng mới** (22/12/2026, migration `0049_signup_notices.sql` ĐÃ chạy trên Supabase "dashboard" cùng ngày): Cài đặt → Báo người dùng mới. **Claude API** (`/admin/claude`): chi phí tháng so với ngân sách, token, lượt theo ngày và theo người, đọc từ `ai_usage` (key của Cerno) và `ai_own_usage` (key Claude RIÊNG của người dùng, theo model, không tính vào hạn mức/ngân sách; migration `0050_ai_own_usage.sql` ĐÃ chạy trên Supabase "dashboard" 22/12/2026); caption/xem hình/gợi ý thẻ/tách Short ghi token qua `AiKey.onUsage`; chi phí tự tính theo `PRICING`, chưa tách theo tính năng. Chi tiết và cách cài: `docs/admin-panel.md`.
+
+## Trang Cài đặt (`/settings`, migration `0051_media_settings.sql`, chạy SAU 0050)
+
+Menu trái chọn mục bằng `?s=` (general, posting, ai, notify, plan, account), giao diện ở `components/settings/`; `/publish?tab=ai` và `/account` cũ tự chuyển về đây. Cài đặt lưu MỘT dòng JSON cho mỗi workspace ở `media_settings` (người dùng chỉ đọc, ghi qua `PUT /api/publish/settings`, mỗi lần một mục), phần thuần + giá trị mặc định ở `lib/publish/media-settings.ts` (có test). Chưa chạy 0051 thì đọc ra mặc định, lưu trả 409, không gửi email.
+- **Giờ đăng ưa thích** theo loại (`long`/`short`/`image`, `timeKind`, tối đa 4): thay nút giờ nhanh ở `ScheduleCalendar`; loại để trống thì dùng `quickTimes` (thói quen).
+- **Hồ sơ thương hiệu** (giới thiệu, giọng văn, từ nên dùng/tránh, ngôn ngữ, liên hệ, hashtag cố định, caption mẫu): một bản chung + ghi đè từng ô theo kênh (`brandFor`). `writeBrandCaptions` (`caption-ai.ts`) gom nền tảng cùng hồ sơ vào một lượt gọi AI, khác hồ sơ thì gọi riêng; `withFixedHashtags` thêm hashtag AI bỏ sót. Lúc phân tích video chưa biết kênh: một kênh thì dùng hồ sơ kênh đó, nhiều kênh thì hồ sơ chung. Ngôn ngữ mặc định "theo lời thoại" (trước đây nút AI viết caption theo ngôn ngữ giao diện).
+- **Email báo** (`lib/server/publish/notices.ts`, chạy trong `runPublishCron`): bài lỗi hẳn (gộp một thư mỗi workspace mỗi lượt) và kết nối không tự làm mới (LinkedIn) còn ≤ 7 ngày, gửi tới email chủ workspace, mặc định bật. RPC `claim_failed_post_notices`/`claim_expiring_connection_notices` nhận nguyên tử nên không gửi trùng; gửi hỏng thì trả lại hàng đợi.
 
 ## Video quảng bá (giọng đọc)
 

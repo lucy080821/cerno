@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { monthCells, quickTimes, to12h } from "@/lib/publish/schedule-cal";
+import type { TimeKind } from "@/lib/publish/media-settings";
 import { vnDay } from "@/lib/publish/types";
 import { api } from "./api";
 import s from "./publish.module.css";
@@ -9,13 +10,17 @@ import s from "./publish.module.css";
 const WEEK = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 const HABIT_DAYS = 90;
 
-/** Lịch chọn ngày + giờ đăng. value/onChange dùng dạng "yyyy-mm-ddThh:mm" (giờ VN) như ô datetime-local. `marked` = các ngày đã có bài của video này. */
-export function ScheduleCalendar({ value, onChange, marked }: { value: string; onChange: (v: string) => void; marked: Set<string> }) {
+/** Lịch chọn ngày + giờ đăng. value/onChange dùng dạng "yyyy-mm-ddThh:mm" (giờ VN) như ô datetime-local. `marked` = các ngày đã có bài của video này. `kind` = loại nội dung, để lấy giờ ưa thích đã đặt ở trang Cài đặt. */
+export function ScheduleCalendar({ value, onChange, marked, kind }: { value: string; onChange: (v: string) => void; marked: Set<string>; kind: TimeKind }) {
   const today = vnDay(Date.now());
   const day = value.slice(0, 10) || today;
   const hhmm = value.slice(11, 16) || "19:30";
   const [view, setView] = useState(() => ({ y: +day.slice(0, 4), m: +day.slice(5, 7) - 1 }));
   const [quick, setQuick] = useState(() => quickTimes([]));
+  const [favorite, setFavorite] = useState<string[]>([]);
+  useEffect(() => {
+    api.settings().then((r) => setFavorite(r.settings.times[kind])).catch(() => {});
+  }, [kind]);
   useEffect(() => {
     // Lỗi tải thì giữ giờ mặc định.
     api.posts({ from: new Date(Date.now() - HABIT_DAYS * 86_400_000).toISOString() }).then((r) => setQuick(quickTimes(r.posts))).catch(() => {});
@@ -39,9 +44,9 @@ export function ScheduleCalendar({ value, onChange, marked }: { value: string; o
           ) : <span key={`e${i}`} />,
         )}
       </div>
-      <span className={s.label} style={{ marginTop: 12 }}>{quick.learned ? "Giờ bạn hay đăng" : "Giờ nhanh"}</span>
+      <span className={s.label} style={{ marginTop: 12 }}>{favorite.length ? "Giờ ưa thích của bạn" : quick.learned ? "Giờ bạn hay đăng" : "Giờ nhanh"}</span>
       <div className={s.calQuick}>
-        {quick.times.map((q) => (
+        {(favorite.length ? favorite : quick.times).map((q) => (
           <button key={q} type="button" className={s.calSlot} data-sel={q === hhmm} onClick={() => onChange(`${day}T${q}`)}>{to12h(q)}</button>
         ))}
       </div>

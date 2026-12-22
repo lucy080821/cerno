@@ -149,7 +149,7 @@ const PUBLISH_ONLY_ENTRIES: Partial<Record<NonEcom, SearchEntry[]>> = {
     { id: "page:publish", kind: "page", label: "Đăng bài", hint: VERTICAL_PAGE.social.publish!.hint, href: "/publish", keywords: VERTICAL_PAGE.social.publish!.keywords },
     { id: "page:edit", kind: "page", label: "Sửa video", hint: "Cắt, ghép, thêm chữ và xoá khoảng lặng cho video trong thư viện hoặc video mới", href: "/edit", keywords: "sua video edit cat ghep chu khoang lang trim cut join text silence bien tap" },
     { id: "page:ai", kind: "page", label: "Hỏi AI về media", hint: "Hỏi về video, lịch đăng và kết quả bài đăng", href: "/ai", keywords: "hoi ai tro ly chat video lich dang bai dang trang thai ket qua luot xem media ai assistant" },
-    EXTRA_PAGES.find((e) => e.id === "page:account")!,
+    { id: "page:settings", kind: "page", label: "Cài đặt", hint: "Giờ đăng, AI và thương hiệu, email báo, gói, tài khoản", href: "/settings", keywords: "cai dat settings giao dien toi sang ngon ngu gio dang uu thich ai key thuong hieu giong van hashtag thong bao email goi dung luong tai khoan account xoa tai khoan dark mode brand" },
     ...["act:lang", "act:signout"].map((id) => ACTIONS.find((a) => a.id === id)!),
   ],
 };

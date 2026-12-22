@@ -40,7 +40,7 @@ export const PUBLISH_ONLY: ReadonlySet<VerticalId> = new Set<VerticalId>(["socia
 export const isPublishOnly = (v: VerticalId | null | undefined): boolean => !!v && PUBLISH_ONLY.has(v);
 
 /** Trang (đường dẫn đầu tiên) subdomain publish-only còn cho vào; còn lại chuyển về `entry`. */
-export const PUBLISH_ONLY_PATHS = ["/publish", "/edit", "/ai", "/apps", "/account"] as const;
+export const PUBLISH_ONLY_PATHS = ["/publish", "/edit", "/ai", "/apps", "/account", "/settings"] as const;
 
 /**
  * Cerno là APP QUẢN LÝ MEDIA (12/2026): mọi host (tên miền gốc và mọi subdomain) chạy như subdomain social ở chế độ chỉ Đăng bài.
@@ -53,7 +53,7 @@ export const appVertical = (hostVertical: VerticalId | null): VerticalId | null 
 /** Trang đầu khi đã đăng nhập ở chế độ app media. */
 export const MEDIA_ENTRY = "/publish";
 /** Đường dẫn còn mở ở chế độ app media (không có bảng chọn ứng dụng). */
-export const MEDIA_PATHS = ["/publish", "/edit", "/ai", "/account"] as const;
+export const MEDIA_PATHS = ["/publish", "/edit", "/ai", "/account", "/settings"] as const;
 
 const IDS = new Set<string>(VERTICALS.map((v) => v.id));
 
