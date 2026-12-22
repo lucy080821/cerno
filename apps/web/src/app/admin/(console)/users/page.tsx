@@ -74,7 +74,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                     <td className={s.muted}>{u.last_sign_in_at ? fmtDateTime(u.last_sign_in_at) : "Chưa xác nhận email"}</td>
                     <td>{provider === "google" ? "Google" : provider === "email" ? "Mã email" : (provider ?? "—")}</td>
                     <td>{!source ? "—" : source === "direct" ? "Vào thẳng" : source}</td>
-                    <td>{u.email ? <Link href={`/admin/workspaces?q=${encodeURIComponent(u.email)}`}>Xem gói và mức dùng</Link> : "—"}</td>
+                    <td>{u.email ? <Link style={{ textDecoration: "underline" }} href={`/admin/workspaces?q=${encodeURIComponent(u.email)}`}>Xem gói và mức dùng</Link> : "—"}</td>
                   </tr>
                 );
               }) : <tr><td colSpan={7} className={s.empty}>{users ? "Chưa có người dùng" : "Không đọc được danh sách người dùng"}</td></tr>}
