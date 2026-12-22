@@ -2,6 +2,17 @@ import type { Dict } from "../translate";
 
 /** Trang quản trị admin.cerno.cloud (song ngữ Việt ↔ Anh). */
 export const EN_ADMIN: Dict = {
+  // Báo người dùng mới
+  "Báo người dùng mới": "New-user alerts",
+  "Email nhận thông báo": "Notification emails",
+  "Nhiều email thì cách nhau bằng dấu phẩy, tối đa {0}. Để trống và bấm Lưu để tắt.": "Separate multiple emails with commas, up to {0}. Leave empty and press Save to turn off.",
+  "Tắt thông báo": "Turn off alerts",
+  "Đã tắt email báo người dùng mới.": "New-user emails are off.",
+  "Đã bật email báo người dùng mới.": "New-user emails are on.",
+  "Email không hợp lệ: {0}": "Invalid email: {0}",
+  "Tối đa {0} email nhận.": "At most {0} recipient emails.",
+  "Máy chủ chưa cấu hình gửi email (MAIL_USER, MAIL_APP_PASSWORD) nên chưa gửi được thông báo.": "The server is not set up to send email (MAIL_USER, MAIL_APP_PASSWORD), so alerts cannot be sent yet.",
+  "Mỗi tài khoản mới đăng nhập lần đầu là một email (Việt và Anh), tới sau khoảng 1 đến 2 phút. Vừa bật thì người đăng ký trong 24 giờ qua cũng được báo.": "One email (Vietnamese and English) per new account at first sign-in, arriving after about 1 to 2 minutes. When you turn this on, people who signed up in the past 24 hours are reported too.",
   // Hạ tầng
   "% trần ·": "% cap ·",
   ", gói Trả phí": ", Paid plan",
@@ -74,14 +85,14 @@ export const EN_ADMIN: Dict = {
   "Mọi thao tác ghi đều kiểm quyền theo vai trò, kiểm cùng nguồn (chống gọi chéo trang) và vào nhật ký.": "Every write checks the role, checks the same origin (against cross-site calls) and is logged.",
   "Người thao tác": "Actor",
   "Nhật ký thao tác": "Audit log",
-  "Owner: toàn quyền. Quản trị: xem, đổi gói, chỉnh dùng thử, xem nhật ký. Hỗ trợ: xem, đổi gói. Kế toán: xem, đổi gói. Kiểm toán: xem, xem nhật ký. Chỉ xem: chỉ xem số liệu. Mất thiết bị xác thực: khôi phục bằng SQL (xem docs/admin-panel.md).": "Owner: full access. Admin: view, change plans, edit the trial, view the log. Support: view, change plans. Billing: view, change plans. Auditor: view, view the log. Viewer: view metrics only. Lost authenticator device: recover with SQL (see docs/admin-panel.md).",
+  "Owner: toàn quyền. Quản trị: xem, đổi gói, chỉnh dùng thử, đặt email báo người dùng mới, xem nhật ký. Hỗ trợ: xem, đổi gói. Kế toán: xem, đổi gói. Kiểm toán: xem, xem nhật ký. Chỉ xem: chỉ xem số liệu. Mất thiết bị xác thực: khôi phục bằng SQL (xem docs/admin-panel.md).": "Owner: full access. Admin: view, change plans, edit the trial, set new-user emails, view the log. Support: view, change plans. Billing: view, change plans. Auditor: view, view the log. Viewer: view metrics only. Lost authenticator device: recover with SQL (see docs/admin-panel.md).",
   "Phải đăng nhập Cerno, có tên trong danh sách admin và nhập mã 6 số từ ứng dụng trên điện thoại; mã phải nhập lại sau mỗi 8 giờ.": "You must be signed in to Cerno, be on the admin list and enter the 6-digit code from the phone app; the code must be re-entered every 8 hours.",
   "Phản hồi không được lưu bộ nhớ đệm và không cho công cụ tìm kiếm lập chỉ mục.": "Responses are not cached and search engines may not index them.",
   "Thiết bị xác thực là điện thoại của từng admin. Muốn đổi điện thoại: nhờ owner chạy SQL gỡ yếu tố cũ (docs/admin-panel.md), rồi đăng ký lại.": "The authenticator device is each admin's phone. To change phones, ask the owner to run the SQL that removes the old factor (docs/admin-panel.md), then enroll again.",
   "Đang BẬT tới hết ngày {0} (còn {1} ngày): mọi workspace được dùng hạn mức gói Trả phí.": "ON until the end of {0} ({1} days left): every workspace gets the Paid plan limits.",
   "Đang TẮT: mỗi workspace dùng đúng gói của nó (Miễn phí 1 kênh/300 MB, Trả phí 5 kênh/20 GB).": "OFF: each workspace uses its own plan (Free 1 channel/300 MB, Paid 5 channels/20 GB).",
   "Đội ngũ admin": "Admin team",
-  "Đợt dùng thử, đội ngũ quản trị, nhật ký và bảo mật.": "Trial, admin team, audit log and security.",
+  "Đợt dùng thử, email báo người dùng mới, đội ngũ quản trị, nhật ký và bảo mật.": "Trial, new-user emails, admin team, audit log and security.",
   // Sử dụng
   "Bài đăng thành công mỗi ngày": "Successful posts per day",
   "Chưa có bài": "No posts yet",

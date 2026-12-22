@@ -79,6 +79,8 @@ export default function PrivacyPage() {
         <h3>2.4. Dữ liệu kỹ thuật</h3>
         <ul>
           <li>Cookie phiên đăng nhập (xem mục 9).</li>
+          <li>Nguồn truy cập khi bạn tạo tài khoản: tên trang web đã dẫn bạn tới hoặc nhãn chiến dịch (UTM) trên link. Thông tin này lưu trong hồ sơ tài khoản, bị xóa cùng tài khoản, và không dùng cho quảng cáo.</li>
+          <li>Khi có tài khoản mới, hệ thống gửi email nội bộ cho người quản trị {name}, gồm email, tên, thời điểm và cách đăng ký, nguồn truy cập, tên workspace và gói.</li>
           <li>
             Địa chỉ IP được dùng tạm thời trong bộ nhớ máy chủ để giới hạn tần suất gọi trợ lý AI (chống lạm dụng), không lưu
             lâu dài vào cơ sở dữ liệu. Nhà cung cấp hosting có thể ghi nhật ký truy cập theo cấu hình của họ.
@@ -308,7 +310,7 @@ export default function PrivacyPage() {
         <p>
           Chúng tôi chỉ dùng cookie <strong>cần thiết</strong>: cookie phiên đăng nhập của Supabase, để bạn không phải đăng nhập lại, và
           cookie ngôn ngữ giao diện (cerno.lang) để nhớ bạn chọn tiếng Việt hay tiếng Anh. Khi đã đăng nhập, lựa chọn ngôn ngữ
-          cũng được lưu trong hồ sơ tài khoản để dùng lại ở thiết bị khác. Không có cookie quảng cáo hay theo dõi. Trình duyệt có thể còn lưu bản nháp dashboard cũ (localStorage) từ thời bản
+          cũng được lưu trong hồ sơ tài khoản để dùng lại ở thiết bị khác. Ngoài ra có cookie cerno_src ghi nguồn truy cập đầu tiên (mục 2.4), tự mất khi bạn đóng trình duyệt. Không có cookie quảng cáo hay theo dõi bạn trên trang khác. Trình duyệt có thể còn lưu bản nháp dashboard cũ (localStorage) từ thời bản
           thử nghiệm; bạn có thể chuyển nó lên tài khoản hoặc xóa dữ liệu trang trong trình duyệt.
         </p>
       </Section>

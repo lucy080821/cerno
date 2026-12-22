@@ -11,4 +11,6 @@ export async function initNode() {
   } catch {
     /* thiếu cấu hình Supabase: cron vẫn đăng */
   }
+  const { startSignupTicker } = await import("./lib/server/admin/signup-notify");
+  startSignupTicker();
 }

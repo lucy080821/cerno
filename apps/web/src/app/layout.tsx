@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { site } from "@/lib/site";
 import { siteUrl } from "@/lib/seo";
 import { I18nRoot } from "@/components/i18n/I18nRoot";
+import { SourceCapture } from "@/components/SourceCapture";
 import { DialogProvider } from "@/components/ui/DialogProvider";
 import "./globals.css";
 import "./theme-tokens.css";
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       {/* Extension trình duyệt (ColorZilla, Grammarly...) hay chèn attribute vào <body> trước khi React chạy. */}
       <body suppressHydrationWarning>
         <I18nRoot />
+        <SourceCapture />
         <DialogProvider>{children}</DialogProvider>
       </body>
     </html>

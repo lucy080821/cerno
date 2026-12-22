@@ -1,9 +1,12 @@
 import { adminFor } from "@/lib/server/admin/guard";
-import { loadAudit, loadTeam, loadTrial } from "@/lib/server/admin/data";
+import { loadAudit, loadConfig, loadTeam, loadTrial } from "@/lib/server/admin/data";
 import { can } from "@/lib/admin/roles";
 import { trialDaysLeft } from "@/lib/admin/trial";
+import { SIGNUP_NOTIFY_KEY, signupEmails } from "@/lib/admin/signup-notify";
+import { mailConfigured } from "@/lib/server/mail";
 import { Denied, PageHead, Tabs } from "@/components/admin/ui";
 import { TrialForm } from "@/components/admin/TrialForm";
+import { SignupNotifyForm } from "@/components/admin/SignupNotifyForm";
 import { TeamPanel } from "@/components/admin/TeamPanel";
 import { ensureRuntimeConfig } from "@/lib/server/runtime-config";
 import { fmtDateTime } from "@/lib/admin/format";
@@ -13,6 +16,7 @@ export const dynamic = "force-dynamic";
 
 const ALL_TABS = [
   { key: "trial", label: "Dùng thử", perm: "view" as const },
+  { key: "signup", label: "Báo người dùng mới", perm: "view" as const },
   { key: "team", label: "Đội ngũ admin", perm: "view" as const },
   { key: "audit", label: "Nhật ký thao tác", perm: "audit.view" as const },
   { key: "security", label: "Bảo mật", perm: "view" as const },
@@ -27,9 +31,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   await ensureRuntimeConfig();
   return (
     <>
-      <PageHead title="Cài đặt" sub="Đợt dùng thử, đội ngũ quản trị, nhật ký và bảo mật." />
+      <PageHead title="Cài đặt" sub="Đợt dùng thử, email báo người dùng mới, đội ngũ quản trị, nhật ký và bảo mật." />
       <Tabs items={tabs.map((t) => ({ href: `/admin/settings?tab=${t.key}`, label: t.label }))} current={`/admin/settings?tab=${tab}`} />
       {tab === "trial" ? <TrialTab canEdit={can(admin.role, "trial.edit")} /> : null}
+      {tab === "signup" ? <SignupTab canEdit={can(admin.role, "signup.edit")} /> : null}
       {tab === "team" ? <TeamTab selfId={admin.userId} canManage={can(admin.role, "team.manage")} /> : null}
       {tab === "audit" ? <AuditTab /> : null}
       {tab === "security" ? <SecurityTab /> : null}
@@ -54,11 +59,22 @@ async function TrialTab({ canEdit }: { canEdit: boolean }) {
   );
 }
 
+async function SignupTab({ canEdit }: { canEdit: boolean }) {
+  const emails = signupEmails(await loadConfig(SIGNUP_NOTIFY_KEY));
+  return (
+    <div className={s.section}>
+      <SignupNotifyForm initial={emails.join(", ")} canEdit={canEdit} />
+      {mailConfigured() ? null : <p className={`${s.msg} ${s.msgBad}`}>Máy chủ chưa cấu hình gửi email (MAIL_USER, MAIL_APP_PASSWORD) nên chưa gửi được thông báo.</p>}
+      <p className={s.hint}>Mỗi tài khoản mới đăng nhập lần đầu là một email (Việt và Anh), tới sau khoảng 1 đến 2 phút. Vừa bật thì người đăng ký trong 24 giờ qua cũng được báo.</p>
+    </div>
+  );
+}
+
 async function TeamTab({ selfId, canManage }: { selfId: string; canManage: boolean }) {
   const members = await loadTeam();
   return (
     <div className={s.section}>
-      <p className={s.hint}>Owner: toàn quyền. Quản trị: xem, đổi gói, chỉnh dùng thử, xem nhật ký. Hỗ trợ: xem, đổi gói. Kế toán: xem, đổi gói. Kiểm toán: xem, xem nhật ký. Chỉ xem: chỉ xem số liệu. Mất thiết bị xác thực: khôi phục bằng SQL (xem docs/admin-panel.md).</p>
+      <p className={s.hint}>Owner: toàn quyền. Quản trị: xem, đổi gói, chỉnh dùng thử, đặt email báo người dùng mới, xem nhật ký. Hỗ trợ: xem, đổi gói. Kế toán: xem, đổi gói. Kiểm toán: xem, xem nhật ký. Chỉ xem: chỉ xem số liệu. Mất thiết bị xác thực: khôi phục bằng SQL (xem docs/admin-panel.md).</p>
       <TeamPanel members={members} selfId={selfId} canManage={canManage} />
     </div>
   );

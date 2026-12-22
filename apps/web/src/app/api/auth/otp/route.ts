@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { SOURCE_COOKIE, cleanSource } from "@/lib/auth/source";
 import { normalizeEmail } from "@/lib/embed/email";
 import { clientIp, createRateLimiter } from "@/lib/server/rate-limit";
 
@@ -16,7 +17,7 @@ const global = createRateLimiter(300, 60 * 60 * 1000);
  * (trigger DB tạo workspace cá nhân như khi đăng nhập Google). Việc kiểm tra mã làm ở trình duyệt (supabase.auth.verifyOtp).
  * Cùng email với tài khoản Google thì Supabase gộp về MỘT người dùng.
  */
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => null)) as { email?: unknown } | null;
   const email = typeof body?.email === "string" ? normalizeEmail(body.email) : null;
   if (!email) return NextResponse.json({ error: "Email không hợp lệ." }, { status: 400 });
@@ -25,7 +26,9 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { error } = await (await createClient()).auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+    // `data` chỉ được Supabase ghi khi tạo tài khoản mới; tài khoản đã có giữ nguyên.
+    const source = cleanSource(req.cookies.get(SOURCE_COOKIE)?.value);
+    const { error } = await (await createClient()).auth.signInWithOtp({ email, options: { shouldCreateUser: true, ...(source ? { data: { signup_source: source } } : {}) } });
     if (error) {
       console.error("Sign-in code send failed:", error.message);
       const limited = error.status === 429 || /rate limit|security purposes/i.test(error.message);

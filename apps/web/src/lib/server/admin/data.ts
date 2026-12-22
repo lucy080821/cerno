@@ -43,20 +43,23 @@ export async function loadWorkspaces(q: string): Promise<WorkspaceRow[]> {
   return rows.map((r) => ({ ...r, stt_minutes: Math.round(mins.get(r.id) ?? 0) }));
 }
 
-/** Giá trị TRIAL_ALL_PAID_UNTIL đang lưu (null = chưa đặt). */
-export async function loadTrial(): Promise<string | null> {
-  const { data } = await createAdminClient().from("app_config").select("value").eq("key", TRIAL_KEY).maybeSingle();
+/** Giá trị đang lưu của một khoá trong `app_config` (null = chưa đặt). */
+export async function loadConfig(key: string): Promise<string | null> {
+  const { data } = await createAdminClient().from("app_config").select("value").eq("key", key).maybeSingle();
   return typeof data?.value === "string" ? data.value : null;
 }
 
-export async function saveTrial(value: string): Promise<boolean> {
-  const { error } = await createAdminClient().from("app_config").upsert({ key: TRIAL_KEY, value, updated_at: new Date().toISOString() }, { onConflict: "key" });
+export async function saveConfig(key: string, value: string): Promise<boolean> {
+  const { error } = await createAdminClient().from("app_config").upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: "key" });
   if (error) return false;
   // Áp ngay cho tiến trình này (các tiến trình khác nhận trong ≤ 1 phút).
-  process.env[TRIAL_KEY] = value;
+  process.env[key] = value;
   await ensureRuntimeConfig(true);
   return true;
 }
+
+export const loadTrial = () => loadConfig(TRIAL_KEY);
+export const saveTrial = (value: string) => saveConfig(TRIAL_KEY, value);
 
 export async function loadTeam(): Promise<AdminMember[]> {
   const { data } = await createAdminClient().from("admin_users").select("user_id, email, role, created_at").order("created_at");

@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { saveRefreshToken } from "@/lib/google/api";
+import { SOURCE_COOKIE, cleanSource } from "@/lib/auth/source";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { NEXT_COOKIE, safeNext } from "@/lib/auth/next";
 import { publicOrigin } from "@/lib/auth/public-origin";
 import { hostOnlyExpiry, sharedCookieOptions } from "@/lib/supabase/cookie-options";
@@ -18,6 +20,18 @@ export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error || !data.session) return NextResponse.redirect(`${origin}/login?error=exchange`);
+
+  // Tài khoản vừa tạo: ghi nguồn truy cập để báo admin (lỗi thì bỏ qua, không chặn đăng nhập).
+  const { user } = data.session;
+  const source = cleanSource(request.cookies.get(SOURCE_COOKIE)?.value);
+  if (source && !user.user_metadata?.signup_source && Date.now() - Date.parse(user.created_at) < 5 * 60_000) {
+    try {
+      const { error: e } = await createAdminClient().auth.admin.updateUserById(user.id, { user_metadata: { signup_source: source } });
+      if (e) console.warn("[auth/callback] signup_source:", e.message);
+    } catch (e) {
+      console.warn("[auth/callback] signup_source:", e instanceof Error ? e.message : "error");
+    }
+  }
 
   // Google chỉ trả refresh token khi người dùng đồng ý (prompt=consent). Không có thì giữ token cũ.
   const refresh = data.session.provider_refresh_token;
