@@ -4,6 +4,7 @@ import { GoogleAuthError } from "@/lib/google/api";
 import { syncSource } from "@/lib/google/sync";
 import { MANUAL_MIN_SECONDS } from "@/lib/google/constants";
 import { isUploadId } from "@/lib/orders/canonical";
+import { readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ export const maxDuration = 60;
 
 /** "Cập nhật ngay": đồng bộ lại một nguồn theo yêu cầu. Production giới hạn 1 lần/phút/nguồn để không lạm dụng hạn mức Google. */
 export async function POST(request: NextRequest) {
-  const body = (await request.json().catch(() => null)) as { sourceId?: unknown } | null;
+  const body = (await readJson(request)) as { sourceId?: unknown } | null;
   const sourceId = typeof body?.sourceId === "string" ? body.sourceId : "";
   if (!/^[0-9a-f-]{36}$/i.test(sourceId)) return NextResponse.json({ error: "ID không hợp lệ" }, { status: 400 });
 

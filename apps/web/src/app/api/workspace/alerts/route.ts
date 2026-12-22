@@ -15,6 +15,7 @@ import { loadWorkspaceAlertCtx, scopedSchema } from "@/lib/server/workspace-noti
 import { requestVertical } from "@/lib/server/request-vertical";
 import { usesOrders } from "@/lib/notify/vertical-scope";
 import { telegramOnlyBlock } from "@/lib/server/telegram/guard";
+import { LARGE_BODY, readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -99,7 +100,7 @@ export async function POST(req: Request) {
   const c = await context();
   if ("error" in c) return c.error;
   const wantEval = new URL(req.url).searchParams.get("evaluate") === "1";
-  const body = await req.json().catch(() => null);
+  const body = await readJson(req, LARGE_BODY);
 
   const ac = await loadWorkspaceAlertCtx(c.workspaceId);
   if (!ac) return fail("Chưa có nguồn dữ liệu. Hãy thêm nguồn ở trang Nguồn dữ liệu.", 409);
@@ -181,7 +182,7 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ rule: data });
   }
 
-  const parsed = AlertRuleInput.safeParse(await req.json().catch(() => null));
+  const parsed = AlertRuleInput.safeParse(await readJson(req, LARGE_BODY));
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Thông tin không hợp lệ", 400);
   const input = parsed.data;
   const ac = await loadWorkspaceAlertCtx(c.workspaceId);

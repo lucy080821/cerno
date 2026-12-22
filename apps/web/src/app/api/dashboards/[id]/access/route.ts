@@ -7,6 +7,7 @@ import { mailConfigured, sendMail } from "@/lib/server/mail";
 import { buildInviteEmail } from "@/lib/server/mail/invite-email";
 import { requestOrigin } from "@/lib/auth/public-origin";
 import { site } from "@/lib/site";
+import { LARGE_BODY, readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -64,7 +65,7 @@ export async function GET(_req: Request, ctx: Params) {
 export async function POST(req: Request, ctx: Params) {
   const c = await context(ctx);
   if ("error" in c) return c.error;
-  const body = (await req.json().catch(() => null)) as { email?: unknown; role?: unknown; notify?: unknown } | null;
+  const body = (await readJson(req, LARGE_BODY)) as { email?: unknown; role?: unknown; notify?: unknown } | null;
   const email = typeof body?.email === "string" ? normalizeEmail(body.email) : null;
   if (!email) return NextResponse.json({ error: "Email không hợp lệ" }, { status: 400 });
   if (!isRole(body?.role)) return NextResponse.json({ error: "Quyền không hợp lệ" }, { status: 400 });
@@ -106,7 +107,7 @@ export async function POST(req: Request, ctx: Params) {
 export async function DELETE(req: Request, ctx: Params) {
   const c = await context(ctx);
   if ("error" in c) return c.error;
-  const body = (await req.json().catch(() => null)) as { email?: unknown } | null;
+  const body = (await readJson(req, LARGE_BODY)) as { email?: unknown } | null;
   const email = typeof body?.email === "string" ? normalizeEmail(body.email) : null;
   if (!email) return NextResponse.json({ error: "Email không hợp lệ" }, { status: 400 });
   const { error } = await c.supabase.from("dashboard_access").delete().eq("dashboard_id", c.id).eq("email", email);

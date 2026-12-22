@@ -13,6 +13,7 @@ import { computeAlert, summarize } from "@/lib/server/alerts/compute";
 import { checkRule } from "@/lib/server/alerts/validate";
 import { liveExec } from "@/lib/server/reports/live";
 import { telegramOnlyBlock } from "@/lib/server/telegram/guard";
+import { LARGE_BODY, readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -86,7 +87,7 @@ export async function POST(req: Request, ctx: Params) {
   const c = await context(ctx);
   if ("error" in c) return c.error;
   const wantEval = new URL(req.url).searchParams.get("evaluate") === "1";
-  const body = await req.json().catch(() => null);
+  const body = await readJson(req, LARGE_BODY);
 
   const s = await structure(c.id);
   if ("error" in s) return s.error;
@@ -171,7 +172,7 @@ export async function PATCH(req: Request, ctx: Params) {
     return NextResponse.json({ rule: data });
   }
 
-  const parsed = AlertRuleInput.safeParse(await req.json().catch(() => null));
+  const parsed = AlertRuleInput.safeParse(await readJson(req, LARGE_BODY));
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Thông tin không hợp lệ", 400);
   const input = parsed.data;
   const s = await structure(c.id);

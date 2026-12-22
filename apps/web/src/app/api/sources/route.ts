@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { GoogleAuthError, getAccessToken, isValidSpreadsheetId } from "@/lib/google/api";
 import { syncSource } from "@/lib/google/sync";
 import { maxSourcesFor, sourceLimitMessage } from "@/lib/sources-limit";
+import { readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,7 +28,7 @@ export async function GET() {
 
 /** Thêm một tab Google Sheets làm nguồn dữ liệu rồi đồng bộ lần đầu. */
 export async function POST(request: NextRequest) {
-  const body = (await request.json().catch(() => null)) as {
+  const body = (await readJson(request)) as {
     spreadsheetId?: unknown;
     sheetName?: unknown;
     name?: unknown;

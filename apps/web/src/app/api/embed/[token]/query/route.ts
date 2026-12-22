@@ -5,6 +5,7 @@ import { clientIp, createRateLimiter } from "@/lib/server/rate-limit";
 import { getSourceMeta } from "@/lib/server/row-cache";
 import { executeQuery } from "@/lib/server/query-service";
 import { QueryRequestSchema } from "@/lib/query/spec";
+import { readText } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,8 +23,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ token: string 
   const { token } = await ctx.params;
   if (limited(clientIp(req))) return NextResponse.json({ error: "Quá nhiều yêu cầu, thử lại sau ít giây." }, { status: 429 });
 
-  const text = await req.text();
-  if (text.length > MAX_BODY_BYTES) return NextResponse.json({ error: "Yêu cầu quá lớn" }, { status: 413 });
+  const text = await readText(req, MAX_BODY_BYTES);
+  if (text === null) return NextResponse.json({ error: "Yêu cầu quá lớn" }, { status: 413 });
   let json: unknown;
   try {
     json = JSON.parse(text);

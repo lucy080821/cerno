@@ -7,6 +7,7 @@ import { requireEditor } from "@/lib/orders/request";
 import { sheetLinkedTo } from "@/lib/orders/sheet-link";
 import { SheetSyncError, inspectOrderSheet } from "@/lib/orders/sheet-sync";
 import { createRateLimiter } from "@/lib/server/rate-limit";
+import { readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ export async function POST(request: NextRequest) {
   if (!auth.ok) return auth.response;
   if (limited(auth.user.id)) return NextResponse.json({ error: "Bạn thao tác quá nhanh, thử lại sau ít phút." }, { status: 429 });
 
-  const body = (await request.json().catch(() => null)) as { spreadsheetId?: unknown; sheetName?: unknown; channel?: unknown; mapping?: unknown } | null;
+  const body = (await readJson(request)) as { spreadsheetId?: unknown; sheetName?: unknown; channel?: unknown; mapping?: unknown } | null;
   const sheetName = typeof body?.sheetName === "string" ? body.sheetName.trim() : "";
   if (!isValidSpreadsheetId(body?.spreadsheetId) || !sheetName || sheetName.length > 120) return NextResponse.json({ error: "Thiếu hoặc sai thông tin file/tab" }, { status: 400 });
   if (JSON.stringify(body?.mapping ?? null).length > 4000) return NextResponse.json({ error: "Yêu cầu không hợp lệ" }, { status: 400 });

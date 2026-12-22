@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/server/session-user";
 import { createRateLimiter } from "@/lib/server/rate-limit";
 import { workspaceOf } from "@/lib/server/profit";
 import { isManualChannel, MAX_MANUAL_PCT, MAX_MANUAL_PER_ORDER, saveManualRates } from "@/lib/server/fees";
+import { readText } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,8 +36,8 @@ export async function PUT(req: Request) {
   const workspaceId = await workspaceOf(supabase, auth.user.id, true);
   if (!workspaceId) return NextResponse.json({ error: "Bạn không có quyền sửa chi phí của workspace này" }, { status: 403 });
 
-  const text = await req.text();
-  if (text.length > 20_000) return NextResponse.json({ error: "Yêu cầu quá lớn" }, { status: 413 });
+  const text = await readText(req, 20_000);
+  if (text === null) return NextResponse.json({ error: "Yêu cầu quá lớn" }, { status: 413 });
   let parsed;
   try {
     parsed = Body.safeParse(JSON.parse(text));

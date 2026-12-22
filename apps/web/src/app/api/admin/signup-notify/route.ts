@@ -3,6 +3,7 @@ import { adminApi } from "@/lib/server/admin/guard";
 import { audit } from "@/lib/server/admin/audit";
 import { loadConfig, saveConfig } from "@/lib/server/admin/data";
 import { SIGNUP_NOTIFY_KEY, parseSignupEmails } from "@/lib/admin/signup-notify";
+import { readJson } from "@/lib/server/read-body";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic";
 export async function PUT(request: Request) {
   const g = await adminApi(request, "signup.edit");
   if ("response" in g) return g.response;
-  const body = (await request.json().catch(() => null)) as { emails?: unknown } | null;
+  const body = (await readJson(request)) as { emails?: unknown } | null;
   const parsed = parseSignupEmails(body?.emails);
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
   const before = await loadConfig(SIGNUP_NOTIFY_KEY);

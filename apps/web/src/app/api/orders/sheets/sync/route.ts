@@ -5,6 +5,7 @@ import { MANUAL_MIN_SECONDS } from "@/lib/google/constants";
 import { requireEditor } from "@/lib/orders/request";
 import { SheetSyncError, syncOrderSheet } from "@/lib/orders/sheet-sync";
 import { createRateLimiter } from "@/lib/server/rate-limit";
+import { readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ export async function POST(request: NextRequest) {
   if (!auth.ok) return auth.response;
   if (limited(auth.user.id)) return NextResponse.json({ error: "Bạn thao tác quá nhanh, thử lại sau ít phút." }, { status: 429 });
 
-  const body = (await request.json().catch(() => null)) as { id?: unknown } | null;
+  const body = (await readJson(request)) as { id?: unknown } | null;
   const id = typeof body?.id === "string" ? body.id : "";
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "ID không hợp lệ" }, { status: 400 });
 

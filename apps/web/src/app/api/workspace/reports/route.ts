@@ -18,6 +18,7 @@ import { findOrdersSourceId } from "@/lib/server/workspace-notify/context";
 import { buildVerticalDoc } from "@/lib/server/workspace-notify/vertical-doc";
 import { isReportVertical, NO_VERTICAL_DATA, type ReportVertical } from "@/lib/server/workspace-notify/vertical-compose";
 import { telegramOnlyBlock } from "@/lib/server/telegram/guard";
+import { LARGE_BODY, readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -124,7 +125,7 @@ export async function POST(req: Request) {
   const c = await context(req);
   if ("error" in c) return c.error;
   const url = new URL(req.url);
-  const parsed = ReportSubscriptionInput.safeParse(await req.json().catch(() => null));
+  const parsed = ReportSubscriptionInput.safeParse(await readJson(req, LARGE_BODY));
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Thông tin không hợp lệ", 400);
   const input = { ...parsed.data, widget_ids: [], link_mode: "login" as const };
   if (!c.isOwner && input.recipient_email !== c.email) return fail("Bạn chỉ đăng ký nhận báo cáo cho chính email của mình.", 403);
@@ -184,7 +185,7 @@ export async function PATCH(req: Request) {
   if ("error" in c) return c.error;
   const subId = new URL(req.url).searchParams.get("id") ?? "";
   if (!UUID_RE.test(subId)) return fail("ID đăng ký không hợp lệ", 400);
-  const parsed = ReportSubscriptionInput.safeParse(await req.json().catch(() => null));
+  const parsed = ReportSubscriptionInput.safeParse(await readJson(req, LARGE_BODY));
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Thông tin không hợp lệ", 400);
   const input = { ...parsed.data, widget_ids: [], link_mode: "login" as const };
   if (!c.isOwner && input.recipient_email !== c.email) return fail("Bạn chỉ đăng ký nhận báo cáo cho chính email của mình.", 403);

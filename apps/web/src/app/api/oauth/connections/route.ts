@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { inWorkspaceQueue } from "@/lib/server/workspace-queue";
 import { UploadError } from "@/lib/uploads/file-source";
 import { AnalyticsError } from "@/lib/youtube/analytics";
+import { readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest) {
   const auth = await requireEditor();
   if (!auth.ok) return auth.response;
   if (limited(auth.user.id)) return NextResponse.json({ error: "Bạn thao tác quá nhanh, thử lại sau ít phút." }, { status: 429 });
-  const body = (await request.json().catch(() => null)) as { id?: unknown } | null;
+  const body = (await readJson(request)) as { id?: unknown } | null;
   if (typeof body?.id !== "string" || !UUID.test(body.id)) return NextResponse.json({ error: "Thiếu mã kết nối" }, { status: 400 });
   // Đọc qua RLS: chỉ thấy kết nối của workspace mình.
   const { data: conn } = await auth.supabase.from("oauth_connections").select("id, provider").eq("id", body.id).eq("workspace_id", auth.workspaceId).maybeSingle();

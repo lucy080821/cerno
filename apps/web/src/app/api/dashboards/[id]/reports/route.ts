@@ -13,6 +13,7 @@ import { composeReport, createComposeCaches } from "@/lib/server/reports/compose
 import { liveComposeDeps } from "@/lib/server/reports/live";
 import { inlineCidImages, scheduleFor, subscriptionColumns, testSubject } from "@/lib/server/reports/api-helpers";
 import { telegramOnlyBlock } from "@/lib/server/telegram/guard";
+import { LARGE_BODY, readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -100,7 +101,7 @@ export async function POST(req: Request, ctx: Params) {
   const c = await context(ctx);
   if ("error" in c) return c.error;
   const url = new URL(req.url);
-  const parsed = ReportSubscriptionInput.safeParse(await req.json().catch(() => null));
+  const parsed = ReportSubscriptionInput.safeParse(await readJson(req, LARGE_BODY));
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Thông tin không hợp lệ", 400);
   const input = parsed.data;
   if (!c.isOwner && input.recipient_email !== c.email) return fail("Bạn chỉ đăng ký nhận báo cáo cho chính email của mình.", 403);
@@ -177,7 +178,7 @@ export async function PATCH(req: Request, ctx: Params) {
   if ("error" in c) return c.error;
   const subId = new URL(req.url).searchParams.get("id") ?? "";
   if (!UUID_RE.test(subId)) return fail("ID đăng ký không hợp lệ", 400);
-  const parsed = ReportSubscriptionInput.safeParse(await req.json().catch(() => null));
+  const parsed = ReportSubscriptionInput.safeParse(await readJson(req, LARGE_BODY));
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Thông tin không hợp lệ", 400);
   const input = parsed.data;
   if (!c.isOwner && input.recipient_email !== c.email) return fail("Bạn chỉ đăng ký nhận báo cáo cho chính email của mình.", 403);

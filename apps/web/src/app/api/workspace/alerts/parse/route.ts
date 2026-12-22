@@ -16,6 +16,7 @@ import { requestVertical } from "@/lib/server/request-vertical";
 import { getSourceMeta, getSourceRows } from "@/lib/server/row-cache";
 import type { Row } from "@dashboard/chart-engine";
 import { enrichedOrderRows } from "@/lib/server/workspace-notify/exec";
+import { LARGE_BODY, readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,7 +35,7 @@ export async function POST(req: Request) {
   if (!m) return fail("Bạn chưa thuộc cửa hàng nào", 403);
   if (limited(auth.user.id)) return fail("Bạn thao tác quá nhanh, thử lại sau một phút.", 429);
 
-  const body = Body.safeParse(await req.json().catch(() => null));
+  const body = Body.safeParse(await readJson(req, LARGE_BODY));
   if (!body.success) return fail("Hãy mô tả điều bạn muốn được báo (3–500 ký tự).", 400);
 
   const ac = await loadWorkspaceAlertCtx(m.workspaceId);

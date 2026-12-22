@@ -10,6 +10,7 @@ import { ChatCaller } from "@/lib/server/ai-chat/caller";
 import { chatRouterDeps } from "@/lib/server/ai-chat/live";
 import { categorizeProducts, FatalAskError } from "@/lib/server/fee-categorize/core";
 import { makeAsk } from "@/lib/server/fee-categorize/ask";
+import { LARGE_BODY, readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,7 +40,7 @@ export async function POST(req: Request) {
   if (!workspaceId) return json({ error: "Bạn không có quyền sửa ngành hàng của workspace này" }, 403);
   if (limited(auth.user.id)) return json({ error: "Bạn chạy phân ngành quá nhanh, thử lại sau ít phút." }, 429);
 
-  const body = Body.safeParse(await req.json().catch(() => null));
+  const body = Body.safeParse(await readJson(req, LARGE_BODY));
   if (!body.success) return json({ error: "Dữ liệu không hợp lệ" }, 400);
   const deps = chatRouterDeps();
   if (!deps) return json({ error: "Máy chủ chưa cấu hình AI." }, 503);

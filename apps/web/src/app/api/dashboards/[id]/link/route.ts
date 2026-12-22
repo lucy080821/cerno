@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/server/session-user";
+import { LARGE_BODY, readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,7 +41,7 @@ export async function GET(_req: Request, ctx: Params) {
 export async function POST(req: Request, ctx: Params) {
   const c = await context(ctx);
   if ("error" in c) return c.error;
-  const action = ((await req.json().catch(() => null)) as { action?: string } | null)?.action;
+  const action = ((await readJson(req, LARGE_BODY)) as { action?: string } | null)?.action;
 
   if (action === "disable") {
     const { error } = await c.supabase.from("dashboard_links").delete().eq("dashboard_id", c.id);

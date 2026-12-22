@@ -8,6 +8,7 @@ import { requireUser } from "@/lib/server/session-user";
 import { liveToolDeps } from "@/lib/server/ai-chat/live";
 import { loadSources } from "@/lib/server/ai-chat/sources";
 import { MAX_INSIGHT_SOURCES, runEditorInsightTool } from "@/lib/server/ai-chat/tools/editor-insights";
+import { readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,12 +33,8 @@ export async function POST(req: Request) {
   const auth = await requireUser(supabase);
   if ("response" in auth) return auth.response;
   if (limited(auth.user.id)) return NextResponse.json({ error: "Bạn hỏi quá nhanh, thử lại sau ít giây." }, { status: 429 });
-  let json: unknown;
-  try {
-    json = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Yêu cầu không hợp lệ" }, { status: 400 });
-  }
+  const json = await readJson(req);
+  if (json === null) return NextResponse.json({ error: "Yêu cầu không hợp lệ" }, { status: 400 });
   const parsed = Body.safeParse(json);
   if (!parsed.success) return NextResponse.json({ error: "Yêu cầu không hợp lệ" }, { status: 400 });
   const sources = await loadSources(supabase, parsed.data.sources);

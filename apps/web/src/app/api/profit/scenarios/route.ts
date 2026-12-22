@@ -7,6 +7,7 @@ import { membershipOf } from "@/lib/server/profit";
 import { planForWorkspace } from "@/lib/server/plan";
 import { scenarioViolation } from "@/lib/plan";
 import { SaveScenarioInput } from "@/lib/profit/scenarios";
+import { readText } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -47,8 +48,8 @@ export async function POST(req: Request) {
   const member = await membershipOf(supabase, auth.user.id);
   if (!member) return NextResponse.json({ error: "Bạn chưa có workspace" }, { status: 403 });
   if (!member.editable) return NextResponse.json({ error: "Bạn không có quyền sửa dữ liệu của workspace này." }, { status: 403 });
-  const text = await req.text();
-  if (text.length > 5_000) return NextResponse.json({ error: "Yêu cầu quá lớn" }, { status: 413 });
+  const text = await readText(req, 5_000);
+  if (text === null) return NextResponse.json({ error: "Yêu cầu quá lớn" }, { status: 413 });
   let parsed;
   try {
     parsed = SaveScenarioInput.safeParse(JSON.parse(text));

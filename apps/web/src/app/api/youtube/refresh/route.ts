@@ -8,6 +8,7 @@ import { inWorkspaceQueue } from "@/lib/server/workspace-queue";
 import { UploadError } from "@/lib/uploads/file-source";
 import { YouTubeError, isYoutubeSourceId } from "@/lib/youtube/api";
 import { refreshYoutube } from "@/lib/youtube/source";
+import { readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ export async function POST(request: NextRequest) {
   const auth = await requireEditor();
   if (!auth.ok) return auth.response;
   if (limited(auth.user.id)) return NextResponse.json({ error: "Bạn thao tác quá nhanh, thử lại sau ít phút." }, { status: 429 });
-  const body = (await request.json().catch(() => null)) as { sourceId?: unknown } | null;
+  const body = (await readJson(request)) as { sourceId?: unknown } | null;
   if (typeof body?.sourceId !== "string") return NextResponse.json({ error: "Thiếu mã nguồn" }, { status: 400 });
   // Đọc qua RLS: chỉ thấy nguồn thuộc workspace của mình.
   const { data: src } = await auth.supabase.from("data_sources").select("id, workspace_id, spreadsheet_id").eq("id", body.sourceId).maybeSingle();

@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { decideMute, snoozeUntil } from "@/lib/server/notify/actions";
 import { verifyNotifyToken } from "@/lib/server/notify/unsubscribe";
 import { clientIp, createRateLimiter } from "@/lib/server/rate-limit";
+import { readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ const limited = createRateLimiter(30, 60_000);
 async function tokenOf(req: Request): Promise<string | null> {
   const q = new URL(req.url).searchParams.get("t");
   if (q) return q;
-  const body = (await req.json().catch(() => null)) as { t?: unknown } | null;
+  const body = (await readJson(req)) as { t?: unknown } | null;
   return typeof body?.t === "string" ? body.t : null;
 }
 

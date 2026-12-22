@@ -14,6 +14,7 @@ import {
 import { liveChat, liveExec } from "@/lib/server/reports/live";
 import { aiParseViolation } from "@/lib/plan";
 import { planForDashboard, releaseAiParse, reserveAiParse } from "@/lib/server/plan";
+import { LARGE_BODY, readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,7 +43,7 @@ export async function POST(req: Request, ctx: Params) {
   if (!role) return fail("Bạn không có quyền với dashboard này", 403);
   if (limited(auth.user.id)) return fail("Bạn thao tác quá nhanh, thử lại sau một phút.", 429);
 
-  const body = Body.safeParse(await req.json().catch(() => null));
+  const body = Body.safeParse(await readJson(req, LARGE_BODY));
   if (!body.success) return fail("Hãy mô tả điều bạn muốn được báo (3–500 ký tự).", 400);
 
   let ac;

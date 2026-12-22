@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireUser } from "@/lib/server/session-user";
 import { membershipOf } from "@/lib/server/profit";
+import { readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,7 +37,7 @@ export async function PATCH(req: Request) {
   const c = await ctx();
   if ("response" in c) return c.response;
   if (c.ws?.owner_id !== c.user.id) return NextResponse.json({ error: "Chỉ chủ workspace mới đổi được tự gia hạn." }, { status: 403 });
-  const body = (await req.json().catch(() => null)) as { autoRenew?: unknown } | null;
+  const body = (await readJson(req)) as { autoRenew?: unknown } | null;
   if (typeof body?.autoRenew !== "boolean") return NextResponse.json({ error: "Yêu cầu không hợp lệ" }, { status: 400 });
   const { error } = await createAdminClient().from("workspaces").update({ auto_renew: body.autoRenew }).eq("id", c.workspaceId);
   if (error) return NextResponse.json({ error: "Chưa lưu được, thử lại sau.", code: "migrationNeeded" }, { status: 409, headers: NO_STORE });

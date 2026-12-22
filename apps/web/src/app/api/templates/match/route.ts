@@ -10,6 +10,7 @@ import { parseOrder, routeChat } from "@/lib/server/ai/router";
 import { fetchSourceRows } from "@/lib/server/source-rows";
 import { createRateLimiter } from "@/lib/server/rate-limit";
 import { MAP_TOOL, MATCH_SYSTEM, buildMatchPrompt, parseMatchResult, type ColumnForAi } from "@/lib/templates/ai-match";
+import { readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,7 +43,7 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: "Bạn cần đăng nhập." }, { status: 401 });
   if (limited(user.id)) return NextResponse.json({ error: "Bạn thử quá nhanh, thử lại sau một phút." }, { status: 429 });
 
-  const body = Body.safeParse(await req.json().catch(() => null));
+  const body = Body.safeParse(await readJson(req));
   if (!body.success) return NextResponse.json({ error: "Yêu cầu không hợp lệ." }, { status: 400 });
   const { templateId, sourceId, slots: wanted, taken } = body.data;
 

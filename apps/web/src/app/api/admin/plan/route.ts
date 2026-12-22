@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { adminApi } from "@/lib/server/admin/guard";
 import { audit } from "@/lib/server/admin/audit";
+import { readJson } from "@/lib/server/read-body";
 
 export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -14,7 +15,7 @@ const MONTH_MS = 30 * 86_400_000;
 export async function PATCH(request: Request) {
   const g = await adminApi(request, "plan.edit");
   if ("response" in g) return g.response;
-  const b = (await request.json().catch(() => null)) as { workspaceId?: unknown; plan?: unknown; months?: unknown; never?: unknown } | null;
+  const b = (await readJson(request)) as { workspaceId?: unknown; plan?: unknown; months?: unknown; never?: unknown } | null;
   const id = typeof b?.workspaceId === "string" ? b.workspaceId : "";
   if (!UUID.test(id)) return NextResponse.json({ error: "Workspace không hợp lệ." }, { status: 400 });
   if (b?.plan !== "free" && b?.plan !== "paid") return NextResponse.json({ error: "Gói phải là free hoặc paid." }, { status: 400 });

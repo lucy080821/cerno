@@ -7,6 +7,7 @@ import { telegramConfigured } from "@/lib/server/telegram/config";
 import { linkSecret, verifyLinkToken } from "@/lib/server/telegram/link-token";
 import { linkTelegram, unlinkChat } from "@/lib/server/telegram/store";
 import { handleTelegramUpdate, type TelegramUpdate } from "@/lib/server/telegram/webhook";
+import { LARGE_BODY, readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ export async function POST(req: NextRequest) {
   if (!telegramConfigured() || !secretOk(req.headers.get("x-telegram-bot-api-secret-token"))) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
-  const update = (await req.json().catch(() => null)) as TelegramUpdate | null;
+  const update = (await readJson(req, LARGE_BODY)) as TelegramUpdate | null;
   if (!update) return NextResponse.json({ ok: true });
   try {
     const admin = createAdminClient();

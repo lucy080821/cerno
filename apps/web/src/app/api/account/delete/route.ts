@@ -5,6 +5,7 @@ import { revokeGoogleAccess } from "@/lib/google/api";
 import { revokeAllForUser } from "@/lib/oauth/store";
 import { confirmMatches, sameOrigin } from "@/lib/account-utils";
 import { removeWorkspaceVideos } from "@/lib/server/publish/storage";
+import { readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -52,7 +53,7 @@ export async function POST(request: NextRequest) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Chưa đăng nhập." }, { status: 401 });
 
-  const body = (await request.json().catch(() => null)) as { confirm?: unknown } | null;
+  const body = (await readJson(request)) as { confirm?: unknown } | null;
   if (!confirmMatches(user.email, body?.confirm)) {
     return NextResponse.json({ error: "Email xác nhận không khớp với tài khoản của bạn." }, { status: 400 });
   }

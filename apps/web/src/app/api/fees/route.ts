@@ -10,6 +10,7 @@ import { MAX_AFFILIATE_PCT, MAX_CATEGORY_LENGTH, FEE_PLATFORMS } from "@/lib/fee
 import { categoryRate } from "@/lib/fees/tables";
 import { sellerTypeOf } from "@/lib/server/fees";
 import { MAX_COST_ENTRIES, MAX_SKU_LENGTH } from "@/lib/profit/catalog";
+import { readText } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,8 +43,8 @@ export async function PUT(req: Request) {
   const workspaceId = await workspaceOf(supabase, auth.user.id, true);
   if (!workspaceId) return NextResponse.json({ error: "Bạn không có quyền sửa cài đặt phí của workspace này" }, { status: 403 });
 
-  const text = await req.text();
-  if (text.length > 900_000) return NextResponse.json({ error: "Yêu cầu quá lớn" }, { status: 413 });
+  const text = await readText(req, 900_000);
+  if (text === null) return NextResponse.json({ error: "Yêu cầu quá lớn" }, { status: 413 });
   let parsed;
   try {
     parsed = Body.safeParse(JSON.parse(text));

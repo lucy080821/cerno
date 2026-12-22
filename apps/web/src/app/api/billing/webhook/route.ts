@@ -3,6 +3,7 @@ import { ensureRuntimeConfig } from "@/lib/server/runtime-config";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { payosConfig } from "@/lib/server/billing/payos";
 import { BillingError, handleWebhook } from "@/lib/server/billing/service";
+import { LARGE_BODY, readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,12 +16,8 @@ export async function POST(req: Request) {
   await ensureRuntimeConfig();
   const cfg = await payosConfig();
   if (!cfg) return NextResponse.json({ error: "not_configured" }, { status: 503 });
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "bad_body" }, { status: 400 });
-  }
+  const body = await readJson(req, LARGE_BODY);
+  if (body === null) return NextResponse.json({ error: "bad_body" }, { status: 400 });
   try {
     const r = await handleWebhook(createAdminClient(), body, cfg);
     if (!r.ok) return NextResponse.json({ error: r.reason }, { status: 400 });

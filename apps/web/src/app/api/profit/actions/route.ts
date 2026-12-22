@@ -8,6 +8,7 @@ import { createRateLimiter } from "@/lib/server/rate-limit";
 import { membershipOf } from "@/lib/server/profit";
 import { ActionInput } from "@/lib/profit/actions";
 import { ActionError, createAction, deleteAction, listActions, measureDueActions } from "@/lib/server/profit-actions";
+import { readText } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -55,8 +56,8 @@ export async function POST(req: Request) {
   const member = await membershipOf(supabase, auth.user.id);
   if (!member) return NextResponse.json({ error: "Bạn chưa có workspace" }, { status: 403 });
   if (!member.editable) return NextResponse.json({ error: "Bạn không có quyền sửa dữ liệu của workspace này." }, { status: 403 });
-  const text = await req.text();
-  if (text.length > 20_000) return NextResponse.json({ error: "Yêu cầu quá lớn" }, { status: 413 });
+  const text = await readText(req, 20_000);
+  if (text === null) return NextResponse.json({ error: "Yêu cầu quá lớn" }, { status: 413 });
   let parsed;
   try {
     parsed = ActionInput.safeParse(JSON.parse(text));

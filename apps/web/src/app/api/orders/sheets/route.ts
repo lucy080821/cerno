@@ -5,6 +5,7 @@ import { CHANNELS } from "@/lib/orders/canonical";
 import { requireEditor } from "@/lib/orders/request";
 import { SheetSyncError, connectOrderSheet } from "@/lib/orders/sheet-sync";
 import { createRateLimiter } from "@/lib/server/rate-limit";
+import { readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ export async function POST(request: NextRequest) {
   if (!auth.ok) return auth.response;
   if (limited(auth.user.id)) return NextResponse.json({ error: "Bạn thao tác quá nhanh, thử lại sau ít phút." }, { status: 429 });
 
-  const body = (await request.json().catch(() => null)) as { spreadsheetId?: unknown; sheetName?: unknown; name?: unknown; channel?: unknown; mapping?: unknown } | null;
+  const body = (await readJson(request)) as { spreadsheetId?: unknown; sheetName?: unknown; name?: unknown; channel?: unknown; mapping?: unknown } | null;
   const sheetName = typeof body?.sheetName === "string" ? body.sheetName.trim() : "";
   const channel = typeof body?.channel === "string" ? body.channel : "";
   if (!isValidSpreadsheetId(body?.spreadsheetId) || !sheetName || sheetName.length > 120) return NextResponse.json({ error: "Thiếu hoặc sai thông tin file/tab" }, { status: 400 });

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SOURCE_COOKIE, cleanSource } from "@/lib/auth/source";
 import { normalizeEmail } from "@/lib/embed/email";
 import { clientIp, createRateLimiter } from "@/lib/server/rate-limit";
+import { readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ const global = createRateLimiter(300, 60 * 60 * 1000);
  * Cùng email với tài khoản Google thì Supabase gộp về MỘT người dùng.
  */
 export async function POST(req: NextRequest) {
-  const body = (await req.json().catch(() => null)) as { email?: unknown } | null;
+  const body = (await readJson(req)) as { email?: unknown } | null;
   const email = typeof body?.email === "string" ? normalizeEmail(body.email) : null;
   if (!email) return NextResponse.json({ error: "Email không hợp lệ." }, { status: 400 });
   if (perIp(clientIp(req)) || perEmail(email) || global("all")) {

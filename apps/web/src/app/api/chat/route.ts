@@ -9,6 +9,7 @@ import { callGroq } from "@/lib/server/ai/groq";
 import { QUOTA_MESSAGES, recordPaid, releasePaid, reservePaid } from "@/lib/server/ai/quota";
 import { parseOrder, routeChat } from "@/lib/server/ai/router";
 import type { ChatMessage, ToolCallIn, ToolDef } from "@/lib/server/ai/types";
+import { LARGE_BODY, readJson } from "@/lib/server/read-body";
 
 /**
  * Chat với AI về dashboard. Khoá API chỉ nằm ở server (GROQ_API_KEY), trình duyệt không bao giờ thấy.
@@ -147,12 +148,8 @@ export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   if (rateLimited(ip)) return fail("Bạn hỏi quá nhanh, thử lại sau một phút.", 429);
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return fail("Yêu cầu không hợp lệ.", 400);
-  }
+  const body = await readJson(req, LARGE_BODY);
+  if (body === null) return fail("Yêu cầu không hợp lệ.", 400);
   const parsed = parseBody(body);
   if (typeof parsed === "string") return fail(parsed, 400);
 

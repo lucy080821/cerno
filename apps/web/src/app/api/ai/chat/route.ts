@@ -10,6 +10,7 @@ import { chatRouterDeps, liveToolDeps } from "@/lib/server/ai-chat/live";
 import { runChat, type RunEvent } from "@/lib/server/ai-chat/run";
 import { loadSources, MAX_SELECTED_SOURCES } from "@/lib/server/ai-chat/sources";
 import { addMessage, createChat, getChat, loadHistory, MAX_QUESTION_CHARS, titleFrom, updateChat } from "@/lib/server/ai-chat/store";
+import { readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -47,12 +48,8 @@ export async function POST(req: Request) {
   const user = auth.user;
   if (limited(user.id)) return fail("Bạn hỏi quá nhanh, thử lại sau một phút.", 429);
 
-  let json: unknown;
-  try {
-    json = await req.json();
-  } catch {
-    return fail("Yêu cầu không hợp lệ", 400);
-  }
+  const json = await readJson(req);
+  if (json === null) return fail("Yêu cầu không hợp lệ", 400);
   const parsed = Body.safeParse(json);
   if (!parsed.success) return fail(parsed.error.issues[0]?.path[0] === "question" ? "Câu hỏi trống hoặc quá dài." : "Yêu cầu không hợp lệ", 400);
   const { chatId, question, sourceIds, lang, context, vertical } = parsed.data;

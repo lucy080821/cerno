@@ -11,6 +11,7 @@ import { featureViolation } from "@/lib/plan";
 import { parseRangeParams } from "@/lib/profit/period";
 import { productKey, type OrderProfit } from "@/lib/profit/order-profit";
 import { MAX_TARGET_MARGIN, MIN_TARGET_MARGIN, priceForMargin, runScenario, type TargetPriceResult } from "@/lib/profit/simulate";
+import { readText } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -47,8 +48,8 @@ export async function POST(req: Request) {
   const member = await membershipOf(supabase, auth.user.id);
   if (!member) return NextResponse.json({ error: "Bạn chưa có workspace" }, { status: 403 });
 
-  const text = await req.text();
-  if (text.length > 50_000) return NextResponse.json({ error: "Yêu cầu quá lớn" }, { status: 413 });
+  const text = await readText(req, 50_000);
+  if (text === null) return NextResponse.json({ error: "Yêu cầu quá lớn" }, { status: 413 });
   let parsed;
   try {
     parsed = Body.safeParse(JSON.parse(text));

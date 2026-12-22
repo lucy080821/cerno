@@ -22,15 +22,7 @@ export async function guard(req: Request, opts: { write?: boolean; limiter?: (k:
   return auth;
 }
 
-export async function readJson(req: Request, maxBytes = 64 * 1024): Promise<unknown> {
-  const text = await req.text().catch(() => "");
-  if (text.length > maxBytes) return null;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-}
+export { readJson } from "@/lib/server/read-body";
 
 /** Lỗi do thiếu bảng (chưa chạy migration 0036). */
 export const missingTable = (e: { code?: string; message?: string } | null | undefined): boolean =>

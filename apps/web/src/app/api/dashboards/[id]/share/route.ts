@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/server/session-user";
 import { MAX_EMBED_DOMAINS, parseDomains } from "@/lib/embed/domains";
+import { LARGE_BODY, readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,7 +50,7 @@ export async function GET(_req: Request, ctx: Params) {
 export async function POST(req: Request, ctx: Params) {
   const c = await context(ctx);
   if ("error" in c) return c.error;
-  const body = (await req.json().catch(() => null)) as { action?: string } | null;
+  const body = (await readJson(req, LARGE_BODY)) as { action?: string } | null;
   const action = body?.action;
 
   if (action === "disable") {
@@ -92,7 +93,7 @@ export async function POST(req: Request, ctx: Params) {
 export async function PUT(req: Request, ctx: Params) {
   const c = await context(ctx);
   if ("error" in c) return c.error;
-  const body = (await req.json().catch(() => null)) as { domains?: unknown } | null;
+  const body = (await readJson(req, LARGE_BODY)) as { domains?: unknown } | null;
   if (!body || !Array.isArray(body.domains) || body.domains.some((d) => typeof d !== "string") || body.domains.length > 200) {
     return NextResponse.json({ error: "Danh sách tên miền không hợp lệ" }, { status: 400 });
   }

@@ -8,6 +8,7 @@ import { inWorkspaceQueue } from "@/lib/server/workspace-queue";
 import { UploadError } from "@/lib/uploads/file-source";
 import { YouTubeError } from "@/lib/youtube/api";
 import { connectYoutube } from "@/lib/youtube/source";
+import { readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ export async function POST(request: NextRequest) {
   const auth = await requireEditor();
   if (!auth.ok) return auth.response;
   if (limited(auth.user.id)) return NextResponse.json({ error: "Bạn thao tác quá nhanh, thử lại sau ít phút." }, { status: 429 });
-  const body = (await request.json().catch(() => null)) as { input?: unknown } | null;
+  const body = (await readJson(request)) as { input?: unknown } | null;
   if (typeof body?.input !== "string" || body.input.length > 300) return NextResponse.json({ error: "Hãy dán link kênh YouTube." }, { status: 400 });
   try {
     const result = await inWorkspaceQueue(auth.workspaceId, () =>

@@ -4,6 +4,7 @@ import { sameOrigin } from "@/lib/account-utils";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/server/session-user";
 import { deleteChat, getChat, listMessages, updateChat } from "@/lib/server/ai-chat/store";
+import { readJson } from "@/lib/server/read-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,7 +35,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
   const supabase = await createClient();
   const auth = await requireUser(supabase);
   if ("response" in auth) return auth.response;
-  const body = Patch.safeParse(await req.json().catch(() => null));
+  const body = Patch.safeParse(await readJson(req));
   if (!body.success) return bad("Tên không hợp lệ", 400);
   if (!(await getChat(supabase, id))) return bad("Không tìm thấy", 404);
   if (!(await updateChat(supabase, id, { title: body.data.title }))) return bad("Không lưu được", 500);
