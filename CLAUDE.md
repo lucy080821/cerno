@@ -71,7 +71,7 @@ apps/web/src/
 ├─ lib/server/billing/                   PayOS (checkout, webhook, cron hạ gói + nhắc gia hạn)
 ├─ lib/verticals/registry.ts             cờ MEDIA_APP và danh sách vertical cũ
 └─ lib/i18n/                             từ điển Việt → Anh (en/publish.ts, en/media.ts cho media)
-supabase/migrations/                     0001…0049 (0036–0049 là của media/admin; 0034 thanh toán; các số khác của phần đã ẩn)
+supabase/migrations/                     0001…0050 (0036–0050 là của media/admin; 0034 thanh toán; các số khác của phần đã ẩn)
 docs/                                    social-publisher.md (kế hoạch đăng bài), legacy-profit-dashboard.md (tài liệu phần đã ẩn)
 ```
 
@@ -118,7 +118,7 @@ Kế hoạch gốc + trạng thái: `docs/social-publisher.md`. Trang `/publish`
 - **Facebook TRANG CÁ NHÂN: KHÔNG làm được qua API.** Meta bỏ quyền `publish_actions` từ 2018; Graph API chỉ đăng lên Page/Group có app, không đăng lên dòng thời gian cá nhân. Cách hợp lệ duy nhất là hộp thoại Chia sẻ của Facebook (người dùng tự bấm đăng, không hẹn giờ/tự động được); chưa làm.
 - **Chưa làm**: hạn mức theo gói còn lại (kênh, dung lượng, số bài/ngày đã ép, xem mục "Gói và thanh toán"), lượt xem Instagram (cần quyền insights), sửa caption bài đã đăng, dọn ảnh bìa mồ côi, ghép số liệu bài đăng vào trang Phân tích kênh, LinkedIn trang công ty, số liệu bài LinkedIn.
 
-- **Trang quản trị `admin.cerno.cloud`** (12/2026, migrations `0043_admin.sql`, `0044_admin_device.sql`, ĐÃ chạy trên Supabase "dashboard" 14/12/2026; giao diện tối kiểu dashboard, song ngữ Việt/Anh, avatar/tên lấy từ tài khoản đăng nhập): `app/admin/`, `components/admin/`, `lib/admin/` (thuần, có test), `lib/server/admin/`, `app/api/admin/`. Chỉ ở host admin, cần admin_users + TOTP; số liệu doanh thu/người dùng/sử dụng/hạ tầng, đổi gói workspace, chỉnh `TRIAL_ALL_PAID_UNTIL`, nhiều admin có phân quyền, nhật ký. **Email báo người dùng mới** (22/12/2026, migration `0049_signup_notices.sql` ĐÃ chạy trên Supabase "dashboard" cùng ngày): Cài đặt → Báo người dùng mới. **Claude API** (`/admin/claude`): chi phí tháng so với ngân sách, token, lượt theo ngày và theo người, đọc từ `ai_usage` (chỉ key của Cerno; caption/xem hình/gợi ý thẻ/tách Short ghi token qua `AiKey.onUsage`; chi phí tự tính theo `PRICING`, chưa tách theo model hay tính năng). Chi tiết và cách cài: `docs/admin-panel.md`.
+- **Trang quản trị `admin.cerno.cloud`** (12/2026, migrations `0043_admin.sql`, `0044_admin_device.sql`, ĐÃ chạy trên Supabase "dashboard" 14/12/2026; giao diện tối kiểu dashboard, song ngữ Việt/Anh, avatar/tên lấy từ tài khoản đăng nhập): `app/admin/`, `components/admin/`, `lib/admin/` (thuần, có test), `lib/server/admin/`, `app/api/admin/`. Chỉ ở host admin, cần admin_users + TOTP; số liệu doanh thu/người dùng/sử dụng/hạ tầng, đổi gói workspace, chỉnh `TRIAL_ALL_PAID_UNTIL`, nhiều admin có phân quyền, nhật ký. **Email báo người dùng mới** (22/12/2026, migration `0049_signup_notices.sql` ĐÃ chạy trên Supabase "dashboard" cùng ngày): Cài đặt → Báo người dùng mới. **Claude API** (`/admin/claude`): chi phí tháng so với ngân sách, token, lượt theo ngày và theo người, đọc từ `ai_usage` (key của Cerno) và `ai_own_usage` (key Claude RIÊNG của người dùng, theo model, không tính vào hạn mức/ngân sách; migration `0050_ai_own_usage.sql`, chạy TRƯỚC khi deploy); caption/xem hình/gợi ý thẻ/tách Short ghi token qua `AiKey.onUsage`; chi phí tự tính theo `PRICING`, chưa tách theo tính năng. Chi tiết và cách cài: `docs/admin-panel.md`.
 
 ## Video quảng bá (giọng đọc)
 

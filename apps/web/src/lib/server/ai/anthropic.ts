@@ -13,6 +13,11 @@ export const PRICING: Record<string, { in: number; out: number }> = {
   "claude-haiku-5-5": { in: 0.1, out: 0.5 },
   "claude-sonnet-5-5": { in: 2, out: 10 },
   "claude-opus-5-5": { in: 4, out: 20 },
+  // Các model dưới chỉ dùng bằng key riêng của người dùng (danh sách ở lib/publish/ai-models.ts).
+  "claude-fable-5-2": { in: 8, out: 40 },
+  "claude-haiku-4-5": { in: 1, out: 5 },
+  "claude-sonnet-4-5": { in: 3, out: 15 },
+  "claude-opus-4-1": { in: 15, out: 75 },
 };
 /** Model lạ (người dùng đặt tên khác) thì tính theo giá cao nhất để không đánh giá thấp chi phí. */
 const FALLBACK_PRICE = { in: 10, out: 50 };
@@ -27,10 +32,12 @@ export interface AnthropicUsage {
   cache_read_input_tokens?: number | null;
 }
 
+/** Tổng token vào của một lượt gọi, gồm cả phần ghi/đọc cache. */
+export const promptTokens = (u: AnthropicUsage): number => u.input_tokens + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0);
+
 /** Chi phí của một lượt gọi, đơn vị micro-USD. Ghi cache đắt hơn 25%, đọc cache rẻ hơn 90%. */
 export function costMicro(model: string, u: AnthropicUsage): number {
-  const prompt = u.input_tokens + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0);
-  const p = (prompt > LONG_PROMPT ? LONG_PRICING[model] : undefined) ?? PRICING[model] ?? FALLBACK_PRICE;
+  const p = (promptTokens(u) > LONG_PROMPT ? LONG_PRICING[model] : undefined) ?? PRICING[model] ?? FALLBACK_PRICE;
   const cost =
     u.input_tokens * p.in +
     (u.cache_creation_input_tokens ?? 0) * p.in * 1.25 +

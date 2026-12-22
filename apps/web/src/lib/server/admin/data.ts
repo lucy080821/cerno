@@ -5,7 +5,7 @@ import { MAX_AUDIO_SECONDS } from "@/lib/publish/transcript";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ensureRuntimeConfig } from "@/lib/server/runtime-config";
 import { TRIAL_KEY } from "@/lib/admin/trial";
-import { summarizeAiUsage, vnDays, type AiUsageRow, type AiUsageSummary } from "@/lib/admin/ai-usage";
+import { summarizeAiUsage, vnDays, type AiUsageRow } from "@/lib/admin/ai-usage";
 import type { AdminMember, AuditRow, Overview, WorkspaceRow } from "@/lib/admin/types";
 
 const memo = new Map<string, { at: number; value: Overview }>();
@@ -73,35 +73,35 @@ export async function loadUsers(): Promise<User[] | null> {
   return data.users.sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
-/** Mức dùng Claude bằng key của Cerno trong `days` ngày gần nhất (giờ VN) + email của 20 người tốn nhất; null nếu đọc lỗi. */
-export async function loadAiUsage(days: number): Promise<(AiUsageSummary & { emails: Map<string, string> }) | null> {
-  const admin = createAdminClient();
-  const range = vnDays(days);
-  const rows: AiUsageRow[] = [];
+/** Mọi dòng từ ngày `from` của một bảng đếm lượt Claude; null nếu đọc lỗi (vd chưa chạy migration 0050). */
+async function usageRows<T extends AiUsageRow>(table: "ai_usage" | "ai_own_usage", from: string): Promise<T[] | null> {
+  const rows: T[] = [];
   const PAGE = 1000; // Supabase trả tối đa 1.000 dòng mỗi lần
+  const tie = table === "ai_usage" ? "provider" : "model"; // cột cuối của khoá chính, để phân trang không trùng/sót
   for (;;) {
-    const { data, error } = await admin
-      .from("ai_usage")
-      .select("user_id, day, requests, input_tokens, output_tokens, cost_micro")
-      .eq("provider", "anthropic")
-      .gte("day", range[0]!)
-      .order("day")
-      .order("user_id")
-      .range(rows.length, rows.length + PAGE - 1);
+    const { data, error } = await createAdminClient().from(table).select("*").gte("day", from).order("day").order("user_id").order(tie).range(rows.length, rows.length + PAGE - 1);
     if (error) {
-      console.warn("[admin] ai_usage:", error.message);
+      console.warn(`[admin] ${table}:`, error.message);
       return null;
     }
-    rows.push(...(data as AiUsageRow[]));
-    if (data.length < PAGE) break;
+    rows.push(...(data as T[]));
+    if (data.length < PAGE) return rows;
   }
-  const sum = summarizeAiUsage(rows, range);
+}
+
+/** Mức dùng Claude trong `days` ngày gần nhất (giờ VN): key của Cerno (`cerno`), key riêng của người dùng (`own`, gộp theo người + model). */
+export async function loadAiUsage(days: number) {
+  const range = vnDays(days);
+  const [cernoRows, ownRows] = await Promise.all([usageRows("ai_usage", range[0]!), usageRows<AiUsageRow & { model: string }>("ai_own_usage", range[0]!)]);
+  const cerno = cernoRows && summarizeAiUsage(cernoRows, range);
+  const own = ownRows && summarizeAiUsage(ownRows.map((r) => ({ ...r, user_id: `${r.user_id} ${r.model}` })), range);
+  const ids = new Set([...(cerno?.users ?? []).slice(0, 20), ...(own?.users ?? []).slice(0, 20)].map((u) => u.key.split(" ")[0]!));
   const emails = new Map<string, string>();
-  await Promise.all(sum.users.slice(0, 20).map(async (u) => {
-    const { data } = await admin.auth.admin.getUserById(u.key);
-    if (data.user?.email) emails.set(u.key, data.user.email);
+  await Promise.all([...ids].map(async (id) => {
+    const { data } = await createAdminClient().auth.admin.getUserById(id);
+    if (data.user?.email) emails.set(id, data.user.email);
   }));
-  return { ...sum, emails };
+  return { cerno, own, emails };
 }
 
 export async function loadTeam(): Promise<AdminMember[]> {

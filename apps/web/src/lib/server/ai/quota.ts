@@ -79,6 +79,18 @@ export async function recordPaid(userId: string, inputTokens: number, outputToke
   if (error) console.error("[ai-quota] record lỗi:", error.message);
 }
 
+/** Ghi một lượt gọi Claude bằng key RIÊNG của người dùng (bảng riêng, không tính vào hạn mức hay ngân sách của Cerno). Không ném lỗi. */
+export async function recordOwn(userId: string, model: string, inputTokens: number, outputTokens: number, costMicro: number): Promise<void> {
+  const { error } = await createAdminClient().rpc("ai_own_usage_record", {
+    p_user: userId,
+    p_model: model,
+    p_input: inputTokens,
+    p_output: outputTokens,
+    p_cost_micro: costMicro,
+  });
+  if (error) console.error("[ai-quota] record key riêng lỗi:", error.message);
+}
+
 /** Trả lại lượt đã giữ chỗ khi cuộc gọi thất bại trước khi sinh được gì (người dùng không mất lượt vì lỗi hệ thống). */
 export async function releasePaid(userId: string): Promise<void> {
   const { error } = await createAdminClient().rpc("ai_usage_release", { p_user: userId });

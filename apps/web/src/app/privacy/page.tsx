@@ -160,6 +160,9 @@ export default function PrivacyPage() {
           giờ hiện lại đầy đủ; bạn xóa key bất kỳ lúc nào ở thẻ Cài đặt AI. Việc xử lý ở nhà cung cấp đó theo chính sách riêng của họ.
         </p>
         <p>
+          Khi các tính năng AI chạy bằng Claude, dù là key riêng của bạn hay khóa của Cerno, Cerno lưu số lượt gọi, số token và chi phí ước tính theo từng ngày và từng tài khoản (kèm tên model nếu là key riêng) để theo dõi mức sử dụng. Các số đếm này không chứa nội dung bạn gửi hay câu trả lời của AI, và bị xóa khi bạn xóa tài khoản.
+        </p>
+        <p>
           Với gói Trả phí, nếu bạn chưa gắn key riêng, các tính năng AI trên (viết caption, xem hình, chọn đoạn để tách Short) chạy bằng khóa Anthropic của Cerno: tên video, mô tả, lời thoại nhận dạng được và các khung hình được gửi tới Anthropic và tính vào hạn mức lượt AI của gói; Cerno không lưu khung hình. Khi tách Short, lời thoại kèm mốc thời gian của video được gửi để AI chọn đoạn; việc cắt và dựng clip chạy hoàn toàn trên trình duyệt của bạn.
         </p>
         <p>

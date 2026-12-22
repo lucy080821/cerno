@@ -28,7 +28,7 @@ function UsageTable({ head, rows }: { head: string; rows: (AiUsageTotal & { labe
 export default async function ClaudePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (!(await adminFor("view"))) return <Denied />;
   const days = daysParam((await searchParams).days);
-  const [d, u] = await Promise.all([overviewWithAlerts(days), loadAiUsage(days)]);
+  const [d, { cerno: u, own, emails }] = await Promise.all([overviewWithAlerts(days), loadAiUsage(days)]);
   if (!d) return <NoData />;
   const month = d.o.ai.cost_micro_month;
   const budget = quotaLimits().budgetMicro;
@@ -62,13 +62,21 @@ export default async function ClaudePage({ searchParams }: { searchParams: Promi
             <Section title="Lượt dùng mỗi ngày"><div className={s.card}><Area points={u.days.map((x) => x.requests)} labels={labels} /></div></Section>
           </div>
           <Section title="Theo người dùng" hint="20 người tốn nhất trong kỳ">
-            <UsageTable head="Email" rows={u.users.slice(0, 20).map((x) => ({ ...x, label: u.emails.get(x.key) ?? x.key }))} />
+            <UsageTable head="Email" rows={u.users.slice(0, 20).map((x) => ({ ...x, label: emails.get(x.key) ?? x.key }))} />
           </Section>
           <Section title="Theo ngày" hint="Chỉ hiện ngày có dùng, giờ Việt Nam">
             <UsageTable head="Ngày" rows={u.days.filter((x) => x.requests || x.cost).reverse().map((x) => ({ ...x, label: x.key }))} />
           </Section>
         </>
       )}
+      <Section title="Key Claude riêng của người dùng" hint="Người dùng tự trả tiền, không tính vào ngân sách trên. Ghi từ 22/12/2026.">
+        {own ? (
+          <UsageTable head="Email và model" rows={own.users.slice(0, 20).map((x) => {
+            const [id, model] = x.key.split(" ");
+            return { ...x, label: `${emails.get(id!) ?? id} · ${model}` };
+          })} />
+        ) : <div className={s.card}><h3>Không đọc được mức dùng Claude</h3><p className={s.hint}>Tải lại trang để thử lại.</p></div>}
+      </Section>
     </>
   );
 }
