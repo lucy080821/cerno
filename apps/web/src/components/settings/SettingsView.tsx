@@ -22,7 +22,7 @@ const SECTIONS: { id: string; label: string; hint: string; icon: NavIconName }[]
   { id: "general", label: "Chung", hint: "Giao diện và ngôn ngữ", icon: "settings" },
   { id: "posting", label: "Đăng bài", hint: "Giờ đăng ưa thích", icon: "calendar" },
   { id: "ai", label: "AI và thương hiệu", hint: "Hồ sơ thương hiệu, key AI", icon: "sparkle" },
-  { id: "notify", label: "Thông báo email", hint: "Bài lỗi, kết nối sắp hết hạn", icon: "bell" },
+  { id: "notify", label: "Thông báo email", hint: "Sự cố, nhắc lịch, tổng kết", icon: "bell" },
   { id: "plan", label: "Gói và dung lượng", hint: "Mức đã dùng, gia hạn", icon: "box" },
   { id: "account", label: "Hồ sơ và tài khoản", hint: "Thông tin, xóa tài khoản", icon: "link" },
 ];

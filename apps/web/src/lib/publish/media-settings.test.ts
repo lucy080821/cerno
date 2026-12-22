@@ -8,10 +8,14 @@ describe("cài đặt workspace", () => {
     for (const raw of [null, {}, { times: 5, mail: "x", brand: [], channels: { bad: {} } }]) {
       const s = parseMediaSettings(raw);
       expect(s.times).toEqual({ long: [], short: [], image: [] });
-      expect(s.mail).toEqual({ failed: true, expiring: true });
+      expect(s.mail).toEqual({ failed: true, stuck: true, revoked: true, expiring: true, storage: true, published: false, notice: false, daily: false, gap: false, weekly: false, hour: 8, weekday: 1, gapDays: 3 });
       expect(s.brand.lang).toBe("video");
       expect(s.channels).toEqual({});
     }
+  });
+  it("email: giữ lựa chọn hợp lệ, giờ/ngày lạ về mặc định", () => {
+    expect(parseMediaSettings({ mail: { failed: false, weekly: true, daily: "có", hour: 20, weekday: 0, gapDays: 7 } }).mail).toMatchObject({ failed: false, weekly: true, daily: false, hour: 20, weekday: 0, gapDays: 7 });
+    expect(parseMediaSettings({ mail: { hour: 3, weekday: 9, gapDays: 4 } }).mail).toMatchObject({ hour: 8, weekday: 1, gapDays: 3 });
   });
   it("giờ: bỏ giờ sai và trùng, xếp tăng dần, tối đa 4", () => {
     expect(parseMediaSettings({ times: { long: ["21:00", "7:30", "24:00", "21:00", "07:30", "12:00", "19:30", "20:00"] } }).times.long).toEqual(["07:30", "12:00", "19:30", "20:00"]);

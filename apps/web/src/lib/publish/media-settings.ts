@@ -17,9 +17,23 @@ export interface BrandProfile {
   hashtags: string[];
   samples: string[];
 }
+/** Loại email báo: sự cố bật sẵn, thông tin tắt sẵn (người dùng tự bật). */
+const MAIL_DEFAULT = { failed: true, stuck: true, revoked: true, expiring: true, storage: true, published: false, notice: false, daily: false, gap: false, weekly: false };
+export type MailKind = keyof typeof MAIL_DEFAULT;
+export const MAIL_HOURS = Array.from({ length: 16 }, (_, i) => i + 6); // 6 giờ sáng đến 9 giờ tối, giờ VN
+export const GAP_DAYS = [1, 2, 3, 5, 7] as const;
+export interface MailPrefs extends Record<MailKind, boolean> {
+  /** Giờ VN gửi email nhắc và tổng kết. */
+  hour: number;
+  /** Ngày gửi tổng kết tuần: 0 = Chủ nhật … 6 = Thứ bảy. */
+  weekday: number;
+  /** Nhắc khi không có bài nào hẹn trong bấy nhiêu ngày tới. */
+  gapDays: number;
+}
+
 export interface MediaSettings {
   times: Record<TimeKind, string[]>;
-  mail: { failed: boolean; expiring: boolean };
+  mail: MailPrefs;
   brand: BrandProfile;
   /** Hồ sơ riêng theo mã kênh: ô để trống thì dùng hồ sơ chung. */
   channels: Record<string, BrandProfile>;
@@ -50,15 +64,21 @@ export function parseBrand(raw: unknown): BrandProfile {
   };
 }
 
+function parseMail(raw: unknown): MailPrefs {
+  const r = obj(raw);
+  const on = Object.fromEntries(Object.entries(MAIL_DEFAULT).map(([k, d]) => [k, typeof r[k] === "boolean" ? r[k] : d])) as Record<MailKind, boolean>;
+  const pick = (v: unknown, allowed: readonly number[], d: number) => (typeof v === "number" && allowed.includes(v) ? v : d);
+  return { ...on, hour: pick(r.hour, MAIL_HOURS, 8), weekday: pick(r.weekday, [0, 1, 2, 3, 4, 5, 6], 1), gapDays: pick(r.gapDays, GAP_DAYS, 3) };
+}
+
 /** Nhận dữ liệu thô (DB hoặc client), trả về cài đặt hợp lệ: giá trị lạ rơi về mặc định. */
 export function parseMediaSettings(raw: unknown): MediaSettings {
   const r = obj(raw);
   const times = obj(r.times);
-  const mail = obj(r.mail);
   const brand = parseBrand(r.brand);
   return {
     times: { long: parseTimes(times.long), short: parseTimes(times.short), image: parseTimes(times.image) },
-    mail: { failed: mail.failed !== false, expiring: mail.expiring !== false },
+    mail: parseMail(r.mail),
     brand: { ...brand, lang: brand.lang || "video" },
     channels: Object.fromEntries(
       Object.entries(obj(r.channels))

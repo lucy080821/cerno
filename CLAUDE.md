@@ -71,7 +71,7 @@ apps/web/src/
 ├─ lib/server/billing/                   PayOS (checkout, webhook, cron hạ gói + nhắc gia hạn)
 ├─ lib/verticals/registry.ts             cờ MEDIA_APP và danh sách vertical cũ
 └─ lib/i18n/                             từ điển Việt → Anh (en/publish.ts, en/media.ts cho media)
-supabase/migrations/                     0001…0051 (0036–0051 là của media/admin; 0034 thanh toán; các số khác của phần đã ẩn)
+supabase/migrations/                     0001…0052 (0036–0052 là của media/admin; 0034 thanh toán; các số khác của phần đã ẩn)
 docs/                                    social-publisher.md (kế hoạch đăng bài), legacy-profit-dashboard.md (tài liệu phần đã ẩn)
 ```
 
@@ -125,7 +125,8 @@ Kế hoạch gốc + trạng thái: `docs/social-publisher.md`. Trang `/publish`
 Menu trái chọn mục bằng `?s=` (general, posting, ai, notify, plan, account), giao diện ở `components/settings/`; `/publish?tab=ai` và `/account` cũ tự chuyển về đây. Cài đặt lưu MỘT dòng JSON cho mỗi workspace ở `media_settings` (người dùng chỉ đọc, ghi qua `PUT /api/publish/settings`, mỗi lần một mục), phần thuần + giá trị mặc định ở `lib/publish/media-settings.ts` (có test). Chưa chạy 0051 thì đọc ra mặc định, lưu trả 409, không gửi email.
 - **Giờ đăng ưa thích** theo loại (`long`/`short`/`image`, `timeKind`, tối đa 4): thay nút giờ nhanh ở `ScheduleCalendar`; loại để trống thì dùng `quickTimes` (thói quen).
 - **Hồ sơ thương hiệu** (giới thiệu, giọng văn, từ nên dùng/tránh, ngôn ngữ, liên hệ, hashtag cố định, caption mẫu): một bản chung + ghi đè từng ô theo kênh (`brandFor`). `writeBrandCaptions` (`caption-ai.ts`) gom nền tảng cùng hồ sơ vào một lượt gọi AI, khác hồ sơ thì gọi riêng; `withFixedHashtags` thêm hashtag AI bỏ sót. Lúc phân tích video chưa biết kênh: một kênh thì dùng hồ sơ kênh đó, nhiều kênh thì hồ sơ chung. Ngôn ngữ mặc định "theo lời thoại" (trước đây nút AI viết caption theo ngôn ngữ giao diện).
-- **Email báo** (`lib/server/publish/notices.ts`, chạy trong `runPublishCron`): bài lỗi hẳn (gộp một thư mỗi workspace mỗi lượt) và kết nối không tự làm mới (LinkedIn) còn ≤ 7 ngày, gửi tới email chủ workspace, mặc định bật. RPC `claim_failed_post_notices`/`claim_expiring_connection_notices` nhận nguyên tử nên không gửi trùng; gửi hỏng thì trả lại hàng đợi.
+- **Email tự chọn** (`lib/server/publish/mail-options.ts`, có test; cần migration `0052_mail_notices.sql`, chạy SAU 0051, CHƯA chạy trên Supabase; thiếu thì chỉ hai loại ở dòng dưới gửi): 10 loại ở `MailKind` (`lib/publish/media-settings.ts`). Bật sẵn: `failed`, `stuck` (quá giờ > 1 tiếng), `revoked`, `expiring`, `storage` (80%/95%, mỗi mức một lần/tháng). Tắt sẵn: `published`, `notice`, `daily`, `gap` (`gapDays`), `weekly` (`weekday`); ba loại cuối gửi vào `hour` giờ VN. Chống trùng: ghi khoá vào `media_mail_log` TRƯỚC khi gửi, gửi hỏng thì xoá khoá; nhật ký tự dọn sau 90 ngày. Thêm loại mới = thêm vào `MAIL_DEFAULT`, `GROUPS` của `NotifySection.tsx`, một bước ở `runMailOptions`, mẫu thư ở `publish-mail.ts`. Gmail giới hạn số thư mỗi ngày: nhiều người bật `published` thì cần dịch vụ gửi thư riêng.
+- **Email báo sự cố gốc** (`lib/server/publish/notices.ts`, chạy trong `runPublishCron`): bài lỗi hẳn (gộp một thư mỗi workspace mỗi lượt) và kết nối không tự làm mới (LinkedIn) còn ≤ 7 ngày, gửi tới email chủ workspace, mặc định bật. RPC `claim_failed_post_notices`/`claim_expiring_connection_notices` nhận nguyên tử nên không gửi trùng; gửi hỏng thì trả lại hàng đợi.
 
 ## Video quảng bá (giọng đọc)
 

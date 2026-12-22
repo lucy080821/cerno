@@ -5,6 +5,7 @@ import { armUpcoming } from "./precise";
 import { mailConfigured, sendMail } from "@/lib/server/mail";
 import { siteUrl } from "@/lib/seo";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { runMailOptions } from "./mail-options";
 import { runPublishNotices } from "./notices";
 
 /**
@@ -27,7 +28,9 @@ export async function runPublishCron(budgetMs = 4 * 60_000) {
   let notices: unknown = null;
   if (mailConfigured()) {
     try {
-      notices = await runPublishNotices({ admin: createAdminClient(), sendMail, origin: siteUrl() });
+      const a = { admin: createAdminClient(), sendMail, origin: siteUrl() };
+      const alerts = await runPublishNotices(a);
+      notices = { alerts, options: await runMailOptions(a) };
     } catch {
       notices = { error: "notices_failed" };
     }

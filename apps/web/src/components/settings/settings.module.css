@@ -19,7 +19,11 @@
 .line:first-child { border-top: 0; padding-top: 2px; }
 .line > :first-child { display: grid; gap: 3px; }
 .line b { font-weight: 600; }
-label.line { cursor: pointer; }
+.line > label { cursor: pointer; }
+.group { padding-bottom: 12px; font-size: 14px; font-weight: 700; }
+.ctl { display: flex; flex: none; align-items: center; gap: 12px; }
+.saved { position: sticky; bottom: 16px; }
+.pick { width: auto; flex: none; }
 
 .times { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
 .time { display: inline-flex; align-items: center; gap: 4px; padding: 5px 5px 5px 11px; border-radius: 999px; background: var(--k-b-239-246-255-1000); color: var(--k-t-29-78-216-1000); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -45,6 +49,7 @@ label.line { cursor: pointer; }
 }
 @media (max-width: 600px) {
   .line { flex-wrap: wrap; }
-  label.line { flex-wrap: nowrap; }
+  .line:has(> .ctl) { flex-wrap: nowrap; }
+  .ctl { flex-direction: column-reverse; align-items: flex-end; gap: 8px; }
   .times { justify-content: flex-start; }
 }
