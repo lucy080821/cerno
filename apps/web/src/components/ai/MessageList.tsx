@@ -70,6 +70,7 @@ export function MessageList({ messages, live, error, copiedId, onCopy, onRetry, 
             <Visuals items={visualsOf(m.meta)} />
             <Report text={m.content} />
             <ActionRow
+              tone="light"
               items={[
                 { icon: "copy", label: copiedId === m.id ? "Đã sao chép" : "Sao chép", onClick: () => onCopy(m), done: copiedId === m.id },
                 ...(onRegenerate ? [{ icon: "refresh" as const, label: "Hỏi lại", onClick: () => onRegenerate(m) }] : []),

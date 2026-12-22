@@ -11,22 +11,25 @@ interface Props {
   /** Tải lịch sử hoặc nguồn bị lỗi/quá hạn: hiện thông báo kèm nút thử lại. */
   loadFailed: boolean;
   /** Danh sách đang mở (thả xuống từ nút ☰ ở đầu khung chat). */
-  open: boolean;
+  open?: boolean;
+  /** Cột cố định bên trái trang /ai (màn rộng) thay vì danh sách thả xuống. */
+  column?: boolean;
   onNew(): void;
   onOpen(id: string): void;
   onRename(c: ChatSummary): void;
   onRemove(c: ChatSummary): void;
   onRetry(): void;
-  onClose(): void;
+  onClose?(): void;
 }
 
-/** Danh sách các cuộc trò chuyện thả xuống từ đầu khung chat; cuộc đang mở được tô nổi. */
-export function HistoryPanel({ chats, activeId, loadFailed, open, onNew, onOpen, onRename, onRemove, onRetry, onClose }: Props) {
-  if (!open) return null;
+/** Danh sách các cuộc trò chuyện: thả xuống từ đầu khung chat, hoặc cột cố định ở trang /ai; cuộc đang mở được tô nổi. */
+export function HistoryPanel({ chats, activeId, loadFailed, open, column, onNew, onOpen, onRename, onRemove, onRetry, onClose }: Props) {
+  if (!column && !open) return null;
   return (
     <>
-      <div className={styles.backdrop} onClick={onClose} />
-      <aside className={styles.history}>
+      {!column && <div className={styles.backdrop} onClick={onClose} />}
+      <aside className={column ? styles.histCol : styles.history} aria-label="Lịch sử trò chuyện">
+        {column && <div className={styles.histHead}>Lịch sử trò chuyện</div>}
         <button type="button" className={styles.newBtn} onClick={onNew}><CuIcon name="plus" size={14} /> Cuộc trò chuyện mới</button>
         <div className={styles.histList}>
           {loadFailed && (

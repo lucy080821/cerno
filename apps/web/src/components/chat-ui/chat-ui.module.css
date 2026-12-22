@@ -43,7 +43,7 @@
   border: 1px solid var(--cu-line);
   border-radius: 18px;
   background: var(--cu-input);
-  color: var(--k-t-239-246-255-1000);
+  color: var(--cu-text);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
@@ -106,7 +106,7 @@
   border: 0;
   border-radius: 9px;
   background: none;
-  color: var(--k-t-238-240-255-580);
+  color: var(--cu-muted);
   cursor: pointer;
   font: inherit;
   font-size: 11px;
@@ -115,7 +115,7 @@
 
 .ico:hover:not(:disabled) {
   background: var(--cu-surface-2);
-  color: var(--k-t-239-246-255-1000);
+  color: var(--cu-text);
 }
 
 .ico[aria-pressed="true"],
@@ -159,13 +159,13 @@
 
 .send[data-stop="1"] {
   background: var(--cu-surface-2);
-  color: var(--k-t-239-246-255-1000);
+  color: var(--cu-text);
   box-shadow: none;
 }
 
 /* Micro: sóng âm, khi đang nghe thì các vạch nhảy theo nhịp và có vòng sáng quanh nút. */
 .mic {
-  color: var(--k-t-238-240-255-580);
+  color: var(--cu-muted);
 }
 
 .mic[data-on="1"] {
@@ -240,7 +240,7 @@
   border: 1px solid var(--cu-line);
   border-radius: 14px;
   background: var(--k-b-28-31-58-1000);
-  color: var(--k-t-239-246-255-1000);
+  color: var(--cu-text);
   box-shadow: 0 12px 32px rgba(20, 22, 43, 0.35);
 }
 
@@ -279,13 +279,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  color: var(--k-t-239-246-255-1000);
+  color: var(--cu-text);
 }
 
 .chip {
   border: 1px solid var(--cu-line);
   background: transparent;
-  color: var(--k-t-238-240-255-580);
+  color: var(--cu-muted);
   border-radius: 999px;
   padding: 6px 13px;
   font: inherit;
@@ -298,7 +298,7 @@
 
 .chip:hover:not(:disabled) {
   border-color: rgba(var(--cu-rgb), 0.8);
-  color: var(--k-t-239-246-255-1000);
+  color: var(--cu-text);
   background: rgba(var(--cu-rgb), 0.14);
 }
 
@@ -314,7 +314,7 @@
   flex-wrap: wrap;
   gap: 2px;
   margin-top: 14px;
-  color: var(--k-t-238-240-255-580);
+  color: var(--cu-muted);
 }
 
 .act {
@@ -331,7 +331,7 @@
 
 .act:hover {
   background: var(--cu-surface-2);
-  color: var(--k-t-239-246-255-1000);
+  color: var(--cu-text);
 }
 
 .act[data-done="1"] {
@@ -350,14 +350,14 @@
   flex-direction: column;
   min-height: 0;
   height: 100%;
-  color: var(--k-t-239-246-255-1000);
+  color: var(--cu-text);
 }
 
 .panelHead {
   font-size: 12px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--k-t-238-240-255-580);
+  color: var(--cu-muted);
   padding: 4px 2px 14px;
 }
 
@@ -379,7 +379,7 @@
   gap: 10px;
   font-size: 13px;
   line-height: 1.45;
-  color: var(--k-t-238-240-255-580);
+  color: var(--cu-muted);
 }
 
 .stepDot {
@@ -400,7 +400,7 @@
 }
 
 .step[data-state="active"] {
-  color: var(--k-t-239-246-255-1000);
+  color: var(--cu-text);
 }
 
 .panelEmpty {
@@ -451,14 +451,14 @@
 
 .progressSub {
   font-size: 11.5px;
-  color: var(--k-t-238-240-255-580);
+  color: var(--cu-muted);
 }
 
 .progressCount {
   flex: none;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-  color: var(--k-t-238-240-255-580);
+  color: var(--cu-muted);
 }
 
 .spin {

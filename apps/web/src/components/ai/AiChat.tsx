@@ -13,6 +13,9 @@ import { stripHighlights } from "@/lib/ai-chat/highlight";
 import { pushStep } from "@/lib/ai-chat/steps";
 import { streamAnswer } from "@/lib/ai-chat/stream";
 import type { Visual } from "@/lib/ai-chat/visual";
+import { tr } from "@/lib/i18n";
+import { useLang } from "@/lib/i18n/store";
+import { questionLang } from "@/lib/ai-chat/question-lang";
 import { useShell } from "@/lib/shell/store";
 import { aiCopy } from "@/lib/verticals/ai";
 import { isPublishOnly, type VerticalId } from "@/lib/verticals/registry";
@@ -62,7 +65,7 @@ export function AiChat({ variant = "page", context, listenAsk = true, vertical =
   const abortRef = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
-  const lang = typeof document !== "undefined" && document.documentElement.lang === "en" ? "en" : "vi";
+  const lang = useLang((st) => st.lang);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
@@ -136,7 +139,7 @@ export function AiChat({ variant = "page", context, listenAsk = true, vertical =
     const ctl = new AbortController();
     abortRef.current = ctl;
     await streamAnswer(
-      { chatId: activeId, question, sourceIds: mediaOnly ? [] : selected, lang, context, vertical },
+      { chatId: activeId, question, sourceIds: mediaOnly ? [] : selected, lang: questionLang(question, lang), context, vertical },
       {
         onChat: (id, title) => {
           setActiveId(id);
@@ -190,11 +193,25 @@ export function AiChat({ variant = "page", context, listenAsk = true, vertical =
   const noSources = !mediaOnly && sources !== null && sources.length === 0;
   // Gợi ý phía trên ô nhập: màn trống = 4 câu đầu; đang trò chuyện = vài câu chưa hỏi.
   const asked = new Set(messages.filter((m) => m.role === "user").map((m) => m.content));
-  const chips = noSources || busy || loadingChat ? [] : copy.suggestions.filter((q) => !asked.has(q)).slice(0, empty ? 4 : 3);
+  // Dịch sẵn theo ngôn ngữ đang xem: câu bấm được gửi đi (và lưu lại) đúng như chữ người dùng nhìn thấy.
+  const suggestions = copy.suggestions.map((q) => tr(q, lang));
+  const chips = noSources || busy || loadingChat ? [] : suggestions.filter((q) => !asked.has(q)).slice(0, empty ? 4 : 3);
   const title = chats?.find((c) => c.id === activeId)?.title;
 
+  const history = {
+    chats,
+    activeId,
+    loadFailed,
+    onNew: newChat,
+    onOpen: (id: string) => void openChat(id),
+    onRename: (c: ChatSummary) => void rename(c),
+    onRemove: (c: ChatSummary) => void remove(c),
+    onRetry: () => void loadAll(),
+  };
+
   return (
-    <div className={`${styles.wrap} ${dock ? styles.dockWrap : ""}`} data-tone="dark">
+    <div className={`${styles.wrap} ${dock ? styles.dockWrap : ""}`}>
+      {!dock && <HistoryPanel {...history} column />}
       <section className={styles.chat}>
         <div className={styles.chatBar}>
           {dock ? (
@@ -208,18 +225,7 @@ export function AiChat({ variant = "page", context, listenAsk = true, vertical =
             <button type="button" className={styles.barBtn} onClick={newChat} title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới"><CuIcon name="plus" size={17} /></button>
             <span className={styles.histAnchor}>
               <button type="button" className={styles.barBtn} onClick={() => setHistoryOpen((o) => !o)} aria-expanded={historyOpen} title="Lịch sử" aria-label="Lịch sử"><CuIcon name="list" size={17} /></button>
-              <HistoryPanel
-                chats={chats}
-                activeId={activeId}
-                loadFailed={loadFailed}
-                open={historyOpen}
-                onNew={newChat}
-                onOpen={(id) => void openChat(id)}
-                onRename={(c) => void rename(c)}
-                onRemove={(c) => void remove(c)}
-                onRetry={() => void loadAll()}
-                onClose={() => setHistoryOpen(false)}
-              />
+              <HistoryPanel {...history} open={historyOpen} onClose={() => setHistoryOpen(false)} />
             </span>
             {dock && onClose && <button type="button" className={styles.barBtn} onClick={onClose} title="Đóng khung chat" aria-label="Đóng khung chat"><CuIcon name="close" size={16} /></button>}
           </span>
@@ -249,7 +255,7 @@ export function AiChat({ variant = "page", context, listenAsk = true, vertical =
         </div>
 
         <div className={styles.foot}>
-          <ChipsRow items={chips} onPick={(q) => void send(q)} />
+          <ChipsRow tone="light" items={chips} onPick={(q) => void send(q)} />
           <Composer
             value={input}
             onChange={setInput}
@@ -262,7 +268,7 @@ export function AiChat({ variant = "page", context, listenAsk = true, vertical =
             onPickSource={pick}
             vertical={vertical}
             hideSources={mediaOnly}
-            quick={noSources ? undefined : copy.suggestions}
+            quick={noSources ? undefined : suggestions}
             onQuick={(q) => void send(q)}
           />
         </div>
@@ -270,7 +276,7 @@ export function AiChat({ variant = "page", context, listenAsk = true, vertical =
 
       {!dock && (
         <aside className={styles.analysis} aria-label="Phân tích">
-          <AnalysisPanel steps={steps} busy={busy} />
+          <AnalysisPanel tone="light" steps={steps} busy={busy} />
         </aside>
       )}
     </div>

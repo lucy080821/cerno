@@ -3,6 +3,7 @@ import type { Dict } from "../translate";
 
 /** Trang Hỏi AI (chat có lịch sử) và các thông báo lỗi/trạng thái của server hiển thị trên trang đó. */
 export const EN_AI: Dict = {
+  "Lịch sử trò chuyện": "Chat history",
   "Hỏi bằng tiếng Việt về số liệu của bạn. AI tự tra dữ liệu thật và trả lời dạng báo cáo chi tiết.": "Ask about your numbers. The AI looks up your real data and answers with a detailed report.",
   "+ Cuộc trò chuyện mới": "+ New chat",
   "☰ Lịch sử": "☰ History",

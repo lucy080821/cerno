@@ -31,6 +31,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, textareaRef, s
   return (
     <div className={styles.composer}>
       <ChatComposer
+        tone="light"
         value={value}
         onChange={onChange}
         onSend={onSend}
