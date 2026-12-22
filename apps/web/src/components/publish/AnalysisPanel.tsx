@@ -18,6 +18,7 @@ export function AnalysisPanel({ video, onChanged }: { video: VideoItem; onChange
   const [open, setOpen] = useState(false);
   const [openVisual, setOpenVisual] = useState(false);
   const [subs, setSubs] = useState(false);
+  const [termBusy, setTermBusy] = useState(false);
 
   const load = useCallback(async () => {
     const r = await api.videoUrl(video.id).catch(() => null);
@@ -37,6 +38,19 @@ export function AnalysisPanel({ video, onChanged }: { video: VideoItem; onChange
       await load();
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function resolveTerm(t: { wrong: string; right: string }, accept: boolean) {
+    setTermBusy(true);
+    setMsg(null);
+    try {
+      await api.resolveTerm(video.id, { ...t, accept });
+      await load();
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : "Chưa lưu được, thử lại sau.");
+    } finally {
+      setTermBusy(false);
     }
   }
 
@@ -63,6 +77,18 @@ export function AnalysisPanel({ video, onChanged }: { video: VideoItem; onChange
           <button className={s.textBtnSmall} onClick={() => setOpenVisual((v) => !v)}>{openVisual ? "Ẩn mô tả hình ảnh" : "Xem mô tả hình ảnh"}</button>
           {openVisual && <p className={s.aiTranscript} data-i18n-skip>{a.visual}</p>}
         </>
+      )}
+      {!!a?.terms?.length && (
+        <div className={s.aiTerms}>
+          <p className={s.aiLine}>AI nghi máy nghe sai các thuật ngữ sau:</p>
+          {a.terms.map((t) => (
+            <div key={t.wrong} className={s.aiTerm}>
+              <span data-i18n-skip>{t.wrong} → <b>{t.right}</b></span>
+              <button className={s.textBtnSmall} disabled={busy || termBusy} onClick={() => resolveTerm(t, true)}>Sửa và nhớ</button>
+              <button className={s.textBtnSmall} disabled={busy || termBusy} onClick={() => resolveTerm(t, false)}>Bỏ qua</button>
+            </div>
+          ))}
+        </div>
       )}
       <button className={s.textBtnSmall} onClick={() => setSubs(true)} disabled={busy}>Tạo phụ đề</button>
       {subs && <SubtitleEditor video={video} onClose={() => setSubs(false)} onChanged={onChanged} />}

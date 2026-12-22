@@ -184,3 +184,6 @@
 .aiHint { font-size: 12px; line-height: 1.5; color: var(--muted); background: var(--k-b-239-246-255-1000); border-radius: 8px; padding: 8px 10px; }
 .aiHint strong { color: var(--k-t-29-78-216-1000); }
 .aiHint ol { margin: 4px 0 0 16px; display: grid; gap: 3px; }
+.termChips { display: flex; gap: 6px; flex-wrap: wrap; }
+.termChip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--k-l-20-22-43-160); border-radius: 999px; padding: 3px 6px 3px 10px; background: var(--k-b-239-246-255-1000); color: var(--k-t-29-78-216-1000); font-weight: 600; }
+.termChip button { border: 0; background: none; padding: 0 4px; font: inherit; color: inherit; cursor: pointer; }

@@ -378,3 +378,5 @@
 
 /* Giao diện tối: viên thuốc đang chọn dùng màu nhấn xanh (nền --ink ở chế độ tối là màu chữ sáng nên không dùng được). */
 :global(html[data-theme="dark"]) .pill[aria-selected="true"] { background: #2563eb; border-color: #2563eb; }
+.aiTerms { display: flex; flex-direction: column; gap: 4px; }
+.aiTerm { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

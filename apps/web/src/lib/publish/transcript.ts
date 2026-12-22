@@ -146,3 +146,35 @@ export function applyGlossary(t: Transcript, glossary: string): Transcript {
   const segments = buildSegments(words);
   return { ...t, words, segments, text: segments.map((x) => x.t).join(" ") };
 }
+
+export interface TermSuggestion {
+  wrong: string;
+  right: string;
+}
+
+/** Giữ gợi ý hợp lệ: "wrong" phải có NGUYÊN VĂN trong lời thoại (chặn AI bịa), khác "right", không trùng. */
+export function keepSuggestions(text: string, list: TermSuggestion[], max = 8): TermSuggestion[] {
+  const hay = text.toLowerCase();
+  const seen = new Set<string>();
+  const out: TermSuggestion[] = [];
+  for (const x of list) {
+    const wrong = x.wrong.trim().slice(0, 60);
+    const right = x.right.trim().slice(0, 60);
+    const key = wrong.toLowerCase();
+    if (!wrong || !right || wrong.includes("=>") || right.includes("=>") || wrong.includes("\n") || right.includes("\n")) continue;
+    if (squash(wrong) === squash(right) || !hay.includes(key) || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ wrong, right });
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+/** Thêm dòng "sai => đúng" vào từ điển (bỏ qua nếu đã có hoặc sẽ vượt giới hạn độ dài). */
+export function addGlossaryRule(glossary: string, wrong: string, right: string): string {
+  const line = `${wrong.replace(/[,\n]/g, " ").trim()} => ${right.replace(/\n/g, " ").trim()}`;
+  const lines = glossary.split(/\r?\n/).filter(Boolean);
+  if (lines.some((l) => l.toLowerCase() === line.toLowerCase())) return glossary;
+  const next = [...lines, line].join("\n");
+  return next.length > MAX_GLOSSARY_CHARS ? glossary : next;
+}

@@ -17,7 +17,8 @@ export function SpeechSettings({ eleven, hasOpenAi, shared = false, onChanged }:
   const [busy, setBusy] = useState<"test" | "save" | "prefs" | null>(null);
   const [msg, setMsg] = useState<{ text: string; tone: "ok" | "err" } | null>(null);
   const [prefs, setPrefs] = useState<AiPrefs>({ autoAnalyze: false, language: "vi", glossary: "" });
-  const [glossary, setGlossary] = useState("");
+  const [termInput, setTermInput] = useState("");
+  const terms = prefs.glossary.split("\n").filter(Boolean);
   const [prefsMissing, setPrefsMissing] = useState(false);
 
   useEffect(() => {
@@ -25,7 +26,6 @@ export function SpeechSettings({ eleven, hasOpenAi, shared = false, onChanged }:
       .aiPrefs()
       .then((r) => {
         setPrefs(r.prefs);
-        setGlossary(r.prefs.glossary);
         setPrefsMissing(!!r.migrationNeeded);
       })
       .catch(() => undefined);
@@ -53,6 +53,11 @@ export function SpeechSettings({ eleven, hasOpenAi, shared = false, onChanged }:
     if (!ok) return;
     await api.deleteAiKey("elevenlabs").catch(() => undefined);
     await onChanged();
+  }
+
+  async function saveTerms(list: string[]) {
+    const glossary = list.join("\n");
+    if (glossary.length <= MAX_GLOSSARY_CHARS) await savePrefs({ ...prefs, glossary });
   }
 
   async function savePrefs(next: AiPrefs) {
@@ -129,18 +134,31 @@ export function SpeechSettings({ eleven, hasOpenAi, shared = false, onChanged }:
         </div>
         <div className={s.field}>
           <label className={s.label} htmlFor="el-glossary">Từ điển thuật ngữ</label>
-          <textarea
+          <div className={s.termChips}>
+            {terms.map((t) => (
+              <span key={t} className={s.termChip} data-i18n-skip>
+                {t.replace("=>", "→")}
+                <button type="button" aria-label="Xoá" disabled={busy === "prefs" || prefsMissing} onClick={() => saveTerms(terms.filter((x) => x !== t))}>×</button>
+              </span>
+            ))}
+          </div>
+          <input
             id="el-glossary"
-            className={s.textarea}
-            rows={5}
-            maxLength={MAX_GLOSSARY_CHARS}
-            value={glossary}
+            className={s.input}
+            maxLength={120}
+            value={termInput}
             disabled={busy === "prefs" || prefsMissing}
-            placeholder={"Kubernetes\nPostgreSQL\ncu bơ nét, cu be nết => Kubernetes"}
-            onChange={(e) => setGlossary(e.target.value)}
-            onBlur={() => glossary !== prefs.glossary && savePrefs({ ...prefs, glossary })}
+            placeholder="Gõ thuật ngữ rồi nhấn Enter, ví dụ Kubernetes"
+            onChange={(e) => setTermInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              const v = termInput.trim();
+              if (v && !terms.includes(v)) void saveTerms([...terms, v]);
+              setTermInput("");
+            }}
           />
-          <span className={`${s.small} ${s.muted}`}>{"Mỗi dòng một thuật ngữ. Chữ nhận dạng sai chính tả gần giống sẽ được sửa tự động. Nếu máy nghe ra chữ rất khác, ghi dạng 'chữ sai, chữ sai khác => chữ đúng'. Áp dụng cho video phân tích từ giờ."}</span>
+          <span className={`${s.small} ${s.muted}`}>{"Chữ nhận dạng sai chính tả gần giống sẽ được sửa tự động. Nếu máy nghe ra chữ rất khác, gõ dạng 'chữ sai => chữ đúng' (ví dụ cu bơ nét => Kubernetes). AI cũng sẽ gợi ý ở màn chi tiết video, bạn chỉ cần bấm đồng ý. Áp dụng cho video phân tích từ giờ."}</span>
         </div>
       </div>
     </div>

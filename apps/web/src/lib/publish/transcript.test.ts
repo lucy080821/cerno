@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyGlossary, buildSegments, clipForPrompt, hasSpeech, parseTranscript, plainText, type TWord } from "./transcript";
+import { addGlossaryRule, applyGlossary, keepSuggestions, buildSegments, clipForPrompt, hasSpeech, parseTranscript, plainText, type TWord } from "./transcript";
 import { downmix, encodeWav } from "./wav";
 
 const w = (t: string, s: number, e: number): TWord => ({ t, s, e });
@@ -89,5 +89,24 @@ describe("applyGlossary", () => {
     const t = tr([w("xin", 0, 1), w("chào", 1, 2)]);
     expect(applyGlossary(t, "Kubernetes")).toBe(t);
     expect(applyGlossary(t, "")).toBe(t);
+  });
+});
+
+describe("keepSuggestions / addGlossaryRule", () => {
+  const text = "hôm nay mình chạy cu bơ nét trên cụm máy";
+  it("chỉ giữ gợi ý có chữ sai thật trong lời thoại, bỏ trùng và gợi ý vô nghĩa", () => {
+    const out = keepSuggestions(text, [
+      { wrong: "cu bơ nét", right: "Kubernetes" },
+      { wrong: "Cu Bơ Nét", right: "Kubernetes" },
+      { wrong: "docker", right: "Docker" },
+      { wrong: "cụm máy", right: "cụm máy" },
+      { wrong: "a => b", right: "c" },
+    ]);
+    expect(out).toEqual([{ wrong: "cu bơ nét", right: "Kubernetes" }]);
+  });
+  it("thêm dòng vào từ điển một lần, không trùng", () => {
+    const g = addGlossaryRule("PostgreSQL", "cu bơ nét", "Kubernetes");
+    expect(g).toBe("PostgreSQL\ncu bơ nét => Kubernetes");
+    expect(addGlossaryRule(g, "cu bơ nét", "Kubernetes")).toBe(g);
   });
 });

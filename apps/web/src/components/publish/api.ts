@@ -46,6 +46,8 @@ export interface VideoAnalysis {
   transcript: string | null;
   /** Mô tả hình ảnh do AI xem khung hình soạn ra. */
   visual?: string | null;
+  /** Thuật ngữ AI nghi nghe sai, chờ người dùng duyệt. */
+  terms?: { wrong: string; right: string }[];
   draft: DraftCaptions | null;
   /** Các câu của lời thoại có mốc thời gian: nền dựng phụ đề. */
   segments?: TSegment[];
@@ -86,6 +88,7 @@ export interface UsageInfo {
 export const api = {
   usage: () => call<UsageInfo>("/api/publish/usage"),
   videos: () => call<{ videos: VideoItem[] }>("/api/publish/videos"),
+  resolveTerm: (id: string, v: { wrong: string; right: string; accept: boolean }) => call<{ ok: true; terms: { wrong: string; right: string }[] }>(`/api/publish/videos/${id}/terms`, body(v, "POST")),
   videoUrl: (id: string) => call<VideoDetail>(`/api/publish/videos/${id}`),
   saveSubtitles: (id: string, doc: SubtitleDoc) => call<{ ok: true }>(`/api/publish/videos/${id}/subtitles`, body(doc, "PUT")),
   subtitledUpload: (id: string) => call<{ upload: string }>(`/api/publish/videos/${id}/subtitled`, body({})),

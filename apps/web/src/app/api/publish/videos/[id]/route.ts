@@ -27,6 +27,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   // Mô tả hình ảnh AI soạn (migration 0039): đọc riêng để thiếu cột không làm hỏng phần còn lại.
   const vis = await run("visual_summary");
   const visual = vis.error ? null : (((vis.data as unknown as { visual_summary?: string | null } | null)?.visual_summary) ?? null);
+  // Gợi ý thuật ngữ nghe sai (migration 0050): đọc riêng như visual.
+  const ts = await run("term_suggestions");
+  const terms = ts.error ? [] : (((ts.data as unknown as { term_suggestions?: unknown } | null)?.term_suggestions) ?? []);
   const admin = createAdminClient();
   const url = await videoViewUrl(admin, row.storage_path as string | null, row.size_bytes as number | null);
   const subPath = (row.subtitled_path as string | null | undefined) ?? null;
@@ -42,6 +45,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       transcript: tr ? plainText(tr) : null,
       /** Mô tả hình ảnh do AI xem khung hình (null nếu chưa xem). */
       visual,
+      terms: Array.isArray(terms) ? terms : [],
       draft: draft?.captions ?? null,
       /** Các câu của lời thoại có mốc thời gian (nền để dựng phụ đề). */
       segments: (tr?.segments ?? []) as TSegment[],

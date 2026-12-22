@@ -4,11 +4,12 @@ import { isJpeg, MAX_FRAME_BYTES, MAX_FRAMES } from "@/lib/publish/frames";
 import { sttViolation } from "@/lib/plan";
 import { sttMinutesUsed } from "@/lib/server/publish/quota";
 import { planForWorkspace } from "@/lib/server/plan";
-import { applyGlossary, hasSpeech, MAX_AUDIO_BYTES, MAX_AUDIO_SECONDS, plainText, type Transcript } from "@/lib/publish/transcript";
+import { applyGlossary, clipForPrompt, hasSpeech, MAX_AUDIO_BYTES, MAX_AUDIO_SECONDS, plainText, type TermSuggestion, type Transcript } from "@/lib/publish/transcript";
 import { platformsFor, type MediaKind } from "@/lib/publish/types";
 import { CaptionError, loadAiKey, writeCaptions } from "@/lib/server/publish/caption-ai";
 import { guard, jsonError, missingTable } from "@/lib/server/publish/http";
 import { loadSttKey, SttError, transcribe, type SttLanguage } from "@/lib/server/publish/stt";
+import { suggestTerms } from "@/lib/server/publish/term-ai";
 import { describeFrames, supportsVision } from "@/lib/server/publish/vision";
 import { createRateLimiter } from "@/lib/server/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -89,12 +90,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       : jsonError("Chưa có API key AI xem được hình ảnh. Vào thẻ Cài đặt AI để gắn key Claude hoặc OpenAI.", 409, { needKey: "llm" });
   }
 
-  // Cột visual_summary đến từ migration 0039: chưa chạy thì ghi lại không có cột đó (vẫn lưu lời thoại và bản nháp).
+  // Cột visual_summary (0039) và term_suggestions (0050): chưa chạy migration thì ghi lại không có cột đó (vẫn lưu lời thoại và bản nháp).
   const patch = async (v: Record<string, unknown>) => {
     const r = await admin.from("social_videos").update(v).eq("id", id);
-    if (r.error?.code === "42703" && "visual_summary" in v) {
-      const { visual_summary: _drop, ...rest } = v;
-      void _drop;
+    if (r.error?.code === "42703") {
+      const { visual_summary: _a, term_suggestions: _b, ...rest } = v;
+      void _a;
+      void _b;
       await admin.from("social_videos").update(rest).eq("id", id);
     }
   };
@@ -130,7 +132,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     if (!speech && !visual) {
       // Không nghe được gì và không xem được gì.
-      await patch({ analysis_status: "no_speech", transcript, ai_draft: null, visual_summary: null, analysis_error: notes[0]?.slice(0, 300) ?? null, analyzed_at: new Date().toISOString() });
+      await patch({ analysis_status: "no_speech", transcript, ai_draft: null, visual_summary: null, term_suggestions: null, analysis_error: notes[0]?.slice(0, 300) ?? null, analyzed_at: new Date().toISOString() });
       return NextResponse.json({ status: "no_speech", note: notes[0] ?? null });
     }
 
@@ -155,9 +157,18 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         notes.push(e instanceof CaptionError ? e.message : "AI chưa viết được caption.");
       }
     }
+    // 4) AI rà lời thoại tìm thuật ngữ nghe sai, chờ người dùng duyệt (phần thêm: lỗi thì bỏ qua).
+    let terms: TermSuggestion[] = [];
+    if (llm && speech && transcript) {
+      try {
+        terms = await suggestTerms(llm, clipForPrompt(plainText(transcript)));
+      } catch {
+        /* không có gợi ý cũng không sao */
+      }
+    }
     const draftError = notes.length ? notes.join(" ").slice(0, 300) : null;
-    await patch({ analysis_status: "done", transcript, ai_draft: draft, visual_summary: visual, analysis_error: draftError, analyzed_at: new Date().toISOString() });
-    return NextResponse.json({ status: "done", language: transcript?.language, draft: draft?.captions ?? null, draftError, seen: !!visual, heard: speech });
+    await patch({ analysis_status: "done", transcript, ai_draft: draft, visual_summary: visual, term_suggestions: terms, analysis_error: draftError, analyzed_at: new Date().toISOString() });
+    return NextResponse.json({ status: "done", language: transcript?.language, draft: draft?.captions ?? null, draftError, seen: !!visual, heard: speech, terms });
   } catch (e) {
     const message = e instanceof SttError ? e.message : "Không phân tích được video, thử lại sau.";
     await patch({ analysis_status: "failed", analysis_error: message.slice(0, 300) });
