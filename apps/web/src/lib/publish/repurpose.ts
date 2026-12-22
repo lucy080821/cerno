@@ -44,9 +44,9 @@ export function parseSuggestions(raw: unknown, duration: number): RepurposeClip[
 }
 
 /** Phụ đề của một Short: lời thoại trong [start, end] dời về 0, dạng chữ trên khung dọc (in thẳng vào video khi xuất). */
-export function subtitleTexts(segments: TSegment[], start: number, end: number): TextItem[] {
+export function subtitleTexts(segments: TSegment[], start: number, end: number, chars = 18): TextItem[] {
   const inside = segments.filter((g) => g.e > start && g.s < end).map((g) => ({ s: Math.max(0, g.s - start), e: Math.min(end, g.e) - start, t: g.t }));
-  return linesFromTranscript(inside, 18, end - start)
+  return linesFromTranscript(inside, chars, end - start)
     .filter((l) => l.e - l.s >= 0.2)
     .map((l, i) => ({ id: `sub${i}`, text: l.t, at: l.s, dur: l.e - l.s, pos: "bottom" as const, size: "m" as const, color: "#ffffff", box: true, bold: true }));
 }

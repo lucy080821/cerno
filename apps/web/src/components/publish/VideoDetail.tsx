@@ -8,6 +8,7 @@ import { useDialog } from "@/components/ui/DialogProvider";
 import { AnalysisPanel } from "./AnalysisPanel";
 import { StudioChecklist } from "./StudioChecklist";
 import { RepurposeDialog } from "./RepurposeDialog";
+import { ReframeDialog } from "./ReframeDialog";
 import { MIN_SOURCE_SEC } from "@/lib/publish/repurpose";
 import { ApiError, api } from "./api";
 import { KIND_LABEL, PlatformRow, StateChip, fmtDuration, fmtSize } from "./Library";
@@ -48,6 +49,7 @@ export function VideoDetail({
   const [url, setUrl] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [repurpose, setRepurpose] = useState(false);
+  const [reframe, setReframe] = useState(false);
   const [posts, setPosts] = useState<PostItem[] | null>(null);
 
   useEffect(() => {
@@ -129,6 +131,13 @@ export function VideoDetail({
           <PlatformRow video={video} size={16} />
           <StateChip state={videoState(video)} />
         </div>
+
+        {!isImage && video.status === "ready" && (
+          <>
+            <button className={s.primaryBtn} style={{ flex: "none", width: "100%", padding: "10px 14px", marginTop: 12 }} onClick={() => setReframe(true)}>▭ Xuất nhiều tỉ lệ (16:9, 9:16, 1:1, 4:5)</button>
+            {reframe && <ReframeDialog video={video} onClose={() => setReframe(false)} onDone={() => void onChanged()} />}
+          </>
+        )}
 
         {!isImage && (video.durationSec ?? 0) >= MIN_SOURCE_SEC && (
           <>
