@@ -174,8 +174,8 @@
 .calDay[data-today="true"] { box-shadow: inset 0 0 0 1px #93b4f5; }
 .calDay[data-mark="true"] { background: var(--k-b-219-234-254-1000); }
 .calDay[data-sel="true"] { background: var(--k-b-37-99-235-1000); color: var(--k-t-255-255-255-1000); font-weight: 700; }
-.calQuick { display: flex; gap: 6px; }
-.calSlot { flex: 1; border: 1px solid var(--k-l-20-22-43-140); background: var(--k-b-255-255-255-1000); border-radius: 8px; padding: 6px 0; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--text); }
+.calQuick { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.calSlot { border: 1px solid var(--k-l-20-22-43-140); background: var(--k-b-255-255-255-1000); border-radius: 8px; padding: 6px 0; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--text); }
 .calSlot[data-sel="true"] { border-color: var(--k-l-37-99-235-1000); background: var(--k-b-239-246-255-1000); color: var(--k-t-37-99-235-1000); }
 
 /* Khối "Nhờ AI viết caption" thu gọn ở cột trái */

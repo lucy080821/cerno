@@ -11,6 +11,7 @@ export const EN_PUBLISH: Dict = {
   "Nền tảng này đang tắt. Bật công tắc ở danh sách Nền tảng để đăng.": "This platform is off. Turn it on in the Platforms list to post.",
   "Ngày đăng": "Post date",
   "Giờ nhanh": "Quick times",
+  "Giờ bạn hay đăng": "Your usual times",
   "Tháng {0}/{1}": "Month {0}/{1}",
   "Tháng trước": "Previous month",
   "Tháng sau": "Next month",

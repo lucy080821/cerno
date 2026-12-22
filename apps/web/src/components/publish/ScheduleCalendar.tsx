@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { monthCells } from "@/lib/publish/schedule-cal";
+import { useEffect, useState } from "react";
+import { monthCells, quickTimes, to12h } from "@/lib/publish/schedule-cal";
 import { vnDay } from "@/lib/publish/types";
+import { api } from "./api";
 import s from "./publish.module.css";
 
 const WEEK = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
-const QUICK = ["07:30", "12:00", "19:30", "21:00"];
+const HABIT_DAYS = 90;
 
 /** Lịch chọn ngày + giờ đăng. value/onChange dùng dạng "yyyy-mm-ddThh:mm" (giờ VN) như ô datetime-local. `marked` = các ngày đã có bài của video này. */
 export function ScheduleCalendar({ value, onChange, marked }: { value: string; onChange: (v: string) => void; marked: Set<string> }) {
@@ -14,6 +15,11 @@ export function ScheduleCalendar({ value, onChange, marked }: { value: string; o
   const day = value.slice(0, 10) || today;
   const hhmm = value.slice(11, 16) || "19:30";
   const [view, setView] = useState(() => ({ y: +day.slice(0, 4), m: +day.slice(5, 7) - 1 }));
+  const [quick, setQuick] = useState(() => quickTimes([]));
+  useEffect(() => {
+    // Lỗi tải thì giữ giờ mặc định.
+    api.posts({ from: new Date(Date.now() - HABIT_DAYS * 86_400_000).toISOString() }).then((r) => setQuick(quickTimes(r.posts))).catch(() => {});
+  }, []);
   const step = (n: number) => setView(({ y, m }) => ({ y: y + Math.floor((m + n) / 12), m: (m + n + 12) % 12 }));
   return (
     <div className={s.cal}>
@@ -33,10 +39,10 @@ export function ScheduleCalendar({ value, onChange, marked }: { value: string; o
           ) : <span key={`e${i}`} />,
         )}
       </div>
-      <span className={s.label} style={{ marginTop: 12 }}>Giờ nhanh</span>
+      <span className={s.label} style={{ marginTop: 12 }}>{quick.learned ? "Giờ bạn hay đăng" : "Giờ nhanh"}</span>
       <div className={s.calQuick}>
-        {QUICK.map((q) => (
-          <button key={q} type="button" className={s.calSlot} data-sel={q === hhmm} onClick={() => onChange(`${day}T${q}`)}>{q}</button>
+        {quick.times.map((q) => (
+          <button key={q} type="button" className={s.calSlot} data-sel={q === hhmm} onClick={() => onChange(`${day}T${q}`)}>{to12h(q)}</button>
         ))}
       </div>
     </div>
