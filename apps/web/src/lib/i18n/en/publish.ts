@@ -215,6 +215,7 @@ export const EN_PUBLISH: Dict = {
   "Giờ đăng (giờ Việt Nam)": "Posting time (Vietnam time)",
   "Lưu nháp": "Save draft",
   "Đăng bài thành công": "Posted successfully",
+  "Bài đang được xử lý": "Your post is being processed",
   "Đã gửi bài thành công": "Post sent successfully",
   "Đăng bài không thành công": "Posting failed",
   "Một số nền tảng không đăng được": "Some platforms failed",

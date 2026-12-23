@@ -352,7 +352,7 @@ export function Composer({
       if (mode === "now") {
         const mine = r.posts.filter((p) => live.includes(p.platform));
         const failed = mine.filter((p) => p.status === "failed");
-        if (!mine.length) setMsg({ text: "Đã gửi nhưng chưa đọc được kết quả. Xem ở tab Trạng thái và số liệu.", tone: "warn" });
+        if (!mine.length) void dialog.alert({ title: "Bài đang được xử lý", message: "Đã gửi nhưng chưa đọc được kết quả. Xem ở tab Trạng thái và số liệu." });
         else
           void dialog.alert({
             tone: failed.length ? "error" : "success",
@@ -382,7 +382,7 @@ export function Composer({
         const r = await api.posts({ video: video.id }).catch(() => null);
         if (r) setPosts(r.posts);
         await onSaved();
-        setMsg({ text: "Máy chủ đang tải video lên nền tảng nên phản hồi chậm. Xem trạng thái ở tab Trạng thái và số liệu.", tone: "ok" });
+        void dialog.alert({ title: "Bài đang được xử lý", message: "Máy chủ đang tải video lên nền tảng nên phản hồi chậm. Xem trạng thái ở tab Trạng thái và số liệu." });
       } else
         void dialog.alert({
           tone: "error",
