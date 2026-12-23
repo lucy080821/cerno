@@ -73,7 +73,7 @@ export const PLATFORM_MEDIA: Record<Platform, MediaKind[]> = {
 export const HIDDEN_PLATFORMS: readonly Platform[] = [];
 export const VISIBLE_PLATFORMS: Platform[] = PLATFORMS.filter((p) => !HIDDEN_PLATFORMS.includes(p));
 /** Khoá tạm ở bản beta (chỉ giao diện): hiện nhưng không kết nối/đăng được, ghi "chỉ có ở bản chính thức". Rỗng = mở hết. */
-export const BETA_LOCKED: readonly Platform[] = ["tiktok", "instagram", "linkedin"];
+export const BETA_LOCKED: readonly Platform[] = ["instagram", "linkedin"];
 export const BETA_LOCK_NOTE = "Chỉ có ở bản chính thức, chưa có ở bản beta.";
 export const platformsFor = (kind: MediaKind): Platform[] => VISIBLE_PLATFORMS.filter((p) => PLATFORM_MEDIA[p].includes(kind));
 const SHORT_LABEL: Partial<Record<Platform, string>> = { facebook: "Facebook Reels", youtube: "YouTube Shorts", instagram: "Instagram Reels" };
