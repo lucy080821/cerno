@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_ATTEMPTS, patchFor, publishOne, publishedAtOf, runDuePosts, type PostPatch, type RunDeps } from "./run-due";
+import { MAX_ATTEMPTS, checkProcessing, patchFor, publishOne, publishedAtOf, runDuePosts, type PostPatch, type RunDeps } from "./run-due";
 import type { PostRow, Publisher, PublishResult } from "./publishers/types";
 import type { Platform } from "./types";
 
@@ -135,5 +135,19 @@ describe("publishOne", () => {
     expect(seen).toEqual([true, false]);
     const missing = deps([], { youtube: pub("youtube", async () => ({ state: "published", remoteId: "y" })) }, { source: src });
     expect(await publishOne(post({ options: { useSubtitled: true } }), missing.d)).toMatchObject({ state: "failed", retryable: false });
+  });
+});
+
+describe("checkProcessing", () => {
+  it("nền tảng bỏ phiên cũ (restart) → xoá mã phiên và hẹn đăng lại; lỗi tạm khi hỏi trạng thái thì giữ mã", async () => {
+    const run = async (restart: boolean) => {
+      const status = async (): Promise<PublishResult> => ({ state: "failed", retryable: true, message: "x", publishRef: "old", ...(restart ? { restart } : {}) });
+      const { d, saved } = deps([], { tiktok: pub("tiktok", status, status) }, { listProcessing: async () => [post({ id: "a", platform: "tiktok", status: "processing", publish_ref: "old" })] });
+      await checkProcessing(d);
+      return saved.a![0]!;
+    };
+    const next = new Date(NOW + 5 * 60_000).toISOString();
+    expect(await run(true)).toMatchObject({ status: "failed", publish_ref: null, next_attempt_at: next });
+    expect(await run(false)).toEqual({ next_attempt_at: next });
   });
 });

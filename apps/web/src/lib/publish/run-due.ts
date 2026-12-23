@@ -296,8 +296,14 @@ export async function checkProcessing(deps: RunDeps, limit = 20): Promise<{ chec
       if (r.state === "processing" && deps.now() - started > PROCESSING_TIMEOUT_MS)
         r = { state: "failed", retryable: false, message: "Nền tảng xử lý video quá lâu. Hãy kiểm tra trên ứng dụng của nền tảng.", publishRef: post.publish_ref };
       // Lỗi khi kiểm trạng thái không làm mất lượt thử đăng.
-      if (r.state === "failed" && r.retryable) {
+      if (r.state === "failed" && r.retryable && !r.restart) {
         await deps.save(post.id, { next_attempt_at: iso(deps.now() + 5 * 60_000) });
+        continue;
+      }
+      // Nền tảng đã bỏ phiên cũ (chưa đăng): bỏ mã phiên để lần thử lại gửi từ đầu.
+      if (r.state === "failed" && r.restart) {
+        await deps.save(post.id, { ...patchFor(r, post.attempts, deps.now()), publish_ref: null });
+        out.failed++;
         continue;
       }
       const patch = patchFor(r, MAX_ATTEMPTS, deps.now());
