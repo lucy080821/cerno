@@ -30,6 +30,6 @@ export const site = {
     infoEmail: "info@cerno.cloud",
     /** Số điện thoại liên hệ (tuỳ chọn): chỉ hiện khi đã đặt NEXT_PUBLIC_OPERATOR_PHONE. */
     phone: (process.env.NEXT_PUBLIC_OPERATOR_PHONE || "").trim(),
-    updated: "22/12/2026",
+    updated: "23/12/2026",
   },
 };

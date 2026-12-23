@@ -190,7 +190,6 @@ export const EN_SHELL: Dict = {
   "Tài khoản đã về gói Miễn phí. Gia hạn để dùng lại hạn mức cũ.": "Your account is back on the Free plan. Renew to get your previous limits back.",
   "Đợt dùng thử kết thúc hết ngày {0}": "The free trial ends at the end of {0}",
   "Sau đó tài khoản dùng hạn mức gói Miễn phí. Nâng gói để giữ hạn mức hiện tại.": "After that your account uses the Free plan limits. Upgrade to keep your current limits.",
-  "Gói Trả phí dùng tới ngày {0}.": "Your Paid plan is active until {0}.",
   "Đã hết phút nghe lời thoại của tháng": "You have used all of this month's speech minutes",
   "Đã dùng {0}% phút nghe lời thoại của tháng": "You have used {0}% of this month's speech minutes",
   "Nâng gói hoặc gắn key ElevenLabs riêng để dùng tiếp.": "Upgrade or add your own ElevenLabs key to keep using it.",
@@ -222,4 +221,7 @@ export const EN_SHELL: Dict = {
   "Bài lỗi, bài đã lên và tin từ Cerno đều nằm ở đây.": "Failed posts, published posts and news from Cerno all show up here.",
   "Đợt dùng thử đã kết thúc ngày {0}": "The free trial ended on {0}",
   "Tài khoản đã về gói Miễn phí, video và ảnh trong thư viện vẫn còn nguyên. Nâng gói để dùng lại hạn mức cũ.": "Your account is back on the Free plan. The videos and images in your library are still there. Upgrade to get your previous limits back.",
+  "Cảm ơn bạn đã ủng hộ Cerno": "Thank you for supporting Cerno",
+  "Thanh toán đã thành công. Chúng tôi thật sự biết ơn vì bạn đã tin tưởng và dành sự ủng hộ này cho Cerno, và sẽ cố gắng hết sức để xứng đáng với điều đó.": "Your payment went through. We are truly grateful for your trust and your support of Cerno, and we will do our very best to deserve it.",
+  "Thanh toán đã thành công. Chúng tôi thật sự biết ơn vì bạn đã tin tưởng và dành sự ủng hộ này cho Cerno, và sẽ cố gắng hết sức để xứng đáng với điều đó. Gói Trả phí của bạn dùng tới ngày {0}.": "Your payment went through. We are truly grateful for your trust and your support of Cerno, and we will do our very best to deserve it. Your Paid plan is active until {0}.",
 };

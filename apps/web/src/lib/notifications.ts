@@ -206,7 +206,7 @@ export function autoNotices(d: NoticeData, now = new Date()): Notice[] {
   // Người đăng ký sau khi đợt đã hết thì chưa từng dùng thử: không báo.
   if (trialLeft !== null && trialLeft < 0 && trialLeft > -TRIAL_ENDED_DAYS * DAY && d.joinedAt && Date.parse(d.joinedAt) <= Date.parse(d.trialEnds!))
     out.push({ key: `trial-ended:${vnDay(d.trialEnds!)}`, kind: "alert", title: `Đợt dùng thử đã kết thúc ngày ${vnDate(d.trialEnds!)}`, body: "Tài khoản đã về gói Miễn phí, video và ảnh trong thư viện vẫn còn nguyên. Nâng gói để dùng lại hạn mức cũ.", link: "/upgrade", at: d.trialEnds });
-  if (d.payment) out.push({ key: `paid:${d.payment.id}`, kind: "info", title: "Thanh toán thành công", body: d.payment.until ? `Gói Trả phí dùng tới ngày ${vnDate(d.payment.until)}.` : "", link: null, at: d.payment.paid_at });
+  if (d.payment) out.push({ key: `paid:${d.payment.id}`, kind: "info", title: "Cảm ơn bạn đã ủng hộ Cerno", body: d.payment.until ? `Thanh toán đã thành công. Chúng tôi thật sự biết ơn vì bạn đã tin tưởng và dành sự ủng hộ này cho Cerno, và sẽ cố gắng hết sức để xứng đáng với điều đó. Gói Trả phí của bạn dùng tới ngày ${vnDate(d.payment.until)}.` : "Thanh toán đã thành công. Chúng tôi thật sự biết ơn vì bạn đã tin tưởng và dành sự ủng hộ này cho Cerno, và sẽ cố gắng hết sức để xứng đáng với điều đó.", link: null, at: d.payment.paid_at });
   const stt = levelOf(d.sttPercent, [100, 80]);
   if (stt) out.push({ key: `stt:${stt}:${vnDay(now).slice(0, 7)}`, kind: "alert", title: stt === 100 ? "Đã hết phút nghe lời thoại của tháng" : `Đã dùng ${d.sttPercent}% phút nghe lời thoại của tháng`, body: "Nâng gói hoặc gắn key ElevenLabs riêng để dùng tiếp.", link: "/upgrade", at: null });
   const level = levelOf(d.storagePercent, [95, 80]);

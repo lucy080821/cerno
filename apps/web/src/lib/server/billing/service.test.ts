@@ -8,7 +8,7 @@ vi.mock("./payos", () => ({
   PayosError: class extends Error {},
   createPaymentLink: vi.fn(async (_c: unknown, r: { orderCode: number }) => ({ checkoutUrl: `https://pay.example/${r.orderCode}` })),
 }));
-const { handleWebhook, runBillingJobs } = await import("./service");
+const { handleWebhook, runBillingJobs, sendThanks } = await import("./service");
 const { reminderMail } = await import("./reminder-mail");
 
 const CFG = { clientId: "c", apiKey: "k", checksumKey: "checksum-test" };
@@ -43,7 +43,7 @@ describe("webhook PayOS", () => {
   it("đã trả thành công thì gọi pay_order đúng số tiền và mã đơn", async () => {
     const { admin, rpc } = fakeAdmin(true);
     const r = await handleWebhook(admin, body({ orderCode: 111222333, amount: 199000, reference: "FT1" }), CFG);
-    expect(r).toEqual({ ok: true, activated: true });
+    expect(r).toEqual({ ok: true, activated: true, paid: { workspaceId: "ws-1", orderCode: 111222333, amount: 199000 } });
     expect(rpc).toHaveBeenCalledWith("pay_order", { p_order: 111222333, p_amount: 199000, p_ref: "FT1" });
   });
 
@@ -64,6 +64,34 @@ describe("webhook PayOS", () => {
     const { admin } = fakeAdmin(true);
     expect(await handleWebhook(admin, { foo: 1 }, CFG)).toEqual({ ok: false, reason: "bad_body" });
     expect(await handleWebhook(admin, null, CFG)).toEqual({ ok: false, reason: "bad_body" });
+  });
+});
+
+describe("thư cảm ơn sau khi thanh toán", () => {
+  const paid = { workspaceId: "w1", orderCode: 111222333, amount: 199000 };
+  const admin = (email: string | null) => {
+    const q: Record<string, unknown> = { maybeSingle: async () => ({ data: { owner_id: "u1", plan_until: "2027-01-22T18:00:00Z" } }) };
+    q.select = q.eq = () => q;
+    return { from: () => q, auth: { admin: { getUserById: async () => ({ data: { user: { email, user_metadata: { full_name: "Lan <b>" } } } }) } } } as never;
+  };
+  const send = (results: boolean[]) => vi.fn(async (_m: { to: string; text: string; html: string }) => ({ ok: results.shift() ?? false }));
+
+  it("gửi chủ workspace, có tên, hạn mới theo giờ VN, số tiền, mã đơn", async () => {
+    const sendMail = send([true]);
+    expect(await sendThanks({ admin: admin("o@example.com"), paid, origin: "https://cerno.cloud", sendMail })).toBe(true);
+    const m = sendMail.mock.calls[0]![0];
+    expect(m.to).toBe("o@example.com");
+    for (const s of ["Chào Lan", "23/01/2027", "199.000đ", "111222333", "ENGLISH VERSION"]) expect(m.text).toContain(s);
+    expect(m.html).not.toContain("<b>");
+  });
+  it("gửi hỏng thì thử lại, tối đa 3 lần, không ném lỗi", async () => {
+    const twice = send([false, true]);
+    expect(await sendThanks({ admin: admin("o@example.com"), paid, origin: "x", sendMail: twice, retryMs: 0 })).toBe(true);
+    expect(twice).toHaveBeenCalledTimes(2);
+    const never = send([]);
+    expect(await sendThanks({ admin: admin("o@example.com"), paid, origin: "x", sendMail: never, retryMs: 0 })).toBe(false);
+    expect(never).toHaveBeenCalledTimes(3);
+    expect(await sendThanks({ admin: admin(null), paid, origin: "x", sendMail: never, retryMs: 0 })).toBe(false);
   });
 });
 

@@ -4,6 +4,8 @@ import { PLAN_PRICE } from "@/lib/limits";
 import { verifySignature } from "@/lib/billing/payos-core";
 import { createPaymentLink, payosConfig, PayosError, type PayosConfig } from "./payos";
 import { reminderMail } from "./reminder-mail";
+import type { MailMessage } from "@/lib/server/mail";
+import { thanksMail } from "@/lib/server/mail/thanks-mail";
 
 /** Một tháng Trả phí. Đổi giá ở lib/limits.ts (PLAN_PRICE), không hard-code ở đây. */
 export const BILLING_MONTHS = 1;
@@ -62,7 +64,13 @@ export async function startCheckout(args: { admin: SupabaseClient; workspaceId: 
   }
 }
 
-export type WebhookResult = { ok: true; activated: boolean; ping?: true } | { ok: false; reason: "bad_signature" | "bad_body" };
+export interface PaidOrder {
+  workspaceId: string;
+  orderCode: number;
+  amount: number;
+}
+/** `paid` chỉ có ở lần gọi thật sự kích hoạt đơn, nên thư cảm ơn không gửi trùng khi PayOS gọi lại. */
+export type WebhookResult = { ok: true; activated: boolean; paid?: PaidOrder; ping?: true } | { ok: false; reason: "bad_signature" | "bad_body" };
 
 /**
  * Webhook PayOS: kiểm chữ ký, chỉ xử lý khi đã trả thành công, và kích hoạt gói qua hàm SQL `pay_order` (chạy đúng một lần).
@@ -88,7 +96,35 @@ export async function handleWebhook(admin: SupabaseClient, body: unknown, cfg: P
     console.error("[billing] pay_order failed", error.message);
     throw new BillingError("Không ghi được thanh toán.", 500, "db");
   }
-  return { ok: true, activated: !!data };
+  return data ? { ok: true, activated: true, paid: { workspaceId: data as string, orderCode, amount } } : { ok: true, activated: false };
+}
+
+const MAIL_TRIES = 3;
+
+/** Thư cảm ơn chủ workspace sau khi đơn được kích hoạt. Không ném lỗi: tiền đã nhận, gói đã mở, thư hỏng thì chỉ ghi log (chuông vẫn có lời cảm ơn). */
+export async function sendThanks(args: {
+  admin: SupabaseClient;
+  paid: PaidOrder;
+  origin: string;
+  sendMail: (m: MailMessage) => Promise<{ ok: boolean }>;
+  retryMs?: number;
+}): Promise<boolean> {
+  try {
+    const { data: w } = await args.admin.from("workspaces").select("owner_id, plan_until").eq("id", args.paid.workspaceId).maybeSingle();
+    const { data: owner } = w ? await args.admin.auth.admin.getUserById(w.owner_id as string) : { data: null };
+    if (!w || !owner?.user?.email) throw new Error("no owner email");
+    const name = owner.user.user_metadata?.full_name ?? owner.user.user_metadata?.name;
+    const mail = thanksMail(owner.user.email, { name: typeof name === "string" ? name : null, amount: args.paid.amount, orderCode: args.paid.orderCode, until: w.plan_until as string | null }, args.origin);
+    // shortcut: thử lại trong bộ nhớ, tiến trình khởi động lại giữa chừng thì mất thư; cần hàng đợi trong DB nếu chuyện đó hay xảy ra.
+    for (let i = 1; i <= MAIL_TRIES; i++) {
+      if ((await args.sendMail(mail)).ok) return true;
+      if (i < MAIL_TRIES) await new Promise((r) => setTimeout(r, (args.retryMs ?? 20_000) * i));
+    }
+    throw new Error("mail failed");
+  } catch (e) {
+    console.error("[billing] thanks mail", args.paid.orderCode, e instanceof Error ? e.message : "error");
+    return false;
+  }
 }
 
 export interface BillingJobs {
