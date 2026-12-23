@@ -196,9 +196,10 @@ export type YoutubeOptions = z.infer<typeof YoutubeOptions>;
 export const TiktokOptions = z.object({
   /** KHÔNG có mặc định: người dùng phải tự chọn (yêu cầu của TikTok). */
   privacy_level: z.enum(TIKTOK_PRIVACY).optional(),
-  disable_comment: z.boolean().default(false),
-  disable_duet: z.boolean().default(false),
-  disable_stitch: z.boolean().default(false),
+  /** Tắt sẵn cả ba: TikTok yêu cầu người dùng tự bật từng mục. */
+  disable_comment: z.boolean().default(true),
+  disable_duet: z.boolean().default(true),
+  disable_stitch: z.boolean().default(true),
   /** Khai báo nội dung thương mại: quảng cáo cho đối tác (nội dung có thương hiệu). */
   brand_content_toggle: z.boolean().default(false),
   /** Khai báo nội dung thương mại: quảng bá hàng/doanh nghiệp của chính mình. */

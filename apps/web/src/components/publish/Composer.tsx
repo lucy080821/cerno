@@ -67,6 +67,8 @@ export interface Draft {
   time: string;
 }
 
+const TT_COMMERCIAL_HINT = "Bạn cần cho biết nội dung quảng bá cho chính bạn, cho bên thứ ba, hay cả hai.";
+
 const emptyDraft = (p: Platform, accounts: AccountItem[]): Draft => ({
   enabled: true,
   connectionId: accounts.find((a) => a.platform === p && a.status === "active")?.id ?? null,
@@ -77,7 +79,7 @@ const emptyDraft = (p: Platform, accounts: AccountItem[]): Draft => ({
     p === "youtube"
       ? { privacy: "public", categoryId: "22", madeForKids: false, tags: [] }
       : p === "tiktok"
-        ? { disable_comment: false, disable_duet: false, disable_stitch: false, brand_content_toggle: false, brand_organic_toggle: false }
+        ? { disable_comment: true, disable_duet: true, disable_stitch: true, brand_content_toggle: false, brand_organic_toggle: false }
         : p === "linkedin"
           ? { visibility: "PUBLIC" }
           : {},
@@ -312,6 +314,10 @@ export function Composer({
   const liAccount = accounts.find((a) => a.id === drafts.linkedin.connectionId);
   const liAt = vnLocalToIso(sameTime ? time : drafts.linkedin.time || time);
   const liExpiring = live.includes("linkedin") && !!liAccount?.reconnectBy && !!liAt && Date.parse(liAt) >= Date.parse(liAccount.reconnectBy);
+
+  /** TikTok yêu cầu khoá nút đăng khi đã bật khai báo thương mại mà chưa chọn loại. */
+  const tto = drafts.tiktok.options;
+  const commercialMissing = live.includes("tiktok") && tto.__commercial === true && !tto.brand_content_toggle && !tto.brand_organic_toggle;
 
   async function save(mode: "draft" | "schedule" | "now") {
     setMsg(null);
@@ -709,8 +715,8 @@ export function Composer({
           <span className={`${s.small} ${s.muted}`}>Giờ Việt Nam</span>
           <span className={s.spacer} />
           <button className={s.btn} onClick={() => save("draft")} disabled={!!busy}>{busy === "draft" ? <><Spinner size={12} inline />Đang lưu…</> : "Lưu nháp"}</button>
-          <button className={s.btn} onClick={() => save("schedule")} disabled={!!busy || live.length === 0}>{busy === "schedule" ? <><Spinner size={12} inline />Đang lưu…</> : "Lên lịch"}</button>
-          <button className={`${s.btn} ${s.primary}`} onClick={() => save("now")} disabled={!!busy || live.length === 0}>
+          <button className={s.btn} onClick={() => save("schedule")} title={commercialMissing ? TT_COMMERCIAL_HINT : undefined} disabled={!!busy || live.length === 0 || commercialMissing}>{busy === "schedule" ? <><Spinner size={12} inline />Đang lưu…</> : "Lên lịch"}</button>
+          <button className={`${s.btn} ${s.primary}`} onClick={() => save("now")} title={commercialMissing ? TT_COMMERCIAL_HINT : undefined} disabled={!!busy || live.length === 0 || commercialMissing}>
             {busy === "now" ? <><Spinner size={12} inline />Đang đăng…</> : live.length === plats.length && plats.length > 1 ? "Đăng lên tất cả ngay" : `Đăng ngay (${live.length})`}
           </button>
         </div>
@@ -871,24 +877,18 @@ function TiktokOptionsForm({
       <div className={s.field}>
         <span className={s.label}>{image ? "Ai được xem bài này" : "Ai được xem video này"}</span>
         {info ? (
-          <div className={s.chips}>
+          <select className={s.select} aria-label="Ai được xem" value={privacy ?? ""} onChange={(e) => onChange({ privacy_level: e.target.value || undefined })}>
+            <option value="">Chọn ai được xem…</option>
             {info.privacyOptions.map((p) => (
-              <button
-                key={p}
-                type="button"
-                className={s.chip}
-                aria-pressed={privacy === p}
-                disabled={p === "SELF_ONLY" && branded}
-                title={p === "SELF_ONLY" && branded ? "Nội dung có thương hiệu không thể để riêng tư" : undefined}
-                onClick={() => onChange({ privacy_level: p })}
-              >
+              <option key={p} value={p} disabled={p === "SELF_ONLY" && branded} title={p === "SELF_ONLY" && branded ? "Nội dung có thương hiệu không thể để riêng tư" : undefined}>
                 {TIKTOK_PRIVACY_LABEL[p]}
-              </button>
+              </option>
             ))}
-          </div>
+          </select>
         ) : (
           <span className={s.muted}>Chọn tài khoản TikTok để xem các lựa chọn.</span>
         )}
+        {branded && <span className={`${s.small} ${s.muted}`}>Nội dung có thương hiệu không thể để riêng tư</span>}
         {info && info.privacyOptions.length === 1 && info.privacyOptions[0] === "SELF_ONLY" && (
           <span className={`${s.small} ${s.muted}`}>App Cerno chưa được TikTok duyệt nên hiện chỉ đăng được ở chế độ Chỉ mình tôi. Sau khi đăng, bạn có thể đổi quyền xem trong app TikTok.</span>
         )}
@@ -905,7 +905,7 @@ function TiktokOptionsForm({
           )
             .filter(([k]) => !image || k === "disable_comment").map(([k, label, off]) => (
             <label key={k} className={s.check} title={off ? "Tài khoản TikTok đã tắt tính năng này" : undefined}>
-              <input type="checkbox" disabled={!!off} checked={!off && options[k] !== true} onChange={(e) => onChange({ [k]: !e.target.checked })} />
+              <input type="checkbox" disabled={!!off} checked={!off && options[k] === false} onChange={(e) => onChange({ [k]: !e.target.checked })} />
               <span>{label}</span>
             </label>
           ))}
@@ -928,7 +928,7 @@ function TiktokOptionsForm({
           <div className={s.form} style={{ paddingLeft: 24 }}>
             <label className={s.check}>
               <input type="checkbox" checked={options.brand_organic_toggle === true} onChange={(e) => onChange({ brand_organic_toggle: e.target.checked })} />
-              <span>{image ? "Thương hiệu của bạn: bài sẽ có nhãn \"Nội dung quảng cáo\"." : "Thương hiệu của bạn: video sẽ có nhãn \"Nội dung quảng cáo\"."}</span>
+              <span>Thương hiệu của bạn</span>
             </label>
             <label className={s.check}>
               <input
@@ -936,8 +936,15 @@ function TiktokOptionsForm({
                 checked={branded}
                 onChange={(e) => onChange(e.target.checked && privacy === "SELF_ONLY" ? { brand_content_toggle: true, privacy_level: undefined } : { brand_content_toggle: e.target.checked })}
               />
-              <span>{image ? "Nội dung có thương hiệu (hợp tác với đối tác): bài sẽ có nhãn \"Hợp tác trả phí\"." : "Nội dung có thương hiệu (hợp tác với đối tác): video sẽ có nhãn \"Hợp tác trả phí\"."}</span>
+              <span>Nội dung có thương hiệu (hợp tác với đối tác)</span>
             </label>
+            {branded ? (
+              <span className={`${s.small} ${s.muted}`}>{image ? "Ảnh của bạn sẽ có nhãn \"Hợp tác trả phí\"." : "Video của bạn sẽ có nhãn \"Hợp tác trả phí\"."}</span>
+            ) : options.brand_organic_toggle === true ? (
+              <span className={`${s.small} ${s.muted}`}>{image ? "Ảnh của bạn sẽ có nhãn \"Nội dung quảng cáo\"." : "Video của bạn sẽ có nhãn \"Nội dung quảng cáo\"."}</span>
+            ) : (
+              <span className={`${s.small} ${s.muted}`}>{TT_COMMERCIAL_HINT}</span>
+            )}
           </div>
         )}
       </div>
