@@ -163,7 +163,7 @@ export interface NoticeData {
   /** Gói Trả phí đã hết hạn từ ngày này (30 ngày gần nhất). */
   planExpired: string | null;
   payment: { id: string; paid_at: string; until: string | null } | null;
-  /** Ngày cuối (yyyy-mm-dd) của đợt dùng thử chung, chỉ khi sắp hết và người này chưa mua gói. */
+  /** Lúc đợt dùng thử chung kết thúc (cả sắp tới lẫn đã qua); null nếu đang tắt hoặc người này đã mua gói. */
   trialEnds: string | null;
   /** Ngày tạo tài khoản. */
   joinedAt: string | null;
@@ -172,6 +172,9 @@ export interface NoticeData {
 }
 
 const DAILY_DAYS = 7;
+const TRIAL_REMIND_DAYS = 3;
+/** Dùng thử đã hết thì báo trong bấy nhiêu ngày. */
+const TRIAL_ENDED_DAYS = 14;
 /** Tin chào mừng (kèm quick tour) chỉ hiện với tài khoản mới tạo trong bấy nhiêu ngày. */
 const WELCOME_DAYS = 14;
 export const VIEW_LEVELS = [1_000_000, 100_000, 10_000, 1_000];
@@ -196,7 +199,13 @@ export function autoNotices(d: NoticeData, now = new Date()): Notice[] {
     out.push({ key: "welcome", kind: "info", title: "Cảm ơn bạn đã chọn Cerno", body: "Chúng tôi rất biết ơn vì bạn đã tin tưởng gửi video và hình ảnh của mình ở đây. Mong Cerno giúp bạn làm nội dung nhẹ nhàng hơn mỗi ngày.\n\nBạn có muốn xem nhanh các nút chính không? Chỉ mất khoảng 1 phút.", link: TOUR_HREF, at: d.joinedAt });
   if (d.planUntil) out.push({ key: `plan:${d.planUntil}`, kind: "alert", title: `Gói Trả phí hết hạn ngày ${vnDate(d.planUntil)}`, body: "Gia hạn để giữ hạn mức hiện tại.", link: "/upgrade", at: null });
   if (d.planExpired) out.push({ key: `expired:${d.planExpired}`, kind: "alert", title: `Gói Trả phí đã hết hạn ngày ${vnDate(d.planExpired)}`, body: "Tài khoản đã về gói Miễn phí. Gia hạn để dùng lại hạn mức cũ.", link: "/upgrade", at: d.planExpired });
-  if (d.trialEnds) out.push({ key: `trial:${d.trialEnds}`, kind: "alert", title: `Đợt dùng thử kết thúc hết ngày ${dmy(d.trialEnds)}`, body: "Sau đó tài khoản dùng hạn mức gói Miễn phí. Nâng gói để giữ hạn mức hiện tại.", link: "/upgrade", at: null });
+  // Khoá theo ngày kết thúc: admin đổi ngày thì tin cũ tự mất, tới hạn mới thì nhắc lại.
+  const trialLeft = d.trialEnds ? Date.parse(d.trialEnds) - now.getTime() : null;
+  if (trialLeft !== null && trialLeft >= 0 && trialLeft < (TRIAL_REMIND_DAYS + 1) * DAY)
+    out.push({ key: `trial:${vnDay(d.trialEnds!)}`, kind: "alert", title: `Đợt dùng thử kết thúc hết ngày ${vnDate(d.trialEnds!)}`, body: "Sau đó tài khoản dùng hạn mức gói Miễn phí. Nâng gói để giữ hạn mức hiện tại.", link: "/upgrade", at: null });
+  // Người đăng ký sau khi đợt đã hết thì chưa từng dùng thử: không báo.
+  if (trialLeft !== null && trialLeft < 0 && trialLeft > -TRIAL_ENDED_DAYS * DAY && d.joinedAt && Date.parse(d.joinedAt) <= Date.parse(d.trialEnds!))
+    out.push({ key: `trial-ended:${vnDay(d.trialEnds!)}`, kind: "alert", title: `Đợt dùng thử đã kết thúc ngày ${vnDate(d.trialEnds!)}`, body: "Tài khoản đã về gói Miễn phí, video và ảnh trong thư viện vẫn còn nguyên. Nâng gói để dùng lại hạn mức cũ.", link: "/upgrade", at: d.trialEnds });
   if (d.payment) out.push({ key: `paid:${d.payment.id}`, kind: "info", title: "Thanh toán thành công", body: d.payment.until ? `Gói Trả phí dùng tới ngày ${vnDate(d.payment.until)}.` : "", link: null, at: d.payment.paid_at });
   const stt = levelOf(d.sttPercent, [100, 80]);
   if (stt) out.push({ key: `stt:${stt}:${vnDay(now).slice(0, 7)}`, kind: "alert", title: stt === 100 ? "Đã hết phút nghe lời thoại của tháng" : `Đã dùng ${d.sttPercent}% phút nghe lời thoại của tháng`, body: "Nâng gói hoặc gắn key ElevenLabs riêng để dùng tiếp.", link: "/upgrade", at: null });

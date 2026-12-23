@@ -1,10 +1,9 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { TRIAL_KEY, trialDaysLeft } from "@/lib/admin/trial";
 import { PLAN_LIMITS } from "@/lib/limits";
 import { VIEW_LEVELS, autoNotices, sortNotices, type AnnouncementRow, type NoticeData, type NotificationItem } from "@/lib/notifications";
 import { getProvider } from "@/lib/oauth/registry";
-import { CHANNEL_PROVIDERS } from "@/lib/plan";
+import { CHANNEL_PROVIDERS, trialUntil } from "@/lib/plan";
 import { REMIND_DAYS } from "@/lib/server/billing/service";
 import { planForWorkspace } from "@/lib/server/plan";
 import { EXPIRY_NOTICE_DAYS } from "@/lib/server/publish/notices";
@@ -62,8 +61,6 @@ async function noticeData(admin: SupabaseClient, userId: string, ws: string): Pr
   const until = (w.data?.plan_until as string | null | undefined) ?? null;
   const untilMs = until ? Date.parse(until) : NaN;
   const bought = w.data?.plan === "paid" && (!until || untilMs > now);
-  const trial = process.env[TRIAL_KEY];
-  const trialLeft = trialDaysLeft(trial);
   const sttPercent = stt === null ? null : Math.floor((stt / PLAN_LIMITS[plan].sttMinutes) * 100);
   return {
     failed: (failed.data ?? []) as unknown as NoticeData["failed"],
@@ -78,6 +75,6 @@ async function noticeData(admin: SupabaseClient, userId: string, ws: string): Pr
     planUntil: owner && bought && untilMs <= now + REMIND_DAYS * DAY ? until : null,
     planExpired: owner && untilMs <= now && untilMs > now - 30 * DAY ? until : null,
     payment: owner && pay.data ? { id: pay.data.id as string, paid_at: pay.data.paid_at as string, until } : null,
-    trialEnds: w.data && !bought && trialLeft !== null && trialLeft <= REMIND_DAYS ? trial!.trim() : null,
+    trialEnds: w.data && !bought ? (trialUntil()?.toISOString() ?? null) : null,
   };
 }

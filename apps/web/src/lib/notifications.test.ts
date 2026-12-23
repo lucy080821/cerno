@@ -68,11 +68,21 @@ describe("autoNotices", () => {
   });
   it("gói, dùng thử, phút nghe, AI lỗi", () => {
     const list = run({
-      planExpired: "2026-12-20T00:00:00Z", trialEnds: "2026-12-31", payment: { id: "x", paid_at: "2026-12-19T00:00:00Z", until: "2027-01-19T00:00:00Z" }, sttPercent: 100,
+      planExpired: "2026-12-20T00:00:00Z", trialEnds: "2026-12-26T16:59:59Z", payment: { id: "x", paid_at: "2026-12-19T00:00:00Z", until: "2027-01-19T00:00:00Z" }, sttPercent: 100,
       analysisFailed: [{ id: "v", title: "Clip", kind: "image", analysis_error: "Hỏng", analysis_started_at: "2026-12-18T00:00:00Z" }],
     });
-    expect(list.map((i) => i.key)).toEqual(["trial:2026-12-31", "stt:100:2026-12", "expired:2026-12-20T00:00:00Z", "paid:x", "ai:v:2026-12-18T00:00:00Z"]);
+    expect(list.map((i) => i.key)).toEqual(["trial:2026-12-26", "stt:100:2026-12", "expired:2026-12-20T00:00:00Z", "paid:x", "ai:v:2026-12-18T00:00:00Z"]);
     expect(list[4]!.link).toBe("/publish?tab=images&video=v");
+  });
+  it("dùng thử: nhắc trước 3 ngày, báo khi đã hết, đổi ngày thì đổi theo", () => {
+    const joinedAt = "2026-11-01T00:00:00Z";
+    const keys = (trialEnds: string | null, joined = joinedAt) => run({ trialEnds, joinedAt: joined }).map((i) => i.key).filter((k) => k.startsWith("trial"));
+    expect(keys("2026-12-26T16:59:59Z")).toEqual(["trial:2026-12-26"]);
+    expect(keys("2026-12-27T16:59:59Z")).toEqual([]); // gia hạn thì tin cũ mất
+    expect(keys("2026-12-22T16:59:59Z")).toEqual(["trial-ended:2026-12-22"]);
+    expect(keys("2026-12-08T16:59:59Z")).toEqual([]);
+    expect(keys("2026-12-22T16:59:59Z", "2026-12-22T20:00:00Z")).toEqual([]); // đăng ký sau khi đã hết
+    expect(keys(null)).toEqual([]);
   });
   it("chào mừng chỉ dành cho tài khoản mới", () => {
     expect(run({ joinedAt: "2026-12-22T00:00:00Z" }).map((i) => [i.key, i.link])).toEqual([["welcome", "/publish?tour=1"]]);

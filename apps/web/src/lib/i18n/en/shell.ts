@@ -220,4 +220,6 @@ export const EN_SHELL: Dict = {
   "Hỏi bằng lời thường, ví dụ “tuần này có bài nào chưa đăng?”": "Ask in plain words, e.g. “which posts are still unpublished this week?”",
   "Đặt giọng văn thương hiệu và giờ đăng ưa thích để AI viết đúng ý bạn.": "Set your brand voice and preferred posting times so AI writes the way you like.",
   "Bài lỗi, bài đã lên và tin từ Cerno đều nằm ở đây.": "Failed posts, published posts and news from Cerno all show up here.",
+  "Đợt dùng thử đã kết thúc ngày {0}": "The free trial ended on {0}",
+  "Tài khoản đã về gói Miễn phí, video và ảnh trong thư viện vẫn còn nguyên. Nâng gói để dùng lại hạn mức cũ.": "Your account is back on the Free plan. The videos and images in your library are still there. Upgrade to get your previous limits back.",
 };
