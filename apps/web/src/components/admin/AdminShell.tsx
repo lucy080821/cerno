@@ -5,12 +5,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogoMark } from "@/components/Logo";
 import { createClient } from "@/lib/supabase/client";
-import { ROLE_LABEL, type AdminRole } from "@/lib/admin/roles";
+import { can, ROLE_LABEL, type AdminPermission, type AdminRole } from "@/lib/admin/roles";
 import { LangSwitch } from "@/components/i18n/LangSwitch";
 import { Icon } from "./icons";
 import s from "./admin.module.css";
+import q from "./sql.module.css";
 
-const GROUPS: { label: string; items: { href: string; label: string; icon: string }[] }[] = [
+const GROUPS: { label: string; items: { href: string; label: string; icon: string; perm?: AdminPermission }[] }[] = [
   {
     label: "Giám sát",
     items: [
@@ -20,6 +21,7 @@ const GROUPS: { label: string; items: { href: string; label: string; icon: strin
       { href: "/admin/usage", label: "Sử dụng sản phẩm", icon: "pulse" },
       { href: "/admin/claude", label: "Claude API", icon: "spark" },
       { href: "/admin/infra", label: "Hạ tầng và chi phí", icon: "server" },
+      { href: "/admin/sql", label: "Truy vấn SQL", icon: "db", perm: "sql.run" },
     ],
   },
   {
@@ -52,6 +54,27 @@ export function AdminShell({ email, role, name, avatarUrl, children }: { email: 
     window.location.reload();
   };
   const on = (href: string) => (href === "/admin" ? path === "/admin" : path === href || path.startsWith(`${href}/`));
+  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => can(role, i.perm ?? "view")) })).filter((g) => g.items.length);
+  // Trình SQL phủ kín màn hình, luôn tối: thanh bên thu còn cột biểu tượng để nhường chỗ cho trình soạn.
+  if (path === "/admin/sql" && can(role, "sql.run")) {
+    return (
+      <div className={`${s.root} ${q.desk}`} data-theme="dark">
+        <div className={q.window}>
+          <nav className={q.rail} aria-label="Trang quản trị">
+            <LogoMark size={30} />
+            {groups.flatMap((g) => g.items).map((i) => (
+              <Link key={i.href} href={i.href} className={`${q.railBtn} ${on(i.href) ? q.railOn : ""}`} title={i.label} aria-label={i.label} aria-current={on(i.href) ? "page" : undefined}>
+                <Icon name={i.icon} />
+              </Link>
+            ))}
+            <span className={q.grow} />
+            <button type="button" className={q.railBtn} onClick={signOut} title="Đăng xuất" aria-label="Đăng xuất"><Icon name="out" /></button>
+          </nav>
+          {children}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className={s.root} data-theme={theme}>
       <div className={s.window}>
@@ -63,7 +86,7 @@ export function AdminShell({ email, role, name, avatarUrl, children }: { email: 
               <small>Quản trị</small>
             </div>
           </div>
-          {GROUPS.map((g) => (
+          {groups.map((g) => (
             <div key={g.label} style={{ display: "contents" }}>
               <div className={s.navLabel}>{g.label}</div>
               {g.items.map((i) => (

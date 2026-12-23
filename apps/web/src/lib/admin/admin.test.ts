@@ -31,6 +31,10 @@ describe("can", () => {
     expect(can("billing", "audit.view")).toBe(false);
     expect(can("auditor", "audit.view")).toBe(true);
     expect(can("auditor", "plan.edit")).toBe(false);
+    // Analyst chỉ có trình SQL: các trang khác hiện email và tên workspace.
+    expect(can("analyst", "sql.run")).toBe(true);
+    expect(can("analyst", "view")).toBe(false);
+    expect(can("admin", "sql.run")).toBe(false);
     expect(can(null, "view")).toBe(false);
   });
 });

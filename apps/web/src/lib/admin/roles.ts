@@ -5,12 +5,13 @@
  *  - support: xem + đổi gói workspace (hỗ trợ khách).
  *  - billing: xem + đổi gói (kế toán, đối soát thanh toán).
  *  - auditor: xem + xem nhật ký.
+ *  - analyst: chỉ dùng trình SQL trên dữ liệu đã che (schema `analytics`), KHÔNG xem các trang khác vì chúng hiện email và tên workspace.
  *  - viewer: chỉ xem.
  */
-export const ADMIN_ROLES = ["owner", "admin", "support", "billing", "auditor", "viewer"] as const;
+export const ADMIN_ROLES = ["owner", "admin", "support", "billing", "auditor", "analyst", "viewer"] as const;
 export type AdminRole = (typeof ADMIN_ROLES)[number];
 
-export type AdminPermission = "view" | "plan.edit" | "trial.edit" | "signup.edit" | "notify.edit" | "audit.view" | "team.manage";
+export type AdminPermission = "view" | "plan.edit" | "trial.edit" | "signup.edit" | "notify.edit" | "audit.view" | "team.manage" | "sql.run";
 
 const MATRIX: Record<AdminPermission, readonly AdminRole[]> = {
   view: ["owner", "admin", "support", "billing", "auditor", "viewer"],
@@ -20,9 +21,10 @@ const MATRIX: Record<AdminPermission, readonly AdminRole[]> = {
   "notify.edit": ["owner", "admin"],
   "audit.view": ["owner", "admin", "auditor"],
   "team.manage": ["owner"],
+  "sql.run": ["owner", "analyst"],
 };
 
-export const ROLE_LABEL: Record<AdminRole, string> = { owner: "Chủ sở hữu", admin: "Quản trị", support: "Hỗ trợ", billing: "Kế toán", auditor: "Kiểm toán", viewer: "Chỉ xem" };
+export const ROLE_LABEL: Record<AdminRole, string> = { owner: "Chủ sở hữu", admin: "Quản trị", support: "Hỗ trợ", billing: "Kế toán", auditor: "Kiểm toán", analyst: "Phân tích dữ liệu", viewer: "Chỉ xem" };
 
 export function isAdminRole(v: unknown): v is AdminRole {
   return typeof v === "string" && (ADMIN_ROLES as readonly string[]).includes(v);
