@@ -32,7 +32,7 @@ export function storageSource(admin: SupabaseClient, video: VideoRow, opts: { su
   const multi = isMultipart(path);
   const proxy = () => {
     try {
-      return mediaUrl(process.env.NEXT_PUBLIC_SITE_URL, path, mediaSecret(), Date.now(), multi ? size : undefined);
+      return mediaUrl(process.env.NEXT_PUBLIC_SITE_URL, path, mediaSecret(), Date.now(), size);
     } catch {
       return null;
     }

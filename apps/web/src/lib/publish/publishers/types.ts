@@ -55,7 +55,7 @@ export interface VideoSource {
   read(start: number, endExclusive: number): Promise<Uint8Array>;
   /**
    * Link công khai NẰM TRÊN TÊN MIỀN CỦA CERNO (proxy có chữ ký, hết hạn sau vài giờ) cho nền tảng chỉ nhận PULL_FROM_URL từ tên miền
-   * đã xác minh (bài ảnh TikTok). Không có (chưa cấu hình địa chỉ https của site) thì null.
+   * đã xác minh (TikTok). Không có (chưa cấu hình địa chỉ https của site) thì null.
    */
   publicUrl?(): Promise<string | null>;
 }

@@ -1,18 +1,18 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 /**
- * Mã cho link proxy ảnh `/api/publish/media/<mã>`: TikTok chỉ kéo ảnh (PULL_FROM_URL) từ tên miền đã xác minh, nên ảnh trong kho riêng
+ * Mã cho link proxy `/api/publish/media/<mã>`: TikTok chỉ kéo ảnh và video (PULL_FROM_URL) từ tên miền đã xác minh, nên file trong kho riêng
  * tư được đưa ra qua tên miền Cerno bằng link có chữ ký HMAC (khoá derive từ TOKEN_ENCRYPTION_KEY) và hết hạn sau `MEDIA_TTL_MS`.
- * Mã chỉ mở được đúng MỘT file ảnh JPEG (hoặc một video nhiều phần) trong bucket social-videos. Hàm thuần (trừ `mediaSecret` đọc khoá).
+ * Mã chỉ mở được đúng MỘT file ảnh JPEG hoặc video trong bucket social-videos. Hàm thuần (trừ `mediaSecret` đọc khoá).
  */
 export const MEDIA_TTL_MS = 3 * 3600_000;
 /** Đường dẫn ảnh trong bucket: `<workspace>/<id>.jpg` (ảnh gốc của thư viện ảnh) hoặc `<workspace>/<id>-<8 hex>.jpg` (ảnh đã sửa). */
 export const MEDIA_PATH_RE = /^[0-9a-f-]{36}\/[0-9a-f-]{36}(-[0-9a-f]{8})?\.jpg$/;
 /**
- * Video lưu nhiều phần (`lib/publish/parts.ts`): `<workspace>/<id>.<mp4|mov|webm>#p<N>`. Link proxy ghép các phần lại (có hỗ trợ Range)
- * để trình duyệt phát video và Facebook kéo file qua `file_url`. Mã của video mang theo tổng dung lượng `s`.
+ * Video một file `<workspace>/<id>.<mp4|mov|webm>`, bản có phụ đề `<id>-sub.mp4`, hoặc lưu nhiều phần `….mp4#p<N>` (`lib/publish/parts.ts`,
+ * link proxy ghép các phần lại, có hỗ trợ Range). Mã của video mang theo tổng dung lượng `s`.
  */
-export const MEDIA_VIDEO_RE = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(mp4|mov|webm)#p\d{1,3}$/;
+export const MEDIA_VIDEO_RE = /^[0-9a-f-]{36}\/[0-9a-f-]{36}(-sub)?\.(mp4|mov|webm)(#p\d{1,3})?$/;
 const allowed = (p: string) => MEDIA_PATH_RE.test(p) || MEDIA_VIDEO_RE.test(p);
 
 export function mediaSecret(env: Record<string, string | undefined> = process.env): Buffer {
@@ -37,7 +37,7 @@ export function verifyMediaToken(token: string | null | undefined, secret: Buffe
   return verifyMedia(token, secret, now)?.path ?? null;
 }
 
-/** Như `verifyMediaToken`, kèm dung lượng (chỉ có với video nhiều phần). */
+/** Như `verifyMediaToken`, kèm dung lượng (chỉ có với video). */
 export function verifyMedia(token: string | null | undefined, secret: Buffer, now = Date.now()): { path: string; size: number | null } | null {
   if (!token || token.length > 400 || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)) return null;
   const [body, sig] = token.split(".") as [string, string];

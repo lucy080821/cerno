@@ -33,12 +33,12 @@ describe("link proxy ảnh có chữ ký", () => {
   it("khoá sai độ dài → lỗi", () => {
     expect(() => mediaSecret({ TOKEN_ENCRYPTION_KEY: "abc" })).toThrow();
   });
-  it("video nhiều phần: mã mang dung lượng, sửa dung lượng thì hỏng chữ ký", () => {
+  it("video: mã mang dung lượng, sửa dung lượng thì hỏng chữ ký", () => {
     const vp = "11111111-1111-1111-1111-111111111111/22222222-2222-2222-2222-222222222222.mp4#p3";
     const t = createMediaToken(vp, secret, 0, 123456);
     expect(verifyMedia(t, secret, 0)).toEqual({ path: vp, size: 123456 });
     expect(() => createMediaToken(vp, secret, 0)).toThrow();
-    expect(() => createMediaToken(vp.replace("#p3", ""), secret, 0, 10)).toThrow();
+    for (const p of [vp.replace("#p3", ""), vp.replace(".mp4#p3", "-sub.mp4")]) expect(verifyMedia(createMediaToken(p, secret, 0, 10), secret, 0)).toEqual({ path: p, size: 10 });
     const [, sig] = t.split(".");
     const forged = Buffer.from(JSON.stringify({ p: vp, x: 9e12, s: 999999999 })).toString("base64url");
     expect(verifyMedia(`${forged}.${sig}`, secret, 0)).toBeNull();

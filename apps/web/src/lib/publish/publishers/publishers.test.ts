@@ -191,6 +191,15 @@ describe("TikTok", () => {
     expect(body.post_info).toMatchObject({ privacy_level: "SELF_ONLY", disable_comment: true, title: "Mô tả\n\n#review" });
     expect(calls[2]!.init?.method).toBe("PUT");
   });
+  it("có link công khai → PULL_FROM_URL, không PUT; TikTok không tải được thì thử lại từ đầu", async () => {
+    const { f, calls } = fake((url) => (url.includes("creator_info") ? info(["SELF_ONLY"]) : json({ data: { publish_id: "PID" }, error: { code: "ok" } })));
+    const url = "https://cerno.cloud/api/publish/media/a.b";
+    const r = await tiktokPublisher.publish({ post: tt({ privacy_level: "SELF_ONLY" }), video, accessToken: "t", file: { ...file(), publicUrl: async () => url }, env, f });
+    expect(r).toMatchObject({ state: "processing", publishRef: "PID" });
+    expect(calls).toHaveLength(2);
+    expect(JSON.parse(String(calls[1]!.init?.body)).source_info).toEqual({ source: "PULL_FROM_URL", video_url: url });
+    expect(ttStatus("PID", { status: "FAILED", fail_reason: "video_pull_failed" })).toMatchObject({ retryable: true, restart: true });
+  });
 });
 
 import { cleanTags } from "./youtube";

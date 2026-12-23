@@ -3,8 +3,8 @@ import { count, networkFail, rawErr, readJsonSafe, type Fetch, type PublishResul
 
 /**
  * TikTok Content Posting API, Direct Post: hỏi `creator_info` (quyền xem được phép, thời lượng tối đa, cờ tắt bình luận/duet/stitch)
- * → `video/init` với FILE_UPLOAD → PUT từng đoạn → theo dõi `status/fetch`. Không dùng PULL_FROM_URL vì link có chữ ký của Supabase không
- * thuộc tên miền đã xác minh với TikTok. App chưa audit: chỉ được `SELF_ONLY` và tài khoản phải để riêng tư.
+ * → `video/init` với PULL_FROM_URL (TikTok tự tải qua link proxy trên tên miền Cerno đã xác minh; hướng dẫn của TikTok yêu cầu vậy với file
+ * nằm trên máy chủ) → theo dõi `status/fetch`. Site không có địa chỉ https (chạy ở máy) thì FILE_UPLOAD, PUT từng đoạn. App chưa audit: chỉ được `SELF_ONLY` và tài khoản phải để riêng tư.
  */
 const API = "https://open.tiktokapis.com/v2";
 export const TT_CHUNK = 10 * 1024 * 1024;
@@ -36,6 +36,8 @@ export function ttFailure(status: number, code: string | undefined, message: str
       : { state: "failed", retryable: true, auth: true, message: "Phiên TikTok hết hạn, đang làm mới.", publishRef: ref };
   if (c === "unaudited_client_can_only_post_to_private_accounts")
     return { state: "failed", retryable: false, message: "App Cerno chưa được TikTok duyệt: chỉ đăng được khi tài khoản TikTok để RIÊNG TƯ và chọn quyền xem 'Chỉ mình tôi'." + raw, publishRef: ref };
+  if (c === "url_ownership_unverified")
+    return { state: "failed", retryable: false, message: "TikTok chưa xác minh tên miền của Cerno. Quản trị cần xác minh tên miền trong TikTok Developer." + raw, publishRef: ref };
   if (c === "privacy_level_option_mismatch")
     return { state: "failed", retryable: false, message: "Quyền xem đã chọn không còn hợp lệ với tài khoản TikTok này. Hãy chọn lại." + raw, publishRef: ref };
   if (c === "spam_risk_too_many_posts" || c === "spam_risk_user_banned_from_posting")
@@ -126,8 +128,9 @@ export const tiktokPublisher: Publisher = {
       return { state: "failed", retryable: false, message: `Video dài ${Math.round(video.duration_sec)} giây, TikTok chỉ cho tài khoản này tối đa ${info.maxDurationSec} giây.` };
 
     const plan = planChunks(file.size);
+    const pullUrl = (await file.publicUrl?.().catch(() => null)) ?? null;
     let publishId: string;
-    let uploadUrl: string;
+    let uploadUrl: string | undefined;
     try {
       const { res, json } = await ttPost<{ publish_id?: string; upload_url?: string }>(
         `${API}/post/publish/video/init/`,
@@ -144,18 +147,20 @@ export const tiktokPublisher: Publisher = {
             brand_content_toggle: o.data.brand_content_toggle,
             brand_organic_toggle: o.data.brand_organic_toggle,
           },
-          source_info: { source: "FILE_UPLOAD", video_size: file.size, chunk_size: plan.chunkSize, total_chunk_count: plan.total },
+          source_info: pullUrl
+            ? { source: "PULL_FROM_URL", video_url: pullUrl }
+            : { source: "FILE_UPLOAD", video_size: file.size, chunk_size: plan.chunkSize, total_chunk_count: plan.total },
         },
         f,
       );
-      if (!res.ok || !ok(json) || !json?.data?.publish_id || !json.data.upload_url) return ttFailure(res.status, json?.error?.code, json?.error?.message);
+      if (!res.ok || !ok(json) || !json?.data?.publish_id || (!pullUrl && !json.data.upload_url)) return ttFailure(res.status, json?.error?.code, json?.error?.message);
       publishId = json.data.publish_id;
       uploadUrl = json.data.upload_url;
     } catch {
       return networkFail("TikTok");
     }
 
-    for (let i = 0; i < plan.total; i++) {
+    for (let i = 0; uploadUrl && i < plan.total; i++) {
       const start = i * plan.chunkSize;
       const end = i === plan.total - 1 ? file.size : start + plan.chunkSize;
       const chunk = await file.read(start, end);
@@ -247,11 +252,7 @@ async function publishPhoto(post: { title: string; caption: string; hashtags: st
       },
       f,
     );
-    if (!res.ok || !ok(json) || !json?.data?.publish_id) {
-      if (json?.error?.code === "url_ownership_unverified")
-        return { state: "failed", retryable: false, message: "TikTok chưa xác minh tên miền của Cerno cho bài ảnh. Quản trị cần xác minh tên miền trong TikTok Developer." };
-      return ttFailure(res.status, json?.error?.code, json?.error?.message);
-    }
+    if (!res.ok || !ok(json) || !json?.data?.publish_id) return ttFailure(res.status, json?.error?.code, json?.error?.message);
     return {
       state: "processing",
       publishRef: json.data.publish_id,
@@ -271,6 +272,8 @@ export function ttStatus(publishId: string, d: { status?: string; fail_reason?: 
     const url = postId !== undefined && username ? `https://www.tiktok.com/@${encodeURIComponent(username)}/video/${id}` : null;
     return { state: "published", remoteId: id, url, publishRef: publishId };
   }
+  if (s === "FAILED" && (d?.fail_reason === "video_pull_failed" || d?.fail_reason === "photo_pull_failed"))
+    return { state: "failed", retryable: true, restart: true, message: "TikTok không tải được file từ Cerno, sẽ thử lại.", publishRef: publishId };
   if (s === "FAILED") return { state: "failed", retryable: false, message: `TikTok không đăng được video${d?.fail_reason ? ` (${d.fail_reason})` : ""}.`, publishRef: publishId };
   return { state: "processing", publishRef: publishId };
 }

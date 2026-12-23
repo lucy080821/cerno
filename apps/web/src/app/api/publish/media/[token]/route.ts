@@ -17,8 +17,8 @@ const VIDEO_TYPE: Record<string, string> = { mp4: "video/mp4", mov: "video/quick
  * Proxy file trong kho riêng tư qua tên miền Cerno. KHÔNG cần đăng nhập: mã HMAC trên đường dẫn chỉ mở đúng một file và hết hạn sau vài
  * giờ (lib/publish/media-token.ts). Sai mã hay hết hạn đều trả 404.
  *  - Ảnh JPEG: cho nền tảng kéo ảnh từ link (TikTok photo mode chỉ nhận tên miền đã xác minh).
- *  - Video lưu nhiều phần (gói Free của Supabase chặn 50 MB/file): ghép các phần lại, hỗ trợ Range để trình duyệt tua được
- *    và để Facebook kéo file qua `file_url`.
+ *  - Video: cho TikTok kéo file từ link; video lưu nhiều phần (gói Free của Supabase chặn 50 MB/file) được ghép lại, hỗ trợ Range để
+ *    trình duyệt tua được và để Facebook kéo file qua `file_url`.
  */
 export async function GET(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;

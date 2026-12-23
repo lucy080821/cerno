@@ -143,9 +143,9 @@ export default function PrivacyPage() {
         <p>
           Ảnh trong thư viện ảnh được trình duyệt của bạn đổi sang JPEG (cạnh dài tối đa 1920 điểm ảnh) trước khi tải lên, nên thông tin
           kèm theo trong file gốc (như vị trí GPS, đời máy chụp) không được gửi lên Cerno. Việc sửa ảnh (cắt, xoay, chỉnh màu, bộ lọc, chèn
-          chữ) chạy hoàn toàn trong trình duyệt; Cerno chỉ lưu ảnh kết quả. Khi đăng ảnh lên TikTok, TikTok chỉ nhận ảnh qua đường link trên
-          tên miền đã xác minh, nên Cerno tạo một link riêng trên tên miền của Cerno, có chữ ký và tự hết hạn sau 3 giờ, chỉ mở được đúng ảnh
-          đó để TikTok tải về.
+          chữ) chạy hoàn toàn trong trình duyệt; Cerno chỉ lưu ảnh kết quả. Khi đăng ảnh hoặc video lên TikTok, TikTok tự tải file qua đường link trên
+          tên miền đã xác minh, nên Cerno tạo một link riêng trên tên miền của Cerno, có chữ ký và tự hết hạn sau 3 giờ, chỉ mở được đúng
+          file đó để TikTok tải về.
         </p>
         <p>
           Khi bạn kết nối Fanpage, kênh YouTube, tài khoản TikTok, Instagram hoặc LinkedIn, Cerno nhận quyền đăng bài thay bạn: với Facebook là quyền quản lý
