@@ -42,7 +42,8 @@ export interface AlertOptions {
   title?: string;
   message: ReactNode;
   okText?: string;
-  tone?: "default" | "danger";
+  /** "success" / "error": báo kết quả, hiện dấu tick xanh / dấu X đỏ. */
+  tone?: "default" | "danger" | "success" | "error";
 }
 
 export interface DialogApi {
@@ -114,6 +115,7 @@ function Modal({ item, onDone }: { item: Item; onDone: () => void }) {
 
   const danger = item.kind !== "prompt" && item.o.tone === "danger";
   const wide = item.kind === "confirm" && !!item.o.wide;
+  const result = item.kind === "alert" && (item.o.tone === "success" || item.o.tone === "error") ? item.o.tone : null;
 
   const finish = useCallback(
     (ok: boolean) => {
@@ -211,7 +213,12 @@ function Modal({ item, onDone }: { item: Item; onDone: () => void }) {
         </button>
         <form onSubmit={submit}>
           <div className={s.head}>
-            <span className={s.badge} aria-hidden>{danger ? "!" : wide ? "✦" : item.kind === "prompt" ? "✎" : item.kind === "alert" ? "i" : "?"}</span>
+            {result ? (
+              <svg className={`${s.result} ${result === "success" ? s.ok : s.fail}`} viewBox="0 0 52 52" width="72" height="72" fill="none" aria-hidden>
+                <circle cx="26" cy="26" r="23" />
+                <path d={result === "success" ? "M14 27l8 8 16-17" : "M18 18l16 16M34 18L18 34"} />
+              </svg>
+            ) : <span className={s.badge} aria-hidden>{danger ? "!" : wide ? "✦" : item.kind === "prompt" ? "✎" : item.kind === "alert" ? "i" : "?"}</span>}
             <h2 id="dlg-title" className={s.title}>{title}</h2>
           </div>
 

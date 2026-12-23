@@ -72,6 +72,20 @@
   color: var(--k-t-220-38-38-1000);
 }
 
+.result {
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ok {
+  stroke: var(--k-t-22-163-74-1000);
+}
+
+.fail {
+  stroke: var(--k-t-220-38-38-1000);
+}
+
 .title {
   margin: 0;
   font-size: 21px;

@@ -14,6 +14,7 @@ import {
   BETA_LOCKED,
   BETA_LOCK_NOTE,
   STATUS_LABEL,
+  splitPostError,
   isPlatformScheduled,
   postStatusLabel,
   TIKTOK_PRIVACY_LABEL,
@@ -345,11 +346,17 @@ export function Composer({
       if (mode === "now") {
         const mine = r.posts.filter((p) => live.includes(p.platform));
         const failed = mine.filter((p) => p.status === "failed");
-        setMsg(
-          failed.length
-            ? { text: failed.map((p) => `${label(p.platform)}: ${p.lastError ?? "lỗi"}`).join(" · "), tone: "err" }
-            : { text: mine.map((p) => `${label(p.platform)}: ${STATUS_LABEL[p.status]}`).join(" · "), tone: "ok" },
-        );
+        if (!mine.length) setMsg({ text: "Đã gửi nhưng chưa đọc được kết quả. Xem ở tab Trạng thái và số liệu.", tone: "warn" });
+        else
+          void dialog.alert({
+            tone: failed.length ? "error" : "success",
+            title: failed.length
+              ? failed.length === mine.length ? "Đăng bài không thành công" : "Một số nền tảng không đăng được"
+              : mine.every((p) => p.status === "published") ? "Đăng bài thành công" : "Đã gửi bài thành công",
+            message: mine.map((p) => (
+              <ResultLine key={p.id} name={label(p.platform)} text={p.status === "failed" ? p.lastError ?? STATUS_LABEL.failed : STATUS_LABEL[p.status]} note={p.status === "failed" ? null : p.notice} />
+            )),
+          });
       } else if (mode === "draft") setMsg({ text: "Đã lưu nháp.", tone: "ok" });
       else {
         // Lên lịch: YouTube/Facebook đã được tải lên và hẹn giờ ngay trên nền tảng (nếu được); còn lại Cerno tự đăng lúc tới giờ.
@@ -361,7 +368,7 @@ export function Composer({
           byCerno.length ? `${byCerno.map((p) => label(p.platform)).join(", ")}: Cerno sẽ tự đăng đúng giờ (thường lệch dưới 1 phút).` : "",
           ...mine.filter((p) => p.notice && !isPlatformScheduled(p)).map((p) => p.notice!),
         ].filter(Boolean);
-        setMsg({ text: parts.join(" ") || "Đã lên lịch.", tone: "ok" });
+        void dialog.alert({ tone: "success", title: "Đã lên lịch thành công", message: parts.map((t) => <ResultLine key={t} text={t} />) });
       }
     } catch (e) {
       // Tải lên lâu quá thì cổng/proxy cắt kết nối (502/504, không có JSON) dù máy chủ vẫn chạy tiếp và hẹn xong: đọc lại trạng thái thay vì báo lỗi.
@@ -370,7 +377,12 @@ export function Composer({
         if (r) setPosts(r.posts);
         await onSaved();
         setMsg({ text: "Máy chủ đang tải video lên nền tảng nên phản hồi chậm. Xem trạng thái ở tab Trạng thái và số liệu.", tone: "ok" });
-      } else setMsg({ text: e instanceof ApiError ? e.message : "Không lưu được.", tone: "err" });
+      } else
+        void dialog.alert({
+          tone: "error",
+          title: mode === "now" ? "Đăng bài không thành công" : mode === "schedule" ? "Lên lịch không thành công" : "Lưu nháp không thành công",
+          message: <ResultLine text={e instanceof ApiError ? e.message : "Không lưu được."} />,
+        });
     } finally {
       setBusy(null);
     }
@@ -712,6 +724,20 @@ export function Composer({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Một dòng trong hộp kết quả đăng bài; lỗi gốc của nền tảng để riêng (chữ chọn được) cho dễ tra cứu. */
+function ResultLine({ name, text, note }: { name?: string; text: string; note?: string | null }) {
+  const e = splitPostError(text);
+  return (
+    <div className={s.resultLine}>
+      {name && <strong>{name}</strong>}
+      <span>{e.text}</span>
+      {e.cause && <span>{e.cause}</span>}
+      {note && <span>{note}</span>}
+      {e.raw && <code data-i18n-skip>{e.raw}</code>}
     </div>
   );
 }

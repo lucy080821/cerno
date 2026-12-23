@@ -204,7 +204,7 @@ describe("cleanTags", () => {
   });
 });
 
-import { contentIssues } from "../types";
+import { contentIssues, splitPostError } from "../types";
 describe("contentIssues", () => {
   const base = { platform: "youtube" as const, title: "t", options: {}, caption: "", hashtags: [] as string[] };
   it("báo caption + hashtag vượt giới hạn", () => {
@@ -221,4 +221,13 @@ it("lỗi không đăng được kèm lỗi gốc của nền tảng", () => {
   const r = ytFailure(400, { error: { message: "The request metadata specifies invalid video keywords.", errors: [{ reason: "invalidTags" }] } }) as { message: string };
   expect(r.message).toContain("Nguyên nhân: Từ khoá (thẻ) không hợp lệ");
   expect((ytFailure(403, { error: { errors: [{ reason: "forbidden" }] } }) as { message: string }).message).toContain("[Lỗi gốc: 403 · forbidden]");
+});
+
+it("splitPostError tách lại đúng các phần rawErr đã ghép", () => {
+  const m = (ttFailure(403, "unaudited_client_can_only_post_to_private_accounts", "See https://x.y/") as { message: string }).message;
+  const e = splitPostError(m);
+  expect(e.text).toMatch(/^App Cerno chưa được TikTok duyệt.*'Chỉ mình tôi'\.$/);
+  expect(e.raw).toBe("403 · unaudited_client_can_only_post_to_private_accounts · See https://x.y/");
+  expect(splitPostError("Hỏng. Nguyên nhân: Trùng bài. [Lỗi gốc: 400 · bị cắ")).toEqual({ text: "Hỏng.", cause: "Trùng bài", raw: "400 · bị cắ" });
+  expect(splitPostError("Lỗi mạng.")).toEqual({ text: "Lỗi mạng.", cause: null, raw: null });
 });

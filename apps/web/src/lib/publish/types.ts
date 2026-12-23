@@ -144,6 +144,13 @@ export const isPlatformScheduled = (p: { status: PostStatus; remoteUrl: string |
 export const postStatusLabel = (p: { status: PostStatus; remoteUrl: string | null; platform: Platform }): string =>
   isPlatformScheduled(p) ? `Đã hẹn trên ${PLATFORM_NAME[p.platform]}` : STATUS_LABEL[p.status];
 
+/** Tách `last_error` (ghép bởi `rawErr`, có thể bị cắt ở 500 ký tự) thành câu báo lỗi, nguyên nhân và lỗi gốc của nền tảng. */
+export function splitPostError(message: string): { text: string; cause: string | null; raw: string | null } {
+  const [head = "", raw] = message.split(/\s*\[Lỗi gốc: ([\s\S]*)$/);
+  const [text = "", cause] = head.split(/\s*Nguyên nhân: ([\s\S]*)$/);
+  return { text: text.trim(), cause: cause?.replace(/\.\s*$/, "") || null, raw: raw?.replace(/\]\s*$/, "") || null };
+}
+
 /** Giới hạn nội dung (kiểm lại với tài liệu mới nhất của từng nền tảng). */
 export const LIMITS = {
   youtubeTitle: 100,

@@ -42,6 +42,9 @@
 .notice { border-radius: 6px; padding: 9px 12px; line-height: 1.5; }
 .ok { background: var(--k-b-236-253-245-1000); color: var(--k-t-6-95-70-1000); }
 .err { background: var(--k-b-254-242-242-1000); color: var(--k-t-153-27-27-1000); }
+/* Kết quả từng nền tảng trong hộp thoại sau khi đăng. */
+.resultLine { display: grid; gap: 4px; margin-top: 12px; overflow-wrap: anywhere; }
+.resultLine code { max-height: 140px; overflow: auto; margin-top: 4px; padding: 8px 10px; border-radius: 8px; background: var(--k-b-241-242-248-1000); font-size: 12px; text-align: left; user-select: text; }
 .warn { background: var(--k-b-255-251-235-1000); color: var(--k-t-146-64-14-1000); }
 .info { background: var(--k-b-239-246-255-1000); color: var(--k-t-29-78-216-1000); }
 
