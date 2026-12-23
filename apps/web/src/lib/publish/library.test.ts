@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aspectLabel, fold, groupLibrary, matchesFilter, onPlatform, paletteOf, previewRatio, printSize, publishedCount, sortVideos, cleanTagColors, tagColor, TAG_COLORS, tagCounts, timeAgo, videoKind, videoState } from "./library";
+import { aspectLabel, fold, groupLibrary, hasWorking, postsKey, matchesFilter, onPlatform, paletteOf, previewRatio, printSize, publishedCount, sortVideos, cleanTagColors, tagColor, TAG_COLORS, tagCounts, timeAgo, videoKind, videoState } from "./library";
 import type { VideoItem } from "./types";
 
 const vid = (id: string, tags: string[] = [], posts: VideoItem["posts"] = [], extra: Partial<VideoItem> = {}): VideoItem => ({
@@ -188,5 +188,18 @@ describe("groupByPeriod", () => {
     expect(groupByPeriod([a, b], "month")).toHaveLength(1);
     expect(groupByPeriod([a, b], "year")[0].label).toBe("Năm 2026");
     expect(groupByPeriod([a, b], "")).toHaveLength(1);
+  });
+});
+
+describe("hasWorking / postsKey", () => {
+  const at = (status: VideoItem["posts"][number]["status"]) => [vid("a", [], [{ platform: "youtube", status }, { platform: "facebook", status: "failed" }]), vid("b")];
+  it("còn bài đang đăng/xử lý thì phải hỏi lại, kể cả khi nền tảng khác đã lỗi", () => {
+    expect(hasWorking(at("publishing"))).toBe(true);
+    expect(hasWorking(at("processing"))).toBe(true);
+    expect(hasWorking(at("scheduled"))).toBe(false);
+  });
+  it("đổi khi trạng thái đổi, không đổi vì thứ tự hay link ảnh bìa", () => {
+    expect(postsKey(at("publishing"))).not.toBe(postsKey(at("scheduled")));
+    expect(postsKey(at("scheduled").reverse().map((v) => ({ ...v, thumbnailUrl: "x" })))).toBe(postsKey(at("scheduled")));
   });
 });

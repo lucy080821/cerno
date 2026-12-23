@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import { PLATFORM_NAME, STATUS_LABEL, isPlatformScheduled, platformsFor, type PostItem, type VideoItem } from "@/lib/publish/types";
-import { aspectLabel, videoKind, videoState } from "@/lib/publish/library";
+import { aspectLabel, postsKey, videoKind, videoState } from "@/lib/publish/library";
 import { vnDateTime } from "@/lib/format/vn-time";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { AnalysisPanel } from "./AnalysisPanel";
@@ -53,11 +53,20 @@ export function VideoDetail({
   useEffect(() => {
     let alive = true;
     api.videoUrl(video.id).then((r) => alive && setUrl(r.url)).catch(() => undefined);
-    api.posts({ video: video.id }).then((r) => alive && setPosts(r.posts)).catch(() => alive && setPosts([]));
     return () => {
       alive = false;
     };
   }, [video.id]);
+
+  // Tải lại khi thư viện thấy bài đổi trạng thái (vd đang đăng → đã lên lịch).
+  const statusKey = postsKey([video]);
+  useEffect(() => {
+    let alive = true;
+    api.posts({ video: video.id }).then((r) => alive && setPosts(r.posts)).catch(() => alive && setPosts([]));
+    return () => {
+      alive = false;
+    };
+  }, [video.id, statusKey]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === "Escape" && !document.querySelector("[role=dialog]") && onClose();
