@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { KIND_LABEL, type NotificationItem } from "@/lib/notifications";
 import { timeAgo } from "@/lib/publish/library";
+import { TOUR_HREF } from "@/lib/shell/tour";
 import { useLang } from "@/lib/i18n/store";
 import { NavIcon } from "./NavIcon";
 import styles from "./shellbar.module.css";
@@ -74,7 +75,7 @@ export function NotificationBell() {
   const unread = open ? 0 : (items ?? []).filter((i) => !i.read).length;
   return (
     <div className={styles.account} ref={ref}>
-      <button type="button" className={styles.bellBtn} onClick={() => void toggle()} aria-expanded={open} aria-label={unread ? `Thông báo, ${unread} chưa đọc` : "Thông báo của bạn"} title="Thông báo của bạn">
+      <button type="button" className={styles.bellBtn} data-tour="bell" onClick={() => void toggle()} aria-expanded={open} aria-label={unread ? `Thông báo, ${unread} chưa đọc` : "Thông báo của bạn"} title="Thông báo của bạn">
         <NavIcon name="bell" size={18} />
         {unread > 0 && <span className={styles.bellBadge} aria-hidden>{unread > 9 ? "9+" : unread}</span>}
       </button>
@@ -83,7 +84,7 @@ export function NotificationBell() {
           <div className={styles.menuName}>Thông báo của bạn</div>
           {items?.map((i) => {
             const en = lang === "en" && i.title_en;
-            const own = i.kind !== "alert";
+            const own = i.key.startsWith("a:"); // chữ admin tự viết: không dịch bằng từ điển
             return (
               <article key={i.key} className={styles.note} data-new={i.read ? undefined : "1"}>
                 <div className={styles.noteMeta}>
@@ -93,9 +94,12 @@ export function NotificationBell() {
                 <b data-i18n-skip={own || undefined}>{en ? i.title_en : i.title}</b>
                 {i.subject && <span className={styles.noteSubject} data-i18n-skip>{i.subject}</span>}
                 {i.body && <p data-i18n-skip={own || undefined}>{en ? i.body_en : i.body}</p>}
-                {i.link && (
-                  <a href={i.link} {...(i.link.startsWith("/") ? {} : { target: "_blank", rel: "noopener noreferrer" })} onClick={() => { void mark([i.key], true); setOpen(false); }}>Xem chi tiết</a>
-                )}
+                <div className={styles.noteActions}>
+                  {i.link && (
+                    <a href={i.link} {...(i.link.startsWith("/") ? {} : { target: "_blank", rel: "noopener noreferrer" })} onClick={() => { void mark([i.key], true); setOpen(false); }} className={i.link === TOUR_HREF ? styles.noteStart : undefined}>{i.link === TOUR_HREF ? "Bắt đầu hướng dẫn" : "Xem chi tiết"}</a>
+                  )}
+                  {i.link === TOUR_HREF && <button type="button" onClick={() => setOpen(false)}>Để sau</button>}
+                </div>
               </article>
             );
           })}

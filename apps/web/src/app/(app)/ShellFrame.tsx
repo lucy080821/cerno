@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { ChatDock } from "@/components/ai/ChatDock";
 import { GlobalBar } from "@/components/shell/GlobalBar";
+import { QuickTour } from "@/components/shell/QuickTour";
 import { useShell } from "@/lib/shell/store";
 import { isPublishOnly, verticalById, type VerticalId } from "@/lib/verticals/registry";
 import { Sidebar } from "./Sidebar";
@@ -30,6 +31,7 @@ export function ShellFrame({ children, vertical = null }: { children: ReactNode;
         <div className={styles.main}>{children}</div>
         <aside className={styles.dock} aria-label="Hỏi AI"><ChatDock vertical={vertical} /></aside>
       </div>
+      {only && <Suspense fallback={null}><QuickTour /></Suspense>}
     </div>
   );
 }

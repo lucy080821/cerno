@@ -47,7 +47,7 @@ it("announcementState", () => {
 
 describe("autoNotices", () => {
   const now = new Date("2026-12-23T00:00:00Z"); // thứ Tư; tuần trước = 14 đến 20/12
-  const none: NoticeData = { failed: [], stuck: [], published: [], popular: [], analysisFailed: [], connections: [], storagePercent: 79, sttPercent: 79, planUntil: null, planExpired: null, payment: null, trialEnds: null };
+  const none: NoticeData = { failed: [], stuck: [], published: [], popular: [], analysisFailed: [], connections: [], storagePercent: 79, sttPercent: 79, planUntil: null, planExpired: null, payment: null, trialEnds: null, joinedAt: null };
   const run = (d: Partial<NoticeData>) => sortNotices(autoNotices({ ...none, ...d }, now).map((i) => ({ ...i, read: false })));
   const done = (id: string, published_at: string, p: Partial<PublishedPost> = {}): PublishedPost => ({ id, platform: "facebook", title: `Bài ${id}`, social_videos: null, published_at, remote_url: `https://fb.com/${id}`, notice: null, views: null, ...p });
 
@@ -73,6 +73,10 @@ describe("autoNotices", () => {
     });
     expect(list.map((i) => i.key)).toEqual(["trial:2026-12-31", "stt:100:2026-12", "expired:2026-12-20T00:00:00Z", "paid:x", "ai:v:2026-12-18T00:00:00Z"]);
     expect(list[4]!.link).toBe("/publish?tab=images&video=v");
+  });
+  it("chào mừng chỉ dành cho tài khoản mới", () => {
+    expect(run({ joinedAt: "2026-12-22T00:00:00Z" }).map((i) => [i.key, i.link])).toEqual([["welcome", "/publish?tour=1"]]);
+    expect(run({ joinedAt: "2026-12-01T00:00:00Z" })).toEqual([]);
   });
   it("bài đã đăng gộp theo ngày VN, bài có lưu ý tách riêng, link lạ không dùng", () => {
     const list = run({ published: [done("a", "2026-12-22T18:00:00Z"), done("b", "2026-12-22T10:00:00Z"), done("c", "2026-12-22T09:00:00Z"), done("d", "2026-12-21T09:00:00Z", { notice: "Đang riêng tư" }), done("e", "2026-12-21T08:00:00Z", { remote_url: "javascript:1" })] });

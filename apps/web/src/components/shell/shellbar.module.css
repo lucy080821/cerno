@@ -398,12 +398,41 @@
   white-space: pre-line;
 }
 
-.note a {
-  align-self: flex-start;
+.noteActions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.noteActions:empty {
+  display: none;
+}
+
+.note a,
+.note button {
+  width: auto;
   padding: 4px 0;
+  border: 0;
+  background: none;
   color: var(--brand-a);
+  font: inherit;
   font-size: 0.85rem;
   font-weight: 600;
+  cursor: pointer;
+}
+
+.note button {
+  color: var(--muted);
+}
+
+.note a.noteStart,
+.note a.noteStart:hover {
+  margin-top: 6px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--k-b-37-99-235-1000);
+  color: var(--k-t-255-255-255-1000);
+  text-decoration: none;
 }
 
 .note a:hover {

@@ -19,14 +19,14 @@ const NO_VIDEO = "00000000-0000-0000-0000-000000000000";
 const FAILED_DAYS = 14;
 
 /** Mọi thông báo của một người, đã đánh dấu đọc hay chưa. Chưa chạy migration 0053 thì trả rỗng. `workspaceId` phải là workspace của chính họ. */
-export async function loadNotifications(admin: SupabaseClient, userId: string, workspaceId: string | null): Promise<NotificationItem[]> {
+export async function loadNotifications(admin: SupabaseClient, { id: userId, created_at }: { id: string; created_at: string }, workspaceId: string | null): Promise<NotificationItem[]> {
   const { data, error } = await admin.rpc("announcements_for", { p_user: userId });
   if (error) {
     console.warn("[notifications]", error.message);
     return [];
   }
   const news = ((data ?? []) as AnnouncementRow[]).map((a) => ({ key: `a:${a.id}`, kind: a.kind, title: a.title, body: a.body, title_en: a.title_en, body_en: a.body_en, link: a.link, at: a.publish_at }));
-  const items = [...news, ...(workspaceId ? autoNotices(await noticeData(admin, userId, workspaceId)) : [])];
+  const items = [...news, ...(workspaceId ? autoNotices({ ...(await noticeData(admin, userId, workspaceId)), joinedAt: created_at }) : [])];
   if (!items.length) return [];
   const { data: reads } = await admin.from("notification_reads").select("key").eq("user_id", userId).in("key", items.map((i) => i.key));
   const read = new Set((reads ?? []).map((r) => r.key as string));
@@ -34,7 +34,7 @@ export async function loadNotifications(admin: SupabaseClient, userId: string, w
 }
 
 /** Mỗi phần hỏng thì chỉ thiếu phần đó. */
-async function noticeData(admin: SupabaseClient, userId: string, ws: string): Promise<NoticeData> {
+async function noticeData(admin: SupabaseClient, userId: string, ws: string): Promise<Omit<NoticeData, "joinedAt">> {
   const now = Date.now();
   const inDays = (n: number) => new Date(now + n * DAY).toISOString();
   const refreshless = CHANNEL_PROVIDERS.filter((p) => getProvider(p)?.refreshless);

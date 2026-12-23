@@ -560,7 +560,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
             ))}
           </div>
           <span className={s.spacer} />
-          <button className={s.upload} onClick={() => input.current?.click()}>
+          <button className={s.upload} data-tour="upload" onClick={() => input.current?.click()}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
             {isImage ? "Tải ảnh lên" : "Tải video lên"}
           </button>

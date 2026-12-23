@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { normalizeEmail } from "@/lib/embed/email";
 import { CHANNEL_PROVIDERS } from "@/lib/plan";
+import { TOUR_HREF } from "@/lib/shell/tour";
 import { PLATFORM_NAME, providerPlatform, vnDay, type Platform } from "@/lib/publish/types";
 
 /**
@@ -164,11 +165,15 @@ export interface NoticeData {
   payment: { id: string; paid_at: string; until: string | null } | null;
   /** Ngày cuối (yyyy-mm-dd) của đợt dùng thử chung, chỉ khi sắp hết và người này chưa mua gói. */
   trialEnds: string | null;
+  /** Ngày tạo tài khoản. */
+  joinedAt: string | null;
   /** Phần trăm phút nghe lời thoại của tháng; null = dùng key riêng hoặc không đếm được. */
   sttPercent: number | null;
 }
 
 const DAILY_DAYS = 7;
+/** Tin chào mừng (kèm quick tour) chỉ hiện với tài khoản mới tạo trong bấy nhiêu ngày. */
+const WELCOME_DAYS = 14;
 export const VIEW_LEVELS = [1_000_000, 100_000, 10_000, 1_000];
 const levelOf = (percent: number | null, levels: number[]) => levels.find((l) => (percent ?? 0) >= l);
 const postTitle = (p: NoticePost) => p.title || p.social_videos?.title || null;
@@ -187,6 +192,8 @@ function lastWeek(now: Date) {
 /** Sự kiện cần người dùng xử lý. Khoá đổi khi sự việc lặp lại (lỗi lần nữa, hạn mới, tháng mới) nên được báo lại là chưa đọc. */
 export function autoNotices(d: NoticeData, now = new Date()): Notice[] {
   const out: Notice[] = [];
+  if (d.joinedAt && Date.parse(d.joinedAt) > now.getTime() - WELCOME_DAYS * DAY)
+    out.push({ key: "welcome", kind: "info", title: "Cảm ơn bạn đã chọn Cerno", body: "Chúng tôi rất biết ơn vì bạn đã tin tưởng gửi video và hình ảnh của mình ở đây. Mong Cerno giúp bạn làm nội dung nhẹ nhàng hơn mỗi ngày.\n\nBạn có muốn xem nhanh các nút chính không? Chỉ mất khoảng 1 phút.", link: TOUR_HREF, at: d.joinedAt });
   if (d.planUntil) out.push({ key: `plan:${d.planUntil}`, kind: "alert", title: `Gói Trả phí hết hạn ngày ${vnDate(d.planUntil)}`, body: "Gia hạn để giữ hạn mức hiện tại.", link: "/upgrade", at: null });
   if (d.planExpired) out.push({ key: `expired:${d.planExpired}`, kind: "alert", title: `Gói Trả phí đã hết hạn ngày ${vnDate(d.planExpired)}`, body: "Tài khoản đã về gói Miễn phí. Gia hạn để dùng lại hạn mức cũ.", link: "/upgrade", at: d.planExpired });
   if (d.trialEnds) out.push({ key: `trial:${d.trialEnds}`, kind: "alert", title: `Đợt dùng thử kết thúc hết ngày ${dmy(d.trialEnds)}`, body: "Sau đó tài khoản dùng hạn mức gói Miễn phí. Nâng gói để giữ hạn mức hiện tại.", link: "/upgrade", at: null });

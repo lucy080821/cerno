@@ -16,7 +16,7 @@ async function mine() {
   const auth = await requireUser(supabase);
   if ("response" in auth) return auth;
   const admin = createAdminClient();
-  return { admin, userId: auth.user.id, items: await loadNotifications(admin, auth.user.id, await workspaceOf(supabase, auth.user.id)) };
+  return { admin, userId: auth.user.id, items: await loadNotifications(admin, auth.user, await workspaceOf(supabase, auth.user.id)) };
 }
 
 /** Danh sách thông báo ở chuông. */
