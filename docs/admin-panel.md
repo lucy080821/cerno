@@ -31,6 +31,9 @@ Cài đặt → Dùng thử sửa `app_config.TRIAL_ALL_PAID_UNTIL`. Tắt = lư
 ## Báo người dùng mới (migration 0049)
 Cài đặt → Báo người dùng mới (quyền `signup.edit`: owner, admin) lưu `app_config.SIGNUP_NOTIFY_EMAILS` (danh sách email cách nhau dấu phẩy, hoặc `off`). Tiến trình Node quét mỗi phút (`startSignupTicker`, `lib/server/admin/signup-notify.ts`), RPC `claim_signup_notices` chia việc và bảng `signup_notices` chống gửi trùng; gửi hỏng thì thử lại sau 10 phút, trong 24 giờ. Thư song ngữ ở `lib/server/mail/signup-mail.ts`. Nguồn truy cập: cookie phiên `cerno_src` (`lib/auth/source.ts`, `SourceCapture`) → `user_metadata.signup_source` lúc tạo tài khoản. Cần `MAIL_USER`, `MAIL_APP_PASSWORD`.
 
+## Gửi thông báo (migration 0053)
+Mục Gửi thông báo (quyền `notify.edit`: owner, admin) gửi tin tới chuông trong app, bảng `announcements`; đã đọc/đã bấm ở `notification_reads`. Sửa tin không làm tin thành chưa đọc. Thu hồi gỡ tin khỏi mọi chuông và không hoàn tác được; muốn gửi lại thì tạo tin mới.
+
 ## Số liệu
 RPC `admin_overview(p_days)`, `admin_workspaces(q, limit)`, `admin_find_user(email)` (chỉ service role), cache 60 giây ở `lib/server/admin/data.ts`; cảnh báo ở `lib/admin/alerts.ts`.
 

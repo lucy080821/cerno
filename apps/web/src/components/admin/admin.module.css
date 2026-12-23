@@ -146,6 +146,7 @@
   background: transparent; color: var(--text); font: inherit;
 }
 .plain { padding-left: 12px; }
+.area { height: auto; min-height: 88px; padding-block: 10px; resize: vertical; }
 .input input:focus, .input select:focus, .plain:focus, .searchPill input:focus { outline: 2px solid color-mix(in srgb, var(--accent) 35%, transparent); outline-offset: 1px; }
 .hint { color: var(--muted); font-size: 12px; line-height: 1.5; }
 .btn { height: 38px; padding: 0 16px; border-radius: 10px; border: 0; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 600; cursor: pointer; }

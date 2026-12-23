@@ -22,6 +22,8 @@ describe("can", () => {
     expect(can("admin", "team.manage")).toBe(false);
     expect(can("admin", "trial.edit")).toBe(true);
     expect(can("support", "trial.edit")).toBe(false);
+    expect(can("admin", "notify.edit")).toBe(true);
+    expect(can("support", "notify.edit")).toBe(false);
     expect(can("support", "plan.edit")).toBe(true);
     expect(can("viewer", "plan.edit")).toBe(false);
     expect(can("viewer", "view")).toBe(true);

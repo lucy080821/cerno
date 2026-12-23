@@ -12,6 +12,7 @@ import { useShell } from "@/lib/shell/store";
 import { useSidebarData } from "@/lib/shell/use-sidebar";
 import { initialsOf } from "@/lib/shell/sidebar";
 import { isPublishOnly, type VerticalId } from "@/lib/verticals/registry";
+import { NotificationBell } from "./NotificationBell";
 import { SearchBox } from "./SearchBox";
 import { FeedbackButton } from "@/components/feedback/FeedbackButton";
 import styles from "./shellbar.module.css";
@@ -59,6 +60,7 @@ export function GlobalBar({ hideChat = false, home = "/overview", vertical = nul
       <SearchBox vertical={vertical} />
       <div className={styles.right}>
         <FeedbackButton />
+        <NotificationBell />
         {!hideChat && (
           <button type="button" className={`${styles.chatBtn} ${chat ? styles.chatOn : ""}`} onClick={() => setChat(!chat)} aria-pressed={chat} title="Mở / đóng khung chat AI">
             <NavIcon name="sparkle" size={16} />

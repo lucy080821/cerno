@@ -82,6 +82,7 @@ export default function PrivacyPage() {
           <li>Nguồn truy cập khi bạn tạo tài khoản: tên trang web đã dẫn bạn tới hoặc nhãn chiến dịch (UTM) trên link. Thông tin này lưu trong hồ sơ tài khoản, bị xóa cùng tài khoản, và không dùng cho quảng cáo.</li>
           <li>Cài đặt của workspace ở trang Cài đặt: giờ đăng ưa thích, lựa chọn nhận email và hồ sơ thương hiệu bạn nhập (giới thiệu, giọng văn, từ nên dùng và cần tránh, liên hệ, hashtag, caption mẫu). Khi AI viết caption, hồ sơ thương hiệu được gửi cùng thông tin video tới nhà cung cấp AI đang dùng. Các cài đặt này bị xóa cùng workspace.</li>
           <li>Email báo về bài đăng, kết nối và dung lượng (sự cố, bài đã đăng, lịch trong ngày, nhắc lịch trống, tổng kết tuần): gửi tới email đăng nhập của chủ workspace, gồm tên bài, nền tảng, tên tài khoản, giờ đăng, link bài, lượt xem, lưu ý hoặc lý do lỗi và dung lượng đã dùng. Bạn bật, tắt từng loại ở trang Cài đặt. Chúng tôi lưu nhật ký loại email và việc đã báo để không gửi trùng, tự xóa sau 90 ngày.</li>
+          <li>Thông báo trong ứng dụng (chuông ở thanh trên): chúng tôi lưu thời điểm bạn đọc từng thông báo và có bấm nút của nó hay không, để đánh dấu đã đọc và thống kê số người đọc. Dữ liệu này bị xóa cùng tài khoản.</li>
           <li>Khi có tài khoản mới, hệ thống gửi email nội bộ cho người quản trị {name}, gồm email, tên, thời điểm và cách đăng ký, nguồn truy cập, tên workspace và gói.</li>
           <li>
             Địa chỉ IP được dùng tạm thời trong bộ nhớ máy chủ để giới hạn tần suất gọi trợ lý AI (chống lạm dụng), không lưu

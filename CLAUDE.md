@@ -71,7 +71,7 @@ apps/web/src/
 ├─ lib/server/billing/                   PayOS (checkout, webhook, cron hạ gói + nhắc gia hạn)
 ├─ lib/verticals/registry.ts             cờ MEDIA_APP và danh sách vertical cũ
 └─ lib/i18n/                             từ điển Việt → Anh (en/publish.ts, en/media.ts cho media)
-supabase/migrations/                     0001…0052 (0036–0052 là của media/admin; 0034 thanh toán; các số khác của phần đã ẩn)
+supabase/migrations/                     0001…0053 (0036–0053 là của media/admin; 0034 thanh toán; các số khác của phần đã ẩn)
 docs/                                    social-publisher.md (kế hoạch đăng bài), legacy-profit-dashboard.md (tài liệu phần đã ẩn)
 ```
 
@@ -119,6 +119,11 @@ Kế hoạch gốc + trạng thái: `docs/social-publisher.md`. Trang `/publish`
 - **Chưa làm**: hạn mức theo gói còn lại (kênh, dung lượng, số bài/ngày đã ép, xem mục "Gói và thanh toán"), lượt xem Instagram (cần quyền insights), sửa caption bài đã đăng, dọn ảnh bìa mồ côi, ghép số liệu bài đăng vào trang Phân tích kênh, LinkedIn trang công ty, số liệu bài LinkedIn.
 
 - **Trang quản trị `admin.cerno.cloud`** (12/2026, migrations `0043_admin.sql`, `0044_admin_device.sql`, ĐÃ chạy trên Supabase "dashboard" 14/12/2026; giao diện tối kiểu dashboard, song ngữ Việt/Anh, avatar/tên lấy từ tài khoản đăng nhập): `app/admin/`, `components/admin/`, `lib/admin/` (thuần, có test), `lib/server/admin/`, `app/api/admin/`. Chỉ ở host admin, cần admin_users + TOTP; số liệu doanh thu/người dùng/sử dụng/hạ tầng, đổi gói workspace, chỉnh `TRIAL_ALL_PAID_UNTIL`, nhiều admin có phân quyền, nhật ký. **Email báo người dùng mới** (22/12/2026, migration `0049_signup_notices.sql` ĐÃ chạy trên Supabase "dashboard" cùng ngày): Cài đặt → Báo người dùng mới. **Claude API** (`/admin/claude`): chi phí tháng so với ngân sách, token, lượt theo ngày và theo người, đọc từ `ai_usage` (key của Cerno) và `ai_own_usage` (key Claude RIÊNG của người dùng, theo model, không tính vào hạn mức/ngân sách; migration `0050_ai_own_usage.sql` ĐÃ chạy trên Supabase "dashboard" 22/12/2026); caption/xem hình/gợi ý thẻ/tách Short ghi token qua `AiKey.onUsage`; chi phí tự tính theo `PRICING`, chưa tách theo tính năng. Chi tiết và cách cài: `docs/admin-panel.md`.
+
+## Chuông thông báo và tin admin gửi (migration `0053_notifications.sql`, chạy SAU 0052, CHƯA chạy trên Supabase "dashboard")
+
+- **Chuông** ở thanh trên (`components/shell/NotificationBell.tsx`, `GET|POST /api/notifications`, `lib/server/notifications.ts`; phần thuần ở `lib/notifications.ts`, có test): gồm tin admin gửi và sự kiện của chính người dùng (bài lỗi hẳn trong 14 ngày, kết nối đã ngắt hoặc sắp hết hạn, dung lượng 80%/95%, gói sắp hết hạn). Sự kiện KHÔNG lưu bảng mà tính lúc đọc nên xử lý xong tự mất; thêm loại mới = thêm vào `autoNotices`. Tải lại mỗi 5 phút, mở chuông = đã đọc. Độc lập với công tắc email. Chưa chạy 0053 thì chuông rỗng.
+- **Admin gửi** ở `/admin/notifications` (`AnnouncementsPanel`, `/api/admin/announcements`, quyền `notify.edit`: owner, admin; có nhật ký): loại tin, bản tiếng Anh tuỳ chọn, link, hẹn giờ, hết hạn (trống = 90 ngày), sửa, thu hồi, thống kê nhận/đã đọc/đã bấm. Người nhận: tất cả, gói thật đã mua (không tính đợt dùng thử), đã kết nối một nền tảng, hoặc tối đa 50 email. Đối tượng xét lúc ĐỌC (`announcement_targets`) nên người đăng ký sau vẫn thấy tin còn hạn. Hẹn giờ không cần cron.
 
 ## Trang Cài đặt (`/settings`, migration `0051_media_settings.sql`, ĐÃ chạy trên Supabase "dashboard" 22/12/2026)
 

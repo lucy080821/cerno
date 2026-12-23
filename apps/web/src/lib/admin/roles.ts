@@ -1,7 +1,7 @@
 /**
  * Vai trò admin và quyền. Bảng quyền là nguồn duy nhất (giao diện ẩn nút, API kiểm lại bằng cùng hàm `can`).
  *  - owner: mọi thứ, kể cả thêm/bớt admin.
- *  - admin: xem + đổi gói workspace + chỉnh đợt dùng thử + email báo người dùng mới + xem nhật ký.
+ *  - admin: xem + đổi gói workspace + chỉnh đợt dùng thử + email báo người dùng mới + gửi thông báo + xem nhật ký.
  *  - support: xem + đổi gói workspace (hỗ trợ khách).
  *  - billing: xem + đổi gói (kế toán, đối soát thanh toán).
  *  - auditor: xem + xem nhật ký.
@@ -10,13 +10,14 @@
 export const ADMIN_ROLES = ["owner", "admin", "support", "billing", "auditor", "viewer"] as const;
 export type AdminRole = (typeof ADMIN_ROLES)[number];
 
-export type AdminPermission = "view" | "plan.edit" | "trial.edit" | "signup.edit" | "audit.view" | "team.manage";
+export type AdminPermission = "view" | "plan.edit" | "trial.edit" | "signup.edit" | "notify.edit" | "audit.view" | "team.manage";
 
 const MATRIX: Record<AdminPermission, readonly AdminRole[]> = {
   view: ["owner", "admin", "support", "billing", "auditor", "viewer"],
   "plan.edit": ["owner", "admin", "support", "billing"],
   "trial.edit": ["owner", "admin"],
   "signup.edit": ["owner", "admin"],
+  "notify.edit": ["owner", "admin"],
   "audit.view": ["owner", "admin", "auditor"],
   "team.manage": ["owner"],
 };

@@ -26,6 +26,7 @@ const GROUPS: { label: string; items: { href: string; label: string; icon: strin
     label: "Quản lý",
     items: [
       { href: "/admin/workspaces", label: "Workspace", icon: "folder" },
+      { href: "/admin/notifications", label: "Gửi thông báo", icon: "bell" },
       { href: "/admin/settings", label: "Cài đặt", icon: "gear" },
     ],
   },
