@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { publishHref, publishTabOf, type PublishTab } from "@/lib/shell/nav";
 import type { AccountItem, ChannelItem, Platform, VideoItem } from "@/lib/publish/types";
 import { PLATFORM_NAME, VISIBLE_PLATFORMS } from "@/lib/publish/types";
+import { hasWorking, postsKey } from "@/lib/publish/library";
 import { api, ApiError } from "./api";
 import { Library } from "./Library";
 import { Composer } from "./Composer";
@@ -88,6 +89,28 @@ export function PublishView() {
       router.replace(`${pathname}?${q.toString()}`);
     }
   }, [reload, router, pathname]);
+
+  // Bài đăng/lên lịch chạy tiếp ở máy chủ sau khi trang đã tải: hỏi lại khi còn bài đang đăng và khi người dùng quay lại tab.
+  // Chỉ cập nhật khi trạng thái đổi (link ảnh bìa mỗi lần tải một khác nên vẽ lại sẽ nháy ảnh); lỗi mạng thì giữ dữ liệu đang có.
+  useEffect(() => {
+    if (!videos) return;
+    let alive = true;
+    const poll = async () => {
+      if (document.hidden) return;
+      const r = await api.videos().catch(() => null);
+      if (!alive || !r || postsKey(r.videos) === postsKey(videos)) return;
+      setVideos(r.videos);
+      useLibraryStore.getState().set(r.videos);
+      setVersion((x) => x + 1);
+    };
+    const timer = hasWorking(videos) ? setInterval(poll, 10_000) : undefined;
+    document.addEventListener("visibilitychange", poll);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", poll);
+    };
+  }, [videos]);
 
   const data: PublishData = { videos, accounts, channels, configured, reload };
   const video = open ? videos?.find((v) => v.id === open) ?? null : null;

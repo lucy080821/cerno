@@ -20,6 +20,13 @@ export function videoState(v: Pick<VideoItem, "status" | "posts">): LibraryState
   return "none";
 }
 
+/** Còn bài nền tảng chưa xử lý xong: giao diện cần hỏi lại trạng thái. */
+export const hasWorking = (vs: Pick<VideoItem, "posts">[]): boolean => vs.some((v) => v.posts.some((p) => p.status === "publishing" || p.status === "processing"));
+
+/** Dấu vết trạng thái bài đăng của cả thư viện: khác nhau nghĩa là có bài vừa đổi trạng thái (không phụ thuộc thứ tự). */
+export const postsKey = (vs: Pick<VideoItem, "id" | "posts">[]): string =>
+  vs.flatMap((v) => v.posts.map((p) => `${v.id}:${p.platform}:${p.status}`)).sort().join("|");
+
 export const publishedCount = (v: Pick<VideoItem, "posts">): number => v.posts.filter((p) => p.status === "published").length;
 
 export function matchesFilter(v: Pick<VideoItem, "status" | "posts">, f: LibraryFilter): boolean {
