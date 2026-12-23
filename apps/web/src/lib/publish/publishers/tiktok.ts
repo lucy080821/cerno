@@ -7,7 +7,6 @@ import { count, networkFail, rawErr, readJsonSafe, type Fetch, type PublishResul
  * thuộc tên miền đã xác minh với TikTok. App chưa audit: chỉ được `SELF_ONLY` và tài khoản phải để riêng tư.
  */
 const API = "https://open.tiktokapis.com/v2";
-const MIN_CHUNK = 5 * 1024 * 1024;
 export const TT_CHUNK = 10 * 1024 * 1024;
 
 export interface CreatorInfo {
@@ -56,11 +55,11 @@ export function coverTimestamp(options: Record<string, unknown> | null | undefin
   return Math.max(0, Math.min(t, max));
 }
 
-/** Chia đoạn theo quy tắc của TikTok: đoạn 5–64 MB, đoạn cuối gộp phần dư (tới 128 MB); file < 5 MB gửi một lần. */
+/** Chia đoạn theo quy tắc của TikTok: đoạn 5–64 MB, đoạn cuối gộp phần dư (tới 128 MB); file < 2 đoạn gửi một lần. */
 export function planChunks(size: number, chunk = TT_CHUNK): { chunkSize: number; total: number } {
-  if (size <= MIN_CHUNK || size < chunk) return { chunkSize: size, total: 1 };
-  const total = Math.max(1, Math.floor(size / chunk));
-  return { chunkSize: chunk, total };
+  // Chỉ một đoạn thì chunk_size phải bằng đúng dung lượng video, không thì TikTok báo "The chunk size is invalid".
+  if (size < 2 * chunk) return { chunkSize: size, total: 1 };
+  return { chunkSize: chunk, total: Math.floor(size / chunk) };
 }
 
 async function ttPost<T>(url: string, token: string, body: unknown, f: Fetch): Promise<{ res: Response; json: TtEnvelope<T> | null }> {

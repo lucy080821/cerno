@@ -174,7 +174,7 @@ npm test                    # test mọi workspace (web: cd apps/web && npx vite
 ## Việc chưa làm / phải làm bên ngoài
 
 - Migration 0036→0046 đã chạy trên Supabase "dashboard" (kiểm 12/2026; migration mới thì chạy trước khi deploy). `0047_auto_renew.sql` (tự gia hạn) ĐÃ chạy 18/12/2026. `0048_hardening.sql` (thu quyền INSERT bảng `workspaces` của người dùng, trước đây policy `ws_insert` cho tự tạo workspace với `plan = 'paid'`) ĐÃ chạy 18/12/2026 (đã kiểm: không còn grant INSERT, chỉ còn policy `ws_read`); workspace do trigger đăng ký và service role tạo.
-- **Duyệt app các nền tảng (cập nhật 18/12/2026): Meta (Facebook, Instagram), Google (YouTube) và LinkedIn ĐÃ duyệt, đăng công khai được. Chỉ còn TikTok chưa qua audit (đang chờ duyệt, ở trạng thái in review từ 20/12/2026)** (app chưa audit chỉ đăng được `SELF_ONLY`).
+- **Duyệt app các nền tảng (cập nhật 23/12/2026): Meta (Facebook, Instagram), Google (YouTube) và LinkedIn ĐÃ duyệt, đăng công khai được. TikTok báo "Your app is approved" 23/12/2026** (duyệt app; CHƯA xác nhận audit Direct Post của Content Posting API đã mở đăng công khai: phải ĐĂNG THỬ một bài công khai mới biết, vì lúc chưa audit màn soạn bài vẫn từng cho chọn "Mọi người"). Mã không cần đổi: quyền xem lấy từ `creator_info` mỗi lần.
 - Giá và hạn mức gói đã chốt 20/12/2026 (199k, 300 MB/20 GB, 10/100 bài mỗi ngày); còn việc theo dõi dung lượng Supabase thật (gói Free chỉ 1 GB cả dự án) và nâng gói Supabase trước khi mở rộng.
 - Hạn mức theo gói còn thiếu: chưa có thanh toán định kỳ tự trừ tiền.
 - Phần đã ẩn (lãi/dashboard/báo cáo): đã quyết định GIỮ NGUYÊN (20/12/2026), chỉ ẩn bằng cờ.

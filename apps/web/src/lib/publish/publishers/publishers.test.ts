@@ -143,6 +143,8 @@ describe("TikTok", () => {
     const MB = 1024 * 1024;
     expect(planChunks(3 * MB)).toEqual({ chunkSize: 3 * MB, total: 1 });
     expect(planChunks(7 * MB)).toEqual({ chunkSize: 7 * MB, total: 1 });
+    expect(planChunks(13_223_284)).toEqual({ chunkSize: 13_223_284, total: 1 });
+    expect(planChunks(20 * MB)).toEqual({ chunkSize: 10 * MB, total: 2 });
     expect(planChunks(25 * MB)).toEqual({ chunkSize: 10 * MB, total: 2 });
     expect(planChunks(30 * MB)).toEqual({ chunkSize: 10 * MB, total: 3 });
   });
