@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AnnouncementInput, announcementState, autoNotices, isSafeLink, sortNotices } from "./notifications";
+import { AnnouncementInput, announcementState, autoNotices, isSafeLink, sortNotices, type NoticeData, type PublishedPost } from "./notifications";
 
 const input = { kind: "news", title: " Mới ", body: "Nội dung", audience: "all" };
 const err = (patch: object) => {
@@ -46,25 +46,53 @@ it("announcementState", () => {
 });
 
 describe("autoNotices", () => {
-  const none = { failed: [], connections: [], storagePercent: 79, planUntil: null };
-  it("không có gì thì rỗng", () => expect(autoNotices(none)).toEqual([]));
-  it("đủ bốn loại, ngày theo giờ VN, việc đang diễn ra đứng đầu", () => {
-    const list = sortNotices(
-      autoNotices(
-        {
-          failed: [{ id: "p", platform: "facebook", title: "", last_error: "Lỗi", updated_at: "2026-12-20T00:00:00Z", social_videos: { title: "Video" } }],
-          connections: [
-            { id: "c", provider: "tiktok", account_name: "Kênh", status: "revoked", access_expires_at: null, updated_at: "2026-12-21T00:00:00Z" },
-            { id: "l", provider: "linkedin", account_name: "Tôi", status: "active", access_expires_at: "2026-12-25T18:00:00Z", updated_at: "2026-10-21T00:00:00Z" },
-          ],
-          storagePercent: 96,
-          planUntil: "2026-12-25T18:00:00Z",
-        },
-        new Date("2026-12-23T00:00:00Z"),
-      ),
-    );
+  const now = new Date("2026-12-23T00:00:00Z"); // thứ Tư; tuần trước = 14 đến 20/12
+  const none: NoticeData = { failed: [], stuck: [], published: [], popular: [], analysisFailed: [], connections: [], storagePercent: 79, sttPercent: 79, planUntil: null, planExpired: null, payment: null, trialEnds: null };
+  const run = (d: Partial<NoticeData>) => sortNotices(autoNotices({ ...none, ...d }, now).map((i) => ({ ...i, read: false })));
+  const done = (id: string, published_at: string, p: Partial<PublishedPost> = {}): PublishedPost => ({ id, platform: "facebook", title: `Bài ${id}`, social_videos: null, published_at, remote_url: `https://fb.com/${id}`, notice: null, views: null, ...p });
+
+  it("không có gì thì rỗng", () => expect(run({})).toEqual([]));
+  it("việc cần xử lý: ngày theo giờ VN, việc đang diễn ra đứng đầu", () => {
+    const list = run({
+      failed: [{ id: "p", platform: "facebook", title: "", last_error: "Lỗi", updated_at: "2026-12-20T00:00:00Z", social_videos: { title: "Video" } }],
+      connections: [
+        { id: "c", provider: "tiktok", account_name: "Kênh", status: "revoked", access_expires_at: null, updated_at: "2026-12-21T00:00:00Z" },
+        { id: "l", provider: "linkedin", account_name: "Tôi", status: "active", access_expires_at: "2026-12-25T18:00:00Z", updated_at: "2026-10-21T00:00:00Z" },
+      ],
+      storagePercent: 96,
+      planUntil: "2026-12-25T18:00:00Z",
+    });
     expect(list.map((i) => i.title)).toEqual(["Gói Trả phí hết hạn ngày 26/12/2026", "Thư viện đã dùng 96% dung lượng", "Kết nối LinkedIn hết hạn ngày 26/12/2026", "Kết nối TikTok đã ngắt", "Bài đăng Facebook bị lỗi"]);
     expect(list[1]!.key).toBe("storage:95:2026-12");
     expect(list[4]!.subject).toBe("Video");
   });
+  it("gói, dùng thử, phút nghe, AI lỗi", () => {
+    const list = run({
+      planExpired: "2026-12-20T00:00:00Z", trialEnds: "2026-12-31", payment: { id: "x", paid_at: "2026-12-19T00:00:00Z", until: "2027-01-19T00:00:00Z" }, sttPercent: 100,
+      analysisFailed: [{ id: "v", title: "Clip", kind: "image", analysis_error: "Hỏng", analysis_started_at: "2026-12-18T00:00:00Z" }],
+    });
+    expect(list.map((i) => i.key)).toEqual(["trial:2026-12-31", "stt:100:2026-12", "expired:2026-12-20T00:00:00Z", "paid:x", "ai:v:2026-12-18T00:00:00Z"]);
+    expect(list[4]!.link).toBe("/publish?tab=images&video=v");
+  });
+  it("bài đã đăng gộp theo ngày VN, bài có lưu ý tách riêng, link lạ không dùng", () => {
+    const list = run({ published: [done("a", "2026-12-22T18:00:00Z"), done("b", "2026-12-22T10:00:00Z"), done("c", "2026-12-22T09:00:00Z"), done("d", "2026-12-21T09:00:00Z", { notice: "Đang riêng tư" }), done("e", "2026-12-21T08:00:00Z", { remote_url: "javascript:1" })] });
+    expect(list.map((i) => i.key)).toEqual(["published:2026-12-23:1", "published:2026-12-22:2", "notice:d:2026-12-21T09:00:00Z", "published:2026-12-21:1"]);
+    expect(list[0]!.link).toBe("https://fb.com/a");
+    expect(list[3]!.link).toBe("/publish?tab=posts");
+  });
+  it("tổng kết tuần trước: đúng ranh giới tuần VN, chưa có số liệu không tính là 0", () => {
+    const at = { in1: "2026-12-13T17:00:00Z", in2: "2026-12-20T16:59:00Z", before: "2026-12-13T16:59:00Z" };
+    const week = (list: ReturnType<typeof run>) => list.find((i) => i.key === "week:2026-12-14");
+    expect(week(run({ published: [done("a", at.in1, { views: 1200 }), done("b", at.in2), done("c", at.before, { views: 9 })] }))!.body).toBe("Đã đăng 2 bài, 1.200 lượt xem. Nhiều lượt xem nhất: Bài a");
+    expect(week(run({ published: [done("a", at.in1)] }))!.body).toBe("Đã đăng 1 bài. Chưa có số liệu lượt xem.");
+    expect(week(run({ published: [done("c", at.before)] }))).toBeUndefined();
+  });
+  it("mốc lượt xem chỉ lấy mốc cao nhất", () => {
+    expect(run({ popular: [done("a", "2026-12-01T00:00:00Z", { views: 12_500 })] }).map((i) => i.title)).toEqual(["Bài đăng Facebook đạt 10.000 lượt xem"]);
+  });
+});
+
+it("sortNotices: chưa đọc lên trước", () => {
+  const i = (at: string | null, read: boolean) => ({ at, read });
+  expect(sortNotices([i(null, true), i("2026-12-01T00:00:00Z", false), i("2026-12-02T00:00:00Z", false)])).toEqual([i("2026-12-02T00:00:00Z", false), i("2026-12-01T00:00:00Z", false), i(null, true)]);
 });

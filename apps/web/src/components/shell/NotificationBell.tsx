@@ -88,7 +88,7 @@ export function NotificationBell() {
               <article key={i.key} className={styles.note} data-new={i.read ? undefined : "1"}>
                 <div className={styles.noteMeta}>
                   <span>{i.kind === "alert" ? "Cần xử lý" : KIND_LABEL[i.kind]}</span>
-                  {i.at && <time dateTime={i.at}>{timeAgo(i.at)}</time>}
+                  {i.at && !i.undated && <time dateTime={i.at}>{timeAgo(i.at)}</time>}
                 </div>
                 <b data-i18n-skip={own || undefined}>{en ? i.title_en : i.title}</b>
                 {i.subject && <span className={styles.noteSubject} data-i18n-skip>{i.subject}</span>}

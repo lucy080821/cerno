@@ -132,25 +132,68 @@ export interface NotificationItem {
   link: string | null;
   /** null = việc đang diễn ra, không gắn với một thời điểm (luôn đứng đầu). */
   at: string | null;
+  /** `at` chỉ để xếp thứ tự, không phải lúc sự việc xảy ra: đừng hiện "x ngày trước". */
+  undated?: boolean;
   read: boolean;
 }
 
+export interface NoticePost {
+  id: string;
+  platform: Platform;
+  title: string | null;
+  social_videos: { title: string | null } | null;
+}
+export type PublishedPost = NoticePost & { published_at: string; remote_url: string | null; notice: string | null; views: number | null };
+
 export interface NoticeData {
-  failed: { id: string; platform: Platform; title: string | null; last_error: string | null; updated_at: string; social_videos: { title: string | null } | null }[];
+  failed: (NoticePost & { last_error: string | null; updated_at: string })[];
+  /** Quá giờ hẹn hơn 1 tiếng mà chưa xong. */
+  stuck: (NoticePost & { scheduled_at: string })[];
+  /** Bài đã đăng trong 14 ngày gần nhất (đủ cho cả tuần trước). */
+  published: PublishedPost[];
+  /** Bài đăng trong 30 ngày đã qua mốc lượt xem đầu tiên. */
+  popular: PublishedPost[];
+  analysisFailed: { id: string; title: string | null; kind: string; analysis_error: string | null; analysis_started_at: string }[];
   connections: { id: string; provider: string; account_name: string | null; status: string; access_expires_at: string | null; updated_at: string }[];
   /** Phần trăm dung lượng đã dùng; null = không đếm được. */
   storagePercent: number | null;
   /** Ngày hết hạn của gói Trả phí, chỉ khi đã tới lúc nhắc. */
   planUntil: string | null;
+  /** Gói Trả phí đã hết hạn từ ngày này (30 ngày gần nhất). */
+  planExpired: string | null;
+  payment: { id: string; paid_at: string; until: string | null } | null;
+  /** Ngày cuối (yyyy-mm-dd) của đợt dùng thử chung, chỉ khi sắp hết và người này chưa mua gói. */
+  trialEnds: string | null;
+  /** Phần trăm phút nghe lời thoại của tháng; null = dùng key riêng hoặc không đếm được. */
+  sttPercent: number | null;
 }
 
-const vnDate = (iso: string) => vnDay(iso).split("-").reverse().join("/");
+const DAILY_DAYS = 7;
+export const VIEW_LEVELS = [1_000_000, 100_000, 10_000, 1_000];
+const levelOf = (percent: number | null, levels: number[]) => levels.find((l) => (percent ?? 0) >= l);
+const postTitle = (p: NoticePost) => p.title || p.social_videos?.title || null;
+
+const dmy = (day: string) => day.split("-").reverse().join("/");
+const vnDate = (iso: string) => dmy(vnDay(iso));
+
+/** Tuần trước (thứ Hai tới Chủ nhật, giờ VN) của `now`: ngày đầu, ngày cuối và lúc tuần kết thúc. */
+function lastWeek(now: Date) {
+  const today = Date.parse(vnDay(now));
+  const monday = today - ((new Date(today).getUTCDay() + 6) % 7) * DAY;
+  const day = (t: number) => new Date(t).toISOString().slice(0, 10);
+  return { from: day(monday - 7 * DAY), to: day(monday - DAY), endedAt: new Date(monday - 7 * 3_600_000).toISOString() };
+}
 
 /** Sự kiện cần người dùng xử lý. Khoá đổi khi sự việc lặp lại (lỗi lần nữa, hạn mới, tháng mới) nên được báo lại là chưa đọc. */
-export function autoNotices(d: NoticeData, now = new Date()): Omit<NotificationItem, "read">[] {
-  const out: Omit<NotificationItem, "read">[] = [];
+export function autoNotices(d: NoticeData, now = new Date()): Notice[] {
+  const out: Notice[] = [];
   if (d.planUntil) out.push({ key: `plan:${d.planUntil}`, kind: "alert", title: `Gói Trả phí hết hạn ngày ${vnDate(d.planUntil)}`, body: "Gia hạn để giữ hạn mức hiện tại.", link: "/upgrade", at: null });
-  const level = [95, 80].find((l) => (d.storagePercent ?? 0) >= l);
+  if (d.planExpired) out.push({ key: `expired:${d.planExpired}`, kind: "alert", title: `Gói Trả phí đã hết hạn ngày ${vnDate(d.planExpired)}`, body: "Tài khoản đã về gói Miễn phí. Gia hạn để dùng lại hạn mức cũ.", link: "/upgrade", at: d.planExpired });
+  if (d.trialEnds) out.push({ key: `trial:${d.trialEnds}`, kind: "alert", title: `Đợt dùng thử kết thúc hết ngày ${dmy(d.trialEnds)}`, body: "Sau đó tài khoản dùng hạn mức gói Miễn phí. Nâng gói để giữ hạn mức hiện tại.", link: "/upgrade", at: null });
+  if (d.payment) out.push({ key: `paid:${d.payment.id}`, kind: "info", title: "Thanh toán thành công", body: d.payment.until ? `Gói Trả phí dùng tới ngày ${vnDate(d.payment.until)}.` : "", link: null, at: d.payment.paid_at });
+  const stt = levelOf(d.sttPercent, [100, 80]);
+  if (stt) out.push({ key: `stt:${stt}:${vnDay(now).slice(0, 7)}`, kind: "alert", title: stt === 100 ? "Đã hết phút nghe lời thoại của tháng" : `Đã dùng ${d.sttPercent}% phút nghe lời thoại của tháng`, body: "Nâng gói hoặc gắn key ElevenLabs riêng để dùng tiếp.", link: "/upgrade", at: null });
+  const level = levelOf(d.storagePercent, [95, 80]);
   if (level) out.push({ key: `storage:${level}:${vnDay(now).slice(0, 7)}`, kind: "alert", title: `Thư viện đã dùng ${d.storagePercent}% dung lượng`, body: "Xoá bớt media cũ hoặc nâng gói để tải thêm.", link: "/upgrade", at: null });
   for (const c of d.connections) {
     const platform = providerPlatform(c.provider);
@@ -159,12 +202,64 @@ export function autoNotices(d: NoticeData, now = new Date()): Omit<NotificationI
     if (c.status === "revoked") out.push({ ...base, key: `revoked:${c.id}:${c.updated_at}`, title: `Kết nối ${PLATFORM_NAME[platform]} đã ngắt`, at: c.updated_at });
     else if (c.access_expires_at) out.push({ ...base, key: `expiring:${c.id}:${c.access_expires_at}`, title: `Kết nối ${PLATFORM_NAME[platform]} hết hạn ngày ${vnDate(c.access_expires_at)}`, at: null });
   }
-  for (const p of d.failed) out.push({ key: `failed:${p.id}:${p.updated_at}`, kind: "alert", title: `Bài đăng ${PLATFORM_NAME[p.platform]} bị lỗi`, subject: p.title || p.social_videos?.title, body: p.last_error ?? "", link: "/publish?tab=posts", at: p.updated_at });
+  for (const p of d.failed) out.push({ key: `failed:${p.id}:${p.updated_at}`, kind: "alert", title: `Bài đăng ${PLATFORM_NAME[p.platform]} bị lỗi`, subject: postTitle(p), body: p.last_error ?? "", link: "/publish?tab=posts", at: p.updated_at });
+  for (const p of d.stuck) out.push({ key: `stuck:${p.id}:${p.scheduled_at}`, kind: "alert", title: `Bài đăng ${PLATFORM_NAME[p.platform]} chưa lên dù đã quá giờ hẹn`, subject: postTitle(p), body: "Mở trang trạng thái để kiểm tra bài này.", link: "/publish?tab=posts", at: p.scheduled_at });
+  for (const v of d.analysisFailed) out.push({ key: `ai:${v.id}:${v.analysis_started_at}`, kind: "alert", title: "AI chưa phân tích được nội dung", subject: v.title, body: v.analysis_error ?? "", link: `/publish?${v.kind === "image" ? "tab=images&" : ""}video=${v.id}`, at: v.analysis_started_at });
+  out.push(...publishedNotices(d, now));
   return out;
 }
 
-/** Việc đang diễn ra trước, rồi mới nhất trước. */
-export const sortNotices = <T extends { at: string | null }>(items: T[]): T[] => {
+type Notice = Omit<NotificationItem, "read">;
+
+/** Bài đã lên: gộp theo ngày; bài có lưu ý tách riêng; tổng kết tuần trước; mốc lượt xem cao nhất đã đạt. */
+function publishedNotices(d: NoticeData, now: Date): Notice[] {
+  const out: Notice[] = [];
+  const recent = d.published.filter((p) => Date.parse(p.published_at) > now.getTime() - DAILY_DAYS * DAY);
+  const days = new Map<string, PublishedPost[]>();
+  for (const p of recent) {
+    if (p.notice) out.push({ key: `notice:${p.id}:${p.published_at}`, kind: "alert", title: `Bài đăng ${PLATFORM_NAME[p.platform]} đã lên nhưng có lưu ý`, subject: postTitle(p), body: p.notice, link: "/publish?tab=posts", at: p.published_at });
+    else days.set(vnDay(p.published_at), [...(days.get(vnDay(p.published_at)) ?? []), p]);
+  }
+  for (const [day, posts] of days) {
+    const one = posts.length === 1 ? posts[0]! : null;
+    // Khoá theo số bài: thêm bài lên trong ngày thì tin thành chưa đọc lại.
+    out.push({
+      key: `published:${day}:${posts.length}`,
+      kind: "info",
+      title: one ? `Bài đăng ${PLATFORM_NAME[one.platform]} đã lên` : `${posts.length} bài đã đăng ngày ${dmy(day)}`,
+      subject: one && postTitle(one),
+      body: "",
+      link: one?.remote_url && isSafeLink(one.remote_url) ? one.remote_url : "/publish?tab=posts",
+      at: posts.map((p) => p.published_at).sort().at(-1)!,
+    });
+  }
+
+  const week = lastWeek(now);
+  const done = d.published.filter((p) => vnDay(p.published_at) >= week.from && vnDay(p.published_at) <= week.to);
+  if (done.length) {
+    // Bài chưa có số liệu là CHƯA BIẾT, không phải 0 lượt xem.
+    const seen = done.filter((p) => p.views !== null).sort((a, b) => b.views! - a.views!);
+    const views = seen.reduce((t, p) => t + p.views!, 0).toLocaleString("vi-VN");
+    const top = seen[0] && postTitle(seen[0]);
+    out.push({
+      key: `week:${week.from}`,
+      kind: "info",
+      title: `Tổng kết tuần ${dmy(week.from)} - ${dmy(week.to)}`,
+      body: !seen.length ? `Đã đăng ${done.length} bài. Chưa có số liệu lượt xem.` : top ? `Đã đăng ${done.length} bài, ${views} lượt xem. Nhiều lượt xem nhất: ${top}` : `Đã đăng ${done.length} bài, ${views} lượt xem.`,
+      link: "/publish?tab=posts",
+      at: week.endedAt,
+    });
+  }
+
+  for (const p of d.popular) {
+    const level = VIEW_LEVELS.find((l) => (p.views ?? 0) >= l);
+    if (level) out.push({ key: `views:${p.id}:${level}`, kind: "info", title: `Bài đăng ${PLATFORM_NAME[p.platform]} đạt ${level.toLocaleString("vi-VN")} lượt xem`, subject: postTitle(p), body: "", link: p.remote_url && isSafeLink(p.remote_url) ? p.remote_url : "/publish?tab=posts", at: p.published_at, undated: true });
+  }
+  return out;
+}
+
+/** Chưa đọc trước, rồi việc đang diễn ra, rồi mới nhất. */
+export const sortNotices = <T extends { at: string | null; read: boolean }>(items: T[]): T[] => {
   const t = (i: T) => (i.at ? Date.parse(i.at) : Infinity);
-  return [...items].sort((a, b) => (t(a) === t(b) ? 0 : t(b) - t(a)));
+  return [...items].sort((a, b) => Number(a.read) - Number(b.read) || (t(a) === t(b) ? 0 : t(b) - t(a)));
 };

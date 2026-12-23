@@ -355,6 +355,9 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
   const pageItems = shown.slice(at * PAGE_SIZE, at * PAGE_SIZE + PAGE_SIZE);
   useEffect(() => setPage(0), [filter, tag, platform, kind, sort, q]);
   useEffect(() => setDetail(null), [media]);
+  // Link từ chuông thông báo mở thẳng một mục (`?video=`).
+  const linked = params.get("video");
+  useEffect(() => { if (linked) setDetail(linked); }, [linked]);
 
   /** Thả `id` vào trước `before`: tính trên toàn thư viện (theo thứ tự đang thấy) nên lọc hay phân trang vẫn giữ đúng vị trí tương đối. */
   function dropCard(id: string, before: string | null) {
