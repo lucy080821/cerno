@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { PLATFORM_NAME, STATUS_LABEL, isPlatformScheduled, platformsFor, type PostItem, type VideoItem } from "@/lib/publish/types";
 import { aspectLabel, postsKey, videoKind, videoState } from "@/lib/publish/library";
 import { vnDateTime } from "@/lib/format/vn-time";
@@ -9,6 +9,7 @@ import { AnalysisPanel } from "./AnalysisPanel";
 import { StudioChecklist } from "./StudioChecklist";
 import { RepurposeDialog } from "./RepurposeDialog";
 import { MIN_SOURCE_SEC } from "@/lib/publish/repurpose";
+import type { SearchHit } from "@/lib/publish/search";
 import { ApiError, api } from "./api";
 import { KIND_LABEL, PlatformRow, StateChip, fmtDuration, fmtSize } from "./Library";
 import s from "./library.module.css";
@@ -25,6 +26,7 @@ const short = (iso: string | null) => (iso ? vnDateTime(iso).replace(/\/\d{4}/, 
  */
 export function VideoDetail({
   video,
+  hits,
   onClose,
   onCompose,
   onDelete,
@@ -34,6 +36,8 @@ export function VideoDetail({
   onChanged,
 }: {
   video: VideoItem;
+  /** Chỗ khớp từ khoá đang tìm: bấm để phát từ câu đó. */
+  hits?: SearchHit[];
   onClose: () => void;
   onCompose: () => void;
   onDelete: () => void;
@@ -47,6 +51,15 @@ export function VideoDetail({
   const isImage = video.kind === "image";
   const [url, setUrl] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
+  const player = useRef<HTMLVideoElement>(null);
+  const startAt = useRef(0);
+  const playFrom = (sec: number) => {
+    startAt.current = sec;
+    if (player.current) {
+      player.current.currentTime = sec;
+      void player.current.play().catch(() => undefined);
+    } else setPlaying(true);
+  };
   const [repurpose, setRepurpose] = useState(false);
   const [posts, setPosts] = useState<PostItem[] | null>(null);
 
@@ -122,7 +135,7 @@ export function VideoDetail({
         {isImage ? (
           url || video.thumbnailUrl ? <img className={s.thumbImg} src={url ?? video.thumbnailUrl ?? undefined} alt="" /> : <span className={s.noThumb}>🖼</span>
         ) : playing && url ? (
-          <video src={url} poster={video.thumbnailUrl ?? undefined} controls autoPlay playsInline />
+          <video ref={player} onLoadedMetadata={(e) => { if (startAt.current) e.currentTarget.currentTime = startAt.current; }} src={url} poster={video.thumbnailUrl ?? undefined} controls autoPlay playsInline />
         ) : (
           <>
             {video.thumbnailUrl && <img className={s.thumbBg} src={video.thumbnailUrl} alt="" aria-hidden />}
@@ -138,6 +151,21 @@ export function VideoDetail({
           <PlatformRow video={video} size={16} />
           <StateChip state={videoState(video)} />
         </div>
+
+        {!!hits?.length && (
+          <>
+            <h3 className={s.sec}>Khớp với từ khoá</h3>
+            <div className={s.hits}>
+              {hits.map((h, i) =>
+                h.at === null ? (
+                  <p key={i} className={s.hit}><b>Trong hình</b> <span data-i18n-skip>{h.text}</span></p>
+                ) : (
+                  <button key={i} className={s.hit} disabled={!url} onClick={() => playFrom(h.at!)} title="Phát từ câu này"><b data-i18n-skip>{`▶ ${fmtDuration(Math.floor(h.at))}`}</b> <span data-i18n-skip>{h.text}</span></button>
+                ),
+              )}
+            </div>
+          </>
+        )}
 
         {!isImage && (video.durationSec ?? 0) >= MIN_SOURCE_SEC && (
           <>

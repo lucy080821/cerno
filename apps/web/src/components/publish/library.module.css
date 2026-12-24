@@ -378,3 +378,11 @@
 
 /* Giao diện tối: viên thuốc đang chọn dùng màu nhấn xanh (nền --ink ở chế độ tối là màu chữ sáng nên không dùng được). */
 :global(html[data-theme="dark"]) .pill[aria-selected="true"] { background: #2563eb; border-color: #2563eb; }
+
+/* Chỗ khớp từ khoá trong lời thoại, hình ảnh */
+.hit { display: block; font-size: 12px; font-weight: 400; line-height: 1.45; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; }
+.hit b { color: var(--k-t-29-78-216-1000); font-weight: 600; }
+.hits { display: grid; gap: 4px; }
+.hits .hit { margin: 0; padding: 7px 10px; border: 0; border-radius: 9px; background: var(--k-b-239-246-255-1000); font-family: inherit; font-size: 13px; text-align: left; }
+.hits button.hit { cursor: pointer; }
+.hits button.hit:hover:not(:disabled) { text-decoration: underline; }

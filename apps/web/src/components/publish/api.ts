@@ -7,6 +7,7 @@ import type { CreatorInfo } from "@/lib/publish/publishers/tiktok";
 import type { SubtitleDoc } from "@/lib/publish/subtitles";
 import type { StudioKey } from "@/lib/publish/yt-extras";
 import type { TSegment } from "@/lib/publish/transcript";
+import type { SearchHit } from "@/lib/publish/search";
 
 /** Gọi API /api/publish/* từ trình duyệt. Lỗi ném `ApiError` mang câu báo lỗi của máy chủ. */
 export class ApiError extends Error {
@@ -86,6 +87,7 @@ export interface UsageInfo {
 export const api = {
   usage: () => call<UsageInfo>("/api/publish/usage"),
   videos: () => call<{ videos: VideoItem[] }>("/api/publish/videos"),
+  searchMedia: (q: string) => call<{ hits: Record<string, SearchHit[]> }>(`/api/publish/videos/search?q=${encodeURIComponent(q)}`),
   videoUrl: (id: string) => call<VideoDetail>(`/api/publish/videos/${id}`),
   saveSubtitles: (id: string, doc: SubtitleDoc) => call<{ ok: true }>(`/api/publish/videos/${id}/subtitles`, body(doc, "PUT")),
   subtitledUpload: (id: string) => call<{ upload: string }>(`/api/publish/videos/${id}/subtitled`, body({})),

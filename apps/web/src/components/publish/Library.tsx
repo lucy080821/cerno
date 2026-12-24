@@ -21,6 +21,7 @@ import { LibraryCustomize } from "./LibraryCustomize";
 import { loadLibraryPrefs, saveLibraryPrefs, useLibraryPrefs } from "./library-store";
 import { TOP_SLOTS, pickTop } from "@/lib/publish/library-prefs";
 import { PlatformIcon } from "./PlatformIcon";
+import { MAX_QUERY, MIN_QUERY, type SearchHit } from "@/lib/publish/search";
 import { useTagColor } from "@/lib/publish/tag-colors";
 import s from "./library.module.css";
 
@@ -151,6 +152,13 @@ const SORTS: [LibrarySort, string][] = [
   ["manual", "Thứ tự của tôi"],
 ];
 
+/** Câu đầu tiên khớp từ khoá, kèm giây của nó. */
+function HitLine({ hits }: { hits?: SearchHit[] }) {
+  const h = hits?.[0];
+  if (!h) return null;
+  return <span className={s.hit}>{h.at === null ? <b>Trong hình</b> : <b data-i18n-skip>{fmtDuration(Math.floor(h.at))}</b>} <span data-i18n-skip>{h.text}</span></span>;
+}
+
 /** Menu "…" trên thẻ video. */
 function CardMenu({ items }: { items: { label: string; danger?: boolean; run: () => void }[] }) {
   const [open, setOpen] = useState(false);
@@ -236,6 +244,26 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
     }
   }, [orderKey]);
   const [q, setQ] = useState("");
+  /** Chỗ khớp trong lời thoại và hình ảnh của từng mục (máy chủ tìm, chờ gõ xong 350ms). */
+  const [hits, setHits] = useState<Record<string, SearchHit[]>>({});
+  const [searching, setSearching] = useState(false);
+  useEffect(() => {
+    setHits({});
+    const text = q.trim();
+    if (text.length < MIN_QUERY) return setSearching(false);
+    let alive = true;
+    setSearching(true);
+    const timer = setTimeout(() => {
+      api.searchMedia(text)
+        .then((r) => alive && setHits(r.hits))
+        .catch(() => undefined) // vẫn còn kết quả theo tên và thẻ
+        .finally(() => alive && setSearching(false));
+    }, 350);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [q]);
   const [page, setPage] = useState(0);
   const [detail, setDetail] = useState<string | null>(null);
   /** Trình sửa ảnh đang mở: ảnh đã lưu hoặc file vừa chọn. */
@@ -339,15 +367,15 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
   const tags = useMemo(() => [...new Set(all.flatMap((v) => v.tags))].sort((a, b) => a.localeCompare(b, "vi")), [all]);
   const searched = useMemo(() => {
     const needle = fold(q);
-    return all.filter((v) => (!tag || v.tags.includes(tag)) && onPlatform(v, platform) && (isImage || !kind || videoKind(v) === kind) && (!needle || fold(v.title).includes(needle) || v.tags.some((t) => fold(t).includes(needle))));
-  }, [all, tag, platform, kind, q]);
+    return all.filter((v) => (!tag || v.tags.includes(tag)) && onPlatform(v, platform) && (isImage || !kind || videoKind(v) === kind) && (!needle || fold(v.title).includes(needle) || v.tags.some((t) => fold(t).includes(needle)) || !!hits[v.id]));
+  }, [all, tag, platform, kind, q, hits]);
   // Số video mỗi loại, theo các bộ lọc khác (thẻ, nền tảng, trạng thái, tìm kiếm) để con số khớp với lưới.
   const kindCounts = useMemo(() => {
     const needle = fold(q);
-    const base = all.filter((v) => (!tag || v.tags.includes(tag)) && onPlatform(v, platform) && matchesFilter(v, filter) && (!needle || fold(v.title).includes(needle) || v.tags.some((t) => fold(t).includes(needle))));
+    const base = all.filter((v) => (!tag || v.tags.includes(tag)) && onPlatform(v, platform) && matchesFilter(v, filter) && (!needle || fold(v.title).includes(needle) || v.tags.some((t) => fold(t).includes(needle)) || !!hits[v.id]));
     const short = base.filter((v) => videoKind(v) === "short").length;
     return { "": base.length, short, long: base.length - short };
-  }, [all, tag, platform, filter, q]);
+  }, [all, tag, platform, filter, q, hits]);
   const counts = useMemo(() => Object.fromEntries(FILTERS.map(([k]) => [k, searched.filter((v) => matchesFilter(v, k)).length])) as Record<LibraryFilter, number>, [searched]);
   const shown = useMemo(() => sortVideos(searched.filter((v) => matchesFilter(v, filter)), sort, order), [searched, filter, sort, order]);
   const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
@@ -471,6 +499,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
         <span>{isImage ? "JPG, PNG, WebP, HEIC · sửa ảnh ngay trên Cerno" : `MP4, MOV, WebM · tối đa ${MAX_VIDEO_BYTES / 1024 / 1024 / 1024} GB`}</span>
       </button>
     );
+  else if (shown.length === 0 && searching) grid = <Spinner />;
   else if (shown.length === 0) grid = <p className={s.empty}>{isImage ? "Không có ảnh nào khớp bộ lọc." : "Không có video nào khớp bộ lọc."}</p>;
   else if (view === "list")
     grid = (
@@ -482,7 +511,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
           <div key={v.id} role="listitem" className={s.listRow} data-on={v.id === detail} {...dnd(v)}>
             <button className={s.listMain} onClick={() => setDetail(v.id)}>
               <Thumb video={v} className={s.listThumb} />
-              <span className={s.listTitle} data-i18n-skip>{v.title || "(chưa đặt tên)"}</span>
+              <span className={s.listTitle}><span data-i18n-skip>{v.title || "(chưa đặt tên)"}</span><HitLine hits={hits[v.id]} /></span>
               <StateChip state={videoState(v)} />
               <PlatformRow video={v} />
               <span className={s.listMeta}>{metaOf(v)}</span>
@@ -535,6 +564,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
                   {v.tags.length > 2 && <span className={s.chipMore} data-i18n-skip>{`+${v.tags.length - 2}`}</span>}
                 </div>
               )}
+              <HitLine hits={hits[v.id]} />
               <div className={s.cardMeta}>{metaOf(v)}</div>
             </div>
           </div>
@@ -606,7 +636,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
           </label>
           <div className={s.searchWrap}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-            <input className={s.search} placeholder={isImage ? "Tìm ảnh hoặc thẻ" : "Tìm video hoặc thẻ"} value={q} onChange={(e) => setQ(e.target.value)} aria-label={isImage ? "Tìm ảnh hoặc thẻ" : "Tìm video hoặc thẻ"} />
+            <input className={s.search} placeholder={isImage ? "Tìm tên, thẻ, nội dung ảnh" : "Tìm tên, thẻ, lời thoại, hình ảnh"} maxLength={MAX_QUERY} value={q} onChange={(e) => setQ(e.target.value)} aria-label={isImage ? "Tìm tên, thẻ, nội dung ảnh" : "Tìm tên, thẻ, lời thoại, hình ảnh"} />
           </div>
           <span className={s.spacer} />
           <div className={s.viewToggle} role="group" aria-label="Kiểu xem">
@@ -658,6 +688,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
         <VideoDetail
           key={current.id}
           video={current}
+          hits={hits[current.id]}
           onClose={() => setDetail(null)}
           onCompose={() => onOpen(current.id)}
           onDelete={() => void remove(current)}
