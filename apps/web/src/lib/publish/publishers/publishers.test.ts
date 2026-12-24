@@ -139,20 +139,25 @@ describe("Facebook Reels", () => {
 });
 
 describe("Số liệu Facebook", () => {
-  const run = (views: () => Response) =>
+  const run = (views: (url: string) => Response, ref = "1") =>
     facebookPublisher.fetchStats!({
-      posts: [{ remote_id: "1", publish_ref: "1" } as PostRow],
+      posts: [{ remote_id: "1", publish_ref: ref } as PostRow],
       accessToken: "t",
       env: {},
       f: (async (u: string | URL | Request) => {
         const url = String(u);
-        if (url.includes("video_insights")) return views();
+        if (url.includes("video_insights")) return views(url);
         return Response.json(url.includes("likes.") ? { likes: { summary: { total_count: 5 } } } : { comments: { summary: { total_count: 2 } } });
       }) as typeof fetch,
     });
   it("thiếu quyền xem lượt xem vẫn có thích và bình luận", async () => {
     const out = await run(() => Response.json({ error: { code: 200, message: "read_insights" } }, { status: 403 }));
     expect(out.get("1")).toEqual({ views: undefined, likes: 5, comments: 2 });
+  });
+  it("video dài: ưu tiên chỉ số Reel, không có thì lấy chỉ số video thường", async () => {
+    const only = (metric: string) => (url: string) => Response.json({ data: url.includes(metric) ? [{ name: metric, values: [{ value: 7 }] }] : [] });
+    expect((await run(only("blue_reels_play_count"), "v:1")).get("1")?.views).toBe(7);
+    expect((await run(only("total_video_views"), "v:1")).get("1")?.views).toBe(7);
   });
   it("đủ quyền thì có lượt xem; lỗi tạm thời thì giữ số cũ", async () => {
     expect((await run(() => Response.json({ data: [{ name: "blue_reels_play_count", values: [{ value: 9 }] }] }))).get("1")?.views).toBe(9);

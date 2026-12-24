@@ -273,19 +273,21 @@ export const facebookPublisher: Publisher = {
         }
         continue;
       }
-      // Video dài (video thường của Page) dùng chỉ số lượt xem khác Reel.
-      const metric = fbRef(p.publish_ref)?.long ? "total_video_views" : "blue_reels_play_count";
       const video = `${graphBase(env)}/${encodeURIComponent(p.remote_id)}`;
       try {
         // Hỏi riêng từng số: Graph từ chối CẢ yêu cầu khi thiếu quyền của một trường (lượt xem cần `read_insights`).
-        const [likes, comments, plays] = await Promise.all([
+        const viewsOf = async (metric: string) =>
+          count((await fbStat(`${video}/video_insights?metric=${metric}`, accessToken, f))?.data?.find((d) => d.name === metric)?.values?.[0]?.value);
+        const [likes, comments, reelViews] = await Promise.all([
           fbStat(`${video}?fields=likes.summary(true).limit(0)`, accessToken, f),
           fbStat(`${video}?fields=comments.summary(true).limit(0)`, accessToken, f),
-          fbStat(`${video}/video_insights?metric=${metric}`, accessToken, f),
+          viewsOf("blue_reels_play_count"),
         ]);
-        if (likes || comments || plays)
+        // Facebook biến cả video dài thành Reel, nên chỉ hỏi chỉ số video thường khi không có chỉ số Reel.
+        const views = reelViews ?? (fbRef(p.publish_ref)?.long ? await viewsOf("total_video_views") : undefined);
+        if (likes || comments || views !== undefined)
           out.set(p.remote_id, {
-            views: count(plays?.data?.find((d) => d.name === metric)?.values?.[0]?.value),
+            views,
             likes: count(likes?.likes?.summary?.total_count),
             comments: count(comments?.comments?.summary?.total_count),
           });
