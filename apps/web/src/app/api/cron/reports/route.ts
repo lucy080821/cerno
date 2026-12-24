@@ -17,6 +17,7 @@ import { syncDueYoutubeAnalytics } from "@/lib/youtube/analytics-sync";
 import { measureDueActions } from "@/lib/server/profit-actions";
 import { runBillingJobs } from "@/lib/server/billing/service";
 import { sendMail } from "@/lib/server/mail";
+import { checkStorageAlert } from "@/lib/server/admin/storage-alert";
 import { runPublishCron } from "@/lib/server/publish/cron";
 
 export const runtime = "nodejs";
@@ -110,6 +111,8 @@ async function handle(request: NextRequest) {
     }
     // Xoá ảnh đính kèm góp ý quá 180 ngày (làm hết sức).
     await purgeFeedbackImages(createAdminClient(), new Date()).catch(() => 0);
+    // Email báo admin khi kho media qua mốc 70 GB, 90 GB (làm hết sức).
+    await checkStorageAlert(createAdminClient(), sendMail).catch((e) => console.warn("[storage-alert]", e instanceof Error ? e.message : "error"));
     // Đăng bài hẹn giờ (lưới an toàn nếu cron 5 phút /api/cron/publish bị tắt; chạy chồng không đăng trùng).
     let publish: unknown = null;
     try {
