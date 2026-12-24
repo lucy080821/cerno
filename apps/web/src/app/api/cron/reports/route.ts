@@ -9,6 +9,7 @@ import { runDueReports } from "@/lib/server/reports/run-due";
 import { evaluateStaleRules } from "@/lib/server/alerts/evaluate";
 import { liveAlertDeps } from "@/lib/server/alerts/live";
 import { purgeOldReportImages } from "@/lib/server/mail/hosted-images";
+import { purgeFeedbackImages } from "@/lib/server/feedback-images";
 import { purgeStaleUploads } from "@/lib/server/publish/stale-uploads";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { syncDueYoutube } from "@/lib/youtube/source";
@@ -107,6 +108,8 @@ async function handle(request: NextRequest) {
     } catch {
       /* lần sau thử lại */
     }
+    // Xoá ảnh đính kèm góp ý quá 180 ngày (làm hết sức).
+    await purgeFeedbackImages(createAdminClient(), new Date()).catch(() => 0);
     // Đăng bài hẹn giờ (lưới an toàn nếu cron 5 phút /api/cron/publish bị tắt; chạy chồng không đăng trùng).
     let publish: unknown = null;
     try {

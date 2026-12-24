@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FeedbackInput, cleanPage, feedbackEmail } from "./feedback";
+import { FeedbackInput, cleanPage, feedbackEmail, replyUrl } from "./feedback";
 
 describe("góp ý", () => {
   it("kiểm dữ liệu gửi lên", () => {
@@ -23,5 +23,11 @@ describe("góp ý", () => {
     expect(m.html).toContain("&lt;img");
     expect(m.subject).toBe("[Góp ý Cerno] Báo lỗi · 4/5");
     expect(m.text).toContain("★★★★☆");
+  });
+  it("link trả lời điền sẵn người nhận, trích lời khách và cắt lời quá dài", () => {
+    const q = new URL(replyUrl({ email: "a+b@c.d", message: "dòng 1\ndòng 2 & 3" })).searchParams;
+    expect(q.get("to")).toBe("a+b@c.d");
+    expect(q.get("body")).toBe("\n\n> dòng 1\n> dòng 2 & 3");
+    expect(replyUrl({ email: "a@b.c", message: "😀".repeat(4000) }).length).toBeLessThan(7000);
   });
 });

@@ -49,6 +49,11 @@ export const EN_FEEDBACK: Dict = {
   "Người gửi": "Sender",
   "Ẩn danh (không cho liên hệ lại)": "Anonymous (no reply wanted)",
   "[Góp ý Cerno] {0}{1}": "[Cerno feedback] {0}{1}",
-  "Góp ý bạn gửi qua nút “Góp ý”: loại góp ý, điểm đánh giá, nội dung, ảnh bạn tự đính kèm (chỉ gửi trong email, không lưu trên máy chủ của chúng tôi), trang đang mở (chỉ đường dẫn) và, nếu bạn cho phép liên hệ lại, tên và email đăng nhập. Góp ý được lưu để cải thiện sản phẩm và được gửi bằng email tới hộp thư hỗ trợ của chúng tôi; không dùng cho quảng cáo.":
-    "Feedback you send with the “Feedback” button: its type, rating, message, any images you attach (sent by email only, not stored on our servers), the page you were on (path only) and, if you allow us to reply, your name and sign-in email. Feedback is stored to improve the product and emailed to our support inbox; it is never used for advertising.",
+  "Cerno trả lời góp ý của bạn": "Cerno's reply to your feedback",
+  "Góp ý bạn gửi qua nút “Góp ý”: loại góp ý, điểm đánh giá, nội dung, ảnh bạn tự đính kèm (tự xóa khỏi hệ thống sau":
+    "Feedback you send with the “Feedback” button: its type, rating, message, any images you attach (deleted from our system automatically after",
+  "ngày), trang đang mở (chỉ đường dẫn) và, nếu bạn cho phép liên hệ lại, tên và email đăng nhập. Góp ý được lưu để cải thiện sản phẩm và được gửi bằng email tới hộp thư hỗ trợ của chúng tôi; không dùng cho quảng cáo.":
+    "days), the page you were on (path only) and, if you allow us to reply, your name and sign-in email. Feedback is stored to improve the product and emailed to our support inbox; it is never used for advertising.",
+  "Góp ý: phần chữ được giữ để cải thiện sản phẩm. Khi bạn xóa tài khoản, tên, email và ảnh đính kèm bị xóa khỏi các góp ý đó.":
+    "Feedback: the text is kept to improve the product. When you delete your account, your name, email and attached images are removed from it.",
 };
