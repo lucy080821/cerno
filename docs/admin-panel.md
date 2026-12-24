@@ -35,10 +35,16 @@ Cài đặt → Báo người dùng mới (quyền `signup.edit`: owner, admin) 
 Mục Gửi thông báo (quyền `notify.edit`: owner, admin) gửi tin tới chuông trong app, bảng `announcements`; đã đọc/đã bấm ở `notification_reads`. Sửa tin không làm tin thành chưa đọc. Thu hồi gỡ tin khỏi mọi chuông và không hoàn tác được; muốn gửi lại thì tạo tin mới.
 
 ## Truy vấn SQL và vai trò analyst (migration 0054)
-`/admin/sql` (quyền `sql.run`: owner, analyst). Analyst CHỈ thấy trang này vì các trang khác hiện email và tên workspace; `/admin` tự chuyển sang đây.
+`/admin/sql` (quyền `sql.run`: owner, analyst). Analyst CHỈ thấy trang này và Báo cáo phân tích vì các trang khác hiện email và tên workspace; `/admin` tự chuyển sang đây.
 - **Cô lập nằm ở Postgres, không ở mã**: RPC `admin_run_sql` thuộc sở hữu role `analyst_ro`, chỉ có quyền SELECT trên các view của schema `analytics` (đã che). Chỉ đọc, một câu mỗi lần, tối đa 15 giây, 5.000 dòng hoặc 4 MB, giờ Việt Nam. Mỗi lần chạy bị hoàn tác để `set_config` không dính lại kết nối dùng chung.
 - **Mở thêm dữ liệu** = thêm cột/view vào schema `analytics` bằng migration mới rồi `grant select ... to analyst_ro`. KHÔNG cấp quyền thẳng trên bảng `public`. Không đưa ra email thật, tên workspace/kênh/tài khoản, tiêu đề, caption, lời thoại, chat, nội dung góp ý, token.
 - **Nhật ký**: `admin_sql_runs` ghi trước khi chạy (không ghi được thì không chạy); owner thấy của mọi người, analyst thấy của mình. Xuất CSV/Excel và xoá truy vấn đã lưu vào `admin_audit_log`. Truy vấn đã lưu (`admin_sql_queries`) cả nhóm xem được, chỉ người tạo hoặc owner sửa/xoá.
+- **Tab Quan hệ**: sơ đồ nối các bảng, bấm một đường nối thì mở sẵn câu JOIN. View không có khoá ngoại nên quan hệ, mô tả bảng và vị trí khai báo ở `lib/admin/relations.ts`; thêm view thì thêm vào đó (test đối chiếu với migration 0054).
+
+## Báo cáo phân tích cho DA và BA
+`/admin/reports/<id>` (quyền `report.view`: mọi vai trò): phễu kích hoạt, giữ chân, biến động doanh thu, mức dùng tính năng, chất lượng đăng bài, khách hàng, từ điển chỉ số. Không cần migration: mỗi khối là một câu SQL trong `lib/admin/reports.ts`, chạy qua cùng RPC `admin_run_sql` nên chỉ thấy dữ liệu đã che; nhớ 60 giây. Người có `sql.run` bấm "Mở trong SQL" để sửa tiếp hoặc xuất CSV/Excel.
+- Thêm báo cáo = thêm một phần tử vào `REPORTS` + bản dịch ở `en/admin.ts`. Đổi cách tính thì sửa cả `METRICS` (từ điển chỉ số).
+- Số liệu lấy từ dữ liệu đang có: video, kết nối đã xoá không còn được tính. Tài khoản nội bộ vẫn nằm trong số liệu.
 
 ## Số liệu
 RPC `admin_overview(p_days)`, `admin_workspaces(q, limit)`, `admin_find_user(email)` (chỉ service role), cache 60 giây ở `lib/server/admin/data.ts`; cảnh báo ở `lib/admin/alerts.ts`.

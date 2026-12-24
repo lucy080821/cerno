@@ -11,6 +11,7 @@ import { exportTable, MAX_ROWS, numericColumns, type SqlQuery, type SqlResult, t
 import { buildCsv, buildXlsx } from "@/lib/samples/xlsx";
 import { Icon } from "./icons";
 import { insertText, SqlEditor } from "./SqlEditor";
+import { RelationList, RelationMap } from "./SqlRelations";
 import q from "./sql.module.css";
 
 const SqlChart = dynamic(() => import("./SqlChart").then((m) => m.SqlChart), { ssr: false });
@@ -18,10 +19,11 @@ const SqlChart = dynamic(() => import("./SqlChart").then((m) => m.SqlChart), { s
 interface Tab { id: string; name: string; sql: string; savedId?: string }
 /** `sql` = câu đã thực sự chạy (có thể là phần bôi đen), để nhật ký xuất file ghi đúng. */
 interface Outcome { running?: boolean; result?: SqlResult; sql?: string; error?: string; detail?: string }
-type Side = "tables" | "saved" | "history";
+type Side = "tables" | "relations" | "saved" | "history";
 
 const SIDES: { key: Side; label: string; icon: string }[] = [
   { key: "tables", label: "Bảng", icon: "table" },
+  { key: "relations", label: "Quan hệ", icon: "relation" },
   { key: "saved", label: "Đã lưu", icon: "bookmark" },
   { key: "history", label: "Lịch sử", icon: "clock" },
 ];
@@ -39,7 +41,8 @@ async function send(method: string, url: string, body?: unknown): Promise<{ ok: 
   }
 }
 
-export function SqlWorkbench({ tables, queries, runs, userId, role, isOwner }: { tables: SqlTable[] | null; queries: SqlQuery[]; runs: SqlRun[]; userId: string; role: AdminRole; isOwner: boolean }) {
+/** `initial` = câu của một khối báo cáo, mở từ nút "Mở trong SQL". */
+export function SqlWorkbench({ initial, tables, queries, runs, userId, role, isOwner }: { initial: { name: string; sql: string } | null; tables: SqlTable[] | null; queries: SqlQuery[]; runs: SqlRun[]; userId: string; role: AdminRole; isOwner: boolean }) {
   const dialog = useDialog();
   const router = useRouter();
   const [tabs, setTabs] = useState<Tab[]>([FIRST]);
@@ -52,17 +55,28 @@ export function SqlWorkbench({ tables, queries, runs, userId, role, isOwner }: {
   const search = useRef<HTMLInputElement>(null);
   const loaded = useRef(false);
 
+  const [table, setTable] = useState<string | null>(null);
+
   // Bản nháp các tab nằm ở trình duyệt (chỉ câu SQL, không có kết quả) để tải lại trang không mất.
   useEffect(() => {
+    let list = [FIRST];
     try {
       const saved = JSON.parse(localStorage.getItem(DRAFT) ?? "null") as Tab[] | null;
       if (Array.isArray(saved) && saved[0]?.id && saved.every((t) => typeof t.sql === "string" && typeof t.name === "string")) {
-        setTabs(saved);
-        setActive(saved[0].id);
+        list = saved;
       }
     } catch {
       /* bản nháp hỏng thì bỏ qua */
     }
+    let on = list[0]!;
+    if (initial) {
+      on = list.find((t) => t.sql === initial.sql) ?? newTab(initial.sql, initial.name);
+      if (!list.includes(on)) list = [...list, on];
+      window.history.replaceState(null, "", "/admin/sql"); // tải lại trang không mở thêm tab
+    }
+    setTabs(list);
+    setActive(on.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy lúc mở trang
   }, []);
   useEffect(() => {
     if (loaded.current) localStorage.setItem(DRAFT, JSON.stringify(tabs));
@@ -84,6 +98,7 @@ export function SqlWorkbench({ tables, queries, runs, userId, role, isOwner }: {
   const saved = queries.find((x) => x.id === tab.savedId);
   const patch = (id: string, p: Partial<Tab>) => setTabs((ts) => ts.map((t) => (t.id === id ? { ...t, ...p } : t)));
   const open = (t: Tab) => {
+    if (side === "relations") setSide("tables");
     setTabs((ts) => [...ts, t]);
     setActive(t.id);
   };
@@ -177,6 +192,8 @@ export function SqlWorkbench({ tables, queries, runs, userId, role, isOwner }: {
                   ))}
                 </details>
               )) : <p className={q.empty}>Không tìm thấy</p>
+          ) : side === "relations" ? (
+            shownTables.length ? <RelationList tables={shownTables} active={table} onPick={setTable} onOpen={(name, sql) => open(newTab(sql, name))} /> : <p className={q.empty}>Không tìm thấy</p>
           ) : side === "saved" ? (
             shownQueries.length ? shownQueries.map((x) => (
               <div key={x.id} className={`${q.item} ${x.id === tab.savedId ? q.itemOn : ""}`}>
@@ -202,11 +219,12 @@ export function SqlWorkbench({ tables, queries, runs, userId, role, isOwner }: {
 
       <main className={q.main}>
         <header className={q.toolbar}>
-          <button type="button" className={q.run} onClick={run} disabled={cur.running || !tab.sql.trim()} title="Ctrl + Enter. Bôi đen để chỉ chạy phần đó."><Icon name="play" />{cur.running ? "Đang chạy…" : "Chạy"}</button>
-          <button type="button" className={q.tool} onClick={save} disabled={!tab.sql.trim()}><Icon name="bookmark" />Lưu</button>
+          <button type="button" className={q.run} onClick={run} disabled={side === "relations" || cur.running || !tab.sql.trim()} title="Ctrl + Enter. Bôi đen để chỉ chạy phần đó."><Icon name="play" />{cur.running ? "Đang chạy…" : "Chạy"}</button>
+          <button type="button" className={q.tool} onClick={save} disabled={side === "relations" || !tab.sql.trim()}><Icon name="bookmark" />Lưu</button>
           <span className={q.grow} />
           <LangSwitch />
         </header>
+        {side === "relations" ? <RelationMap tables={tables ?? []} active={table} onPick={setTable} /> : <>
         <div className={q.tabs}>
           {tabs.map((t) => (
             <div key={t.id} className={`${q.tab} ${t.id === tab.id ? q.tabOn : ""}`}>
@@ -235,6 +253,7 @@ export function SqlWorkbench({ tables, queries, runs, userId, role, isOwner }: {
               : <ResultTable key={tab.id} result={cur.result} />}
           </div>
         </section>
+        </>}
       </main>
 
       <footer className={q.status}>

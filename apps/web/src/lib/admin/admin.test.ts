@@ -34,6 +34,8 @@ describe("can", () => {
     // Analyst chỉ có trình SQL: các trang khác hiện email và tên workspace.
     expect(can("analyst", "sql.run")).toBe(true);
     expect(can("analyst", "view")).toBe(false);
+    expect(can("analyst", "report.view")).toBe(true);
+    expect(can("viewer", "report.view")).toBe(true);
     expect(can("admin", "sql.run")).toBe(false);
     expect(can(null, "view")).toBe(false);
   });

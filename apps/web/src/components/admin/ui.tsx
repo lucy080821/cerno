@@ -47,10 +47,10 @@ export function Tabs({ items, current }: { items: { href: string; label: string 
   );
 }
 
-export function RangeChips({ base, current }: { base: string; current: number }) {
+export function RangeChips({ base, current, options = [7, 30, 90] }: { base: string; current: number; options?: readonly number[] }) {
   return (
     <div className={s.range}>
-      {[7, 30, 90].map((d) => (
+      {options.map((d) => (
         <Link key={d} href={`${base}?days=${d}`} className={`${s.chip} ${current === d ? s.chipOn : ""}`}>{`${d} ngày`}</Link>
       ))}
     </div>

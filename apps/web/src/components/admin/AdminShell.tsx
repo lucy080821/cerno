@@ -21,6 +21,7 @@ const GROUPS: { label: string; items: { href: string; label: string; icon: strin
       { href: "/admin/usage", label: "Sử dụng sản phẩm", icon: "pulse" },
       { href: "/admin/claude", label: "Claude API", icon: "spark" },
       { href: "/admin/infra", label: "Hạ tầng và chi phí", icon: "server" },
+      { href: "/admin/reports", label: "Báo cáo phân tích", icon: "chart", perm: "report.view" },
       { href: "/admin/sql", label: "Truy vấn SQL", icon: "db", perm: "sql.run" },
     ],
   },
@@ -119,10 +120,10 @@ export function AdminShell({ email, role, name, avatarUrl, children }: { email: 
         </aside>
         <div className={s.stage}>
           <header className={s.topbar}>
-            <form className={s.searchPill} action="/admin/workspaces" method="get">
-              <Icon name="search" />
-              <input name="q" placeholder="Tìm workspace, email chủ…" aria-label="Tìm workspace" maxLength={80} />
-            </form>
+            {can(role, "view") ? <form className={s.searchPill} action="/admin/workspaces" method="get">
+                <Icon name="search" />
+                <input name="q" placeholder="Tìm workspace, email chủ…" aria-label="Tìm workspace" maxLength={80} />
+              </form> : null}
             <div className={s.topRight}>
               <LangSwitch />
               <span className={s.chipTop}>{ROLE_LABEL[role]}</span>

@@ -1,0 +1,43 @@
+/* Báo cáo phân tích. Màu chuỗi số liệu đã kiểm độ phân biệt (kể cả mù màu) cho từng nền; chữ luôn dùng màu chữ, không dùng màu chuỗi. */
+.legend, .plot, .cohort, .funnel { --s0: #338ced; --s1: #e76624; }
+[data-theme="light"] :is(.legend, .plot, .cohort, .funnel) { --s0: #257de0; --s1: #f47230; }
+
+.hint { margin: 4px 0 0; max-width: 760px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.sql { flex: none; align-self: center; display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 11px; border: 1px solid var(--line); border-radius: 9px; color: var(--text); font-size: 13px; text-decoration: none; }
+.sql:hover { background: var(--hover); }
+.sql svg { width: 15px; height: 15px; }
+
+.funnel td:first-child { white-space: nowrap; font-weight: 500; }
+.track { width: 38%; min-width: 140px; }
+.track div { height: 20px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--s0); }
+
+.cohort td { text-align: center; padding: 0 2px; height: 36px; font-variant-numeric: tabular-nums; }
+.cohort th { text-align: center; padding-inline: 8px; }
+.cohort :is(td, th):first-child { text-align: left; padding-inline: 14px; white-space: nowrap; }
+.cohort td span { display: block; min-width: 46px; padding: 6px 0; border-radius: 5px; background: color-mix(in srgb, var(--s0) var(--heat), transparent); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 14px; color: var(--muted); font-size: 13px; }
+.legend span { display: flex; align-items: center; gap: 7px; }
+.legend i, .tip i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+:is(.legend, .plot) i[data-n="0"] { background: var(--s0); }
+:is(.legend, .plot) i[data-n="1"] { background: var(--s1); }
+.plot { display: flex; gap: 10px; padding-bottom: 26px; }
+.axis { display: flex; flex-direction: column; justify-content: space-between; margin: -8px 0; height: 206px; color: var(--muted); font-size: 12px; line-height: 16px; text-align: right; font-variant-numeric: tabular-nums; }
+.bars { flex: 1; min-width: 0; height: 190px; display: flex; background: linear-gradient(var(--line) 0 0) 0 0 / 100% 1px, linear-gradient(var(--line) 0 0) 0 50% / 100% 1px, linear-gradient(var(--line) 0 0) 0 100% / 100% 1px; background-repeat: no-repeat; }
+.slot { position: relative; flex: 1; min-width: 0; display: flex; align-items: flex-end; justify-content: center; gap: 2px; outline: 0; }
+.slot > i { flex: 1; max-width: 22px; border-radius: 4px 4px 0 0; }
+.slot > i:first-child { margin-left: 12%; }
+.slot > i:nth-last-of-type(1) { margin-right: 12%; }
+.slot small { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); color: var(--muted); font-size: 12px; white-space: nowrap; }
+.slot:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.tip { visibility: hidden; position: absolute; z-index: 4; bottom: calc(100% - 40px); left: 50%; transform: translateX(-50%); min-width: 150px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); font-size: 13px; pointer-events: none; }
+.slot[data-edge="start"] .tip { left: 0; transform: none; }
+.slot[data-edge="end"] .tip { left: auto; right: 0; transform: none; }
+.slot:is(:hover, :focus-visible) .tip { visibility: visible; }
+.tip b { display: block; margin-bottom: 6px; font-weight: 600; }
+.tip > span { display: flex; align-items: center; gap: 8px; margin-top: 4px; color: var(--muted); white-space: nowrap; }
+.tip em { margin-left: auto; padding-left: 14px; font-style: normal; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.data { margin-top: 10px; font-size: 13px; }
+.data summary { width: fit-content; color: var(--muted); cursor: pointer; }
+.data summary:hover { color: var(--text); }
+.data > div { margin-top: 10px; }
