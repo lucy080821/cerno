@@ -22,7 +22,7 @@ export const EN_PUBLISH: Dict = {
   "Viết caption. Xuống dòng và cách dòng sẽ được giữ nguyên khi đăng.": "Write the caption. Line breaks and blank lines are kept when posting.",
   "Đang nghe… hãy nói nội dung bạn muốn viết": "Listening… say what you want to write",
   "Nói để nhập nội dung": "Speak to enter text",
-  "Trợ lý": "Assistant",
+  "Kho nội dung": "Content",
   "Không tìm thấy kênh YouTube": "YouTube channel not found",
   "Kết nối YouTube đã hết hạn, hãy kết nối lại.": "The YouTube connection has expired. Please reconnect.",
   "Không lấy được playlist và danh mục từ YouTube.": "Couldn't load playlists and categories from YouTube.",

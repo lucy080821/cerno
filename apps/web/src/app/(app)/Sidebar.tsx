@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/Logo";
 import { NavIcon } from "@/components/shell/NavIcon";
-import { activeKey, navFor, verticalSubtitle } from "@/lib/shell/nav";
+import { activeKey, navFor, publishTabOf, verticalSubtitle } from "@/lib/shell/nav";
 import { isPublishOnly, type VerticalId } from "@/lib/verticals/registry";
 import { badgeText, initialsOf, usageRatio } from "@/lib/shell/sidebar";
 import { pendingCount, useDoneTodos } from "@/lib/profit/todos-done";
@@ -45,7 +45,6 @@ function PublishTags({ current, images }: { current: string; images: boolean }) 
   const colorMap = useTagColorStore((st) => st.map);
   const [paint, setPaint] = useState<string | null>(null);
   const popRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { ensureLibrary(); refreshUsage(); }, []);
   useEffect(() => {
     if (!paint) return;
     const down = (e: MouseEvent) => { if (popRef.current && !popRef.current.contains(e.target as Node)) setPaint(null); };
@@ -94,6 +93,7 @@ function PublishTags({ current, images }: { current: string; images: boolean }) 
 function PublishStorage() {
   const all = useLibraryStore((s) => s.videos);
   const usage = useUsageStore((s) => s.usage);
+  useEffect(() => { ensureLibrary(); refreshUsage(); }, []);
   if (!all) return null;
   const videos = all.filter((v) => v.kind !== "image");
   const images = all.length - videos.length;
@@ -107,8 +107,10 @@ function PublishStorage() {
         <span data-i18n-skip>{max ? `${Math.round(pct)}%` : ""}</span>
       </div>
       <span className={styles.meter} aria-hidden><i style={{ width: `${pct}%` }} /></span>
-      <span data-i18n-skip>{max ? `${formatBytes(used)} / ${formatBytes(max)}` : formatBytes(used)}</span>
-      <span>{`${videos.length} video · ${images} ảnh`}</span>
+      <div className={styles.storageRow}>
+        <span data-i18n-skip>{max ? `${formatBytes(used)} / ${formatBytes(max)}` : formatBytes(used)}</span>
+        <span>{`${videos.length} video · ${images} ảnh`}</span>
+      </div>
       {usage?.plan === "free" && <Link href="/upgrade" className={styles.storageUp}>Nâng cấp để có thêm dung lượng</Link>}
     </div>
   );
@@ -124,6 +126,9 @@ export function Sidebar({ vertical = null }: { vertical?: VerticalId | null }) {
   const nav = navFor(vertical);
   const only = isPublishOnly(vertical);
   const search = useSearchParams();
+  /** Đang mở một thư viện: chỉ khi đó mới hiện Thẻ và Tùy chỉnh thư viện. */
+  const tab = pathname === "/publish" ? publishTabOf(search.get("tab")) : null;
+  const inLibrary = only && (tab === "library" || tab === "images");
   const active = activeKey(pathname, nav, search);
   const sb = useSidebarData(pathname, vertical);
   const closeSide = useShell((s) => s.closeSide);
@@ -182,11 +187,14 @@ export function Sidebar({ vertical = null }: { vertical?: VerticalId | null }) {
             </svg>
           </button>
         </div>
-        <button type="button" className={styles.find} onClick={() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true })); closeSide(); }} aria-label="Tìm kiếm" title="Tìm kiếm">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-          <span>Tìm kiếm nhanh…</span>
-          <kbd aria-hidden data-i18n-skip>Ctrl K</kbd>
-        </button>
+        {/* App media đã có ô tìm kiếm ở thanh trên (cùng Ctrl K). */}
+        {!only && (
+          <button type="button" className={styles.find} onClick={() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true })); closeSide(); }} aria-label="Tìm kiếm" title="Tìm kiếm">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <span>Tìm kiếm nhanh…</span>
+            <kbd aria-hidden data-i18n-skip>Ctrl K</kbd>
+          </button>
+        )}
         <hr className={styles.rule} />
       <nav className={styles.nav} aria-label="Điều hướng">
         {nav.map((n, i) => {
@@ -221,7 +229,7 @@ export function Sidebar({ vertical = null }: { vertical?: VerticalId | null }) {
             </div>
           );
         })}
-        {only && <PublishTags current={pathname === "/publish" ? search.get("tag") ?? "" : ""} images={pathname === "/publish" && search.get("tab") === "images"} />}
+        {inLibrary && <PublishTags current={search.get("tag") ?? ""} images={tab === "images"} />}
         {/* Hướng dẫn riêng của subdomain đang dùng (host nào hiện hướng dẫn của host đó); mở tab mới để không rời khỏi công việc đang làm. */}
         {!only && (
           <>
@@ -234,7 +242,7 @@ export function Sidebar({ vertical = null }: { vertical?: VerticalId | null }) {
         )}
       </nav>
       <div className={styles.foot}>
-        {only && pathname === "/publish" && (
+        {inLibrary && (
           <button className={styles.customize} onClick={() => useLibraryPrefs.getState().setOpen(true)}>
             <NavIcon name="settings" size={16} />
             <span>Tùy chỉnh thư viện</span>

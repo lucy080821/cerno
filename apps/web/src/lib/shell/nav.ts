@@ -77,20 +77,19 @@ export const publishHref = (t: PublishTab): string => (t === "library" ? "/publi
 export function publishTabOf(param: string | null | undefined): PublishTab {
   return (PUBLISH_TABS as readonly string[]).includes(param ?? "") ? (param as PublishTab) : "library";
 }
+/** Xếp theo việc người dùng làm: chuẩn bị nội dung → đăng và theo dõi → cài đặt. Ít nhóm để laptop 768px thấy đủ mục, không phải cuộn. */
 const PUBLISH_NAV: NavEntry[] = [
-  { group: "Thư viện" },
+  { group: "Kho nội dung" },
   { key: "publish", href: publishHref("library"), label: "Thư viện video", icon: "film" },
   { key: "publish-images", href: publishHref("images"), label: "Thư viện ảnh", icon: "image" },
-  { group: "Sửa video" },
   { key: "edit", href: "/edit", label: "Sửa video", icon: "scissors" },
+  { key: "publish-ideas", href: publishHref("ideas"), label: "Ý tưởng video", icon: "bulb" },
+  { key: "ai", href: "/ai", label: "Hỏi AI về media", icon: "sparkle" },
   { group: "Đăng bài" },
   { key: "publish-calendar", href: publishHref("calendar"), label: "Lịch đăng", icon: "calendar" },
   { key: "publish-posts", href: publishHref("posts"), label: "Trạng thái và số liệu", icon: "check" },
   { key: "publish-analytics", href: publishHref("analytics"), label: "Phân tích", icon: "trend" },
   { key: "publish-accounts", href: publishHref("accounts"), label: "Tài khoản", icon: "link" },
-  { group: "Trợ lý" },
-  { key: "publish-ideas", href: publishHref("ideas"), label: "Ý tưởng video", icon: "bulb" },
-  { key: "ai", href: "/ai", label: "Hỏi AI về media", icon: "sparkle" },
   { group: "Hệ thống" },
   { key: "settings", href: "/settings", label: "Cài đặt", icon: "settings" },
 ];

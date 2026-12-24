@@ -76,12 +76,12 @@ describe("subdomain chỉ còn Đăng bài", () => {
       ["publish", "/publish"],
       ["publish-images", "/publish?tab=images"],
       ["edit", "/edit"],
+      ["publish-ideas", "/publish?tab=ideas"],
+      ["ai", "/ai"],
       ["publish-calendar", "/publish?tab=calendar"],
       ["publish-posts", "/publish?tab=posts"],
       ["publish-analytics", "/publish?tab=analytics"],
       ["publish-accounts", "/publish?tab=accounts"],
-      ["publish-ideas", "/publish?tab=ideas"],
-      ["ai", "/ai"],
       ["settings", "/settings"],
     ]);
     expect(verticalById("social").entry).toBe("/publish");
