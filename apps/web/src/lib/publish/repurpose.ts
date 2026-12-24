@@ -1,5 +1,5 @@
-import { linesFromTranscript } from "./subtitles";
-import type { TSegment } from "./transcript";
+import { linesFromTranscript, type SubLine } from "./subtitles";
+import type { TSegment, TWord } from "./transcript";
 import type { TextItem } from "./video-edit";
 
 /** Một Short AI đề xuất: đoạn [start, end] (giây) của video gốc. */
@@ -46,10 +46,8 @@ export function parseSuggestions(raw: unknown, duration: number): RepurposeClip[
 /** Dấu Cerno ở đầu Short của lượt dùng thử. */
 export const watermark = (dur: number): TextItem => ({ id: "wm", text: "Làm bằng Cerno · cerno.cloud", at: 0, dur, pos: "top", size: "s", color: "#ffffff", box: false, bold: true });
 
-/** Phụ đề của một Short: lời thoại trong [start, end] dời về 0, dạng chữ trên khung dọc (in thẳng vào video khi xuất). */
-export function subtitleTexts(segments: TSegment[], start: number, end: number): TextItem[] {
-  const inside = segments.filter((g) => g.e > start && g.s < end).map((g) => ({ s: Math.max(0, g.s - start), e: Math.min(end, g.e) - start, t: g.t }));
-  return linesFromTranscript(inside, 18, end - start)
-    .filter((l) => l.e - l.s >= 0.2)
-    .map((l, i) => ({ id: `sub${i}`, text: l.t, at: l.s, dur: l.e - l.s, pos: "bottom" as const, size: "m" as const, color: "#ffffff", box: true, bold: true }));
+/** Phụ đề của một Short: lời thoại trong [start, end] dời về 0 (câu lẫn mốc từng từ), để in thẳng vào video khi xuất. */
+export function shortSubs(segments: TSegment[], words: TWord[], start: number, end: number): { lines: SubLine[]; words: TWord[] } {
+  const cut = (list: TSegment[]) => list.filter((g) => g.e > start && g.s < end).map((g) => ({ s: Math.max(0, g.s - start), e: Math.min(end, g.e) - start, t: g.t }));
+  return { lines: linesFromTranscript(cut(segments), 18, end - start).filter((l) => l.e - l.s >= 0.2), words: cut(words) };
 }

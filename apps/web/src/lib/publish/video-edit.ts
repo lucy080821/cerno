@@ -601,7 +601,7 @@ export function buildFfmpegArgs(
   p: EditProject,
   sources: Record<string, EditSource>,
   out: { w: number; h: number },
-  opts: { assFile?: string; output?: string; crf?: number; /** Nền mờ: video vừa khung ở giữa, nền là chính nó phóng to và làm mờ. */ blurFill?: boolean } = {},
+  opts: { assFile?: string; /** Phụ đề (file ASS riêng, vẽ trên cùng). */ subFile?: string; output?: string; crf?: number; /** Nền mờ: video vừa khung ở giữa, nền là chính nó phóng to và làm mờ. */ blurFill?: boolean } = {},
 ): string[] {
   const { w, h } = out;
   const args: string[] = ["-hide_banner", "-y"];
@@ -691,6 +691,10 @@ export function buildFfmpegArgs(
   if (opts.assFile && p.texts.length) {
     graph.push(`[${last}]ass=${opts.assFile}:fontsdir=/fonts[vt]`);
     last = "vt";
+  }
+  if (opts.subFile) {
+    graph.push(`[${last}]ass=${opts.subFile}:fontsdir=/fonts[vs]`);
+    last = "vs";
   }
   args.push(
     "-filter_complex", graph.join(";"),

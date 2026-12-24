@@ -63,3 +63,11 @@
   .list { max-height: 40vh; }
   .qual { margin-right: 0; width: 100%; }
 }
+.presets { display: flex; gap: 8px; flex-wrap: wrap; }
+.preset { border: 1px solid var(--k-l-20-22-43-160); background: none; color: inherit; border-radius: 10px; padding: 4px 4px 5px; font: inherit; font-size: 12px; cursor: pointer; display: grid; gap: 4px; }
+.preset:disabled { opacity: 0.5; cursor: not-allowed; }
+.preset[aria-pressed="true"] { border-color: #3b82f6; box-shadow: 0 0 0 1px #3b82f6; }
+.preset b { background: var(--k-b-13-15-32-1000); border-radius: 7px; padding: 7px 10px; font-family: "Noto Sans", system-ui, sans-serif; font-size: 14px; }
+.preset b i { font-style: normal; }
+.preset b[data-box] { background: linear-gradient(135deg, #2563eb, #19c3b1); }
+.linkBtn[aria-pressed="true"] { font-weight: 700; }

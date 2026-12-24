@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseSuggestions, subtitleTexts } from "./repurpose";
+import { parseSuggestions, shortSubs } from "./repurpose";
 
 describe("repurpose", () => {
   it("ép đoạn trong video, cắt đoạn quá dài, bỏ đoạn ngắn và đoạn chồng nhau", () => {
@@ -13,8 +13,8 @@ describe("repurpose", () => {
     expect(parseSuggestions({ clips: "x" }, 100)).toEqual([]);
   });
   it("phụ đề dời về 0", () => {
-    const t = subtitleTexts([{ s: 9, e: 12, t: "xin chào" }, { s: 20, e: 22, t: "ngoài" }], 10, 20);
-    expect(t).toHaveLength(1);
-    expect(t[0]!.at).toBe(0);
+    const { lines, words } = shortSubs([{ s: 10, e: 12, t: "xin chào" }, { s: 20, e: 22, t: "ngoài" }], [{ s: 10, e: 11, t: "xin" }, { s: 11, e: 12, t: "chào" }, { s: 20, e: 21, t: "ngoài" }], 10, 20);
+    expect(lines).toEqual([{ s: 0, e: 2, t: "xin chào" }]);
+    expect(words.map((w) => w.s)).toEqual([0, 1]);
   });
 });

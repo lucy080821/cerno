@@ -3,7 +3,7 @@
  * Mốc thời gian tính bằng giây. Cách đo cỡ chữ/lề (`styleMetrics`) dùng CHUNG cho bản xem trước và file .ass nên hai bên khớp nhau.
  */
 import { z } from "zod";
-import type { TSegment } from "./transcript";
+import type { TSegment, TWord } from "./transcript";
 
 export const MAX_SUB_LINES = 400;
 export const MAX_SUB_CHARS = 200;
@@ -24,9 +24,20 @@ export const SubStyle = z.object({
   color: Hex.default("#ffffff"),
   box: z.boolean().default(false),
   bold: z.boolean().default(true),
+  /** Màu của từ ĐANG NÓI (chữ nhảy màu theo lời); null = tắt. */
+  highlight: Hex.nullable().default(null),
 });
 export type SubStyle = z.infer<typeof SubStyle>;
-export const DEFAULT_SUB_STYLE: SubStyle = { position: "bottom", size: "m", color: "#ffffff", box: false, bold: true };
+export const DEFAULT_SUB_STYLE: SubStyle = { position: "bottom", size: "m", color: "#ffffff", box: false, bold: true, highlight: null };
+
+/** Mẫu phụ đề dựng sẵn: đổi mọi thứ trừ vị trí. */
+export const SUB_PRESETS: { id: string; label: string; style: Omit<SubStyle, "position"> }[] = [
+  { id: "classic", label: "Chữ trắng", style: { size: "m", color: "#ffffff", box: false, bold: true, highlight: null } },
+  { id: "pop", label: "Nhảy vàng", style: { size: "l", color: "#ffffff", box: false, bold: true, highlight: "#ffe14d" } },
+  { id: "mint", label: "Nhảy xanh", style: { size: "l", color: "#ffffff", box: false, bold: true, highlight: "#7cf0e3" } },
+  { id: "sun", label: "Vàng hồng", style: { size: "l", color: "#ffe14d", box: false, bold: true, highlight: "#ff9bd0" } },
+  { id: "block", label: "Khối đen", style: { size: "m", color: "#ffffff", box: true, bold: true, highlight: "#ffe14d" } },
+];
 
 export const SubtitleDoc = z.object({
   v: z.literal(1),
@@ -122,6 +133,37 @@ export function activeLine(lines: SubLine[], t: number): SubLine | null {
   return lines.find((l) => t >= l.s && t < l.e) ?? null;
 }
 
+const bare = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+/** Lời thoại lệch với giờ của dòng quá mức này thì coi như người dùng đã tự đặt giờ. */
+const MAX_DRIFT = 2;
+
+/**
+ * Lúc bắt đầu của từng từ trong dòng. Chữ còn đúng lời thoại thì lấy mốc thật của từ (`words`); đã sửa chữ hoặc dời giờ thì chia theo độ dài từ.
+ * Từ đầu luôn bắt đầu cùng dòng để không có lúc nào thiếu chữ.
+ */
+export function wordStarts(line: SubLine, words: TWord[]): number[] {
+  const toks = line.t.split(/\s+/).filter(Boolean);
+  if (!toks.length) return [];
+  const want = toks.map(bare);
+  let best = -1;
+  for (let i = 0; i + toks.length <= words.length; i++) {
+    const gap = Math.abs(words[i]!.s - line.s);
+    if (gap > MAX_DRIFT || (best >= 0 && gap >= Math.abs(words[best]!.s - line.s))) continue;
+    if (want.every((t, k) => bare(words[i + k]!.t) === t)) best = i;
+  }
+  if (best >= 0) return toks.map((_, k) => (k === 0 ? line.s : Math.min(line.e, Math.max(line.s, words[best + k]!.s))));
+  const total = toks.reduce((n, t) => n + t.length, 0);
+  let at = line.s;
+  return toks.map((t) => {
+    const s = at;
+    at += ((line.e - line.s) * t.length) / total;
+    return r3(s);
+  });
+}
+
+/** Từ đang nói (chỉ số trong dòng) ở thời điểm `t`. */
+export const activeWord = (starts: number[], t: number): number => Math.max(0, starts.findLastIndex((s) => s <= t));
+
 const pad = (n: number, w = 2) => String(n).padStart(w, "0");
 
 export function srtTime(sec: number): string {
@@ -189,7 +231,7 @@ export function assText(text: string, chars: number): string {
 }
 
 /** File .ass cho video w×h: ffmpeg `ass=` in thẳng vào hình. Font nhúng phải có trong `fontsdir`. */
-export function toAss(lines: SubLine[], style: SubStyle, w: number, h: number, font = SUB_FONT): string {
+export function toAss(lines: SubLine[], style: SubStyle, w: number, h: number, font = SUB_FONT, words: TWord[] = []): string {
   const m = styleMetrics(style, w, h);
   // BorderStyle 3 = khung nền đặc (màu lấy từ OutlineColour), 1 = viền chữ + bóng nhẹ.
   const border = style.box ? 3 : 1;
@@ -209,7 +251,20 @@ export function toAss(lines: SubLine[], style: SubStyle, w: number, h: number, f
     "[Events]",
     "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
   ];
-  const events = normalizeLines(lines).map((l) => `Dialogue: 0,${assTime(l.s)},${assTime(l.e)},Default,,0,0,0,,${assText(l.t, m.chars)}`);
+  const row = (s: number, e: number, text: string) => `Dialogue: 0,${assTime(s)},${assTime(e)},Default,,0,0,0,,${text}`;
+  const events = normalizeLines(lines).flatMap((l) => {
+    if (!style.highlight) return [row(l.s, l.e, assText(l.t, m.chars))];
+    // Mỗi từ một sự kiện: cả dòng giữ nguyên chỗ, chỉ từ đang nói đổi màu.
+    const on = `{\\1c&H${assColor(style.highlight).slice(4)}&}`;
+    const rows = assText(l.t, m.chars).split("\\N").map((r) => r.split(" "));
+    const starts = wordStarts({ ...l, t: rows.flat().join(" ") }, words);
+    return starts.flatMap((s, k) => {
+      const e = starts[k + 1] ?? l.e;
+      if (assTime(s) === assTime(e)) return [];
+      let i = 0;
+      return [row(s, e, rows.map((r) => r.map((t) => (i++ === k ? `${on}${t}{\\r}` : t)).join(" ")).join("\\N"))];
+    });
+  });
   return [...header, ...events, ""].join("\n");
 }
 

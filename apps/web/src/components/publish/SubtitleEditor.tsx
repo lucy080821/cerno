@@ -7,6 +7,7 @@ import { burnSubtitles, BurnError, QUALITY_LABEL, type BurnQuality } from "@/lib
 import { fetchSavedVideo } from "@/lib/publish/analyze-client";
 import {
   activeLine,
+  activeWord,
   DEFAULT_SUB_STYLE,
   fmtClock,
   lineChars,
@@ -15,12 +16,14 @@ import {
   parseClock,
   styleMetrics,
   toSrt,
+  wordStarts,
   wrapText,
   type SubLine,
   type SubStyle,
 } from "@/lib/publish/subtitles";
 import type { VideoItem } from "@/lib/publish/types";
 import { ApiError, api, putSigned, type VideoDetail } from "./api";
+import { SubPresets } from "./SubPresets";
 import s from "./subtitles.module.css";
 
 const POSITIONS: [SubStyle["position"], string][] = [["top", "Trên"], ["middle", "Giữa"], ["bottom", "Dưới"]];
@@ -31,6 +34,13 @@ interface Props {
   video: VideoItem;
   onClose: () => void;
   onChanged: () => Promise<void> | void;
+}
+
+/** Chữ của một dòng, từ thứ `on` (đếm qua các hàng) tô màu `color`. */
+function CueText({ rows, on, color }: { rows: string[]; on: number; color: string | null }) {
+  if (on < 0 || !color) return <>{rows.join("\n")}</>;
+  let i = 0;
+  return <>{rows.map((r, y) => <span key={y}>{y > 0 && "\n"}{r.split(" ").map((t, x) => <span key={x} style={i++ === on ? { color } : undefined}>{x > 0 && " "}{t}</span>)}</span>)}</>;
 }
 
 /**
@@ -102,6 +112,21 @@ export function SubtitleEditor({ video, onClose, onChanged }: Props) {
   const metrics = useMemo(() => styleMetrics(style, vw, vh), [style, vw, vh]);
   const scale = shownH && vh ? shownH / vh : 0;
   const current = activeLine(lines, now);
+  const words = detail?.analysis?.words;
+  const starts = useMemo(() => (current && style.highlight ? wordStarts(current, words ?? []) : null), [current, style.highlight, words]);
+
+  // `timeupdate` chỉ báo ~4 lần/giây, quá thưa để thấy từng từ đổi màu: theo từng khung hình khi đang phát.
+  useEffect(() => {
+    if (!style.highlight) return;
+    let id = 0;
+    const tick = () => {
+      const v = videoRef.current;
+      if (v && !v.paused) setNow(v.currentTime);
+      id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [style.highlight]);
 
   const edit = (i: number, patch: Partial<SubLine>) => {
     setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
@@ -180,7 +205,7 @@ export function SubtitleEditor({ video, onClose, onChanged }: Props) {
     try {
       setStage("Đang tải video gốc…");
       const file = await fetchSavedVideo(video.id);
-      const blob = await burnSubtitles({ file, width: vw, height: vh, lines: ls, style, quality, signal: ctrl.signal, onProgress: setPct, onStage: setStage });
+      const blob = await burnSubtitles({ file, width: vw, height: vh, lines: ls, style, words, quality, signal: ctrl.signal, onProgress: setPct, onStage: setStage });
       setStage("Đang lưu bản có phụ đề…");
       setPct(0);
       const { upload } = await api.subtitledUpload(video.id);
@@ -272,13 +297,17 @@ export function SubtitleEditor({ video, onClose, onChanged }: Props) {
                         padding: style.box ? `${metrics.outlinePx * scale * 0.5}px ${metrics.outlinePx * scale}px` : undefined,
                       }}
                     >
-                      {wrapText(current.t, metrics.chars).join("\n")}
+                      <CueText rows={wrapText(current.t, metrics.chars)} on={starts ? activeWord(starts, now) : -1} color={style.highlight} />
                     </span>
                   </div>
                 )}
               </div>
 
               <div className={s.styles}>
+                <div className={s.row}>
+                  <span className={s.lab}>Mẫu</span>
+                  <SubPresets isOn={(x) => Object.entries(x.style).every(([k, v]) => style[k as keyof SubStyle] === v)} onPick={(x) => { setStyle({ ...x.style, position: style.position }); setDirty(true); }} />
+                </div>
                 <div className={s.row}>
                   <span className={s.lab}>Vị trí</span>
                   <div className={s.seg}>
@@ -300,6 +329,15 @@ export function SubtitleEditor({ video, onClose, onChanged }: Props) {
                   <div className={s.swatches}>
                     {COLORS.map((c) => (
                       <button key={c} type="button" className={s.swatch} aria-pressed={style.color === c} aria-label={c} style={{ background: c }} onClick={() => { setStyle({ ...style, color: c }); setDirty(true); }} />
+                    ))}
+                  </div>
+                </div>
+                <div className={s.row}>
+                  <span className={s.lab}>Từ đang nói</span>
+                  <div className={s.swatches}>
+                    <button type="button" className={s.linkBtn} aria-pressed={!style.highlight} onClick={() => { setStyle({ ...style, highlight: null }); setDirty(true); }}>Không đổi màu</button>
+                    {COLORS.filter((c) => c !== style.color).map((c) => (
+                      <button key={c} type="button" className={s.swatch} aria-pressed={style.highlight === c} aria-label={c} style={{ background: c }} onClick={() => { setStyle({ ...style, highlight: c }); setDirty(true); }} />
                     ))}
                   </div>
                 </div>

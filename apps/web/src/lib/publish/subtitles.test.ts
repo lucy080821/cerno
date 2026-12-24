@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fmtClock, parseClock, activeLine, assColor, assText, assTime, linesFromTranscript, normalizeLines, parseSubtitleDoc, srtTime, styleMetrics, toAss, toSrt, wrapText, DEFAULT_SUB_STYLE } from "./subtitles";
+import { fmtClock, parseClock, activeLine, assColor, assText, assTime, linesFromTranscript, normalizeLines, parseSubtitleDoc, srtTime, styleMetrics, toAss, toSrt, wrapText, DEFAULT_SUB_STYLE, wordStarts, activeWord } from "./subtitles";
 
 describe("phụ đề", () => {
   it("xuống dòng theo khoảng trắng", () => {
@@ -87,5 +87,29 @@ describe("phụ đề", () => {
     expect(parseClock("0:05")).toBe(5);
     expect(parseClock("abc")).toBeNull();
     expect(parseClock("")).toBeNull();
+  });
+});
+
+describe("phụ đề nhảy màu", () => {
+  const words = [{ s: 1, e: 1.2, t: "Giá" }, { s: 2, e: 2.3, t: "ship," }, { s: 2.5, e: 3, t: "rẻ." }];
+  const line = { s: 1, e: 3, t: "Giá ship rẻ" };
+  it("lấy mốc thật của từ, bỏ qua dấu câu", () => {
+    expect(wordStarts(line, words)).toEqual([1, 2, 2.5]);
+  });
+  it("đã sửa chữ hoặc dời giờ thì chia theo độ dài từ", () => {
+    expect(wordStarts({ ...line, t: "Phí ship rẻ" }, words)).toEqual([1, 1.667, 2.556]);
+    expect(wordStarts({ s: 30, e: 32, t: "Giá ship rẻ" }, words)[0]).toBe(30);
+  });
+  it("chọn đúng từ đang nói", () => {
+    expect([0, 1.5, 2.1, 9].map((t) => activeWord([1, 2, 2.5], t))).toEqual([0, 0, 1, 2]);
+  });
+  it("mỗi từ một sự kiện nối liền nhau, chỉ từ đang nói đổi màu", () => {
+    const ev = toAss([line], { ...DEFAULT_SUB_STYLE, highlight: "#ffe14d" }, 720, 1280, undefined, words).split("\n").filter((l) => l.startsWith("Dialogue"));
+    expect(ev.map((l) => l.split(",").slice(1, 3))).toEqual([["0:00:01.00", "0:00:02.00"], ["0:00:02.00", "0:00:02.50"], ["0:00:02.50", "0:00:03.00"]]);
+    expect(ev[1]).toContain("Giá {\\1c&H4DE1FF&}ship{\\r} rẻ");
+  });
+  it("bản phụ đề lưu trước đây (chưa có highlight) vẫn đọc được", () => {
+    const { highlight: _h, ...old } = DEFAULT_SUB_STYLE;
+    expect(parseSubtitleDoc({ v: 1, lines: [], style: old })?.style.highlight).toBeNull();
   });
 });

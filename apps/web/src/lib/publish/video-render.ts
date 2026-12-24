@@ -2,6 +2,8 @@
 
 import { MAX_VIDEO_BYTES } from "@/lib/limits";
 import { BurnError, FONTS, abort, fetchBuf, load } from "./burn-in";
+import { toAss, type SubLine, type SubStyle } from "./subtitles";
+import type { TWord } from "./transcript";
 import { downmix } from "./wav";
 import {
   EDIT_FONT, buildFfmpegArgs, canStreamCopy, logHasAudio, streamCopy, projectDuration, renderSize, verticalSize, textsToAss, type EditProject, type EditQuality, type EditSource,
@@ -19,6 +21,8 @@ export interface RenderInput {
   quality: EditQuality;
   /** Khung dọc 9:16 nền mờ (Short). */
   vertical?: boolean;
+  /** In thêm phụ đề (mốc giờ theo dải đã ghép). */
+  subs?: { lines: SubLine[]; style: SubStyle; words: TWord[] };
   onProgress?: (pct: number) => void;
   onStage?: (s: string) => void;
   signal?: AbortSignal;
@@ -53,7 +57,8 @@ export async function renderProject(input: RenderInput): Promise<Blob> {
   };
   ffmpeg.on("log", onLog);
   const written: string[] = [];
-  const fonts = project.texts.length > 0;
+  const { subs } = input;
+  const fonts = project.texts.length > 0 || !!subs;
   try {
     stage("Đang chuẩn bị các đoạn video…");
     const sources: Record<string, EditSource> = {};
@@ -76,8 +81,12 @@ export async function renderProject(input: RenderInput): Promise<Blob> {
       for (const f of FONTS) await ffmpeg.writeFile(`/fonts/${f}`, await fetchBuf(`/fonts/subtitle/${f}`));
       await ffmpeg.writeFile("texts.ass", textsToAss(project.texts, out.w, out.h, EDIT_FONT));
       written.push("texts.ass");
+      if (subs) {
+        await ffmpeg.writeFile("subs.ass", toAss(subs.lines, subs.style, out.w, out.h, EDIT_FONT, subs.words));
+        written.push("subs.ass");
+      }
     }
-    if (canStreamCopy(project, sources, input.vertical)) {
+    if (!subs && canStreamCopy(project, sources, input.vertical)) {
       stage("Đang cắt ghép nhanh (không mã hoá lại)…");
       const { list, args: cargs } = streamCopy(project, sources, "list.txt", "edit-out.mp4");
       await ffmpeg.writeFile("list.txt", list);
@@ -96,7 +105,7 @@ export async function renderProject(input: RenderInput): Promise<Blob> {
     }
     stage("Đang xuất video… (giữ nguyên tab này)");
     log = "";
-    const args = buildFfmpegArgs(project, sources, out, { assFile: fonts ? "texts.ass" : undefined, output: "edit-out.mp4", blurFill: input.vertical, crf: input.quality === "fast" ? 27 : 23 });
+    const args = buildFfmpegArgs(project, sources, out, { assFile: fonts ? "texts.ass" : undefined, subFile: subs ? "subs.ass" : undefined, output: "edit-out.mp4", blurFill: input.vertical, crf: input.quality === "fast" ? 27 : 23 });
     written.push("edit-out.mp4");
     const code = await ffmpeg.exec(args);
     if (input.signal?.aborted) throw new EditError("Đã hủy.");

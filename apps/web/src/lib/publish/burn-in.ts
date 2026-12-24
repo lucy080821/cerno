@@ -1,6 +1,7 @@
 "use client";
 
 import { SUB_FONT, toAss, type SubLine, type SubStyle } from "./subtitles";
+import type { TWord } from "./transcript";
 import { MAX_STORAGE_OBJECT_BYTES } from "@/lib/limits";
 
 /**
@@ -68,6 +69,8 @@ export interface BurnInput {
   height: number;
   lines: SubLine[];
   style: SubStyle;
+  /** Mốc từng từ của lời thoại (cho phụ đề nhảy màu). */
+  words?: TWord[];
   quality: BurnQuality;
   onProgress?: (pct: number) => void;
   onStage?: (stage: string) => void;
@@ -85,7 +88,7 @@ export async function burnSubtitles(input: BurnInput): Promise<Blob> {
   const stage = input.onStage ?? (() => {});
   const { ffmpeg } = await load(stage);
   const out = outputSize(input.width, input.height, input.quality);
-  const ass = toAss(input.lines, input.style, out.w, out.h, SUB_FONT);
+  const ass = toAss(input.lines, input.style, out.w, out.h, SUB_FONT, input.words);
 
   const onAbort = () => void abort();
   input.signal?.addEventListener("abort", onAbort);

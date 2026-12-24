@@ -6,7 +6,7 @@ import type { AccountItem, AnalysisStatus, ChannelItem, Platform, PostDraft, Pos
 import type { CreatorInfo } from "@/lib/publish/publishers/tiktok";
 import type { SubtitleDoc } from "@/lib/publish/subtitles";
 import type { StudioKey } from "@/lib/publish/yt-extras";
-import type { TSegment } from "@/lib/publish/transcript";
+import type { TSegment, TWord } from "@/lib/publish/transcript";
 import type { SearchHit } from "@/lib/publish/search";
 
 /** Gọi API /api/publish/* từ trình duyệt. Lỗi ném `ApiError` mang câu báo lỗi của máy chủ. */
@@ -50,6 +50,7 @@ export interface VideoAnalysis {
   draft: DraftCaptions | null;
   /** Các câu của lời thoại có mốc thời gian: nền dựng phụ đề. */
   segments?: TSegment[];
+  words?: TWord[];
 }
 export interface VideoDetail {
   url: string | null;
@@ -137,7 +138,7 @@ export const api = {
   disconnect: (id: string) => call(`/api/publish/accounts?id=${encodeURIComponent(id)}`, { method: "DELETE" }),
   pending: (id: string) => call<{ provider: string; accounts: { id: string; name: string }[] }>(`/api/publish/accounts/pending?id=${encodeURIComponent(id)}`),
   pickPending: (id: string, accountIds: string[]) => call<{ saved: number }>("/api/publish/accounts/pending", body({ id, accountIds })),
-  repurposeSuggest: (id: string) => call<{ clips: { start: number; end: number; title: string; reason: string }[]; segments: TSegment[]; words: TSegment[]; trialLeft: number | null }>(`/api/publish/videos/${id}/repurpose`, body({})),
+  repurposeSuggest: (id: string) => call<{ clips: { start: number; end: number; title: string; reason: string }[]; segments: TSegment[]; words: TWord[]; trialLeft: number | null }>(`/api/publish/videos/${id}/repurpose`, body({})),
   caption: (v: { videoId: string; platforms: Platform[]; note?: string; tone?: string; lang: "vi" | "en"; connections?: Partial<Record<Platform, string>> }) =>
     call<{ captions: DraftCaptions }>(
       "/api/publish/caption",

@@ -45,6 +45,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       draft: draft?.captions ?? null,
       /** Các câu của lời thoại có mốc thời gian (nền để dựng phụ đề). */
       segments: (tr?.segments ?? []) as TSegment[],
+      /** Mốc từng từ (phụ đề nhảy màu). */
+      words: tr?.words ?? [],
     },
     subtitles: parseSubtitleDoc(row.subtitles),
     subtitled: subPath ? { size: Number(row.subtitled_size ?? 0), at: (row.subtitled_at as string | null) ?? null, url: subUrl } : null,

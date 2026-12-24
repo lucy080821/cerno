@@ -3,17 +3,18 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { fmtClock, parseClock } from "@/lib/publish/subtitles";
-import { subtitleTexts, watermark, SHORT_MAX_SEC, SHORT_MIN_SEC, type RepurposeClip } from "@/lib/publish/repurpose";
+import { SUB_PRESETS, fmtClock, parseClock } from "@/lib/publish/subtitles";
+import { shortSubs, watermark, SHORT_MAX_SEC, SHORT_MIN_SEC, type RepurposeClip } from "@/lib/publish/repurpose";
 import { newId } from "@/lib/publish/video-edit";
 import { renderProject, EditError } from "@/lib/publish/video-render";
 import { videoMeta } from "@/lib/publish/video-render";
-import type { TSegment } from "@/lib/publish/transcript";
+import type { TSegment, TWord } from "@/lib/publish/transcript";
 import type { VideoItem } from "@/lib/publish/types";
 import { showPlanLimit } from "@/lib/upgrade";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
 import { ApiError, api, uploadVideo } from "./api";
+import { SubPresets } from "./SubPresets";
 import m from "./subtitles.module.css";
 import s from "./repurpose.module.css";
 
@@ -27,6 +28,8 @@ export function RepurposeDialog({ video, onClose, onDone }: { video: VideoItem; 
   const dialog = useDialog();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [segs, setSegs] = useState<TSegment[]>([]);
+  const [words, setWords] = useState<TWord[]>([]);
+  const [preset, setPreset] = useState("pop");
   /** Lượt dùng thử còn lại SAU video này (gói Miễn phí); null = gói có tính năng này. */
   const [trialLeft, setTrialLeft] = useState<number | null>(null);
   const [busy, setBusy] = useState<{ label: string; pct: number } | null>(null);
@@ -36,6 +39,7 @@ export function RepurposeDialog({ video, onClose, onDone }: { video: VideoItem; 
     api.repurposeSuggest(video.id)
       .then((r) => {
         setSegs(r.segments);
+        setWords(r.words);
         setTrialLeft(r.trialLeft);
         setRows(r.clips.map((c) => ({ ...c, on: true })));
       })
@@ -65,10 +69,11 @@ export function RepurposeDialog({ video, onClose, onDone }: { video: VideoItem; 
       const label = `Short ${n}/${chosen.length}`;
       const src = { id: "main", file: "in0.mp4", name: video.title, duration: meta.duration, width: meta.width, height: meta.height, kind: "video" as const, blob };
       const out = await renderProject({
-        project: { clips: [{ id: newId("c"), src: "main", in: c.start, out: c.end }], broll: [], texts: [...subtitleTexts(segs, c.start, c.end), ...(trialLeft === null ? [] : [watermark(c.end - c.start)])] },
+        project: { clips: [{ id: newId("c"), src: "main", in: c.start, out: c.end }], broll: [], texts: trialLeft === null ? [] : [watermark(c.end - c.start)] },
         sources: { main: src },
         quality: "fast",
         vertical: true,
+        subs: { ...shortSubs(segs, words, c.start, c.end), style: { ...SUB_PRESETS.find((x) => x.id === preset)!.style, position: "bottom" } },
         signal: ctrl.current.signal,
         onStage: (st) => setBusy((b) => ({ label: `${label}: ${st}`, pct: b?.pct ?? 0 })),
         onProgress: (p) => setBusy({ label, pct: p }),
@@ -122,6 +127,10 @@ export function RepurposeDialog({ video, onClose, onDone }: { video: VideoItem; 
                   </div>
                 </div>
               ))}
+            </div>
+            <div className={s.presets}>
+              <span>Kiểu phụ đề</span>
+              <SubPresets isOn={(x) => x.id === preset} disabled={!!busy} onPick={(x) => setPreset(x.id)} />
             </div>
             {trialLeft !== null && (
               <p className={s.trial}>
