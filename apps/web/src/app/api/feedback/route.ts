@@ -7,6 +7,7 @@ import { createRateLimiter } from "@/lib/server/rate-limit";
 import { membershipOf } from "@/lib/server/profit";
 import { sendMail } from "@/lib/server/mail";
 import { FeedbackInput, MAX_FEEDBACK_IMAGES, MAX_FEEDBACK_IMAGE_BYTES, cleanPage, feedbackEmail } from "@/lib/feedback/feedback";
+import { removeFeedbackImages, saveFeedbackImages } from "@/lib/server/feedback-images";
 import { isJpeg } from "@/lib/publish/frames";
 
 export const runtime = "nodejs";
@@ -23,7 +24,7 @@ function inbox(): string | null {
 /**
  * Nhận góp ý từ nút "Góp ý" ở thanh trên cùng. Lưu vào bảng `feedback` (migration 0035) và gửi thư báo cho chủ Cerno;
  * chỉ cần MỘT trong hai thành công là coi như đã nhận (chưa chạy migration thì vẫn nhận được qua email).
- * Ảnh (JPEG, tối đa 10) chỉ đính kèm thư, KHÔNG lưu ở Cerno: thư lỗi thì trả `imagesLost` để người dùng biết.
+ * Ảnh (JPEG, tối đa 10) lưu ở bucket riêng tư cho trang quản trị và đính kèm thư; cả hai cùng hỏng thì trả `imagesLost` để người dùng biết.
  */
 export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.headers.get("host"))) return NextResponse.json({ error: "Yêu cầu không hợp lệ" }, { status: 403 });
@@ -60,8 +61,15 @@ export async function POST(req: Request) {
   const member = await membershipOf(supabase, user.id).catch(() => null);
 
   let stored = false;
+  let saved: string[] = [];
   try {
-    const { error } = await createAdminClient().from("feedback").insert({
+    const admin = createAdminClient();
+    const id = crypto.randomUUID();
+    saved = await saveFeedbackImages(admin, id, images);
+    const { error } = await admin.from("feedback").insert({
+      id,
+      name,
+      images: saved,
       user_id: user.id,
       email,
       workspace_id: member?.workspaceId ?? null,
@@ -70,8 +78,10 @@ export async function POST(req: Request) {
       message: f.message,
       page,
     });
-    if (error) console.error("[api/feedback] lưu", error.code, error.message);
-    else stored = true;
+    if (error) {
+      console.error("[api/feedback] lưu", error.code, error.message);
+      await removeFeedbackImages(admin, saved);
+    } else stored = true;
   } catch (e) {
     console.error("[api/feedback] lưu", e instanceof Error ? e.message : e);
   }
@@ -85,5 +95,5 @@ export async function POST(req: Request) {
   }
 
   if (!stored && !mailed) return NextResponse.json({ error: "Chưa gửi được góp ý, bạn thử lại sau ít phút nhé." }, { status: 503 });
-  return NextResponse.json({ ok: true, imagesLost: images.length > 0 && !mailed });
+  return NextResponse.json({ ok: true, imagesLost: !mailed && saved.length < images.length });
 }

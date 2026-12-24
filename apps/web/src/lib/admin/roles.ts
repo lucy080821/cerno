@@ -11,7 +11,7 @@ export const ROLE_LABEL: Record<AdminRole, string> = { owner: "Chủ sở hữu"
 
 export type AdminPermission =
   | "overview.view" | "revenue.view" | "users.view" | "usage.view" | "claude.view" | "infra.view" | "report.view" | "sql.run"
-  | "workspaces.view" | "plan.edit" | "notify.view" | "notify.edit"
+  | "workspaces.view" | "plan.edit" | "notify.view" | "notify.edit" | "feedback.view"
   | "settings.view" | "trial.edit" | "signup.edit" | "audit.view" | "team.manage";
 
 // Mặc định analyst không vào các trang này: nhiều trang hiện email và tên workspace thật. Marketing và kỹ thuật chỉ có trang đúng việc của họ.
@@ -43,6 +43,7 @@ export const FEATURES: readonly Feature[] = [
   { perm: "plan.edit", group: "Quản lý", label: "Đổi gói workspace", roles: ["owner", "admin", "support", "billing"], needs: "workspaces.view" },
   { perm: "notify.view", group: "Quản lý", label: "Xem tin đã gửi", roles: [...STAFF, "marketing"], pii: true },
   { perm: "notify.edit", group: "Quản lý", label: "Gửi và thu hồi tin", roles: ["owner", "admin", "marketing"], needs: "notify.view" },
+  { perm: "feedback.view", group: "Quản lý", label: "Đọc và xử lý góp ý", roles: ["owner", "admin", "support"], pii: true },
   { perm: "settings.view", group: "Cài đặt", label: "Xem cài đặt", roles: STAFF },
   { perm: "trial.edit", group: "Cài đặt", label: "Đổi đợt dùng thử", roles: ["owner", "admin"], needs: "settings.view" },
   { perm: "signup.edit", group: "Cài đặt", label: "Đổi email báo người dùng mới", roles: ["owner", "admin"], needs: "settings.view" },

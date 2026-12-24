@@ -20,6 +20,7 @@ export const ADMIN_NAV: { label: string; items: { href: string; label: string; i
     items: [
       { href: "/admin/workspaces", label: "Workspace", icon: "folder", perm: "workspaces.view" },
       { href: "/admin/notifications", label: "Gửi thông báo", icon: "bell", perm: "notify.view" },
+      { href: "/admin/feedback", label: "Góp ý của khách", icon: "mail", perm: "feedback.view" },
       { href: "/admin/settings", label: "Cài đặt", icon: "gear", perm: "settings.view" },
     ],
   },

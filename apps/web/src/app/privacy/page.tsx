@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Callout, LegalShell, Section } from "@/components/legal/Legal";
 import t from "@/components/legal/legal.module.css";
 import { AUTO_SYNC_MINUTES } from "@/lib/google/constants";
+import { FEEDBACK_IMAGE_DAYS } from "@/lib/feedback/feedback";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -76,7 +77,7 @@ export default function PrivacyPage() {
             đều xem được ảnh đó. Vì vậy đừng tải lên ảnh nhạy cảm.
           </li>
           <li>
-            Góp ý bạn gửi qua nút “Góp ý”: loại góp ý, điểm đánh giá, nội dung, ảnh bạn tự đính kèm (chỉ gửi trong email, không lưu trên máy chủ của chúng tôi), trang đang mở (chỉ đường dẫn) và,
+            Góp ý bạn gửi qua nút “Góp ý”: loại góp ý, điểm đánh giá, nội dung, ảnh bạn tự đính kèm (tự xóa khỏi hệ thống sau {FEEDBACK_IMAGE_DAYS} ngày), trang đang mở (chỉ đường dẫn) và,
             nếu bạn cho phép liên hệ lại, tên và email đăng nhập. Góp ý được lưu để cải thiện sản phẩm và được gửi bằng email
             tới hộp thư hỗ trợ của chúng tôi; không dùng cho quảng cáo.
           </li>
@@ -301,6 +302,7 @@ export default function PrivacyPage() {
           <li>Ảnh bạn tải lên: lưu cho tới khi bạn xóa tài khoản hoặc yêu cầu xóa.</li>
           <li>Lịch sử trang Hỏi AI (câu hỏi, câu trả lời): lưu cho tới khi bạn xóa cuộc trò chuyện hoặc xóa tài khoản.</li>
           <li>Video, ảnh và bài đăng của tính năng Đăng bài, mã truy cập Facebook/YouTube/TikTok/Instagram/LinkedIn và API key AI: lưu cho tới khi bạn xóa video, ngắt kết nối, xóa key hoặc xóa tài khoản.</li>
+          <li>Góp ý: phần chữ được giữ để cải thiện sản phẩm. Khi bạn xóa tài khoản, tên, email và ảnh đính kèm bị xóa khỏi các góp ý đó.</li>
           <li>
             <strong>Tự xóa tài khoản:</strong> vào trang Cài đặt, mục “Hồ sơ và tài khoản”, gõ lại email để xác nhận. Chúng tôi xóa ngay khỏi hệ
             thống đang chạy: toàn bộ dashboard, nguồn dữ liệu và bản sao, ảnh và video đã tải lên, mã làm mới Google (đồng thời thu hồi quyền ở phía

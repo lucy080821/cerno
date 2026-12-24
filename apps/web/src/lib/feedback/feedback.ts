@@ -1,3 +1,4 @@
+import type { XCell } from "@/lib/samples/xlsx";
 import { z } from "zod";
 
 /** Loại góp ý: thứ tự này là thứ tự nút trong hộp thoại. */
@@ -15,6 +16,42 @@ export const MAX_FEEDBACK_CHARS = 4000;
 export const MAX_FEEDBACK_IMAGES = 10;
 /** Mỗi ảnh sau khi trình duyệt nén: 10 ảnh vẫn lọt giới hạn 25 MB một thư của Gmail (base64 phình thêm 1/3). */
 export const MAX_FEEDBACK_IMAGE_BYTES = 1.5 * 1024 * 1024;
+
+/** Ảnh đính kèm tự xoá sau số ngày này (cron /api/cron/reports), phần chữ giữ lại. */
+export const FEEDBACK_IMAGE_DAYS = 180;
+
+export const FEEDBACK_STATUSES = ["new", "read", "done"] as const;
+export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number];
+export const FEEDBACK_STATUS_LABEL: Record<FeedbackStatus, string> = { new: "Mới", read: "Đã đọc", done: "Đã xử lý" };
+
+/** Một góp ý trên trang quản trị. `email`, `name` trống = người gửi không cho liên hệ lại. `images` là link xem. */
+export interface FeedbackRow {
+  id: string;
+  created_at: string;
+  kind: FeedbackKind;
+  rating: number | null;
+  message: string;
+  name: string | null;
+  email: string | null;
+  page: string | null;
+  status: FeedbackStatus;
+  images: string[];
+}
+
+/** Bảng để xuất Excel (dòng đầu là tiêu đề), không gồm ảnh. Giờ Việt Nam. */
+export function feedbackSheet(rows: readonly Omit<FeedbackRow, "images">[]): XCell[][] {
+  return [
+    ["Thời gian", "Loại", "Số sao", "Nội dung", "Tên", "Email", "Trang", "Trạng thái"],
+    ...rows.map((r): XCell[] => [new Date(Date.parse(r.created_at) + 7 * 3600_000), FEEDBACK_LABEL[r.kind], r.rating, r.message, r.email ? r.name : "Ẩn danh", r.email, r.page, FEEDBACK_STATUS_LABEL[r.status]]),
+  ];
+}
+
+/** Mở Gmail với sẵn người nhận, tiêu đề và trích lời góp ý (cắt ngắn vì địa chỉ web có giới hạn độ dài). */
+export function replyUrl(f: { email: string; message: string }): string {
+  const cut = [...f.message];
+  const quote = (cut.length > 500 ? `${cut.slice(0, 500).join("")}…` : f.message).replace(/^/gm, "> ");
+  return `https://mail.google.com/mail/?${new URLSearchParams({ view: "cm", fs: "1", to: f.email, su: "Cerno trả lời góp ý của bạn", body: `\n\n${quote}` })}`;
+}
 
 export const FeedbackInput = z.object({
   kind: z.enum(FEEDBACK_KINDS),

@@ -194,3 +194,9 @@
 .table.matrix .pill { margin-left: 8px; }
 .matrix input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; vertical-align: middle; }
 .matrix input:disabled { cursor: not-allowed; opacity: 0.55; }
+
+/* Góp ý của khách */
+.fb { display: grid; gap: 14px; }
+.fbText { margin: 0; font-size: 15px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fbImg { display: block; height: 120px; max-width: 220px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+.btnLink { display: inline-flex; align-items: center; text-decoration: none; }
