@@ -60,6 +60,11 @@ export default function PrivacyPage() {
           Mã này được <strong>mã hóa</strong> (AES-256-GCM) trước khi lưu và chỉ máy chủ của chúng tôi đọc được.
         </p>
 
+        <p>
+          Khi bạn bấm “Nhập từ Google Drive” trong thư viện, video hoặc ảnh bạn chọn được <strong>trình duyệt của bạn</strong> tải thẳng
+          từ Google rồi đưa vào thư viện như một file trên máy. Bản trong thư viện độc lập với file trong Drive: xóa bản này không ảnh hưởng bản kia.
+        </p>
+
         <h3>2.3. Nội dung bạn tạo</h3>
         <ul>
           <li>Các dashboard của bạn (vị trí, loại biểu đồ, cột dữ liệu được dùng, bộ lọc, màu sắc, tên trang...).</li>

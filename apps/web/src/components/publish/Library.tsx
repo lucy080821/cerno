@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MAX_VIDEO_BYTES } from "@/lib/limits";
 import { platformLabel, platformsFor, type MediaKind, type Platform, type VideoItem } from "@/lib/publish/types";
+import { downloadDriveFile, driveReady, pickDriveFiles } from "@/lib/google/picker-client";
 import { IMAGE_ACCEPT, IMAGE_SOURCE_MAX, prepareImage } from "@/lib/publish/image-upload";
 import { applyOrder, moveBefore, fold, matchesFilter, groupByPeriod, onPlatform, sortVideos, timeAgo, videoKind, videoState, type GroupBy, type LibraryFilter, type VideoKind, type LibrarySort, type LibraryState } from "@/lib/publish/library";
 import { useDialog } from "@/components/ui/DialogProvider";
@@ -289,6 +290,34 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
     for (const file of list) await uploadOne(file);
   }
 
+  /** Nhập từ Google Drive: trình duyệt tải từng file về rồi đi tiếp đường tải lên như file trên máy (không mở trình sửa). */
+  async function addFromDrive() {
+    let files;
+    try {
+      files = await pickDriveFiles(isImage ? IMAGE_ACCEPT : ACCEPT);
+    } catch (e) {
+      await dialog.alert({ title: "Chưa mở được Google Drive", message: e instanceof Error ? e.message : "Không tải được Google Picker" });
+      return;
+    }
+    const max = isImage ? IMAGE_SOURCE_MAX : MAX_VIDEO_BYTES;
+    for (const f of files) {
+      const key = `drive-${f.id}-${Date.now()}`;
+      const show = (patch: Partial<Upload>) => setUploads((u) => [...u.filter((x) => x.key !== key), { key, name: f.name, pct: 0, ...patch }]);
+      if (f.sizeBytes > max) {
+        show({ error: isImage ? `Ảnh lớn hơn ${IMAGE_SOURCE_MAX / 1024 / 1024} MB.` : `Video lớn hơn ${MAX_VIDEO_BYTES / 1024 / 1024 / 1024} GB.` });
+        continue;
+      }
+      show({ stage: "Đang lấy từ Google Drive…" });
+      try {
+        const file = await downloadDriveFile(f, (pct) => show({ stage: `Đang lấy từ Google Drive… ${pct}%` }));
+        setUploads((u) => u.filter((x) => x.key !== key));
+        await (isImage ? addImages([file], false) : uploadOne(file));
+      } catch (e) {
+        show({ error: e instanceof Error ? e.message : "Không tải được file từ Google Drive, thử lại nhé." });
+      }
+    }
+  }
+
   /** Chạm giới hạn dung lượng của gói: hiện hộp thoại nâng cấp (một lần mỗi đợt tải). */
   async function planLimitPrompt(e: unknown) {
     if (!(e instanceof ApiError) || e.body.code !== "plan_limit" || limitShown.current) return;
@@ -321,9 +350,9 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
   }
 
   /** Ảnh: đổi sang JPEG vừa khung 1080p ở trình duyệt rồi tải lên. Chọn MỘT ảnh thì mở trình sửa trước. */
-  async function addImages(files: FileList | File[]) {
+  async function addImages(files: FileList | File[], edit = true) {
     const list = Array.from(files);
-    if (list.length === 1 && list[0]!.size <= IMAGE_SOURCE_MAX && (IMAGE_ACCEPT.includes(list[0]!.type) || !list[0]!.type)) {
+    if (edit && list.length === 1 && list[0]!.size <= IMAGE_SOURCE_MAX && (IMAGE_ACCEPT.includes(list[0]!.type) || !list[0]!.type)) {
       setEditing({ file: list[0]! });
       return;
     }
@@ -590,6 +619,12 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
             ))}
           </div>
           <span className={s.spacer} />
+          {driveReady && (
+            <button className={s.drive} onClick={() => void addFromDrive()}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden><path d="M9 4h6l6 11-3 5H6l-3-5L9 4Z" /><path d="m9 4 6 11h6M15 4 6 20M3 15h12" /></svg>
+              Nhập từ Google Drive
+            </button>
+          )}
           <button className={s.upload} data-tour="upload" onClick={() => input.current?.click()}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
             {isImage ? "Tải ảnh lên" : "Tải video lên"}

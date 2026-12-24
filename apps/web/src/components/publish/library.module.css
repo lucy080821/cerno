@@ -49,6 +49,11 @@
   background: var(--k-b-59-130-246-1000); color: var(--k-t-255-255-255-1000); font: inherit; font-size: 13.5px; font-weight: 600;
   box-shadow: 0 6px 16px rgba(59, 130, 246, 0.28);
 }
+.drive {
+  display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--edge); border-radius: 12px; padding: 8px 14px; cursor: pointer;
+  background: var(--card-bg); color: inherit; font: inherit; font-size: 13.5px; font-weight: 600;
+}
+.drive:hover { border-color: var(--k-b-59-130-246-1000); }
 .upload:hover { background: var(--k-b-37-99-235-1000); }
 
 .hint { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--k-b-239-246-255-1000); color: var(--k-t-29-78-216-1000); font-size: 13px; }
