@@ -192,7 +192,7 @@ type PublishResult =
 - Một nền tảng lỗi KHÔNG ảnh hưởng 2 nền tảng còn lại (mỗi bài một dòng, xử lý độc lập, bọc try/catch từng bài).
 - Xử lý TUẦN TỰ để không vượt RAM/băng thông của Hostinger; mỗi lượt có giới hạn thời gian (vd dừng nhận bài mới sau 4 phút vì `maxDuration` route là 300 giây).
 - `checkProcessing(deps)`: bài `processing` → `checkStatus`.
-- `syncPostStats(deps)`: bài `published` trong 30 ngày, mỗi bài tối đa 1 lần/6 giờ:
+- `syncPostStats(deps)`: bài `published` trong 30 ngày, mỗi bài tối đa 1 lần/giờ (nút "Cập nhật ngay" ở bảng Trạng thái: `POST /api/publish/posts/stats`, 1 lần/phút):
   - YouTube: `videos.list?part=statistics&id=...` (gộp tới 50 id/lượt, 1 đơn vị quota).
   - Facebook: `GET /<video_id>?fields=...` hoặc video insights (kiểm field hiện hành cho Reels).
   - TikTok: `POST /v2/video/query/` với `video_ids` (cần scope `video.list`).

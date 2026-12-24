@@ -54,7 +54,7 @@ export function storageSource(admin: SupabaseClient, video: VideoRow, opts: { su
 }
 
 /** Phụ thuộc thật cho `run-due.ts`: DB bằng service role, token qua lớp OAuth chung, file từ Storage. */
-export function liveRunDeps(admin: SupabaseClient = createAdminClient(), opts: { deadline?: number } = {}): RunDeps {
+export function liveRunDeps(admin: SupabaseClient = createAdminClient(), opts: { deadline?: number; statsWorkspaceId?: string } = {}): RunDeps {
   return {
     now: () => Date.now(),
     deadline: opts.deadline,
@@ -97,15 +97,15 @@ export function liveRunDeps(admin: SupabaseClient = createAdminClient(), opts: {
       return (data ?? []) as PostRow[];
     },
     async listForStats(limit, since, staleBefore) {
-      const { data } = await admin
+      let q = admin
         .from("social_posts")
         .select(POST_COLS)
         .eq("status", "published")
         .not("remote_id", "is", null)
         .gte("published_at", new Date(since).toISOString())
-        .or(`stats_at.is.null,stats_at.lt.${new Date(staleBefore).toISOString()}`)
-        .order("stats_at", { ascending: true, nullsFirst: true })
-        .limit(limit);
+        .or(`stats_at.is.null,stats_at.lt.${new Date(staleBefore).toISOString()}`);
+      if (opts.statsWorkspaceId) q = q.eq("workspace_id", opts.statsWorkspaceId);
+      const { data } = await q.order("stats_at", { ascending: true, nullsFirst: true }).limit(limit);
       return (data ?? []) as PostRow[];
     },
   };

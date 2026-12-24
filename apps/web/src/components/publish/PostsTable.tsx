@@ -27,7 +27,7 @@ function groupByVideo(posts: PostItem[]): PostItem[][] {
 const fmt = (n: number | undefined) => (n === undefined ? "—" : n.toLocaleString("vi-VN"));
 const when = (iso: string | null) => (iso ? isoToVnLocal(iso).replace("T", " ") : "—");
 
-/** Bảng mọi bài đăng: trạng thái, link, số liệu từng nền tảng (cập nhật mỗi ~6 giờ), lỗi + nút Thử lại / Huỷ. */
+/** Bảng mọi bài đăng: trạng thái, link, số liệu từng nền tảng (cập nhật mỗi ~1 giờ hoặc bấm "Cập nhật ngay"), lỗi + nút Thử lại / Huỷ. */
 export function PostsTable({ version, onOpen, onChanged }: { version: number; onOpen: (videoId: string) => void; onChanged: () => Promise<void> }) {
   const dialog = useDialog();
   const [posts, setPosts] = useState<PostItem[] | null>(null);
@@ -64,6 +64,18 @@ export function PostsTable({ version, onOpen, onChanged }: { version: number; on
     }
     return t;
   }, [shown]);
+
+  async function refresh() {
+    setBusy("stats");
+    try {
+      await api.refreshStats();
+      await load();
+    } catch (e) {
+      await dialog.alert({ title: "Không cập nhật được số liệu", message: e instanceof ApiError ? e.message : "Thử lại sau." });
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function act(p: PostItem, kind: "retry" | "cancel") {
     if (kind === "cancel") {
@@ -113,6 +125,7 @@ export function PostsTable({ version, onOpen, onChanged }: { version: number; on
         <span className={s.muted}>
           Tổng: {fmt(totals.views)} lượt xem · {fmt(totals.likes)} lượt thích · {fmt(totals.comments)} bình luận
         </span>
+        <button className={s.link} disabled={busy === "stats"} onClick={() => void refresh()}>{busy === "stats" ? "Đang cập nhật…" : "Cập nhật ngay"}</button>
       </div>
       {posts === null ? (
         <Spinner />
@@ -178,7 +191,7 @@ export function PostsTable({ version, onOpen, onChanged }: { version: number; on
           {`Video ${at * PAGE_SIZE + 1}–${Math.min(groups.length, (at + 1) * PAGE_SIZE)} trên ${groups.length}`}
         </p>
       )}
-      <p className={`${s.small} ${s.muted}`} style={{ marginTop: 8 }}>Số liệu tự cập nhật khoảng mỗi 6 giờ trong 30 ngày đầu sau khi đăng.</p>
+      <p className={`${s.small} ${s.muted}`} style={{ marginTop: 8 }}>Số liệu tự cập nhật khoảng mỗi giờ trong 30 ngày đầu sau khi đăng.</p>
     </div>
   );
 }

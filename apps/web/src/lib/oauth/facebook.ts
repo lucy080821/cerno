@@ -8,10 +8,11 @@ import { OAuthError, type Fetch, type OAuthProvider, type SubAccount, type Token
  * cho MỌI Page, nên ngắt một Page không được động tới các Page khác.
  * Cấu hình: META_APP_ID, META_APP_SECRET, META_GRAPH_VERSION (mặc định v25.0), META_LOGIN_CONFIG_ID (tuỳ chọn: app kiểu
  * "Facebook Login for Business" xin quyền bằng Configuration ID thay cho `scope`).
+ * `read_insights` chỉ để đọc lượt xem (tuỳ chọn, thiếu vẫn kết nối và đăng được).
  * Đăng Reels lên Page chỉ cần pages_manage_posts + pages_read_engagement + pages_show_list (KHÔNG xin publish_video: app use case
  * mới của Meta không có quyền này, xin quyền không tồn tại làm hộp đăng nhập báo "Invalid Scopes").
  */
-export const FB_SCOPES = ["pages_show_list", "pages_read_engagement", "pages_manage_posts"];
+export const FB_SCOPES = ["pages_show_list", "pages_read_engagement", "pages_manage_posts", "read_insights"];
 /** Page token không hết hạn: đặt hạn xa để không làm mới vô ích. */
 const PAGE_TOKEN_TTL_MS = 3650 * 24 * 3600 * 1000;
 

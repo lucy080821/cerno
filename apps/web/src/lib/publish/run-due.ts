@@ -5,14 +5,14 @@ import type { PostRow, Publisher, PublishResult, VideoRow, VideoSource } from ".
  * Lõi chạy theo lịch của tính năng Đăng bài (thuần, mọi thứ bên ngoài đi qua `deps` nên test được).
  * - `runDuePosts`: nhận bài đến hạn (`claim_due_posts`, có thuê 20 phút nên hai lượt chạy chồng không đăng trùng) → lấy token → đăng.
  * - `checkProcessing`: bài nền tảng còn đang xử lý → hỏi lại trạng thái.
- * - `syncPostStats`: kéo số liệu của bài đã đăng trong 30 ngày, mỗi bài tối đa 1 lần/6 giờ.
+ * - `syncPostStats`: kéo số liệu của bài đã đăng trong 30 ngày, mỗi bài tối đa 1 lần/giờ (nút "Cập nhật ngay": 1 lần/phút).
  * Mỗi bài xử lý độc lập (try/catch riêng): một nền tảng lỗi không ảnh hưởng hai nền tảng còn lại. Xử lý tuần tự cho nhẹ máy chủ.
  */
 export const RETRY_DELAYS_MS = [5 * 60_000, 30 * 60_000, 2 * 3600_000];
 export const MAX_ATTEMPTS = 3;
 /** Nền tảng xử lý quá lâu thì coi là lỗi. */
 export const PROCESSING_TIMEOUT_MS = 3 * 3600_000;
-export const STATS_EVERY_MS = 6 * 3600_000;
+export const STATS_EVERY_MS = 3600_000;
 export const STATS_WINDOW_MS = 30 * 86400_000;
 
 export interface PostPatch {
@@ -318,9 +318,9 @@ export async function checkProcessing(deps: RunDeps, limit = 20): Promise<{ chec
   return out;
 }
 
-export async function syncPostStats(deps: RunDeps, limit = 100): Promise<{ updated: number }> {
+export async function syncPostStats(deps: RunDeps, limit = 100, everyMs = STATS_EVERY_MS): Promise<{ updated: number }> {
   const now = deps.now();
-  const posts = await deps.listForStats(limit, now - STATS_WINDOW_MS, now - STATS_EVERY_MS);
+  const posts = await deps.listForStats(limit, now - STATS_WINDOW_MS, now - everyMs);
   // Gộp theo (nền tảng, tài khoản) để gọi API theo lô.
   const groups = new Map<string, PostRow[]>();
   for (const p of posts) {
