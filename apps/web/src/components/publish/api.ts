@@ -131,6 +131,7 @@ export const api = {
   suggestCards: (videoId: string) => call<{ cards: { atSec: number; label: string }[] }>(`/api/publish/videos/${videoId}/cards`, { method: "POST" }),
   reschedule: (id: string, scheduledAt: string) => call(`/api/publish/posts/${id}`, body({ scheduledAt }, "PATCH")),
   cancel: (id: string) => call<{ ok: boolean; warning?: string | null }>(`/api/publish/posts/${id}/cancel`, { method: "POST" }),
+  refreshStats: () => call<{ updated: number }>("/api/publish/posts/stats", { method: "POST" }),
   retry: (id: string) => call(`/api/publish/posts/${id}/retry`, { method: "POST" }),
   accounts: () => call<{ accounts: AccountItem[]; configured: Record<Platform, boolean>; channels: ChannelItem[] | null }>("/api/publish/accounts"),
   createChannel: (name: string) => call<{ channel: ChannelItem }>("/api/publish/channels", body({ name })),

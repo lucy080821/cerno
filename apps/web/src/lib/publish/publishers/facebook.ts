@@ -108,6 +108,23 @@ async function publishLong(args: { caption: string; hashtags: string[]; title: s
   }
 }
 
+interface FbStat {
+  likes?: { summary?: { total_count?: number } };
+  comments?: { summary?: { total_count?: number } };
+  data?: { name?: string; values?: { value?: number }[] }[];
+}
+
+/** Một số liệu của video. null = Facebook không cho đọc (thiếu quyền, sai trường); lỗi tạm thời thì ném để giữ số cũ. */
+async function fbStat(url: string, accessToken: string, f: Fetch): Promise<FbStat | null> {
+  const res = await f(`${url}&access_token=${encodeURIComponent(accessToken)}`, { signal: AbortSignal.timeout(15_000) });
+  const json = await readJsonSafe<FbStat & GraphError>(res);
+  if (res.ok && json) return json;
+  const code = json?.error?.code ?? 0;
+  console.warn("[publish/stats] facebook", res.status, code, String(json?.error?.message ?? "").slice(0, 160));
+  if (code === 10 || code === 100 || (code >= 200 && code < 300)) return null;
+  throw new Error("facebook_stats");
+}
+
 export const facebookPublisher: Publisher = {
   platform: "facebook",
   async publish({ post, video, file, extra = [], accessToken, accountId, env, cover, scheduleAt, f = fetch }) {
@@ -258,22 +275,22 @@ export const facebookPublisher: Publisher = {
       }
       // Video dài (video thường của Page) dùng chỉ số lượt xem khác Reel.
       const metric = fbRef(p.publish_ref)?.long ? "total_video_views" : "blue_reels_play_count";
+      const video = `${graphBase(env)}/${encodeURIComponent(p.remote_id)}`;
       try {
-        // CHƯA kiểm với Page thật: tên metric của Reels có thể đổi theo phiên bản Graph API.
-        const res = await f(
-          `${graphBase(env)}/${encodeURIComponent(p.remote_id)}?fields=likes.summary(true).limit(0),comments.summary(true).limit(0),video_insights.metric(${metric})&access_token=${encodeURIComponent(accessToken)}`,
-          { signal: AbortSignal.timeout(15_000) },
-        );
-        if (!res.ok) continue;
-        const j = await readJsonSafe<{
-          likes?: { summary?: { total_count?: number } };
-          comments?: { summary?: { total_count?: number } };
-          video_insights?: { data?: { name?: string; values?: { value?: number }[] }[] };
-        }>(res);
-        const plays = j?.video_insights?.data?.find((d) => d.name === metric)?.values?.[0]?.value;
-        out.set(p.remote_id, { views: count(plays), likes: count(j?.likes?.summary?.total_count), comments: count(j?.comments?.summary?.total_count) });
+        // Hỏi riêng từng số: Graph từ chối CẢ yêu cầu khi thiếu quyền của một trường (lượt xem cần `read_insights`).
+        const [likes, comments, plays] = await Promise.all([
+          fbStat(`${video}?fields=likes.summary(true).limit(0)`, accessToken, f),
+          fbStat(`${video}?fields=comments.summary(true).limit(0)`, accessToken, f),
+          fbStat(`${video}/video_insights?metric=${metric}`, accessToken, f),
+        ]);
+        if (likes || comments || plays)
+          out.set(p.remote_id, {
+            views: count(plays?.data?.find((d) => d.name === metric)?.values?.[0]?.value),
+            likes: count(likes?.likes?.summary?.total_count),
+            comments: count(comments?.comments?.summary?.total_count),
+          });
       } catch {
-        /* lượt sau thử lại */
+        /* lượt sau thử lại, giữ số cũ */
       }
     }
     return out;
