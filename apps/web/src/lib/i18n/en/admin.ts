@@ -3,6 +3,11 @@ import type { Dict } from "../translate";
 /** Trang quản trị admin.cerno.cloud (song ngữ Việt ↔ Anh). */
 export const EN_ADMIN: Dict = {
   // Trình SQL
+  "Đăng nhập trang quản trị": "Sign in to the admin site",
+  "Đăng nhập bằng tài khoản khác": "Use a different account",
+  "Chỉ tài khoản đã được cấp quyền quản trị mới vào được. Bước tiếp theo là mã 6 số từ ứng dụng xác thực.": "Only accounts with admin access can get in. The next step is the 6-digit code from your authenticator app.",
+  "Không nhận được mã? Kiểm tra lại email, hoặc nhờ chủ sở hữu thêm bạn vào đội ngũ admin.": "No code? Check the email address, or ask the owner to add you to the admin team.",
+  "Gợi ý": "Suggestions",
   "Truy vấn SQL": "SQL query",
   "Trang quản trị": "Admin pages",
   "Phân tích dữ liệu": "Data analyst",
@@ -104,8 +109,6 @@ export const EN_ADMIN: Dict = {
   "chưa có thiết bị xác thực được chủ sở hữu duyệt (hoặc có thiết bị lạ). Nhờ chủ sở hữu mở cửa sổ đăng ký thiết bị cho bạn, rồi tải lại trang.": "has no authenticator device approved by the owner (or an unknown device was used). Ask the owner to open a device enrollment window for you, then reload the page.",
   "chưa được cấp quyền quản trị. Liên hệ chủ sở hữu để được thêm vào danh sách admin.": "has not been granted admin access. Contact the owner to be added to the admin list.",
   "Đăng ký thiết bị xác thực": "Enroll an authenticator device",
-  "Đăng nhập Cerno": "Sign in to Cerno",
-  "Đăng nhập tài khoản Cerno của bạn trước, rồi quay lại trang này (phiên đăng nhập dùng chung giữa các subdomain).": "Sign in to your Cerno account first, then come back to this page (the session is shared across subdomains).",
   // Doanh thu
   "30 ngày trước đó: {0}": "Previous 30 days: {0}",
   "ARR (ước tính)": "ARR (estimate)",

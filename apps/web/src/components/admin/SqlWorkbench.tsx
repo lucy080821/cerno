@@ -216,7 +216,7 @@ export function SqlWorkbench({ tables, queries, runs, userId, role, isOwner }: {
           ))}
           <button type="button" className={q.add} title="Tab mới" aria-label="Tab mới" onClick={() => open(newTab())}><Icon name="plus" /></button>
         </div>
-        <div className={q.editor}><SqlEditor key={tab.id} value={tab.sql} onChange={(sql) => patch(tab.id, { sql })} onRun={run} areaRef={area} /></div>
+        <div className={q.editor}><SqlEditor key={tab.id} value={tab.sql} tables={tables ?? []} onChange={(sql) => patch(tab.id, { sql })} onRun={run} areaRef={area} /></div>
         <section className={q.result} aria-label="Kết quả" aria-live="polite" aria-busy={cur.running}>
           <div className={q.resultBar}>
             {(["table", "chart"] as const).map((v) => (

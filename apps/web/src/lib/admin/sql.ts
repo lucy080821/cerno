@@ -61,3 +61,71 @@ export function groupCatalog(rows: unknown[][]): SqlTable[] {
   for (const [t, name, type] of rows as [string, string, string][]) map.set(t, [...(map.get(t) ?? []), { name, type }]);
   return [...map].map(([name, columns]) => ({ name, columns }));
 }
+
+export interface Suggestion { label: string; insert: string; detail: string; icon: "table" | "db" | "code" }
+const PHRASES = "select|from|where|group by|order by|limit|join|left join|on|and|or|not|as|asc|desc|having|distinct|with|union all|case|when|then|else|end|in|is null|is not null|between|ilike|like|exists|interval|filter|over|partition by|offset|true|false|null|using|cross join|lateral|extract|cast|nulls last|explain".split("|");
+const FUNCS = "count sum avg min max round coalesce nullif date_trunc to_char now greatest least lower upper length string_agg array_agg percentile_cont row_number rank lag lead generate_series".split(" ");
+
+/**
+ * Gợi ý tại con trỏ: sau from/join là bảng, sau `bảng.` hoặc `bí_danh.` là cột của bảng đó, còn lại là cột (ưu tiên bảng đang dùng trong câu),
+ * hàm và từ khoá. `force` = Ctrl+Space (gợi ý cả khi chưa gõ chữ nào). `from` = vị trí bắt đầu phần chữ sẽ bị thay.
+ * shortcut: đọc câu bằng regex nên không biết cột của CTE/truy vấn con; cần thì chuyển sang bộ phân tích cú pháp SQL.
+ */
+export function suggest(sql: string, caret: number, tables: SqlTable[], force = false): { from: number; word: string; items: Suggestion[] } | null {
+  const last = tokenize(sql.slice(0, caret)).at(-1);
+  if (last && (last.kind === "comment" || last.kind === "string")) return null;
+  // Xoá trắng chuỗi và ghi chú (giữ độ dài) để dấu ; hay chữ "from" bên trong không gây nhầm.
+  const clean = tokenize(sql).map((t) => (t.kind === "comment" || t.kind === "string" ? t.text.replace(/[^\n]/g, " ") : t.text)).join("");
+  const start = clean.lastIndexOf(";", caret - 1) + 1;
+  const end = clean.indexOf(";", caret);
+  const stmt = clean.slice(start, end < 0 ? undefined : end);
+  const head = clean.slice(start, caret);
+  const word = /[\p{L}_][\p{L}\p{N}_$]*$/u.exec(head)?.[0] ?? "";
+  const before = head.slice(0, head.length - word.length);
+  if (/\d$/.test(before)) return null;
+
+  const byName = new Map(tables.map((t) => [t.name, t]));
+  const used = new Map<string, SqlTable>();
+  for (const m of stmt.matchAll(/(?:\bfrom|\bjoin|,)\s+(?:analytics\s*\.\s*)?(\w+)\b(?:\s+(?:as\s+)?([a-z_]\w*))?/gi)) {
+    const t = byName.get(m[1]!.toLowerCase());
+    if (!t) continue;
+    used.set(t.name, t);
+    if (m[2] && !KEYWORDS.has(m[2].toLowerCase())) used.set(m[2].toLowerCase(), t);
+  }
+  const tableItems: Suggestion[] = tables.map((t) => ({ label: t.name, insert: t.name, detail: "table", icon: "table" }));
+  const colItems = (ts: Iterable<SqlTable>, withTable: boolean): Suggestion[] => {
+    const seen = new Map<string, Suggestion>();
+    for (const t of new Set(ts)) for (const c of t.columns) if (!seen.has(c.name)) seen.set(c.name, { label: c.name, insert: c.name, detail: withTable ? t.name : c.type.replace("timestamp with time zone", "timestamptz"), icon: "db" });
+    return [...seen.values()];
+  };
+  const w = word.toLowerCase();
+  const pick = (all: Suggestion[]) => {
+    if (w && all.some((x) => x.label === w)) return null; // đã gõ đủ: không chặn phím Enter
+    const hit = w ? [...all.filter((x) => x.label.startsWith(w)), ...(w.length > 1 ? all.filter((x) => x.icon !== "code" && x.label.indexOf(w) > 0) : [])] : all;
+    return hit.length ? { from: caret - word.length, word, items: hit.slice(0, 50) } : null;
+  };
+
+  const dot = /(\w+)\s*\.\s*$/.exec(before);
+  if (dot) {
+    const q = dot[1]!.toLowerCase();
+    if (q === "analytics") return pick(tableItems);
+    const t = used.get(q) ?? byName.get(q);
+    return t ? pick(colItems([t], false)) : null;
+  }
+  // Mệnh đề gần nhất là from/join và con trỏ đứng ngay sau nó hoặc sau dấu phẩy → chỗ của tên bảng.
+  if (/\b(?:from|join)\s+(?:[\w.]+(?:\s+(?!(?:where|group|order|on|limit|having|union|using|select)\b)\w+){0,2}\s*,\s*)*$/i.test(before)) {
+    const ctes = [...stmt.matchAll(/(?:\bwith(?:\s+recursive)?|,)\s*(\w+)\s+as\s*(?:(?:not\s+)?materialized\s*)?\(/gi)].map((m): Suggestion => ({ label: m[1]!.toLowerCase(), insert: m[1]!, detail: "with", icon: "table" }));
+    return pick([...ctes, ...tableItems, { label: "analytics", insert: "analytics", detail: "schema", icon: "db" }]);
+  }
+  if (!word && !force) return null;
+  const upper = word.length > 1 && word === word.toUpperCase() && /[A-Z]/.test(word);
+  const cased = (x: string) => (upper ? x.toUpperCase() : x);
+  return pick([
+    ...(used.size ? colItems(used.values(), false) : []),
+    ...[...used].filter(([name, t]) => name !== t.name).map(([name, t]): Suggestion => ({ label: name, insert: name, detail: t.name, icon: "table" })),
+    ...PHRASES.map((x): Suggestion => ({ label: x, insert: cased(x), detail: "", icon: "code" })),
+    ...FUNCS.map((x): Suggestion => ({ label: x, insert: `${cased(x)}(`, detail: "function", icon: "code" })),
+    // Chưa có from: gợi ý cột của mọi bảng, kèm tên bảng để biết mà viết from.
+    ...(used.size ? [] : colItems(tables, true)),
+  ]);
+}

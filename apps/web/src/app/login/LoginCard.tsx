@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { NEXT_COOKIE } from "@/lib/auth/next";
+import { ADMIN_NEXT, NEXT_COOKIE } from "@/lib/auth/next";
+import { sharedCookieOptions } from "@/lib/supabase/cookie-options";
 import { suggestEmail } from "@/lib/auth/email-typo";
 import { LogoMark } from "@/components/Logo";
 import { Spinner } from "@/components/Spinner";
@@ -21,8 +22,10 @@ function clock(sec: number): string {
 /**
  * Thẻ đăng nhập: Google hoặc mã một lần gửi qua email (ai cũng dùng được).
  * Bước "code" thay cả nội dung thẻ bằng màn "Kiểm tra hộp thư".
+ * `adminRoot` = địa chỉ host gốc, chỉ truyền khi thẻ nằm ở cổng admin.cerno.cloud: Google phải quay về host gốc (địa chỉ duy nhất đã khai báo
+ * ở Supabase; phiên dùng chung cookie) rồi `/auth/callback` đưa lại về trang quản trị.
  */
-export function LoginCard({ next, top, footer }: { next?: string; top?: ReactNode; footer: ReactNode }) {
+export function LoginCard({ next, top, footer, adminRoot }: { next?: string; top?: ReactNode; footer?: ReactNode; adminRoot?: string }) {
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -47,14 +50,15 @@ export function LoginCard({ next, top, footer }: { next?: string; top?: ReactNod
     setBusy("google");
     setErr("");
     // Nhớ trang cần quay lại (cookie ngắn hạn, không đưa vào redirectTo vì Supabase so khớp chính xác danh sách URL cho phép).
-    if (next) document.cookie = `${NEXT_COOKIE}=${encodeURIComponent(next)}; path=/; max-age=600; samesite=lax`;
+    const back = adminRoot ? ADMIN_NEXT : next;
+    const domain = adminRoot ? sharedCookieOptions(window.location.hostname)?.domain : undefined;
+    if (back) document.cookie = `${NEXT_COOKIE}=${encodeURIComponent(back)}; path=/; max-age=600; samesite=lax${domain ? `; domain=${domain}` : ""}`;
     const { error } = await createClient().auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
-        scopes: SCOPE,
-        // offline + consent: để Google trả refresh token, server dùng đồng bộ Sheets khi bạn không online.
-        queryParams: { access_type: "offline", prompt: "consent" },
+        redirectTo: `${adminRoot ?? window.location.origin}/auth/callback`,
+        // offline + consent: để Google trả refresh token, server dùng đồng bộ Sheets khi bạn không online. Trang quản trị không cần quyền Drive.
+        ...(adminRoot ? { queryParams: { prompt: "select_account" } } : { scopes: SCOPE, queryParams: { access_type: "offline", prompt: "consent" } }),
       },
     });
     if (error) {
@@ -102,7 +106,8 @@ export function LoginCard({ next, top, footer }: { next?: string; top?: ReactNod
       setBusy("");
       return;
     }
-    window.location.assign(next ?? "/apps");
+    if (adminRoot) window.location.reload();
+    else window.location.assign(next ?? "/apps");
   }
 
   function back() {
@@ -120,6 +125,7 @@ export function LoginCard({ next, top, footer }: { next?: string; top?: ReactNod
           <p className={styles.inboxSub}>Chúng tôi đã gửi mã đăng nhập tới</p>
           <p className={styles.inboxEmail} data-i18n-skip>{email.trim().toLowerCase()}</p>
           <p className={styles.inboxFine}>Mã có hiệu lực trong ít phút · nhớ xem cả thư rác</p>
+          {adminRoot && <p className={styles.inboxFine}>Không nhận được mã? Kiểm tra lại email, hoặc nhờ chủ sở hữu thêm bạn vào đội ngũ admin.</p>}
 
           <label className={styles.srOnly} htmlFor="otp-code">Nhập mã trong email</label>
           <input
@@ -169,7 +175,7 @@ export function LoginCard({ next, top, footer }: { next?: string; top?: ReactNod
     <div className={`${styles.card} ${styles.enter}`} key="email">
       <div className={styles.head}>
         <LogoMark size={34} />
-        <h1>{`Đăng nhập vào ${site.name}`}</h1>
+        <h1>{adminRoot ? "Đăng nhập trang quản trị" : `Đăng nhập vào ${site.name}`}</h1>
         <p className={styles.sub}>Không cần mật khẩu. Dùng Google hoặc nhận mã qua email.</p>
       </div>
 
@@ -208,12 +214,13 @@ export function LoginCard({ next, top, footer }: { next?: string; top?: ReactNod
           {busy === "send" ? <Spinner size={16} inline /> : "Gửi mã đăng nhập"}
         </button>
         <p className={styles.note}>
-          Chưa có tài khoản thì Cerno tự tạo. Muốn chọn file Google Sheets làm nguồn dữ liệu, bạn cần đăng nhập bằng Google (cùng email thì vẫn là một tài khoản).
+          {adminRoot
+            ? "Chỉ tài khoản đã được cấp quyền quản trị mới vào được. Bước tiếp theo là mã 6 số từ ứng dụng xác thực."
+            : "Chưa có tài khoản thì Cerno tự tạo. Muốn chọn file Google Sheets làm nguồn dữ liệu, bạn cần đăng nhập bằng Google (cùng email thì vẫn là một tài khoản)."}
         </p>
       </form>
 
-      <div className={styles.rule} />
-      <div className={styles.fine}>{footer}</div>
+      {footer && <><div className={styles.rule} /><div className={styles.fine}>{footer}</div></>}
     </div>
   );
 }

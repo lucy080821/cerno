@@ -1,5 +1,7 @@
 /** Trang quay lại sau khi đăng nhập (ví dụ người được mời mở link /editor/<id> khi chưa đăng nhập). */
 export const NEXT_COOKIE = "cerno_next";
+/** Giá trị riêng cho đăng nhập từ admin.<tên miền gốc>. Không nằm trong ALLOWED vì đích ở host khác; chỉ `/auth/callback` hiểu nó. */
+export const ADMIN_NEXT = "/admin";
 
 // Chỉ cho quay lại những trang cần đăng nhập của chính app, tránh bị lợi dụng làm "open redirect".
 const ALLOWED = [/^\/editor\/[0-9a-f-]{36}$/i, /^\/d\/[0-9a-f-]{36}$/i, /^\/dashboards$/, /^\/account$/, /^\/apps$/];

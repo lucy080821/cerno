@@ -2,7 +2,11 @@ import type { ReactNode } from "react";
 import { getAdminState } from "@/lib/server/admin/guard";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { MfaGate } from "@/components/admin/MfaGate";
+import { SwitchAccount } from "@/components/admin/SwitchAccount";
+import { LangSwitch } from "@/components/i18n/LangSwitch";
 import { LogoMark } from "@/components/Logo";
+import { LoginCard } from "@/app/login/LoginCard";
+import login from "@/app/login/login.module.css";
 import s from "@/components/admin/admin.module.css";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +23,7 @@ function Gate({ title, children }: { title: string; children: ReactNode }) {
           <LogoMark size={34} />
           <h1>{title}</h1>
           {children}
+          <SwitchAccount />
         </div>
       </div>
     </div>
@@ -30,10 +35,10 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
   const st = await getAdminState();
   if (st.status === "anon") {
     return (
-      <Gate title="Cerno · Quản trị">
-        <p>Đăng nhập tài khoản Cerno của bạn trước, rồi quay lại trang này (phiên đăng nhập dùng chung giữa các subdomain).</p>
-        <a className={s.btn} style={{ textAlign: "center", lineHeight: "40px", textDecoration: "none" }} href={`${siteRoot()}/login`}>Đăng nhập Cerno</a>
-      </Gate>
+      <main className={login.wrap}>
+        <LangSwitch floating />
+        <LoginCard adminRoot={siteRoot()} />
+      </main>
     );
   }
   if (st.status === "not_admin") {

@@ -15,6 +15,7 @@ const P: Record<string, ReactNode> = {
   bookmark: <path d="M6.5 4h11v16L12 16l-5.5 4Z" />,
   table: <><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><path d="M3.5 9.5h17M9.5 9.5v10" /></>,
   chart: <path d="M4 20h16M7 16v-5M12 16V6M17 16v-8" />,
+  code: <path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5" />,
   play: <path d="M7 4.5v15l12-7.5Z" />,
   plus: <path d="M12 5v14M5 12h14" />,
   close: <path d="m6.5 6.5 11 11M17.5 6.5l-11 11" />,

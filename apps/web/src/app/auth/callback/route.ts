@@ -3,9 +3,10 @@ import { createClient } from "@/lib/supabase/server";
 import { saveRefreshToken } from "@/lib/google/api";
 import { SOURCE_COOKIE, cleanSource } from "@/lib/auth/source";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { NEXT_COOKIE, safeNext } from "@/lib/auth/next";
+import { ADMIN_NEXT, NEXT_COOKIE, safeNext } from "@/lib/auth/next";
 import { publicOrigin } from "@/lib/auth/public-origin";
 import { hostOnlyExpiry, sharedCookieOptions } from "@/lib/supabase/cookie-options";
+import { configuredRootDomain } from "@/lib/verticals/registry";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -44,11 +45,14 @@ export async function GET(request: NextRequest) {
     }
   }
   // Quay lại trang người dùng định vào (link được mời), nếu hợp lệ; ngược lại về bảng chọn ứng dụng.
-  const target = safeNext(request.cookies.get(NEXT_COOKIE)?.value) ?? "/apps";
-  const res = NextResponse.redirect(`${origin}${target}`);
-  res.cookies.set(NEXT_COOKIE, "", { path: "/", maxAge: 0 });
+  const next = request.cookies.get(NEXT_COOKIE)?.value;
+  const root = configuredRootDomain();
+  const shared = sharedCookieOptions(request.headers.get("x-forwarded-host") ?? request.headers.get("host"));
+  const res = NextResponse.redirect(next === ADMIN_NEXT && root ? `https://admin.${root}${ADMIN_NEXT}` : `${origin}${safeNext(next) ?? "/apps"}`);
+  // Next chỉ giữ MỘT Set-Cookie cho mỗi tên, nên phải xoá đúng bản đã đặt: từ trang quản trị thì cookie có Domain, còn lại thì không.
+  res.cookies.set(NEXT_COOKIE, "", { path: "/", expires: new Date(0), ...(next === ADMIN_NEXT ? shared : undefined) });
   // Cookie phiên nay dùng chung mọi subdomain: xoá bản cũ chỉ của host này (nếu có) để nó không che phiên mới.
-  if (sharedCookieOptions(request.headers.get("x-forwarded-host") ?? request.headers.get("host"))) {
+  if (shared) {
     const old = request.cookies.getAll().map((c) => c.name).filter((n) => n.startsWith("sb-"));
     for (const c of hostOnlyExpiry(old)) res.headers.append("set-cookie", c);
   }
