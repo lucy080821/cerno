@@ -337,6 +337,10 @@
   outline-offset: 2px;
 }
 
+.olderHead { display: flex; align-items: center; gap: 8px; width: 100%; margin: 26px 0 10px; padding: 12px 14px; border: 1px solid var(--line, var(--k-l-229-231-239-1000)); border-radius: 12px; background: none; color: var(--text-2); font: inherit; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; }
+.olderHead:hover { color: var(--text); }
+.olderHead svg { transition: transform .15s; }
+.olderHead[aria-expanded="true"] svg { transform: rotate(90deg); }
 .groupHead { margin: 22px 0 10px; font-size: 13px; font-weight: 700; color: var(--text-2); letter-spacing: .02em; padding-bottom: 6px; border-bottom: 1px solid var(--line, var(--k-l-229-231-239-1000)); }
 
 /* Hoạt động gần đây: thẻ lớn (video mới nhất) + hai lối tắt nền gradient. */

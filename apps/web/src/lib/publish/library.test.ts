@@ -179,7 +179,7 @@ describe("sắp xếp thủ công", () => {
   });
 });
 
-import { groupByPeriod } from "./library";
+import { groupByPeriod, splitThisMonth } from "./library";
 describe("groupByPeriod", () => {
   it("gom theo tuần/tháng/năm giờ VN", () => {
     const a = { createdAt: "2026-12-14T20:00:00Z" }; // 15/12 03:00 VN (thứ Ba)
@@ -188,6 +188,15 @@ describe("groupByPeriod", () => {
     expect(groupByPeriod([a, b], "month")).toHaveLength(1);
     expect(groupByPeriod([a, b], "year")[0].label).toBe("Năm 2026");
     expect(groupByPeriod([a, b], "")).toHaveLength(1);
+  });
+});
+
+describe("splitThisMonth", () => {
+  it("sang tháng theo giờ VN, không theo UTC", () => {
+    const dec = { createdAt: "2026-12-31T16:59:00Z" }; // 23:59 ngày 31/12 VN
+    const jan = { createdAt: "2026-12-31T17:00:00Z" }; // 00:00 ngày 01/01 VN
+    expect(splitThisMonth([dec, jan], Date.parse("2026-12-31T16:59:30Z"))).toEqual({ current: [dec, jan], older: [] });
+    expect(splitThisMonth([dec, jan], Date.parse("2026-12-31T17:00:30Z"))).toEqual({ current: [jan], older: [dec] });
   });
 });
 

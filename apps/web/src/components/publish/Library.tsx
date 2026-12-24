@@ -6,7 +6,7 @@ import { MAX_VIDEO_BYTES } from "@/lib/limits";
 import { platformLabel, platformsFor, type MediaKind, type Platform, type VideoItem } from "@/lib/publish/types";
 import { downloadDriveFile, driveReady, pickDriveFiles } from "@/lib/google/picker-client";
 import { IMAGE_ACCEPT, IMAGE_SOURCE_MAX, prepareImage } from "@/lib/publish/image-upload";
-import { applyOrder, moveBefore, fold, matchesFilter, groupByPeriod, onPlatform, sortVideos, timeAgo, videoKind, videoState, type GroupBy, type LibraryFilter, type VideoKind, type LibrarySort, type LibraryState } from "@/lib/publish/library";
+import { applyOrder, moveBefore, fold, matchesFilter, groupByPeriod, splitThisMonth, onPlatform, sortVideos, timeAgo, videoKind, videoState, type GroupBy, type LibraryFilter, type VideoKind, type LibrarySort, type LibraryState } from "@/lib/publish/library";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { showPlanLimit } from "@/lib/upgrade";
 import { Spinner } from "@/components/Spinner";
@@ -266,6 +266,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
     };
   }, [q]);
   const [page, setPage] = useState(0);
+  const [showOlder, setShowOlder] = useState(false);
   const [detail, setDetail] = useState<string | null>(null);
   /** Trình sửa ảnh đang mở: ảnh đã lưu hoặc file vừa chọn. */
   const [editing, setEditing] = useState<{ video: VideoItem } | { file: File } | null>(null);
@@ -407,9 +408,14 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
   }, [all, tag, platform, filter, q, hits]);
   const counts = useMemo(() => Object.fromEntries(FILTERS.map(([k]) => [k, searched.filter((v) => matchesFilter(v, k)).length])) as Record<LibraryFilter, number>, [searched]);
   const shown = useMemo(() => sortVideos(searched.filter((v) => matchesFilter(v, filter)), sort, order), [searched, filter, sort, order]);
-  const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+  // Nhóm theo tuần/tháng: sang tháng mới thì các tháng trước gập vào một mục. Đang lọc hay tìm thì hiện hết để không giấu kết quả.
+  const foldOlder = (group === "week" || group === "month") && filter === "all" && !tag && !platform && !kind && !q.trim();
+  const { current: thisMonth, older } = foldOlder ? splitThisMonth(shown) : { current: shown, older: [] };
+  const oldIds = new Set(older.map((v) => v.id));
+  const listed = showOlder ? [...thisMonth, ...older] : thisMonth;
+  const pages = Math.max(1, Math.ceil(listed.length / PAGE_SIZE));
   const at = Math.min(page, pages - 1);
-  const pageItems = shown.slice(at * PAGE_SIZE, at * PAGE_SIZE + PAGE_SIZE);
+  const pageItems = listed.slice(at * PAGE_SIZE, at * PAGE_SIZE + PAGE_SIZE);
   useEffect(() => setPage(0), [filter, tag, platform, kind, sort, q]);
   useEffect(() => setDetail(null), [media]);
   // Link từ chuông thông báo mở thẳng một mục (`?video=`).
@@ -518,21 +524,8 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
     { label: isImage ? "Xoá ảnh" : "Xoá video", danger: true, run: () => void remove(v) },
   ];
 
-  let grid: ReactNode;
-  if (data.videos === null) grid = <Spinner />;
-  else if (all.length === 0)
-    grid = (
-      <button className={s.emptyDrop} onClick={() => input.current?.click()}>
-        <span className={s.emptyIcon} aria-hidden>+</span>
-        <b>{isImage ? "Thả ảnh đầu tiên vào đây" : "Thả video đầu tiên vào đây"}</b>
-        <span>{isImage ? "JPG, PNG, WebP, HEIC · sửa ảnh ngay trên Cerno" : `MP4, MOV, WebM · tối đa ${MAX_VIDEO_BYTES / 1024 / 1024 / 1024} GB`}</span>
-      </button>
-    );
-  else if (shown.length === 0 && searching) grid = <Spinner />;
-  else if (shown.length === 0) grid = <p className={s.empty}>{isImage ? "Không có ảnh nào khớp bộ lọc." : "Không có video nào khớp bộ lọc."}</p>;
-  else if (view === "list")
-    grid = (
-      <>{groupByPeriod(pageItems, group).map((g) => (
+  const listOf = (items: VideoItem[], by: GroupBy) => (
+      <>{groupByPeriod(items, by).map((g) => (
       <div key={g.key}>
       {g.label && <h3 className={s.groupHead}>{g.label}</h3>}
       <div className={s.list} role="list">
@@ -551,10 +544,9 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
       </div>
       </div>
       ))}</>
-    );
-  else
-    grid = (
-      <>{groupByPeriod(pageItems, group).map((g) => (
+  );
+  const cardsOf = (items: VideoItem[], by: GroupBy) => (
+      <>{groupByPeriod(items, by).map((g) => (
       <div key={g.key}>
       {g.label && <h3 className={s.groupHead}>{g.label}</h3>}
       {prefs.layout === "masonry" || prefs.layout === "mosaic" ? (
@@ -602,7 +594,36 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
       )}
       </div>
       ))}</>
+  );
+
+  let grid: ReactNode;
+  if (data.videos === null) grid = <Spinner />;
+  else if (all.length === 0)
+    grid = (
+      <button className={s.emptyDrop} onClick={() => input.current?.click()}>
+        <span className={s.emptyIcon} aria-hidden>+</span>
+        <b>{isImage ? "Thả ảnh đầu tiên vào đây" : "Thả video đầu tiên vào đây"}</b>
+        <span>{isImage ? "JPG, PNG, WebP, HEIC · sửa ảnh ngay trên Cerno" : `MP4, MOV, WebM · tối đa ${MAX_VIDEO_BYTES / 1024 / 1024 / 1024} GB`}</span>
+      </button>
     );
+  else if (shown.length === 0 && searching) grid = <Spinner />;
+  else if (shown.length === 0) grid = <p className={s.empty}>{isImage ? "Không có ảnh nào khớp bộ lọc." : "Không có video nào khớp bộ lọc."}</p>;
+  else {
+    const groups = (items: VideoItem[], by: GroupBy) => (view === "list" ? listOf(items, by) : cardsOf(items, by));
+    grid = (
+      <>
+        {foldOlder && !thisMonth.length && <p className={s.empty}>{isImage ? "Tháng này chưa có ảnh nào." : "Tháng này chưa có video nào."}</p>}
+        {groups(pageItems.filter((v) => !oldIds.has(v.id)), group)}
+        {older.length > 0 && (at + 1) * PAGE_SIZE >= thisMonth.length && (
+          <button className={s.olderHead} aria-expanded={showOlder} onClick={() => setShowOlder(!showOlder)}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m9 6 6 6-6 6" /></svg>
+            Các tháng trước <span className={s.count}>{`(${older.length})`}</span>
+          </button>
+        )}
+        {groups(pageItems.filter((v) => oldIds.has(v.id)), "month")}
+      </>
+    );
+  }
 
   return (
     <div className={s.lib} data-over={over} data-detail={current ? "1" : "0"} {...dropProps}>

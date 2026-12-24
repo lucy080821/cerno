@@ -234,6 +234,14 @@ export { SHORT_MAX_SEC } from "./types";
 export type VideoKind = VideoFormat;
 export const videoKind = (v: Pick<VideoItem, "durationSec" | "width" | "height">): VideoKind => videoFormat(v);
 
+/** Tách mục tạo trong tháng hiện tại (giờ VN) và các tháng trước, giữ thứ tự. */
+export function splitThisMonth<T extends { createdAt: string }>(items: T[], now = Date.now()): { current: T[]; older: T[] } {
+  const month = (t: number) => new Date(t + 7 * 3600_000).toISOString().slice(0, 7);
+  const cur = month(now);
+  const isOld = (v: T) => month(new Date(v.createdAt).getTime()) < cur;
+  return { current: items.filter((v) => !isOld(v)), older: items.filter(isOld) };
+}
+
 export type GroupBy = "" | "week" | "month" | "year";
 
 /** Gom theo tuần (thứ Hai đầu tuần)/tháng/năm của ngày tạo, giờ VN; giữ thứ tự xuất hiện đầu tiên. */
