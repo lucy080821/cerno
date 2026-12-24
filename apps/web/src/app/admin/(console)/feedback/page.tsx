@@ -34,6 +34,7 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pro
   const rows = (data ?? []) as (Omit<FeedbackRow, "images"> & { images: string[] })[];
   const urls = await feedbackImageUrls(db, rows.flatMap((r) => r.images));
   const shown = status ? byStatus[FEEDBACK_STATUSES.indexOf(status)]! : total;
+  const query = new URLSearchParams({ ...(status && { status }), ...(kind && { kind }) }).toString();
   const href = (st: FeedbackStatus | null, k: FeedbackKind | null, pg = 1) => {
     const q = new URLSearchParams({ ...(st && { status: st }), ...(k && { kind: k }), ...(pg > 1 && { page: String(pg) }) }).toString();
     return `/admin/feedback${q ? `?${q}` : ""}`;
@@ -46,6 +47,7 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pro
       <div className={s.range} style={{ flexWrap: "wrap" }}>
         <Link href={href(status, null)} className={`${s.chip} ${kind ? "" : s.chipOn}`}>Mọi loại</Link>
         {FEEDBACK_KINDS.map((k) => <Link key={k} href={href(status, k)} className={`${s.chip} ${kind === k ? s.chipOn : ""}`}>{FEEDBACK_LABEL[k]}</Link>)}
+        {shown ? <a className={`${s.btn} ${s.btnLine} ${s.btnSm} ${s.btnLink}`} style={{ marginLeft: "auto" }} href={`/api/admin/feedback/export${query ? `?${query}` : ""}`} download>Xuất Excel</a> : null}
       </div>
       {error ? (
         <p className={`${s.msg} ${s.msgBad}`}>Chưa tải được góp ý. Kiểm tra migration 0058_feedback_admin.sql đã chạy chưa.</p>

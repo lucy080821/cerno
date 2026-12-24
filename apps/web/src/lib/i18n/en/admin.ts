@@ -586,6 +586,10 @@ export const EN_ADMIN: Dict = {
   "Ẩn danh, không muốn liên hệ lại": "Anonymous, no reply wanted",
   "Gửi từ trang": "Sent from page",
   "Trả lời bằng Gmail": "Reply in Gmail",
+  "Số sao": "Stars",
+  "Ẩn danh": "Anonymous",
+  "Xuất Excel": "Export to Excel",
+  "Chưa xuất được, bạn thử lại sau.": "Couldn't export, please try again later.",
   "Góp ý không còn.": "This feedback no longer exists.",
   "Mỗi vai trò dùng được gì xem ở tab Phân quyền. Mất thiết bị xác thực: khôi phục bằng SQL (xem docs/admin-panel.md).": "See the Permissions tab for what each role can use. Lost authenticator device: recover with SQL (see docs/admin-panel.md).",
 };

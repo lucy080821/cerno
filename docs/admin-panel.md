@@ -38,6 +38,7 @@ Mục Gửi thông báo (quyền `notify.edit`: owner, admin) gửi tin tới ch
 `/admin/feedback` (quyền `feedback.view`: owner, admin, support) hiện nguyên văn góp ý, số sao, ảnh, trang gửi và trạng thái Mới/Đã đọc/Đã xử lý; đổi trạng thái có ghi nhật ký. Nút "Trả lời bằng Gmail" chỉ mở Gmail soạn sẵn, Cerno không lưu thư trả lời.
 - Người gửi bỏ tích "Cho phép Cerno trả lời" thì trang ghi Ẩn danh. Bảng vẫn có `user_id`, `workspace_id` (để xoá theo tài khoản): KHÔNG đưa hai cột này ra trang.
 - Ảnh ở bucket riêng tư `feedback-images` (`<mã góp ý>/<số>.jpg`), xem bằng link 1 giờ. Cron `/api/cron/reports` xoá ảnh sau `FEEDBACK_IMAGE_DAYS` = 180 ngày, giữ chữ. Xoá tài khoản thì xoá ảnh, tên, email của góp ý.
+- "Xuất Excel" (`/api/admin/feedback/export`) tải mọi góp ý theo bộ lọc đang chọn, tối đa 20.000 dòng, không gồm ảnh; có ghi nhật ký.
 - Góp ý vẫn được gửi email như cũ. Góp ý trước 0058 (nếu có) không có tên và ảnh.
 
 ## Phân quyền theo vai trò
