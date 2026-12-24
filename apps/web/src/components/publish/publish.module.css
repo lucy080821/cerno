@@ -189,7 +189,8 @@
 .aiHint { font-size: 12px; line-height: 1.5; color: var(--muted); background: var(--k-b-239-246-255-1000); border-radius: 8px; padding: 8px 10px; }
 .aiHint strong { color: var(--k-t-29-78-216-1000); }
 .aiHint ol { margin: 4px 0 0 16px; display: grid; gap: 3px; }
-.review { margin: 8px 16px; display: grid; gap: 6px; }
+.review { padding: 12px 22px; display: grid; gap: 8px; border-top: 1px solid var(--k-l-231-232-241-1000); }
+.reviewNote { display: grid; gap: 6px; }
 .review q { white-space: pre-wrap; overflow-wrap: anywhere; }
 .reviewLink { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.reviewLink input { flex: 1 1 260px; min-width: 0; }
+.reviewLink .input { flex: 1 1 260px; min-width: 0; }

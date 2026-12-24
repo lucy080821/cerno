@@ -189,9 +189,9 @@ export default function PrivacyPage() {
           dài tối đa 640 điểm ảnh) theo cùng đường đó; Cerno không lưu bản thu nhỏ này.
         </p>
         <p>
-          Khi bạn bấm “Gửi khách duyệt”, Cerno tạo một link riêng cho bài đó. <strong>Ai có link đều xem được</strong> tên workspace, video hoặc ảnh,
+          Khi bạn bật “Chia sẻ xem trước”, Cerno tạo một link riêng cho bài đó. <strong>Ai có link đều xem được</strong> tên workspace, video hoặc ảnh,
           chú thích, tên tài khoản và giờ đăng của bài, và duyệt hoặc yêu cầu sửa mà không cần tài khoản. Link hết hạn sau {REVIEW_DAYS} ngày, và ngừng
-          hoạt động ngay khi bạn thu hồi hoặc sửa bài. Cerno lưu quyết định và góp ý của người duyệt, không hỏi tên hay email của họ.
+          hoạt động ngay khi bạn tắt chia sẻ hoặc sửa bài. Cerno lưu quyết định và góp ý của người duyệt, không hỏi tên hay email của họ.
         </p>
         <p>
           Bạn ngắt kết nối tài khoản ở thẻ Tài khoản của trang Đăng bài, hoặc thu hồi quyền ở Facebook, Google, TikTok, Instagram, LinkedIn. Xóa video trong thư

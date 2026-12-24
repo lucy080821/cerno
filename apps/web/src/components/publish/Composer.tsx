@@ -343,9 +343,13 @@ export function Composer({
     if ((mode === "schedule" || mode === "now") && review && review.state !== "revoked") {
       const go = await dialog.confirm({
         title: review.state === "approved" ? "Lưu lại bài khách đã duyệt?" : "Khách chưa duyệt bài này",
-        message: review.state === "approved" ? "Nếu bạn vừa sửa nội dung thì bản này chưa được khách xem. Muốn khách duyệt lại, hãy bấm Gửi khách duyệt." : "Bài sẽ được đăng mà không chờ khách duyệt, và link đã gửi khách sẽ không dùng được nữa.",
+        message: review.state === "approved" ? "Nếu bạn vừa sửa nội dung thì bản này chưa được khách xem. Muốn khách duyệt lại, hãy bật Chia sẻ xem trước." : "Bài sẽ được đăng mà không chờ khách duyệt, và link đã gửi khách sẽ không dùng được nữa.",
         confirmText: "Vẫn tiếp tục",
       });
+      if (!go) return;
+    }
+    if (mode === "review" && live.some((p) => postOf(p)?.status === "scheduled")) {
+      const go = await dialog.confirm({ title: "Giữ bài lại chờ khách duyệt?", message: "Bài đang có lịch đăng. Bật chia sẻ thì bài sẽ không tự đăng cho tới khi khách bấm Duyệt.", confirmText: "Bật chia sẻ" });
       if (!go) return;
     }
     if (mode === "now") {
@@ -408,7 +412,7 @@ export function Composer({
       } else
         void dialog.alert({
           tone: "error",
-          title: mode === "now" ? "Đăng bài không thành công" : mode === "schedule" ? "Lên lịch không thành công" : mode === "review" ? "Chưa gửi duyệt được" : "Lưu nháp không thành công",
+          title: mode === "now" ? "Đăng bài không thành công" : mode === "schedule" ? "Lên lịch không thành công" : mode === "review" ? "Chưa tạo được link xem trước" : "Lưu nháp không thành công",
           message: <ResultLine text={e instanceof ApiError ? e.message : "Không lưu được."} />,
         });
     } finally {
@@ -728,7 +732,7 @@ export function Composer({
         </div>
         <div className={s.footWrap}>
         {msg && <div className={`${s.notice} ${msg.tone === "ok" ? s.ok : msg.tone === "warn" ? s.warn : s.err}`} style={{ margin: "8px 16px" }} role="status">{msg.text}</div>}
-        {review && <ReviewBar key={review.id} review={review} onRevoked={() => void loadReview()} />}
+        <ReviewBar review={review} creating={busy === "review"} busy={!!busy} blocked={live.length === 0 || commercialMissing} onShare={() => void save("review")} onRevoked={() => void loadReview()} />
         <div className={s.modalFoot}>
           <label className={s.switch}>
             <input type="checkbox" checked={sameTime} onChange={(e) => setSameTime(e.target.checked)} />
@@ -739,7 +743,6 @@ export function Composer({
           <span className={`${s.small} ${s.muted}`}>Giờ Việt Nam</span>
           <span className={s.spacer} />
           <button className={s.btn} onClick={() => save("draft")} disabled={!!busy}>{busy === "draft" ? <><Spinner size={12} inline />Đang lưu…</> : "Lưu nháp"}</button>
-          <button className={s.btn} onClick={() => save("review")} title="Tạo link để khách xem trước và bấm duyệt, không cần tài khoản" disabled={!!busy || live.length === 0 || commercialMissing}>{busy === "review" ? <><Spinner size={12} inline />Đang tạo link…</> : "Gửi khách duyệt"}</button>
           <button className={s.btn} onClick={() => save("schedule")} title={commercialMissing ? TT_COMMERCIAL_HINT : undefined} disabled={!!busy || live.length === 0 || commercialMissing}>{busy === "schedule" ? <><Spinner size={12} inline />Đang lưu…</> : "Lên lịch"}</button>
           <button className={`${s.btn} ${s.primary}`} onClick={() => save("now")} title={commercialMissing ? TT_COMMERCIAL_HINT : undefined} disabled={!!busy || live.length === 0 || commercialMissing}>
             {busy === "now" ? <><Spinner size={12} inline />Đang đăng…</> : live.length === plats.length && plats.length > 1 ? "Đăng lên tất cả ngay" : `Đăng ngay (${live.length})`}
