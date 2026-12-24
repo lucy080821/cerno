@@ -15,5 +15,5 @@ export default async function SqlPage({ searchParams }: { searchParams: Promise<
   const block = findReport(String(p.report))?.blocks.find((b) => b.id === p.block);
   const initial = block ? { name: block.title, sql: reportSql(block, reportDays(p.days)) } : null;
   const [tables, queries, runs] = await Promise.all([loadCatalog(), loadQueries(), loadRuns(admin)]);
-  return <SqlWorkbench initial={initial} tables={tables} queries={queries} runs={runs} userId={admin.userId} role={admin.role} isOwner={can(admin.role, "team.manage")} />;
+  return <SqlWorkbench initial={initial} tables={tables} queries={queries} runs={runs} userId={admin.userId} role={admin.role} isOwner={can(admin, "team.manage")} />;
 }

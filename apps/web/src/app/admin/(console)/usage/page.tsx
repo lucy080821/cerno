@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 const STATUS: Record<string, string> = { draft: "Nháp", scheduled: "Đã hẹn", publishing: "Đang đăng", processing: "Đang xử lý", published: "Đã đăng", failed: "Lỗi", canceled: "Đã huỷ" };
 
 export default async function UsagePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  if (!(await adminFor("view"))) return <Denied />;
+  if (!(await adminFor("usage.view"))) return <Denied />;
   const days = daysParam((await searchParams).days);
   const d = await overviewWithAlerts(days);
   if (!d) return <NoData />;

@@ -10,7 +10,7 @@ import s from "@/components/admin/admin.module.css";
 export const dynamic = "force-dynamic";
 
 export default async function RevenuePage() {
-  if (!(await adminFor("view"))) return <Denied />;
+  if (!(await adminFor("revenue.view"))) return <Denied />;
   const d = await overviewWithAlerts(30);
   if (!d) return <NoData />;
   const { o, trial } = d;

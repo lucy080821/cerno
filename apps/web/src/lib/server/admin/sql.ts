@@ -19,7 +19,7 @@ export async function loadCatalog(): Promise<SqlTable[] | null> {
 /** 100 lần chạy gần nhất: người quản lý đội thấy của mọi người, analyst thấy của mình. */
 export async function loadRuns(admin: OkAdmin): Promise<SqlRun[]> {
   let q = createAdminClient().from("admin_sql_runs").select("id, actor_email, sql, status, row_count, ms, error, created_at").order("created_at", { ascending: false }).limit(100);
-  if (!can(admin.role, "team.manage")) q = q.eq("actor_id", admin.userId);
+  if (!can(admin, "team.manage")) q = q.eq("actor_id", admin.userId);
   return ((await q).data ?? []) as SqlRun[];
 }
 

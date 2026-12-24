@@ -10,12 +10,12 @@ import s from "@/components/admin/admin.module.css";
 export const dynamic = "force-dynamic";
 
 export default async function WorkspacesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const admin = await adminFor("view");
+  const admin = await adminFor("workspaces.view");
   if (!admin) return <Denied />;
   const raw = (await searchParams).q;
   const q = (Array.isArray(raw) ? raw[0] : raw)?.trim().slice(0, 80) ?? "";
   const rows = await loadWorkspaces(q);
-  const canEdit = can(admin.role, "plan.edit");
+  const canEdit = can(admin, "plan.edit");
   return (
     <>
       <PageHead title="Workspace" sub={q ? `Kết quả cho “${q}” (${rows.length})` : "100 workspace mới nhất. Dùng ô tìm kiếm bên trái để lọc theo tên hoặc email chủ."} />

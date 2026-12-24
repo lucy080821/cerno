@@ -7,6 +7,8 @@ import { mailConfigured } from "@/lib/server/mail";
 import { Denied, PageHead, Tabs } from "@/components/admin/ui";
 import { TrialForm } from "@/components/admin/TrialForm";
 import { SignupNotifyForm } from "@/components/admin/SignupNotifyForm";
+import { PermissionMatrix } from "@/components/admin/PermissionMatrix";
+import { loadOverrides } from "@/lib/server/admin/permissions";
 import { TeamPanel } from "@/components/admin/TeamPanel";
 import { ensureRuntimeConfig } from "@/lib/server/runtime-config";
 import { fmtDateTime } from "@/lib/admin/format";
@@ -15,27 +17,29 @@ import s from "@/components/admin/admin.module.css";
 export const dynamic = "force-dynamic";
 
 const ALL_TABS = [
-  { key: "trial", label: "Dùng thử", perm: "view" as const },
-  { key: "signup", label: "Báo người dùng mới", perm: "view" as const },
-  { key: "team", label: "Đội ngũ admin", perm: "view" as const },
+  { key: "trial", label: "Dùng thử", perm: "settings.view" as const },
+  { key: "signup", label: "Báo người dùng mới", perm: "settings.view" as const },
+  { key: "team", label: "Đội ngũ admin", perm: "settings.view" as const },
+  { key: "roles", label: "Phân quyền", perm: "settings.view" as const },
   { key: "audit", label: "Nhật ký thao tác", perm: "audit.view" as const },
-  { key: "security", label: "Bảo mật", perm: "view" as const },
+  { key: "security", label: "Bảo mật", perm: "settings.view" as const },
 ];
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const admin = await adminFor("view");
+  const admin = await adminFor("settings.view");
   if (!admin) return <Denied />;
   const raw = (await searchParams).tab;
-  const tabs = ALL_TABS.filter((t) => can(admin.role, t.perm));
+  const tabs = ALL_TABS.filter((t) => can(admin, t.perm));
   const tab = tabs.find((t) => t.key === (Array.isArray(raw) ? raw[0] : raw))?.key ?? "trial";
   await ensureRuntimeConfig();
   return (
     <>
-      <PageHead title="Cài đặt" sub="Đợt dùng thử, email báo người dùng mới, đội ngũ quản trị, nhật ký và bảo mật." />
+      <PageHead title="Cài đặt" sub="Đợt dùng thử, email báo người dùng mới, đội ngũ quản trị, phân quyền, nhật ký và bảo mật." />
       <Tabs items={tabs.map((t) => ({ href: `/admin/settings?tab=${t.key}`, label: t.label }))} current={`/admin/settings?tab=${tab}`} />
-      {tab === "trial" ? <TrialTab canEdit={can(admin.role, "trial.edit")} /> : null}
-      {tab === "signup" ? <SignupTab canEdit={can(admin.role, "signup.edit")} /> : null}
-      {tab === "team" ? <TeamTab selfId={admin.userId} canManage={can(admin.role, "team.manage")} /> : null}
+      {tab === "trial" ? <TrialTab canEdit={can(admin, "trial.edit")} /> : null}
+      {tab === "signup" ? <SignupTab canEdit={can(admin, "signup.edit")} /> : null}
+      {tab === "team" ? <TeamTab selfId={admin.userId} canManage={can(admin, "team.manage")} /> : null}
+      {tab === "roles" ? <RolesTab canEdit={can(admin, "team.manage")} /> : null}
       {tab === "audit" ? <AuditTab /> : null}
       {tab === "security" ? <SecurityTab /> : null}
     </>
@@ -74,8 +78,19 @@ async function TeamTab({ selfId, canManage }: { selfId: string; canManage: boole
   const members = await loadTeam();
   return (
     <div className={s.section}>
-      <p className={s.hint}>Owner: toàn quyền. Quản trị: xem, đổi gói, chỉnh dùng thử, đặt email báo người dùng mới, gửi thông báo, xem nhật ký. Hỗ trợ: xem, đổi gói. Kế toán: xem, đổi gói. Kiểm toán: xem, xem nhật ký. Phân tích dữ liệu: chỉ truy vấn SQL trên dữ liệu đã che. Chỉ xem: chỉ xem số liệu. Mất thiết bị xác thực: khôi phục bằng SQL (xem docs/admin-panel.md).</p>
+      <p className={s.hint}>Mỗi vai trò dùng được gì xem ở tab Phân quyền. Mất thiết bị xác thực: khôi phục bằng SQL (xem docs/admin-panel.md).</p>
       <TeamPanel members={members} selfId={selfId} canManage={canManage} />
+    </div>
+  );
+}
+
+async function RolesTab({ canEdit }: { canEdit: boolean }) {
+  const [overrides, members] = await Promise.all([loadOverrides(), loadTeam()]);
+  return (
+    <div className={s.section}>
+      <p className={s.hint}>Tích ô để cho vai trò đó dùng tính năng. Muốn đổi vai trò của một người thì sang tab Đội ngũ admin.</p>
+      {overrides ? null : <p className={`${s.msg} ${s.msgBad}`}>Không đọc được phân quyền đã lưu nên mọi vai trò khác chủ sở hữu đang bị khoá. Bảng dưới là mặc định.</p>}
+      <PermissionMatrix initial={overrides ?? {}} members={members} canEdit={canEdit} />
     </div>
   );
 }

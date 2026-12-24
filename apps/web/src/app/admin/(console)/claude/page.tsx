@@ -26,7 +26,7 @@ function UsageTable({ head, rows }: { head: string; rows: (AiUsageTotal & { labe
 }
 
 export default async function ClaudePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  if (!(await adminFor("view"))) return <Denied />;
+  if (!(await adminFor("claude.view"))) return <Denied />;
   const days = daysParam((await searchParams).days);
   const [d, { cerno: u, own, emails }] = await Promise.all([overviewWithAlerts(days), loadAiUsage(days)]);
   if (!d) return <NoData />;

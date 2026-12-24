@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { adminFor } from "@/lib/server/admin/guard";
+import { can } from "@/lib/admin/roles";
 import { daysParam, overviewWithAlerts } from "@/lib/server/admin/page";
 import { loadUsers } from "@/lib/server/admin/data";
 import { Denied, Kpi, NoData, PageHead, RangeChips, Section } from "@/components/admin/ui";
@@ -11,7 +12,8 @@ import s from "@/components/admin/admin.module.css";
 export const dynamic = "force-dynamic";
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  if (!(await adminFor("view"))) return <Denied />;
+  const admin = await adminFor("users.view");
+  if (!admin) return <Denied />;
   const days = daysParam((await searchParams).days);
   const [d, users] = await Promise.all([overviewWithAlerts(days), loadUsers()]);
   if (!d) return <NoData />;
@@ -74,7 +76,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                     <td className={s.muted}>{u.last_sign_in_at ? fmtDateTime(u.last_sign_in_at) : "Chưa xác nhận email"}</td>
                     <td>{provider === "google" ? "Google" : provider === "email" ? "Mã email" : (provider ?? "—")}</td>
                     <td>{!source ? "—" : source === "direct" ? "Vào thẳng" : source}</td>
-                    <td>{u.email ? <Link style={{ textDecoration: "underline" }} href={`/admin/workspaces?q=${encodeURIComponent(u.email)}`}>Xem gói và mức dùng</Link> : "—"}</td>
+                    <td>{u.email && can(admin, "workspaces.view") ? <Link style={{ textDecoration: "underline" }} href={`/admin/workspaces?q=${encodeURIComponent(u.email)}`}>Xem gói và mức dùng</Link> : "—"}</td>
                   </tr>
                 );
               }) : <tr><td colSpan={7} className={s.empty}>{users ? "Chưa có người dùng" : "Không đọc được danh sách người dùng"}</td></tr>}

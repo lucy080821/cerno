@@ -6,7 +6,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { deviceDecision } from "@/lib/admin/device";
 import { totpFresh } from "@/lib/admin/mfa";
 import { avatarUrlOf } from "@/lib/shell/sidebar";
-import { can, isAdminRole, type AdminPermission, type AdminRole } from "@/lib/admin/roles";
+import { loadOverrides } from "./permissions";
+import { can, isAdminRole, permsOf, type AdminPermission, type AdminRole } from "@/lib/admin/roles";
 
 /**
  * Trạng thái truy cập trang quản trị. Ba lớp, thiếu lớp nào cũng không vào được:
@@ -21,7 +22,7 @@ export type AdminState =
   | { status: "need_approval"; email: string }
   | { status: "need_enroll"; email: string; role: AdminRole }
   | { status: "need_mfa"; email: string; role: AdminRole; factorId: string }
-  | { status: "ok"; userId: string; email: string; role: AdminRole; name: string; avatarUrl: string | null };
+  | { status: "ok"; userId: string; email: string; role: AdminRole; perms: AdminPermission[]; name: string; avatarUrl: string | null };
 
 export const getAdminState = cache(async (): Promise<AdminState> => {
   const supabase = await createClient();
@@ -46,9 +47,11 @@ export const getAdminState = cache(async (): Promise<AdminState> => {
   if (d.kind === "need_enroll") return { status: "need_enroll", email, role };
   if (d.kind === "need_mfa") return { status: "need_mfa", email, role, factorId: d.factorId };
   if (d.kind === "bind") await db.from("admin_users").update({ factor_id: d.factorId, enroll_until: null }).eq("user_id", user.id);
+  const overrides = role === "owner" ? {} : await loadOverrides();
+  const perms = overrides ? permsOf(role, overrides) : [];
   const meta = user.user_metadata as Record<string, unknown> | undefined;
   const name = (typeof meta?.full_name === "string" && meta.full_name) || (typeof meta?.name === "string" && meta.name) || email.split("@")[0] || "";
-  return { status: "ok", userId: user.id, email, role, name, avatarUrl: avatarUrlOf(meta) };
+  return { status: "ok", userId: user.id, email, role, perms, name, avatarUrl: avatarUrlOf(meta) };
 });
 
 export type OkAdmin = Extract<AdminState, { status: "ok" }>;
@@ -56,7 +59,7 @@ export type OkAdmin = Extract<AdminState, { status: "ok" }>;
 /** Cho Server Component: không đủ điều kiện hoặc thiếu quyền thì trả null (trang tự hiện thông báo). */
 export async function adminFor(perm: AdminPermission): Promise<OkAdmin | null> {
   const s = await getAdminState();
-  return s.status === "ok" && can(s.role, perm) ? s : null;
+  return s.status === "ok" && can(s, perm) ? s : null;
 }
 
 /** Cho route handler: kiểm quyền + chặn gọi chéo origin (CSRF) với phương thức ghi. */
@@ -74,6 +77,6 @@ export async function adminApi(request: Request, perm: AdminPermission): Promise
   }
   const s = await getAdminState();
   if (s.status !== "ok") return { response: NextResponse.json({ error: "Chưa đủ điều kiện truy cập." }, { status: 401 }) };
-  if (!can(s.role, perm)) return { response: NextResponse.json({ error: "Vai trò của bạn không có quyền này." }, { status: 403 }) };
+  if (!can(s, perm)) return { response: NextResponse.json({ error: "Vai trò của bạn không có quyền này." }, { status: 403 }) };
   return { admin: s };
 }

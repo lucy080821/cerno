@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { isAdminHost } from "./host";
-import { can } from "./roles";
+import { ADMIN_ROLES, can, FEATURES, parseOverrides, permsOf, setPerm, type AdminPermission, type AdminRole, type RoleOverrides } from "./roles";
 import { parseTrialInput, trialDaysLeft } from "./trial";
 
 describe("isAdminHost", () => {
@@ -16,28 +17,43 @@ describe("isAdminHost", () => {
   });
 });
 
-describe("can", () => {
-  it("bảng quyền", () => {
-    expect(can("owner", "team.manage")).toBe(true);
-    expect(can("admin", "team.manage")).toBe(false);
-    expect(can("admin", "trial.edit")).toBe(true);
-    expect(can("support", "trial.edit")).toBe(false);
-    expect(can("admin", "notify.edit")).toBe(true);
-    expect(can("support", "notify.edit")).toBe(false);
-    expect(can("support", "plan.edit")).toBe(true);
-    expect(can("viewer", "plan.edit")).toBe(false);
-    expect(can("viewer", "view")).toBe(true);
-    expect(can("billing", "plan.edit")).toBe(true);
-    expect(can("billing", "audit.view")).toBe(false);
-    expect(can("auditor", "audit.view")).toBe(true);
-    expect(can("auditor", "plan.edit")).toBe(false);
-    // Analyst chỉ có trình SQL: các trang khác hiện email và tên workspace.
-    expect(can("analyst", "sql.run")).toBe(true);
-    expect(can("analyst", "view")).toBe(false);
-    expect(can("analyst", "report.view")).toBe(true);
-    expect(can("viewer", "report.view")).toBe(true);
-    expect(can("admin", "sql.run")).toBe(false);
-    expect(can(null, "view")).toBe(false);
+describe("phân quyền", () => {
+  const has = (role: AdminRole, perm: AdminPermission, o: RoleOverrides = {}) => can({ perms: permsOf(role, o) }, perm);
+  it("mặc định", () => {
+    expect(permsOf("viewer", {})).toEqual(["overview.view", "revenue.view", "users.view", "usage.view", "claude.view", "infra.view", "report.view", "workspaces.view", "notify.view", "settings.view"]);
+    // Analyst không vào các trang hiện email và tên workspace.
+    expect(permsOf("analyst", {})).toEqual(["report.view", "sql.run"]);
+    expect(permsOf("marketing", {})).toEqual(["overview.view", "usage.view", "report.view", "notify.view", "notify.edit"]);
+    expect(permsOf("tech", {})).toEqual(["overview.view", "usage.view", "claude.view", "infra.view", "report.view"]);
+    expect(has("admin", "trial.edit")).toBe(true);
+    expect(has("admin", "sql.run")).toBe(false);
+    expect(has("support", "plan.edit")).toBe(true);
+    expect(has("support", "notify.edit")).toBe(false);
+    expect(has("billing", "audit.view")).toBe(false);
+    expect(has("auditor", "audit.view")).toBe(true);
+    expect(can(null, "report.view")).toBe(false);
+  });
+  it("vai trò trong mã khớp ràng buộc của database", () => {
+    const sql = readFileSync(new URL("../../../../../supabase/migrations/0055_admin_roles.sql", import.meta.url), "utf8");
+    expect([...sql.slice(sql.indexOf("check (role in")).matchAll(/'(\w+)'/g)].map((m) => m[1])).toEqual([...ADMIN_ROLES]);
+  });
+  it("chủ sở hữu luôn đủ quyền, quyền quản lý admin không cấp cho ai khác", () => {
+    const o = parseOverrides({ owner: { "sql.run": false }, admin: { "team.manage": true, "la.gi": true }, hacker: { "sql.run": true } })!;
+    expect(o).toEqual({});
+    expect(permsOf("owner", { owner: { "sql.run": false } })).toHaveLength(FEATURES.length);
+    expect(has("admin", "team.manage", { admin: { "team.manage": true } })).toBe(false);
+  });
+  it("bật kéo theo quyền cần có trước, tắt kéo theo quyền dựa vào nó", () => {
+    const on = setPerm({}, "analyst", "plan.edit", true);
+    expect(on).toEqual({ analyst: { "workspaces.view": true, "plan.edit": true } });
+    const off = setPerm({}, "admin", "settings.view", false);
+    for (const p of ["settings.view", "trial.edit", "signup.edit", "audit.view"] as const) expect(has("admin", p, off)).toBe(false);
+    expect(has("admin", "plan.edit", off)).toBe(true);
+    expect(has("support", "plan.edit", { support: { "workspaces.view": false } })).toBe(false);
+  });
+  it("về đúng mặc định thì không còn gì để lưu; dữ liệu hỏng thì null", () => {
+    expect(setPerm(setPerm({}, "viewer", "sql.run", true), "viewer", "sql.run", false)).toEqual({});
+    for (const bad of [null, "x", 1, []]) expect(parseOverrides(bad)).toBeNull();
   });
 });
 

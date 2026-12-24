@@ -13,7 +13,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 async function editable(admin: OkAdmin, id: string): Promise<NextResponse | null> {
   const { data } = await createAdminClient().from("admin_sql_queries").select("created_by").eq("id", id).maybeSingle();
   if (!data) return NextResponse.json({ error: "Không tìm thấy truy vấn." }, { status: 404 });
-  if (data.created_by !== admin.userId && !can(admin.role, "team.manage")) return NextResponse.json({ error: "Chỉ người tạo hoặc chủ sở hữu được sửa truy vấn này." }, { status: 403 });
+  if (data.created_by !== admin.userId && !can(admin, "team.manage")) return NextResponse.json({ error: "Chỉ người tạo hoặc chủ sở hữu được sửa truy vấn này." }, { status: 403 });
   return null;
 }
 

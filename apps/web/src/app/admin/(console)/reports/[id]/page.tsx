@@ -40,7 +40,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
         </Section>
       ) : null}
       {report.blocks.map((b, i) => (
-        <ReportBlockView key={b.id} block={b} rows={data[i] ?? null} sqlHref={can(admin.role, "sql.run") ? `/admin/sql?report=${report.id}&block=${b.id}&days=${days}` : null} />
+        <ReportBlockView key={b.id} block={b} rows={data[i] ?? null} sqlHref={can(admin, "sql.run") ? `/admin/sql?report=${report.id}&block=${b.id}&days=${days}` : null} />
       ))}
     </>
   );

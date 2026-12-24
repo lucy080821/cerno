@@ -5,40 +5,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogoMark } from "@/components/Logo";
 import { createClient } from "@/lib/supabase/client";
-import { can, ROLE_LABEL, type AdminPermission, type AdminRole } from "@/lib/admin/roles";
+import { ADMIN_NAV } from "@/lib/admin/nav";
+import { ROLE_LABEL, type AdminPermission, type AdminRole } from "@/lib/admin/roles";
 import { LangSwitch } from "@/components/i18n/LangSwitch";
 import { Icon } from "./icons";
 import s from "./admin.module.css";
 import q from "./sql.module.css";
 
-const GROUPS: { label: string; items: { href: string; label: string; icon: string; perm?: AdminPermission }[] }[] = [
-  {
-    label: "Giám sát",
-    items: [
-      { href: "/admin", label: "Tổng quan", icon: "home" },
-      { href: "/admin/revenue", label: "Doanh thu và gói", icon: "money" },
-      { href: "/admin/users", label: "Người dùng", icon: "users" },
-      { href: "/admin/usage", label: "Sử dụng sản phẩm", icon: "pulse" },
-      { href: "/admin/claude", label: "Claude API", icon: "spark" },
-      { href: "/admin/infra", label: "Hạ tầng và chi phí", icon: "server" },
-      { href: "/admin/reports", label: "Báo cáo phân tích", icon: "chart", perm: "report.view" },
-      { href: "/admin/sql", label: "Truy vấn SQL", icon: "db", perm: "sql.run" },
-    ],
-  },
-  {
-    label: "Quản lý",
-    items: [
-      { href: "/admin/workspaces", label: "Workspace", icon: "folder" },
-      { href: "/admin/notifications", label: "Gửi thông báo", icon: "bell" },
-      { href: "/admin/settings", label: "Cài đặt", icon: "gear" },
-    ],
-  },
-];
-
 type Theme = "dark" | "light";
 const KEY = "cerno-admin-theme";
 
-export function AdminShell({ email, role, name, avatarUrl, children }: { email: string; role: AdminRole; name: string; avatarUrl: string | null; children: ReactNode }) {
+export function AdminShell({ email, role, perms, name, avatarUrl, children }: { email: string; role: AdminRole; perms: readonly AdminPermission[]; name: string; avatarUrl: string | null; children: ReactNode }) {
   const path = usePathname() ?? "/admin";
   const [theme, setTheme] = useState<Theme>("light");
   useEffect(() => {
@@ -55,9 +32,9 @@ export function AdminShell({ email, role, name, avatarUrl, children }: { email: 
     window.location.reload();
   };
   const on = (href: string) => (href === "/admin" ? path === "/admin" : path === href || path.startsWith(`${href}/`));
-  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => can(role, i.perm ?? "view")) })).filter((g) => g.items.length);
+  const groups = ADMIN_NAV.map((g) => ({ ...g, items: g.items.filter((i) => perms.includes(i.perm)) })).filter((g) => g.items.length);
   // Trình SQL phủ kín màn hình, luôn tối: thanh bên thu còn cột biểu tượng để nhường chỗ cho trình soạn.
-  if (path === "/admin/sql" && can(role, "sql.run")) {
+  if (path === "/admin/sql" && perms.includes("sql.run")) {
     return (
       <div className={`${s.root} ${q.desk}`} data-theme="dark">
         <div className={q.window}>
@@ -120,7 +97,7 @@ export function AdminShell({ email, role, name, avatarUrl, children }: { email: 
         </aside>
         <div className={s.stage}>
           <header className={s.topbar}>
-            {can(role, "view") ? <form className={s.searchPill} action="/admin/workspaces" method="get">
+            {perms.includes("workspaces.view") ? <form className={s.searchPill} action="/admin/workspaces" method="get">
                 <Icon name="search" />
                 <input name="q" placeholder="Tìm workspace, email chủ…" aria-label="Tìm workspace" maxLength={80} />
               </form> : null}

@@ -4,7 +4,7 @@ Cùng một app Next.js, chỉ phục vụ ở host `admin.<tên miền gốc>` 
 
 ## Bảo vệ (3 lớp)
 1. Đăng nhập Supabase (cookie dùng chung `.cerno.cloud`; chưa đăng nhập thì `LoginCard` hiện ngay tại `admin.cerno.cloud`: mã email hoặc Google, không phải qua cerno.cloud trước; ở host admin `/api/auth/otp` không tạo tài khoản mới. Google quay về `cerno.cloud/auth/callback` rồi được đưa lại trang quản trị nhờ cookie `cerno_next=/admin`).
-2. Có dòng trong `admin_users` (role `owner|admin|support|billing|auditor|viewer` (migration 0045 thêm billing, auditor; 0054 thêm analyst), bảng quyền ở `lib/admin/roles.ts`).
+2. Có dòng trong `admin_users` (role `owner|admin|support|billing|marketing|tech|auditor|analyst|viewer` (migration 0045 thêm billing, auditor; 0054 thêm analyst; 0055 thêm marketing, tech), quyền xem mục Phân quyền).
 3. Phiên TOTP (AAL2, Supabase MFA), phải nhập lại sau 8 giờ (`lib/admin/mfa.ts`): lần đầu đăng ký ứng dụng xác thực (Google/Microsoft Authenticator, Authy, 1Password...), sau đó nhập mã 6 số.
 Mọi API ghi kiểm quyền + cùng origin + ghi `admin_audit_log`.
 
@@ -33,6 +33,13 @@ Cài đặt → Báo người dùng mới (quyền `signup.edit`: owner, admin) 
 
 ## Gửi thông báo (migration 0053)
 Mục Gửi thông báo (quyền `notify.edit`: owner, admin) gửi tin tới chuông trong app, bảng `announcements`; đã đọc/đã bấm ở `notification_reads`. Sửa tin không làm tin thành chưa đọc. Thu hồi gỡ tin khỏi mọi chuông và không hoàn tác được; muốn gửi lại thì tạo tin mới.
+
+## Phân quyền theo vai trò
+Cài đặt → Phân quyền (`PermissionMatrix`, `PUT /api/admin/permissions`): bảng tính năng × vai trò. Ai có `settings.view` cũng xem được, chỉ owner sửa được.
+- Danh sách quyền và mặc định: `FEATURES` ở `lib/admin/roles.ts`. Chỉ các ô KHÁC mặc định được lưu ở `app_config.ADMIN_ROLE_PERMS` (JSON), nên thêm quyền mới thì vai trò cũ nhận đúng mặc định. "owner, admin..." ghi ở các mục khác của tài liệu này là mặc định.
+- Owner luôn đủ quyền; `team.manage` không cấp được cho vai trò khác (có nó là tự nâng quyền được).
+- `getAdminState` đọc lại DB mỗi lượt nên tắt là mất quyền ngay ở yêu cầu kế tiếp. Không đọc được hoặc JSON hỏng thì mọi vai trò trừ owner bị khoá; owner lưu lại bảng là xong, hoặc `delete from app_config where key = 'ADMIN_ROLE_PERMS';` để về mặc định.
+- Thêm trang hoặc nút mới: thêm một dòng vào `FEATURES` (và `lib/admin/nav.ts` nếu là trang), rồi chặn bằng `adminFor`/`adminApi`.
 
 ## Truy vấn SQL và vai trò analyst (migration 0054)
 `/admin/sql` (quyền `sql.run`: owner, analyst). Analyst CHỈ thấy trang này và Báo cáo phân tích vì các trang khác hiện email và tên workspace; `/admin` tự chuyển sang đây.

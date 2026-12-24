@@ -181,3 +181,16 @@
   .title { font-size: 22px; }
   .top { flex-direction: column; align-items: flex-start; }
 }
+
+/* Bảng phân quyền: tính năng (hàng) × vai trò (cột) */
+.table.matrix th, .table.matrix td { text-align: center; padding: 10px 8px; }
+.table.matrix th small { display: block; margin-top: 2px; font-size: 11px; font-weight: 400; }
+.table.matrix th:first-child { text-align: left; padding-left: 14px; position: sticky; left: 0; background: var(--card); }
+.table.matrix tr:last-child th[scope="row"] { border-bottom: 0; }
+@media (max-width: 640px) { .table.matrix th[scope="row"] { min-width: 170px; white-space: normal; } }
+.table.matrix tbody th { color: var(--text); font-size: 13px; }
+.table.matrix tbody th.matrixSub { padding-left: 34px; }
+.table.matrix .matrixGroup th { padding-top: 18px; color: var(--muted); font-size: 12px; }
+.table.matrix .pill { margin-left: 8px; }
+.matrix input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; vertical-align: middle; }
+.matrix input:disabled { cursor: not-allowed; opacity: 0.55; }
