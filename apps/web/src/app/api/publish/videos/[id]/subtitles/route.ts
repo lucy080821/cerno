@@ -12,7 +12,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   const auth = await guard(req, { write: true });
   if (auth instanceof NextResponse) return auth;
   const { id } = await params;
-  const parsed = SubtitleDoc.safeParse(await readJson(req, 128 * 1024));
+  const parsed = SubtitleDoc.safeParse(await readJson(req, 1024 * 1024));
   if (!parsed.success) return jsonError("Phụ đề không hợp lệ", 400);
   const { data, error } = await auth.supabase
     .from("social_videos")

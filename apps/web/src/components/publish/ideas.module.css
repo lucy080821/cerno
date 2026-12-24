@@ -1,0 +1,17 @@
+/* Tab Ý tưởng video. */
+.form { display: flex; gap: 10px; margin-bottom: 18px; }
+.form input { flex: 1; min-width: 0; }
+.form button { flex: none; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
+.card { display: flex; flex-direction: column; gap: 8px; padding: 18px; border: 1px solid var(--k-l-231-232-241-1000); border-radius: 14px; background: var(--k-b-255-255-255-1000); color: var(--k-t-20-22-43-1000); }
+.card[data-open="1"] { grid-column: 1 / -1; }
+.kind { align-self: flex-start; padding: 2px 9px; border-radius: 999px; background: var(--k-b-239-246-255-1000); color: var(--k-t-37-99-235-1000); font-size: 12px; font-weight: 600; }
+.title { margin: 0; font-size: 16px; line-height: 1.4; font-weight: 700; }
+.hook { margin: 0; font-size: 14px; line-height: 1.55; }
+.why { margin: 0; font-size: 13px; line-height: 1.55; color: var(--k-t-93-103-130-1000); }
+.outline { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.65; }
+.script { max-width: 78ch; white-space: pre-wrap; padding: 14px 16px; border-radius: 10px; background: var(--k-b-245-246-250-1000); font-size: 14px; line-height: 1.7; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 6px; }
+@media (max-width: 640px) {
+  .form { flex-direction: column; }
+}

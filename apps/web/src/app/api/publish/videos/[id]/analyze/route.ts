@@ -1,17 +1,18 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isJpeg, MAX_FRAME_BYTES, MAX_FRAMES } from "@/lib/publish/frames";
+import { PLAN_LIMITS } from "@/lib/limits";
 import { sttViolation } from "@/lib/plan";
 import { sttMinutesUsed } from "@/lib/server/publish/quota";
 import { planForWorkspace } from "@/lib/server/plan";
-import { hasSpeech, MAX_AUDIO_BYTES, MAX_AUDIO_SECONDS, plainText, type Transcript } from "@/lib/publish/transcript";
+import { hasSpeech, MAX_AUDIO_BYTES, MAX_WORDS, plainText, type Transcript } from "@/lib/publish/transcript";
 import { platformsFor, type MediaKind } from "@/lib/publish/types";
 import { CaptionError, loadAiKey, writeBrandCaptions } from "@/lib/server/publish/caption-ai";
 import { brandFor, captionLang } from "@/lib/publish/media-settings";
 import { listChannels } from "@/lib/server/publish/channels";
 import { loadMediaSettings } from "@/lib/server/publish/media-settings";
 import { guard, jsonError, missingTable } from "@/lib/server/publish/http";
-import { loadSttKey, SttError, transcribe, type SttLanguage } from "@/lib/server/publish/stt";
+import { finish, loadSttKey, SttError, transcribe, type SttLanguage } from "@/lib/server/publish/stt";
 import { describeFrames, supportsVision } from "@/lib/server/publish/vision";
 import { createRateLimiter } from "@/lib/server/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -24,18 +25,35 @@ export const maxDuration = 300;
 const limiter = createRateLimiter(20, 3_600_000);
 const STALE_RUN_MS = 5 * 60_000;
 const Lang = z.enum(["auto", "vi", "en"]);
+/** Lời thoại video dài đã nghe từng khúc (`transcribe`) và trình duyệt ghép lại. */
+const MAX_HEARD_BYTES = 4_000_000;
+const Heard = z.object({
+  provider: z.enum(["elevenlabs", "openai"]),
+  model: z.string().max(60),
+  language: z.string().max(20),
+  words: z.array(z.object({ s: z.number().min(0), e: z.number().min(0), t: z.string().min(1).max(100) })).max(MAX_WORDS),
+});
+function parseHeard(raw: FormDataEntryValue | null) {
+  if (typeof raw !== "string" || raw.length > MAX_HEARD_BYTES) return null;
+  try {
+    return Heard.safeParse(JSON.parse(raw)).data ?? null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * AI đọc video: trình duyệt tách ÂM THANH (WAV 16 kHz mono) và vài KHUNG HÌNH (JPEG nhỏ) rồi gửi lên đây. Máy chủ chuyển âm thanh cho dịch vụ
  * nhận dạng giọng nói bằng key của người dùng (ElevenLabs Scribe hoặc OpenAI whisper-1) → lời thoại; chuyển khung hình cho AI xem hình (key viết
  * caption của họ, nếu model xem được ảnh) → đoạn mô tả hình ảnh; rồi soạn sẵn caption/mô tả/hook cho cả 3 nền tảng. Âm thanh và khung hình
  * KHÔNG được lưu (chỉ lưu lời thoại + đoạn mô tả bằng chữ). Có thể chỉ có âm thanh, chỉ có khung hình, hoặc cả hai.
+ * Video dài hơn 10 phút (gói Trả phí) thì `transcript` thay cho `audio`: lời thoại đã nghe từng khúc ở route `transcribe`.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = await guard(req, { write: true, limiter });
   if (auth instanceof NextResponse) return auth;
   const { id } = await params;
-  if (Number(req.headers.get("content-length") ?? 0) > MAX_AUDIO_BYTES + MAX_FRAMES * MAX_FRAME_BYTES + 64 * 1024) return jsonError("Dữ liệu gửi lên quá lớn (âm thanh tối đa 25 MB, khoảng 10 phút).", 413);
+  if (Number(req.headers.get("content-length") ?? 0) > MAX_AUDIO_BYTES + MAX_HEARD_BYTES + MAX_FRAMES * MAX_FRAME_BYTES + 64 * 1024) return jsonError("Dữ liệu gửi lên quá lớn (âm thanh tối đa 25 MB, khoảng 10 phút).", 413);
   let form: FormData;
   try {
     form = await req.formData();
@@ -45,6 +63,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const rawAudio = form.get("audio");
   const audio = rawAudio instanceof Blob && rawAudio.size >= 1000 ? rawAudio : null;
   if (audio && audio.size > MAX_AUDIO_BYTES) return jsonError("Âm thanh quá lớn (tối đa 25 MB, khoảng 10 phút).", 413);
+  const heard = parseHeard(form.get("transcript"));
+  if (form.has("transcript") && !heard) return jsonError("Yêu cầu không hợp lệ", 400);
   // Khung hình: kiểm số lượng, dung lượng và chữ ký JPEG (không tin loại MIME do trình duyệt gửi); khung hỏng thì bỏ.
   const frames: string[] = [];
   for (const f of form.getAll("frame").slice(0, MAX_FRAMES)) {
@@ -52,7 +72,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const bytes = new Uint8Array(await f.arrayBuffer());
     if (isJpeg(bytes)) frames.push(Buffer.from(bytes).toString("base64"));
   }
-  if (!audio && !frames.length) return jsonError("Không có âm thanh hay hình ảnh để phân tích.", 400);
+  if (!audio && !heard && !frames.length) return jsonError("Không có âm thanh hay hình ảnh để phân tích.", 400);
   const lp = Lang.safeParse(form.get("language") ?? "vi");
   const language: SttLanguage = lp.success ? lp.data : "vi";
 
@@ -69,13 +89,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const kindRow = await admin.from("social_videos").select("kind").eq("id", id).maybeSingle();
   const media: MediaKind = (kindRow.data as { kind?: string } | null)?.kind === "image" ? "image" : "video";
   const started = video.analysis_started_at ? Date.parse(video.analysis_started_at as string) : 0;
-  if (video.analysis_status === "running" && Date.now() - started < STALE_RUN_MS) return jsonError("Video này đang được phân tích, đợi một chút nhé.", 409);
+  if (!heard && video.analysis_status === "running" && Date.now() - started < STALE_RUN_MS) return jsonError("Video này đang được phân tích, đợi một chút nhé.", 409);
 
   const sttKey = audio ? await loadSttKey(admin, auth.user.id) : null;
   // Key nhận dạng dùng chung của Cerno thì tính vào hạn mức phút của gói (key riêng của người dùng thì không).
   if (sttKey?.shared) {
     const used = await sttMinutesUsed(admin, auth.workspaceId, id);
-    const v = used === null ? null : sttViolation(await planForWorkspace(auth.workspaceId), used, Math.min(Number(video.duration_sec ?? 0), MAX_AUDIO_SECONDS) / 60);
+    const plan = await planForWorkspace(auth.workspaceId);
+    const v = used === null ? null : sttViolation(plan, used, Math.min(Number(video.duration_sec ?? 0), PLAN_LIMITS[plan].sttVideoSeconds) / 60);
     if (v) return jsonError(v.message, 403, { code: v.code });
   }
   let llm;
@@ -86,7 +107,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
   const canSee = frames.length > 0 && !!llm && supportsVision(llm);
   // Không có gì để dùng: có âm thanh mà thiếu key nhận dạng giọng nói, và cũng không xem hình được.
-  if (!canSee && !sttKey) {
+  if (!canSee && !sttKey && !heard) {
     return audio
       ? jsonError("Chưa có key nhận dạng giọng nói. Vào mục AI và thương hiệu ở trang Cài đặt để gắn key ElevenLabs (hoặc OpenAI).", 409, { needKey: "stt" })
       : jsonError("Chưa có API key AI xem được hình ảnh. Vào mục AI và thương hiệu ở trang Cài đặt để gắn key Claude hoặc OpenAI.", 409, { needKey: "llm" });
@@ -108,7 +129,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // 1) Lời thoại (nếu có âm thanh + key). Lỗi nhận dạng chỉ làm hỏng cả lần phân tích khi không có hình để dùng thay.
     let transcript: Transcript | null = null;
     let speech = false;
-    if (audio && sttKey) {
+    if (heard) {
+      const max = PLAN_LIMITS[await planForWorkspace(auth.workspaceId)].sttVideoSeconds;
+      transcript = finish(heard.provider, heard.model, heard.language, heard.words.filter((w) => w.s < max), "");
+      speech = hasSpeech(plainText(transcript));
+    } else if (audio && sttKey) {
       try {
         transcript = await transcribe(sttKey, audio, language);
         speech = hasSpeech(plainText(transcript));

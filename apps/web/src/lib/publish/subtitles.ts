@@ -5,7 +5,8 @@
 import { z } from "zod";
 import type { TSegment, TWord } from "./transcript";
 
-export const MAX_SUB_LINES = 400;
+/** Đủ cho video 2 giờ nói liên tục. */
+export const MAX_SUB_LINES = 4000;
 export const MAX_SUB_CHARS = 200;
 /** Tên font nhúng trong ass (khớp file NotoSans-*.ttf nạp vào ffmpeg). */
 export const SUB_FONT = "Noto Sans";
@@ -38,6 +39,23 @@ export const SUB_PRESETS: { id: string; label: string; style: Omit<SubStyle, "po
   { id: "sun", label: "Vàng hồng", style: { size: "l", color: "#ffe14d", box: false, bold: true, highlight: "#ff9bd0" } },
   { id: "block", label: "Khối đen", style: { size: "m", color: "#ffffff", box: true, bold: true, highlight: "#ffe14d" } },
 ];
+
+/** Ngôn ngữ dịch phụ đề được. */
+export const SUB_LANGS = {
+  en: "Tiếng Anh",
+  vi: "Tiếng Việt",
+  zh: "Tiếng Trung giản thể",
+  ja: "Tiếng Nhật",
+  ko: "Tiếng Hàn",
+  th: "Tiếng Thái",
+  id: "Tiếng Indonesia",
+  es: "Tiếng Tây Ban Nha",
+  fr: "Tiếng Pháp",
+} as const;
+export type SubLang = keyof typeof SUB_LANGS;
+
+/** Font in vào video (Noto Sans) không có chữ Trung, Nhật, Hàn, Thái: in ra sẽ thành ô vuông, nên chỉ tải .srt được. */
+export const canBurn = (lines: { t: string }[]): boolean => !lines.some((l) => /[\u0E00-\u0E7F\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF]/.test(l.t));
 
 export const SubtitleDoc = z.object({
   v: z.literal(1),
@@ -133,7 +151,8 @@ export function activeLine(lines: SubLine[], t: number): SubLine | null {
   return lines.find((l) => t >= l.s && t < l.e) ?? null;
 }
 
-const bare = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+/** Từ trần (thường hoá, bỏ dấu câu) để so khớp. */
+export const bareWord = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 /** Lời thoại lệch với giờ của dòng quá mức này thì coi như người dùng đã tự đặt giờ. */
 const MAX_DRIFT = 2;
 
@@ -144,12 +163,12 @@ const MAX_DRIFT = 2;
 export function wordStarts(line: SubLine, words: TWord[]): number[] {
   const toks = line.t.split(/\s+/).filter(Boolean);
   if (!toks.length) return [];
-  const want = toks.map(bare);
+  const want = toks.map(bareWord);
   let best = -1;
   for (let i = 0; i + toks.length <= words.length; i++) {
     const gap = Math.abs(words[i]!.s - line.s);
     if (gap > MAX_DRIFT || (best >= 0 && gap >= Math.abs(words[best]!.s - line.s))) continue;
-    if (want.every((t, k) => bare(words[i + k]!.t) === t)) best = i;
+    if (want.every((t, k) => bareWord(words[i + k]!.t) === t)) best = i;
   }
   if (best >= 0) return toks.map((_, k) => (k === 0 ? line.s : Math.min(line.e, Math.max(line.s, words[best + k]!.s))));
   const total = toks.reduce((n, t) => n + t.length, 0);

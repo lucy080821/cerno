@@ -1,6 +1,6 @@
 /** Icon nét mảnh cho thanh bên (SVG 24×24, nét theo currentColor). */
 export type NavIconName =
-  | "home" | "database" | "list" | "box" | "wallet" | "grid" | "trend" | "return" | "sparkle"
+  | "home" | "database" | "list" | "box" | "wallet" | "grid" | "trend" | "return" | "sparkle" | "bulb"
   | "check" | "bell" | "mail" | "templates" | "share" | "megaphone" | "heart" | "globe" | "book" | "send" | "film" | "image" | "calendar" | "link" | "settings" | "scissors";
 
 const PATHS: Record<NavIconName, string[]> = {
@@ -12,6 +12,7 @@ const PATHS: Record<NavIconName, string[]> = {
   grid: ["M4 4h7v7H4z", "M13 4h7v4h-7z", "M13 10h7v10h-7z", "M4 13h7v7H4z"],
   trend: ["M3 17l6-6 4 4 8-8", "M15 7h6v6"],
   return: ["M9 14 4 9l5-5", "M4 9h10.5a5.5 5.5 0 0 1 0 11H11"],
+  bulb: ["M9.2 17.5h5.6", "M10.2 20.5h3.6", "M12 3.5a6 6 0 0 0-3.6 10.8c.6.5.9 1.1.9 1.7v1.5h5.4V16c0-.6.3-1.2.9-1.7A6 6 0 0 0 12 3.5z"],
   sparkle: ["M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z", "M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"],
   check: ["M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z", "M8.5 12l2.5 2.5 4.5-5"],
   bell: ["M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z", "M10 21h4"],

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { PLAN_LIMITS } from "@/lib/limits";
 import { MIN_SOURCE_SEC, SHORT_MAX_SEC, SHORT_MIN_SEC, MAX_SHORTS, parseSuggestions, transcriptForPrompt } from "@/lib/publish/repurpose";
 import { parseTranscript } from "@/lib/publish/transcript";
-import { CaptionError, callAi, extractJson, loadAiKey } from "@/lib/server/publish/caption-ai";
+import { CaptionError, LONG_TIMEOUT, callAi, extractJson, loadAiKey, promptBudget } from "@/lib/server/publish/caption-ai";
 import { guard, jsonError } from "@/lib/server/publish/http";
 import { claimRepurposeTrial } from "@/lib/server/publish/quota";
 import { planForWorkspace } from "@/lib/server/plan";
@@ -39,8 +39,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   try {
     const key = await loadAiKey(admin, auth.user.id, auth.workspaceId, !!trial);
     if (!key) return jsonError("Chưa có AI để chọn đoạn. Gắn key AI ở Cài đặt AI.", 409, { needKey: true });
-    const prompt = `Tên video: ${String(data.title ?? "").replace(/[<>]/g, "")}\nĐộ dài: ${Math.round(duration)} giây\n<transcript>\n${transcriptForPrompt(tr.segments).replace(/[<>]/g, "")}\n</transcript>`;
-    const clips = parseSuggestions(extractJson(await callAi(key, SYSTEM, prompt, 2000)), duration);
+    const prompt = `Tên video: ${String(data.title ?? "").replace(/[<>]/g, "")}\nĐộ dài: ${Math.round(duration)} giây\n<transcript>\n${transcriptForPrompt(tr.segments, promptBudget(key)).replace(/[<>]/g, "")}\n</transcript>`;
+    const clips = parseSuggestions(extractJson(await callAi(key, SYSTEM, prompt, 2000, { timeout: LONG_TIMEOUT })), duration);
     if (!clips.length) return jsonError("AI không tìm được đoạn nào đủ hay để cắt.", 422);
     ok = true;
     return NextResponse.json({ clips, segments: tr.segments, words: tr.words, trialLeft: trial ? trial.left : null });

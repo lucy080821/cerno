@@ -52,6 +52,8 @@ export interface PlanLimits {
   storageBytes: number;
   /** Số PHÚT âm thanh mỗi tháng được nhận dạng lời thoại bằng key dùng chung của Cerno (cả workspace). Người có key riêng không bị tính. */
   sttMinutes: number;
+  /** AI nghe tối đa bấy nhiêu GIÂY đầu của mỗi video. */
+  sttVideoSeconds: number;
   /** Số bài đăng/hẹn giờ tối đa trong MỘT ngày (giờ VN) của cả workspace. Con số tạm, chưa chốt. */
   postsPerDay: number;
   /** AI viết caption/đọc video bằng key của Cerno (không cần người dùng tự gắn key). Dùng chung hạn mức lượt Claude (claudeDaily/claudeMonthly). */
@@ -60,6 +62,10 @@ export interface PlanLimits {
   repurpose: boolean;
   /** Gói không có `repurpose` vẫn được tách THỬ bấy nhiêu video (tính trọn đời workspace), Short tạo ra có dấu Cerno. */
   repurposeTrial: number;
+  /** Gợi ý ý tưởng và viết kịch bản từ thư viện + số liệu của kênh. */
+  ideas: boolean;
+  /** Dịch phụ đề sang ngôn ngữ khác. */
+  translateSubs: boolean;
   /** Số kịch bản định giá được LƯU cho cả workspace (hộp thoại "Thử thay đổi"). */
   savedScenarios: number;
   /** So sánh lãi từng sản phẩm giữa kỳ này và kỳ trước (trang Sản phẩm / SKU). */
@@ -93,10 +99,13 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     maxChannels: 1,
     storageBytes: 300 * MB,
     sttMinutes: 60,
+    sttVideoSeconds: 600,
     postsPerDay: 10,
     cernoAi: false,
     repurpose: false,
     repurposeTrial: 2,
+    ideas: false,
+    translateSubs: false,
     savedScenarios: 3,
     profitCompare: false,
     leakDetection: false,
@@ -121,10 +130,13 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     maxChannels: 5,
     storageBytes: 20 * GB,
     sttMinutes: 600,
+    sttVideoSeconds: 7200,
     postsPerDay: 100,
     cernoAi: true,
     repurpose: true,
     repurposeTrial: 0,
+    ideas: true,
+    translateSubs: true,
     savedScenarios: 100,
     profitCompare: true,
     leakDetection: true,

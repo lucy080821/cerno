@@ -1,7 +1,7 @@
 import "server-only";
 import type { User } from "@supabase/supabase-js";
-import { startOfMonthVn } from "@/lib/plan";
-import { MAX_AUDIO_SECONDS } from "@/lib/publish/transcript";
+import { PLAN_LIMITS } from "@/lib/limits";
+import { effectivePlan, startOfMonthVn } from "@/lib/plan";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ensureRuntimeConfig } from "@/lib/server/runtime-config";
 import { TRIAL_KEY } from "@/lib/admin/trial";
@@ -41,7 +41,8 @@ export async function loadWorkspaces(q: string): Promise<WorkspaceRow[]> {
     .gte("analysis_started_at", startOfMonthVn(new Date()))
     .limit(20000);
   const mins = new Map<string, number>();
-  for (const v of vids ?? []) mins.set(v.workspace_id as string, (mins.get(v.workspace_id as string) ?? 0) + Math.min(Number(v.duration_sec ?? 0), MAX_AUDIO_SECONDS) / 60);
+  const cap = new Map(rows.map((r) => [r.id, PLAN_LIMITS[effectivePlan(r.plan, r.plan_until, new Date())].sttVideoSeconds]));
+  for (const v of vids ?? []) mins.set(v.workspace_id as string, (mins.get(v.workspace_id as string) ?? 0) + Math.min(Number(v.duration_sec ?? 0), cap.get(v.workspace_id as string)!) / 60);
   return rows.map((r) => ({ ...r, stt_minutes: Math.round(mins.get(r.id) ?? 0) }));
 }
 

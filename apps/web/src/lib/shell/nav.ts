@@ -71,7 +71,7 @@ const VERTICAL_NAV: Record<Exclude<VerticalId, "ecom">, NavEntry[]> = {
 
 /** Subdomain đang chỉ còn tính năng Đăng bài (xem PUBLISH_ONLY): thanh bên chỉ có Đăng bài và Hỏi AI về media. */
 /** Các tab của trang /publish nằm ở thanh bên (`?tab=`); thư viện video là mặc định nên href không có query. */
-export const PUBLISH_TABS = ["library", "images", "calendar", "posts", "analytics", "accounts"] as const;
+export const PUBLISH_TABS = ["library", "images", "ideas", "calendar", "posts", "analytics", "accounts"] as const;
 export type PublishTab = (typeof PUBLISH_TABS)[number];
 export const publishHref = (t: PublishTab): string => (t === "library" ? "/publish" : `/publish?tab=${t}`);
 export function publishTabOf(param: string | null | undefined): PublishTab {
@@ -89,6 +89,7 @@ const PUBLISH_NAV: NavEntry[] = [
   { key: "publish-analytics", href: publishHref("analytics"), label: "Phân tích", icon: "trend" },
   { key: "publish-accounts", href: publishHref("accounts"), label: "Tài khoản", icon: "link" },
   { group: "Trợ lý" },
+  { key: "publish-ideas", href: publishHref("ideas"), label: "Ý tưởng video", icon: "bulb" },
   { key: "ai", href: "/ai", label: "Hỏi AI về media", icon: "sparkle" },
   { group: "Hệ thống" },
   { key: "settings", href: "/settings", label: "Cài đặt", icon: "settings" },

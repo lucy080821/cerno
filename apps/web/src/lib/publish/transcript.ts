@@ -23,10 +23,48 @@ export interface Transcript {
   words: TWord[];
 }
 
-/** Giới hạn âm thanh gửi đi: 25 MB (trần của OpenAI) và 10 phút WAV 16 kHz mono (~19 MB). */
+/** Giới hạn âm thanh MỖI LẦN gửi đi: 25 MB (trần của OpenAI) và 10 phút WAV 16 kHz mono (~19 MB). Video dài hơn (gói Trả phí) gửi thành nhiều khúc. */
 export const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
 export const MAX_AUDIO_SECONDS = 600;
 export const STT_SAMPLE_RATE = 16000;
+
+/** Một khúc 10 phút MP3 48 kbps là ~3,7 MB; chặn ở mức này để không nhét được file dài hơn. */
+export const MAX_PART_BYTES = 4_500_000;
+/** Số từ tối đa nhận từ trình duyệt (2 giờ nói rất nhanh). */
+export const MAX_WORDS = 40_000;
+/** Mỗi khúc nghe thêm bấy nhiêu giây ở hai đầu để từ nằm ngay chỗ chia không bị cụt; ghép lại thì bỏ phần thừa. */
+const PART_OVERLAP = 3;
+/** Lời thoại nghe từng khúc rồi ghép, gửi cho `analyze` thay cho âm thanh. */
+export type HeardSpeech = Pick<Transcript, "provider" | "model" | "language" | "words">;
+
+/** Khúc âm thanh: giữ các từ trong [start, end), nghe từ `from` tới `to` (giây của video). */
+export interface AudioPart {
+  start: number;
+  end: number;
+  from: number;
+  to: number;
+}
+
+/** Chia video thành các khúc tối đa 10 phút, dừng ở `max` giây (hạn mức của gói). */
+export function audioParts(duration: number, max: number): AudioPart[] {
+  const total = Math.min(duration, max);
+  const out: AudioPart[] = [];
+  for (let start = 0; total - start > 1; start += MAX_AUDIO_SECONDS) {
+    const end = Math.min(total, start + MAX_AUDIO_SECONDS);
+    out.push({ start, end, from: Math.max(0, start - PART_OVERLAP), to: Math.min(total, end + PART_OVERLAP) });
+  }
+  return out;
+}
+
+/** Ghép lời thoại các khúc: dời mốc về giờ của video, từ nằm trong đoạn nghe chồng chỉ giữ ở khúc chứa điểm giữa của nó. */
+export function joinParts(parts: { part: AudioPart; words: TWord[] }[]): TWord[] {
+  return parts.flatMap(({ part, words }) =>
+    words
+      .map((w) => ({ s: w.s + part.from, e: w.e + part.from, t: w.t }))
+      .filter((w) => (w.s + w.e) / 2 >= part.start && (w.s + w.e) / 2 < part.end)
+      .map((w) => ({ ...w, s: Math.round(w.s * 1000) / 1000, e: Math.round(w.e * 1000) / 1000 })),
+  );
+}
 /** Phần lời thoại đưa cho AI viết caption (đủ cho vài phút nói, giữ prompt gọn). */
 export const MAX_PROMPT_TRANSCRIPT_CHARS = 6000;
 

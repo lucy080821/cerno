@@ -54,6 +54,8 @@ import { CoverPicker } from "./CoverPicker";
 import { ReviewBar } from "./ReviewBar";
 import type { ReviewInfo } from "@/lib/publish/review";
 import { ScheduleCalendar } from "./ScheduleCalendar";
+import { MIN_CHAPTER_VIDEO_SEC, withChapters } from "@/lib/publish/chapters";
+import { MAX_AUDIO_SECONDS } from "@/lib/publish/transcript";
 import { YoutubeFunnel } from "./YoutubeFunnel";
 import { useAnalysisSettings } from "./use-analysis-settings";
 import s from "./publish.module.css";
@@ -453,6 +455,27 @@ export function Composer({
     }
   }
 
+  /** Chèn mục lục (chapters) vào mô tả YouTube; đã có mục lục thì thay bằng bản mới. */
+  async function addChapters() {
+    setMsg(null);
+    setBusy("chapters");
+    try {
+      const { chapters, heardTo } = await api.chapters(video.id);
+      const next = withChapters(drafts.youtube.caption, chapters);
+      if (next.length > LIMITS.youtubeDescription) return setMsg({ text: "Mô tả quá dài nên không thêm được mục lục. Hãy rút gọn mô tả rồi thử lại.", tone: "warn" });
+      upd("youtube", { caption: next });
+      setMsg(heardTo < (video.durationSec ?? 0) - 60 && heardTo <= MAX_AUDIO_SECONDS + 1
+        ? { text: `Đã thêm ${chapters.length} mục vào mô tả. AI mới nghe 10 phút đầu nên mục lục chỉ tới đó.`, tone: "warn" }
+        : { text: `Đã thêm ${chapters.length} mục vào mô tả. Hãy xem lại tên từng mục trước khi đăng.`, tone: "ok" });
+    } catch (e) {
+      if (e instanceof ApiError && e.body.needKey) {
+        if (await dialog.confirm({ title: "Chưa có API key AI", message: e.message, confirmText: "Mở Cài đặt AI" })) onGoTab("ai");
+      } else setMsg({ text: e instanceof ApiError ? e.message : "AI chưa chia được mục lục cho video này.", tone: e instanceof ApiError && e.body.needInfo ? "warn" : "err" });
+    } finally {
+      setBusy(null);
+    }
+  }
+
   /** Đọc lời thoại của video đã lưu rồi soạn sẵn caption (khi video chưa được phân tích lúc tải lên). */
   async function analyzeNow() {
     setMsg(null);
@@ -683,6 +706,9 @@ export function Composer({
                     )}
                     <div className={s.field}>
                       <label className={s.label} htmlFor="caption">{active === "youtube" ? "Mô tả" : "Caption"}</label>
+                      {active === "youtube" && !isImage && postFormat("youtube", video) === "long" && (video.durationSec ?? 0) >= MIN_CHAPTER_VIDEO_SEC && (
+                        <div className={s.row}><button type="button" className={s.link} onClick={() => void addChapters()} disabled={busy !== null || locked("youtube")}>{busy === "chapters" ? "AI đang chia mục lục…" : "AI chia mục lục video"}</button></div>
+                      )}
                       <CaptionEditor id="caption" value={d.caption} maxLength={captionMax} used={composeCaption(d.caption, parseTags(d.hashtags)).length} placeholder={active === "youtube" ? "Viết mô tả video. Xuống dòng và cách dòng sẽ được giữ nguyên khi đăng." : "Viết caption. Xuống dòng và cách dòng sẽ được giữ nguyên khi đăng."} onChange={(v) => upd(active, { caption: v })} />
                     </div>
                     <div className={s.field}>

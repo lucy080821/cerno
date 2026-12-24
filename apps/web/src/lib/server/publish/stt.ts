@@ -79,7 +79,8 @@ const normLang = (l: unknown): string => {
 };
 const num = (x: unknown): number => (typeof x === "number" && Number.isFinite(x) ? Math.max(0, x) : 0);
 
-function finish(provider: SttProvider, model: string, language: string, words: TWord[], text: string): Transcript {
+/** Lời thoại hoàn chỉnh từ các từ có mốc giờ. */
+export function finish(provider: SttProvider, model: string, language: string, words: TWord[], text: string): Transcript {
   const t: Transcript = { v: 1, provider, model, language, text: text.trim(), segments: buildSegments(words), words };
   t.text = plainText({ text: t.text, segments: t.segments }) || words.map((w) => w.t).join(" ");
   return t;
@@ -112,11 +113,11 @@ function mapStatus(provider: SttProvider, status: number): SttError {
   return new SttError(`${name} báo lỗi khi nhận dạng giọng nói, thử lại sau.`, 502, status);
 }
 
-/** Gửi âm thanh WAV đi nhận dạng. `f` thay được để test. */
+/** Gửi âm thanh (WAV, hoặc MP3 với từng khúc của video dài) đi nhận dạng. `f` thay được để test. */
 export async function transcribe(key: SttKey, wav: Blob, language: SttLanguage, deps: { f?: typeof fetch } = {}): Promise<Transcript> {
   const f = deps.f ?? fetch;
   const form = new FormData();
-  form.append("file", wav, "audio.wav");
+  form.append("file", wav, wav.type === "audio/mpeg" ? "audio.mp3" : "audio.wav");
   let url: string;
   const headers: Record<string, string> = {};
   if (key.provider === "elevenlabs") {

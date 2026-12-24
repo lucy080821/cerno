@@ -11,6 +11,7 @@ import { Library } from "./Library";
 import { Composer } from "./Composer";
 import { CalendarView } from "./CalendarView";
 import { PostsTable } from "./PostsTable";
+import { IdeasView } from "./IdeasView";
 import { AnalyticsView } from "./AnalyticsView";
 import { Accounts } from "./Accounts";
 import { refreshUsage, useLibraryStore } from "./library-store";
@@ -118,7 +119,7 @@ export function PublishView() {
 
   return (
     <div className={s.page} data-wide={tab === "library" || tab === "images" ? "1" : undefined}>
-      {tab !== "library" && tab !== "images" && tab !== "analytics" && (
+      {tab !== "library" && tab !== "images" && tab !== "analytics" && tab !== "ideas" && (
         <div className={s.head}>
           <div>
             <div className={s.title}>Đăng bài</div>
@@ -133,6 +134,7 @@ export function PublishView() {
       {notice && <div className={`${s.notice} ${notice.tone === "ok" ? s.ok : s.err}`} role="status">{notice.text}</div>}
       {tab === "library" && <Library key="video" data={data} media="video" onOpen={setOpen} onGoAccounts={() => setTab("accounts")} />}
       {tab === "images" && <Library key="image" data={data} media="image" onOpen={setOpen} onGoAccounts={() => setTab("accounts")} />}
+      {tab === "ideas" && <IdeasView onGoAi={() => router.push("/settings?s=ai")} />}
       {tab === "calendar" && <CalendarView version={version} onOpen={setOpen} />}
       {tab === "posts" && <PostsTable version={version} onOpen={setOpen} onChanged={reload} />}
       {tab === "analytics" && <AnalyticsView version={version} onOpen={setOpen} />}

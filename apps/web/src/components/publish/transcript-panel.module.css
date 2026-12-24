@@ -1,0 +1,18 @@
+/* Khung "Lời thoại" của trình sửa video: chọn từ để cắt. */
+.wrap { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1; }
+.list { flex: 1; min-height: 160px; overflow-y: auto; margin: 0 -4px; padding: 0 4px; user-select: none; }
+.sentence { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; padding: 8px 0; border-top: 1px solid var(--k-l-231-232-241-1000); content-visibility: auto; contain-intrinsic-size: auto 72px; }
+.sentence:first-child { border-top: 0; }
+.time, .pickAll { border: 0; background: none; padding: 2px 0; font: inherit; font-size: 12px; cursor: pointer; color: var(--k-t-37-99-235-1000); }
+.time { align-self: start; min-width: 34px; text-align: left; line-height: 22px; font-variant-numeric: tabular-nums; }
+.pickAll { grid-column: 2; justify-self: start; color: var(--k-t-93-103-130-1000); }
+.pickAll:hover:not(:disabled), .time:hover { text-decoration: underline; }
+.pickAll:disabled { opacity: 0.5; cursor: default; }
+.words { margin: 0; font-size: 14px; line-height: 1.75; color: var(--k-t-20-22-43-1000); overflow-wrap: anywhere; }
+.words [data-w] { border-radius: 4px; padding: 2px 1px; cursor: pointer; }
+.words [data-mark="."]:hover { background: var(--k-b-239-246-255-1000); }
+.words [data-on="1"] { box-shadow: inset 0 -2px 0 var(--k-l-37-99-235-1000); }
+.words [data-mark="p"] { background: var(--k-b-253-236-236-1000); color: var(--k-t-185-28-28-1000); }
+.words [data-mark="c"] { color: var(--k-t-139-145-170-1000); text-decoration: line-through; cursor: default; }
+.foot { display: flex; gap: 6px; }
+.foot button:first-child { flex: 1; }

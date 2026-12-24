@@ -14,7 +14,7 @@ import { analyzeVideo } from "@/lib/publish/analyze-client";
 import { ApiError, api, uploadImage, uploadVideo } from "./api";
 import { ImageEditor } from "./ImageEditor";
 import { VideoEditor } from "./VideoEditor";
-import { useAnalysisSettings } from "./use-analysis-settings";
+import { hearingLabel, useAnalysisSettings } from "./use-analysis-settings";
 import type { PublishData } from "./PublishView";
 import { VideoDetail } from "./VideoDetail";
 import { Pager } from "./Pager";
@@ -382,9 +382,9 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
 
   /** AI đọc video ngay sau khi tải lên (chạy nền, không chặn tải video tiếp theo). Lỗi chỉ báo, video vẫn nằm trong thư viện. */
   async function autoAnalyze(videoId: string, file: File, key: string, language: "auto" | "vi" | "en") {
-    setUploads((u) => [...u, { key: `ai-${key}`, name: file.name, pct: 100, stage: "AI đang xem và nghe video…" }]);
+    setUploads((u) => [...u, { key: `ai-${key}`, name: file.name, pct: 100, stage: hearingLabel() }]);
     try {
-      const r = await analyzeVideo(videoId, file, language);
+      const r = await analyzeVideo(videoId, file, language, (d, n) => setUploads((u) => u.map((x) => (x.key === `ai-${key}` ? { ...x, stage: hearingLabel(d, n) } : x))));
       setUploads((u) => u.filter((x) => x.key !== `ai-${key}`));
       if (r.status === "no_speech") setUploads((u) => [...u, { key: `ai-${key}`, name: file.name, pct: 100, error: "AI chưa nghe được lời thoại hay xem được hình của video này.", warn: true }]);
     } catch (e) {

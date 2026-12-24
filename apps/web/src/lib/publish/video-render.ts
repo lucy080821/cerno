@@ -6,7 +6,7 @@ import { toAss, type SubLine, type SubStyle } from "./subtitles";
 import type { TWord } from "./transcript";
 import { downmix } from "./wav";
 import {
-  EDIT_FONT, buildFfmpegArgs, canStreamCopy, logHasAudio, streamCopy, projectDuration, renderSize, verticalSize, textsToAss, type EditProject, type EditQuality, type EditSource,
+  EDIT_FONT, buildFfmpegArgs, canStreamCopy, cleanOnlyArgs, logHasAudio, streamCopy, projectDuration, renderSize, verticalSize, textsToAss, type EditProject, type EditQuality, type EditSource,
 } from "./video-edit";
 
 /**
@@ -103,11 +103,14 @@ export async function renderProject(input: RenderInput): Promise<Blob> {
       }
       // Không sao chép được (codec lạ, quá lớn): rơi về mã hoá lại bên dưới.
     }
-    stage("Đang xuất video… (giữ nguyên tab này)");
+    const clean = subs || input.vertical ? null : cleanOnlyArgs(project, sources, "edit-out.mp4");
+    stage(clean ? "Đang làm sạch âm thanh… (giữ nguyên tab này)" : "Đang xuất video… (giữ nguyên tab này)");
     log = "";
-    const args = buildFfmpegArgs(project, sources, out, { assFile: fonts ? "texts.ass" : undefined, subFile: subs ? "subs.ass" : undefined, output: "edit-out.mp4", blurFill: input.vertical, crf: input.quality === "fast" ? 27 : 23 });
+    const full = () => buildFfmpegArgs(project, sources, out, { assFile: fonts ? "texts.ass" : undefined, subFile: subs ? "subs.ass" : undefined, output: "edit-out.mp4", blurFill: input.vertical, crf: input.quality === "fast" ? 27 : 23 });
     written.push("edit-out.mp4");
-    const code = await ffmpeg.exec(args);
+    let code = await ffmpeg.exec(clean ?? full());
+    // Hình không sao chép được sang MP4 (vd WebM codec lạ): mã hoá lại cả hình.
+    if (clean && code !== 0 && !input.signal?.aborted) code = await ffmpeg.exec(full());
     if (input.signal?.aborted) throw new EditError("Đã hủy.");
     if (code !== 0) {
       console.warn("[ffmpeg edit]", log);

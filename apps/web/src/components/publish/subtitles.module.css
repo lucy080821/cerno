@@ -71,3 +71,6 @@
 .preset b i { font-style: normal; }
 .preset b[data-box] { background: linear-gradient(135deg, #2563eb, #19c3b1); }
 .linkBtn[aria-pressed="true"] { font-weight: 700; }
+.translate { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.translate .btn { padding: 6px 14px; }
+.line { content-visibility: auto; contain-intrinsic-size: auto 104px; }

@@ -16,6 +16,9 @@ import {
   parseClock,
   styleMetrics,
   toSrt,
+  canBurn,
+  SUB_LANGS,
+  type SubLang,
   wordStarts,
   wrapText,
   type SubLine,
@@ -23,6 +26,8 @@ import {
 } from "@/lib/publish/subtitles";
 import type { VideoItem } from "@/lib/publish/types";
 import { ApiError, api, putSigned, type VideoDetail } from "./api";
+import { useDialog } from "@/components/ui/DialogProvider";
+import { showPlanLimit } from "@/lib/upgrade";
 import { SubPresets } from "./SubPresets";
 import s from "./subtitles.module.css";
 
@@ -48,6 +53,7 @@ function CueText({ rows, on, color }: { rows: string[]; on: number; color: strin
  * ngay trong trình duyệt. Bản đã in là file riêng; video gốc giữ nguyên, từng bài chọn đăng bản nào ở màn soạn bài.
  */
 export function SubtitleEditor({ video, onClose, onChanged }: Props) {
+  const dialog = useDialog();
   const [detail, setDetail] = useState<VideoDetail | null>(null);
   const [lines, setLines] = useState<SubLine[]>([]);
   const [style, setStyle] = useState<SubStyle>(DEFAULT_SUB_STYLE);
@@ -57,7 +63,10 @@ export function SubtitleEditor({ video, onClose, onChanged }: Props) {
   const [now, setNow] = useState(0);
   const [shownH, setShownH] = useState(0);
   const [quality, setQuality] = useState<BurnQuality>("fast");
-  const [busy, setBusy] = useState<null | "save" | "burn">(null);
+  const [busy, setBusy] = useState<null | "save" | "burn" | "translate">(null);
+  const [to, setTo] = useState<SubLang>("en");
+  /** Bản trước khi dịch (để quay về và để dịch sang tiếng khác từ bản gốc) + ngôn ngữ đang hiện. */
+  const [translated, setTranslated] = useState<{ from: SubLine[]; lang: SubLang } | null>(null);
   const [stage, setStage] = useState("");
   const [pct, setPct] = useState<number | null>(null);
   const [msg, setMsg] = useState<{ text: string; tone: "ok" | "err" } | null>(null);
@@ -154,6 +163,7 @@ export function SubtitleEditor({ video, onClose, onChanged }: Props) {
   const rebuild = () => {
     const segs = detail?.analysis?.segments ?? [];
     setLines(linesFromTranscript(segs, metrics.chars, video.durationSec ?? undefined));
+    setTranslated(null);
     setDirty(true);
   };
 
@@ -181,11 +191,36 @@ export function SubtitleEditor({ video, onClose, onChanged }: Props) {
     if (ok) setMsg({ text: "Đã lưu phụ đề.", tone: "ok" });
   }
 
+  async function translate() {
+    const from = translated?.from ?? clean();
+    if (!from.length) return;
+    setBusy("translate");
+    setMsg(null);
+    try {
+      const r = await api.translate(video.id, to, from.map((l) => l.t));
+      setLines(from.map((l, i) => ({ ...l, t: r.lines[i] ?? l.t })));
+      setTranslated({ from, lang: to });
+      setDirty(true);
+      setMsg({ text: "Đã dịch xong. Hãy đọc lại trước khi dùng; bấm Lưu phụ đề thì bản dịch thay bản đang lưu.", tone: "ok" });
+    } catch (e) {
+      if (e instanceof ApiError && e.body.code === "plan_limit") void showPlanLimit(dialog, e.message);
+      else setMsg({ text: e instanceof ApiError ? e.message : "Chưa dịch được phụ đề, thử lại nhé.", tone: "err" });
+    } finally {
+      setBusy(null);
+    }
+  }
+  function untranslate() {
+    if (!translated) return;
+    setLines(translated.from);
+    setTranslated(null);
+    setDirty(true);
+  }
+
   function downloadSrt() {
     const blob = new Blob(["﻿" + toSrt(clean(), metrics.chars)], { type: "application/x-subrip;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `${video.title.replace(/[\\/:*?"<>|]+/g, " ").trim() || "phu-de"}.srt`;
+    a.download = `${video.title.replace(/[\\/:*?"<>|]+/g, " ").trim() || "phu-de"}${translated ? `.${translated.lang}` : ""}.srt`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
@@ -193,6 +228,10 @@ export function SubtitleEditor({ video, onClose, onChanged }: Props) {
   async function burn() {
     if (clean().length === 0) {
       setMsg({ text: "Chưa có dòng phụ đề nào để in.", tone: "err" });
+      return;
+    }
+    if (!canBurn(lines)) {
+      setMsg({ text: "Chưa in được chữ Trung, Nhật, Hàn, Thái vào video. Hãy tải file .srt rồi thêm vào YouTube hoặc Facebook.", tone: "err" });
       return;
     }
     setMsg(null);
@@ -357,6 +396,18 @@ export function SubtitleEditor({ video, onClose, onChanged }: Props) {
                 )}
               </div>
               {noSource && <p className={s.warn}>Video này chưa có lời thoại. Hãy bấm "Phân tích bằng AI" ở màn chi tiết video, hoặc thêm dòng bằng tay.</p>}
+              {lines.length > 0 && (
+                <div className={s.translate}>
+                  <label className={s.qual}>
+                    <span>Dịch sang</span>
+                    <select value={to} onChange={(e) => setTo(e.target.value as SubLang)} disabled={!!busy}>
+                      {(Object.keys(SUB_LANGS) as SubLang[]).map((l) => <option key={l} value={l}>{SUB_LANGS[l]}</option>)}
+                    </select>
+                  </label>
+                  {translated && <button className={s.btn} onClick={untranslate} disabled={!!busy}>Về bản gốc</button>}
+                  <button className={s.btn} onClick={() => void translate()} disabled={!!busy}>{busy === "translate" ? <><Spinner size={12} inline /> Đang dịch…</> : "Dịch phụ đề"}</button>
+                </div>
+              )}
               <div className={s.list}>
                 {lines.map((l, i) => (
                   <div key={i} className={`${s.line} ${current === l || (current && current.s === l.s && current.t === l.t) ? s.lineOn : ""}`}>

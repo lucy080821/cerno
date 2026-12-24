@@ -108,7 +108,14 @@ export function storageViolation(plan: Plan, used: number, adding: number): Plan
 export function sttViolation(plan: Plan, used: number, adding: number): PlanViolation | null {
   const l = limitsOf(plan);
   if (used + adding <= l.sttMinutes) return null;
-  return violation(`Gói ${l.label} được AI nghe lời thoại tối đa ${l.sttMinutes} phút mỗi tháng và bạn đã dùng hết. Hãy nâng cấp, hoặc gắn key ElevenLabs/OpenAI của bạn ở Cài đặt AI để không bị giới hạn.`);
+  return violation(`Gói ${l.label} được AI nghe lời thoại tối đa ${l.sttMinutes} phút mỗi tháng và số phút còn lại không đủ cho video này. Hãy nâng cấp, hoặc gắn key ElevenLabs/OpenAI của bạn ở Cài đặt AI để không bị giới hạn.`);
+}
+
+/** AI nghe tới giây `at` của một video có được không (gói Miễn phí chỉ nghe phần đầu). */
+export function speechLengthViolation(plan: Plan, at: number): PlanViolation | null {
+  const l = limitsOf(plan);
+  if (at < l.sttVideoSeconds) return null;
+  return violation(`Gói ${l.label} nghe lời thoại ${l.sttVideoSeconds / 60} phút đầu của mỗi video. Hãy nâng cấp để AI nghe hết video dài.`);
 }
 
 /** Tách video dài thành Short: `used` = số video đã dùng lượt thử của workspace, KỂ CẢ video đang xét. null = được. */
@@ -155,7 +162,7 @@ export function startOfDayVn(now: Date): string {
 
 /** Lỗi khi lưu kịch bản định giá vượt số lượng của gói (đếm cả workspace). */
 /** Tính năng chỉ có ở gói Trả phí (cờ boolean trong PLAN_LIMITS). */
-export function featureViolation(plan: Plan, feature: "leakDetection" | "smartPricing"): PlanViolation | null {
+export function featureViolation(plan: Plan, feature: "leakDetection" | "smartPricing" | "ideas" | "translateSubs"): PlanViolation | null {
   if (limitsOf(plan)[feature]) return null;
   return violation(`Tính năng này nằm trong gói ${PLAN_LIMITS.paid.label}. Nâng cấp để dùng.`);
 }

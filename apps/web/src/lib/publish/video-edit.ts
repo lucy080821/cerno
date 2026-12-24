@@ -117,6 +117,10 @@ export interface EditProject {
   /** Có thể thiếu ở dự án cũ: coi như rỗng. */
   images?: ImageItem[];
   audio?: AudioItem[];
+  /** Lọc ồn nền ở tiếng của dải chính và đưa âm lượng cả video về mức chuẩn. */
+  cleanAudio?: boolean;
+  /** Có chỗ cắt theo từng từ: phải mã hoá lại, vì sao chép luồng cắt lệch 1–2 giây (còn nguyên từ đã xoá). */
+  precise?: boolean;
 }
 
 /** Đoạn ngắn nhất giữ lại khi cắt/xoá khoảng lặng (giây). */
@@ -367,6 +371,7 @@ export const activeAt = <T extends { at: number; dur: number }>(items: T[], t: n
 /** Dự án có khác video gốc không (chưa sửa gì thì tải bản gốc, khỏi xuất lại). */
 export function isUntouched(p: EditProject, main: EditSource): boolean {
   return (
+    !p.cleanAudio &&
     p.broll.length === 0 &&
     p.texts.length === 0 &&
     (p.images ?? []).length === 0 &&
@@ -556,7 +561,7 @@ export function textsToAss(texts: TextItem[], w: number, h: number, font = EDIT_
 
 /** Chỉ cắt/ghép đoạn (không chữ, B-roll, ảnh, âm thanh, chuyển cảnh, lật/xoay, khung dọc) và mọi nguồn cùng kích thước + cùng có/không tiếng thì khỏi mã hoá lại. */
 export function canStreamCopy(p: EditProject, sources: Record<string, EditSource>, vertical = false): boolean {
-  if (vertical || p.broll.length || p.texts.length || p.images?.length || p.audio?.length) return false;
+  if (vertical || p.cleanAudio || p.precise || p.broll.length || p.texts.length || p.images?.length || p.audio?.length) return false;
   if (p.clips.some((c) => c.trans || c.flip || c.turn)) return false;
   const f = sources[p.clips[0]!.src];
   return !!f && p.clips.every((c) => { const x = sources[c.src]; return !!x && x.width === f.width && x.height === f.height && !!x.hasAudio === !!f.hasAudio; });
@@ -566,6 +571,18 @@ export function canStreamCopy(p: EditProject, sources: Record<string, EditSource
 export function streamCopy(p: EditProject, sources: Record<string, EditSource>, listFile: string, output: string): { list: string; args: string[] } {
   const list = p.clips.map((c) => `file '${sources[c.src]!.file}'\ninpoint ${c.in.toFixed(3)}\noutpoint ${c.out.toFixed(3)}`).join("\n");
   return { list, args: ["-y", "-f", "concat", "-safe", "0", "-i", listFile, "-c", "copy", "-avoid_negative_ts", "make_zero", "-movflags", "+faststart", output] };
+}
+
+/** Giọng nói: bỏ tiếng ù dưới 80 Hz rồi khử ồn nền (đo được: nền giảm khoảng 20 dB; bật `tn` tự dò ồn thì chỉ giảm 1–5 dB). */
+const DENOISE = "highpass=f=80,afftdn=nr=20:nf=-30";
+/** Âm lượng chuẩn của YouTube/TikTok/Instagram; loudnorm xuất 192 kHz nên lấy mẫu lại, và lõi trình duyệt báo lỗi nếu không chốt số kênh. */
+const LOUDNORM = "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100,aformat=channel_layouts=stereo";
+
+/** Dự án chỉ bật Làm sạch âm thanh (video nguyên vẹn, có tiếng): giữ nguyên hình, chỉ mã hoá lại tiếng nên nhanh và không giảm chất lượng hình. */
+export function cleanOnlyArgs(p: EditProject, sources: Record<string, EditSource>, output: string): string[] | null {
+  const main = sources[p.clips[0]!.src];
+  if (!p.cleanAudio || !main?.hasAudio || !isUntouched({ ...p, cleanAudio: false }, main)) return null;
+  return ["-hide_banner", "-y", "-i", main.file, "-map", "0:v:0", "-map", "0:a:0", "-c:v", "copy", "-af", `${DENOISE},${LOUDNORM}`, "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", output];
 }
 
 export type EditQuality = "fast" | "keep";
@@ -674,9 +691,13 @@ export function buildFfmpegArgs(
   });
   // Âm thanh thêm: trễ đến đúng vạch rồi trộn vào tiếng của dải chính (normalize=0 để không làm nhỏ tiếng gốc).
   let alast = "ac";
+  if (p.cleanAudio) {
+    graph.push(`[ac]${DENOISE}[an]`);
+    alast = "an";
+  }
   const audio = p.audio ?? [];
   if (audio.length) {
-    const mixIn = ["[ac]"];
+    const mixIn = [`[${alast}]`];
     audio.forEach((a, j) => {
       const src = sources[a.src];
       if (!src) throw new Error(`missing source ${a.src}`);
@@ -687,6 +708,10 @@ export function buildFfmpegArgs(
     });
     graph.push(`${mixIn.join("")}amix=inputs=${mixIn.length}:duration=first:dropout_transition=0:normalize=0[am]`);
     alast = "am";
+  }
+  if (p.cleanAudio) {
+    graph.push(`[${alast}]${LOUDNORM}[al]`);
+    alast = "al";
   }
   if (opts.assFile && p.texts.length) {
     graph.push(`[${last}]ass=${opts.assFile}:fontsdir=/fonts[vt]`);

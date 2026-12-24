@@ -11,6 +11,7 @@ import { LangShot } from "@/components/landing/LangShot";
 import { site } from "@/lib/site";
 import { jsonLd, siteUrl } from "@/lib/seo";
 import { MAX_VIDEO_BYTES, PLAN_LIMITS, PLAN_PRICE } from "@/lib/limits";
+import { SUB_LANGS } from "@/lib/publish/subtitles";
 import { formatBytes } from "@/lib/plan";
 import s from "./landing.module.css";
 
@@ -50,6 +51,18 @@ const CARDS = [
   { icon: "▶", title: "Đăng đúng giờ", body: "Facebook, YouTube, TikTok, Instagram, LinkedIn. Theo dõi trạng thái từng bài ở một nơi." },
 ];
 
+const LONG_HOURS = PLAN_LIMITS.paid.sttVideoSeconds / 3600;
+
+/** Công cụ cho người làm video. `shot` = ảnh chụp app theo ngôn ngữ; `photo` = ảnh minh hoạ lấy từ Pixabay (public/img/landing). */
+const CREATOR: Array<{ shot?: string; photo?: string; title: string; body: string; paid?: boolean }> = [
+  { shot: "speech", title: "Sửa video bằng chữ", body: "Video hiện thành lời thoại. Bôi từ hay câu muốn bỏ rồi bấm cắt, đoạn video đó mất theo. Cerno tự tìm từ đệm và câu nói lặp, bạn duyệt trước khi cắt." },
+  { shot: "ideas", title: "Hết bí ý tưởng", body: "AI đọc những video bạn đã làm và lượt xem của chúng, gợi ý video nên làm tiếp rồi viết sẵn kịch bản để bạn quay.", paid: true },
+  { shot: "translate", title: "Phụ đề nhiều thứ tiếng", body: `Dịch phụ đề sang ${Object.keys(SUB_LANGS).length} ngôn ngữ, giữ nguyên thời gian từng dòng. Tải file .srt hoặc in vào video (riêng tiếng Trung, Nhật, Hàn, Thái chỉ có .srt).`, paid: true },
+  { shot: "chapters", title: "Mục lục YouTube", body: "AI chia video dài thành các mục có mốc giờ và đặt sẵn vào phần mô tả." },
+  { photo: "earphones", title: "Âm thanh sạch hơn", body: "Một nút để khử ồn nền và đưa âm lượng về mức chuẩn của YouTube, TikTok." },
+  { photo: "camera", title: "Nghe hết video dài", body: `AI nghe trọn video tới ${LONG_HOURS} giờ để làm phụ đề, mục lục và chọn đoạn cắt Short.`, paid: true },
+];
+
 const TRUST = [
   { title: "Video của bạn ở riêng", body: "Video lưu trong kho riêng tư. Chỉ bạn thấy trong Cerno; nền tảng chỉ nhận video khi bạn đăng." },
   { title: "AI chỉ chạy khi bạn bấm", body: "Gói Miễn phí dùng khóa AI bạn tự gắn; gói Trả phí đã có AI của Cerno, không cần gắn khóa. Nhận dạng lời thoại dùng dịch vụ chung của Cerno. Lời thoại và vài khung hình chỉ được gửi đi khi bạn bấm dùng AI." },
@@ -87,7 +100,7 @@ const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: "Cerno có tính phí không?",
-    a: `Có gói Miễn phí và gói Trả phí ${PLAN_PRICE.paidMonthlyVnd.toLocaleString("vi-VN")} đồng mỗi tháng cho cả workspace. Gói Trả phí thêm TikTok, Instagram, AI của Cerno và tách video dài thành Short, cho ${PLAN_LIMITS.paid.maxChannels} kênh (mỗi kênh gồm các tài khoản nhiều nền tảng) và ${formatBytes(PLAN_LIMITS.paid.storageBytes)} thư viện, gói Miễn phí ${PLAN_LIMITS.free.maxChannels} kênh và ${formatBytes(PLAN_LIMITS.free.storageBytes)}.`,
+    a: `Có gói Miễn phí và gói Trả phí ${PLAN_PRICE.paidMonthlyVnd.toLocaleString("vi-VN")} đồng mỗi tháng cho cả workspace. Gói Trả phí thêm TikTok, Instagram, AI của Cerno, tách video dài thành Short, gợi ý ý tưởng và dịch phụ đề, cho ${PLAN_LIMITS.paid.maxChannels} kênh (mỗi kênh gồm các tài khoản nhiều nền tảng) và ${formatBytes(PLAN_LIMITS.paid.storageBytes)} thư viện, gói Miễn phí ${PLAN_LIMITS.free.maxChannels} kênh và ${formatBytes(PLAN_LIMITS.free.storageBytes)}.`,
   },
   {
     q: "Tôi có xóa được video và tài khoản không?",
@@ -97,7 +110,7 @@ const FAQ: Array<{ q: string; a: string }> = [
 
 const STATS: Array<{ n: string; label: string; note: string }> = [
   { n: "2 thư viện", label: "Video và ảnh", note: "Có thẻ, bộ lọc và tìm kiếm" },
-  { n: "10 phút", label: "Lời thoại AI đọc mỗi video", note: "Cộng vài khung hình để hiểu cả hình ảnh" },
+  { n: `${LONG_HOURS} giờ`, label: "Lời thoại AI nghe mỗi video (gói Trả phí)", note: "Cộng vài khung hình để hiểu cả hình ảnh" },
   { n: `${GB} GB`, label: "Dung lượng mỗi video", note: "Video dài và Short đều lưu được" },
   { n: "5", label: "Nền tảng đăng được", note: "Facebook, YouTube, TikTok, Instagram, LinkedIn" },
 ];
@@ -106,7 +119,9 @@ const FEATURE_LIST = [
   "Thư viện video và ảnh có thẻ, bộ lọc và tìm kiếm",
   "Viết caption bằng AI từ lời thoại và hình ảnh (gói Trả phí có sẵn AI của Cerno)",
   "Sửa nhanh: cắt, ghép, xoá khoảng lặng, chữ, B-roll Pixabay",
-  "Phụ đề tự động in vào video",
+  "Phụ đề tự động in vào video, dịch sang ngôn ngữ khác (gói Trả phí)",
+  "Sửa video bằng lời thoại, tìm từ đệm và câu nói lặp, làm sạch âm thanh",
+  "Mục lục YouTube bằng AI, gợi ý ý tưởng và kịch bản (gói Trả phí)",
   `Tách video dài thành nhiều Short bằng AI (gói Miễn phí thử được ${PLAN_LIMITS.free.repurposeTrial} video)`,
   "Đăng lên Facebook, YouTube, TikTok, Instagram và LinkedIn, hẹn giờ theo giờ Việt Nam",
 ];
@@ -149,6 +164,7 @@ export default function HomePage() {
           </Link>
           <div className={s.navLinks}>
             <a href="#tinh-nang">Tính năng</a>
+            <a href="#cong-cu">Cho người làm video</a>
             <a href="#bat-dau">Cách dùng</a>
             <a href="#bang-gia">Bảng giá</a>
             <a href="#hoi-dap">Hỏi đáp</a>
@@ -209,6 +225,27 @@ export default function HomePage() {
                 <p>{c.body}</p>
               </div>
             ))}
+          </div>
+        </section>
+
+        <section className={s.creator} id="cong-cu" aria-labelledby="h-creator">
+          <div className={s.wrap}>
+            <h2 className={s.h2} id="h-creator">Làm video nhanh hơn</h2>
+            <p className={s.sub}>Từ lúc nghĩ ý tưởng tới lúc đăng, việc tốn thời gian để Cerno làm trước.</p>
+            <div className={s.creatorGrid}>
+              {CREATOR.map((x) => (
+                <article key={x.title} className={s.tool}>
+                  <div className={s.toolPic}>
+                    {x.shot ? <LangShot name={x.shot} alt={x.title} /> : <img src={`/img/landing/${x.photo}.webp`} alt="" width={900} height={563} loading="lazy" decoding="async" />}
+                  </div>
+                  <div className={s.toolText}>
+                    <h3>{x.title}</h3>
+                    <p>{x.body}</p>
+                    {x.paid && <span className={s.toolPaid}>Gói Trả phí</span>}
+                  </div>
+                </article>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -285,7 +322,8 @@ export default function HomePage() {
                   <li>{`Tải mỗi video tới ${GB} GB`}</li>
                   <li>Đăng lên Facebook, YouTube, LinkedIn, hẹn giờ</li>
                   <li>Sửa nhanh, B-roll Pixabay và phụ đề tự động</li>
-                  <li>Caption AI bằng khóa của bạn</li>
+                  <li>Sửa video bằng chữ, làm sạch âm thanh</li>
+                  <li>Caption và mục lục AI bằng khóa của bạn</li>
                   <li>{`Tách thử ${PLAN_LIMITS.free.repurposeTrial} video dài thành Short`}</li>
                 </ul>
                 <Link href={START} className={s.btn}>Bắt đầu miễn phí</Link>
@@ -301,6 +339,8 @@ export default function HomePage() {
                   <li>Thêm TikTok và Instagram</li>
                   <li>AI của Cerno, không cần tự gắn key</li>
                   <li>Tách video dài thành nhiều Short, không dấu Cerno</li>
+                  <li>{`AI nghe hết video dài tới ${LONG_HOURS} giờ`}</li>
+                  <li>Gợi ý ý tưởng, kịch bản và dịch phụ đề</li>
                   <li>Thanh toán qua QR hoặc chuyển khoản</li>
                 </ul>
                 <Link href="/upgrade" className={`${s.btn} ${s.btnWhite}`}>Xem gói Trả phí</Link>

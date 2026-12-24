@@ -10,11 +10,14 @@ import {
   removeImage, removeRanges, removeText, silentRanges, splitAt, turnClip,
   type Clip, type EditProject, type EditSource, type TextArt, type TextPos, type TextSize,
 } from "@/lib/publish/video-edit";
+import { ApiError, api } from "./api";
+import { TranscriptPanel, type Speech } from "./TranscriptPanel";
+import { useAnalyze } from "./use-analysis-settings";
 import s from "./video-editor.module.css";
 
 /** Một nguồn đang dùng trong trình sửa: file gốc (hoặc video ghép thêm, B-roll) cùng URL xem trước. */
 type SrcView = EditSource & { blob: Blob; url: string };
-type Panel = "tools" | "text" | "broll" | "image" | "audio" | "trans";
+type Panel = "tools" | "speech" | "text" | "broll" | "image" | "audio" | "trans";
 
 const ZOOM_MAX = 40;
 const textFont = (size: TextSize, art?: TextArt) => {
@@ -40,10 +43,11 @@ const ICON_IMAGE = railSvg(<><rect x="3.5" y="4.5" width="17" height="15" rx="2.
 const ICON_MUSIC = railSvg(<><path d="M9 18V6l10-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="16" r="2.5" /></>);
 const ICON_TEXT = railSvg(<><path d="M5 6.5V5h14v1.5M12 5v14M9 19h6" /></>);
 const ICON_TRANS = railSvg(<><rect x="3" y="6" width="9" height="12" rx="2" /><rect x="12" y="6" width="9" height="12" rx="2" /><path d="M9 12h6M13 9.5l2.5 2.5-2.5 2.5" /></>);
+const ICON_SPEECH = railSvg(<><path d="M4 5.5h16v10.5h-9l-4.5 3.5V16H4z" /><path d="M8 9.2h8M8 12.4h5" /></>);
 const ICON_PLUS = railSvg(<path d="M12 5v14M5 12h14" />);
 
 /** Thanh biểu tượng bên trái, theo thứ tự các lớp trên dòng thời gian. */
-const RAIL: [Panel, React.ReactNode, string][] = [["tools", ICON_CUT, "Cắt & ghép"], ["broll", ICON_FILM, "B-roll"], ["image", ICON_IMAGE, "Ảnh"], ["audio", ICON_MUSIC, "Âm thanh"], ["text", ICON_TEXT, "Chữ"], ["trans", ICON_TRANS, "Chuyển cảnh"]];
+const RAIL: [Panel, React.ReactNode, string][] = [["tools", ICON_CUT, "Cắt & ghép"], ["speech", ICON_SPEECH, "Lời thoại"], ["broll", ICON_FILM, "B-roll"], ["image", ICON_IMAGE, "Ảnh"], ["audio", ICON_MUSIC, "Âm thanh"], ["text", ICON_TEXT, "Chữ"], ["trans", ICON_TRANS, "Chuyển cảnh"]];
 /** Mô tả từng lớp (icon + tên) ở cột bên trái của dòng thời gian. */
 const LANES: Array<{ kind: string; icon: string; label: string }> = [
   { kind: "clip", icon: "▣", label: "Video" },
@@ -74,12 +78,15 @@ const SIZE: [TextSize, string][] = [["s", "Nhỏ"], ["m", "Vừa"], ["l", "Lớn
 /**
  * Trình sửa video. Dùng ở hai nơi: (1) ngay sau khi chọn video để tải lên (có `onSkip`: bỏ qua và tải bản gốc);
  * (2) tính năng "Sửa video" riêng ở thanh bên (không có `onSkip`, chỉ xuất bản đã sửa). Cắt/ghép, xoá khoảng lặng, chèn chữ,
- * B-roll từ Pixabay. Mọi thao tác ghi vào một dự án (lib/publish/video-edit.ts) và chỉ xuất ra file khi bấm "Xuất và tải lên".
+ * B-roll từ Pixabay, sửa bằng lời thoại (cần `videoId`: video đã nằm trong thư viện). Mọi thao tác ghi vào một dự án (lib/publish/video-edit.ts) và chỉ xuất ra file khi bấm "Xuất và tải lên".
  * Toàn bộ xử lý chạy trong trình duyệt.
  */
-export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onSkip?: () => void; onDone: (out: File) => void; onClose: () => void }) {
+export function VideoEditor({ file, videoId, onSkip, onDone, onClose }: { file: File; videoId?: string; onSkip?: () => void; onDone: (out: File) => void; onClose: () => void }) {
   const dialog = useDialog();
   const canSkip = !!onSkip;
+  /** Lời thoại của video gốc; null = chưa tải, "none" = AI chưa nghe video này. */
+  const [speech, setSpeech] = useState<Speech | "none" | null>(null);
+  const analyze = useAnalyze();
 
   const [media, setMedia] = useState<Record<string, SrcView>>({});
   const [project, setProject] = useState<EditProject | null>(null);
@@ -148,6 +155,34 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
       URL.revokeObjectURL(url);
     };
   }, [file]);
+
+  async function loadSpeech() {
+    if (!videoId) return;
+    try {
+      const a = (await api.videoUrl(videoId)).analysis;
+      setSpeech(a?.words?.length ? { words: a.words, segments: a.segments ?? [] } : "none");
+    } catch (e) {
+      setSpeech("none");
+      setErr(e instanceof ApiError ? e.message : "Không tải được lời thoại của video.");
+    }
+  }
+  useEffect(() => {
+    if (panel === "speech" && speech === null) void loadSpeech();
+  }, [panel]);
+  async function hear() {
+    if (!videoId) return;
+    setErr(null);
+    const e = await analyze.run(videoId, file);
+    if (e) setErr(e);
+    await loadSpeech();
+  }
+  function cutWords(ranges: Array<[number, number]>, count: number) {
+    if (!project) return;
+    const next = removeRanges(project, MAIN, ranges);
+    if (next === project) return setNotice("Không cắt được: phải còn ít nhất một đoạn, và video có tối đa 300 đoạn.");
+    commit(() => ({ ...next, precise: true }));
+    setNotice(`Đã cắt ${count} từ. Bấm hoàn tác để lấy lại.`);
+  }
 
   // Ghi vào dự án: lưu bản cũ để hoàn tác.
   const commit = (fn: (p: EditProject) => EditProject) => {
@@ -820,6 +855,22 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
               </div>
             )}
 
+            {panel === "speech" && (
+              <div className={s.pane}>
+                {!videoId ? (
+                  <><span className={s.label}>Sửa bằng lời thoại</span><p className={s.hint}>Tính năng này cần video đã nằm trong thư viện. Hãy tải video lên trước, rồi mở lại từ trang Sửa video.</p></>
+                ) : analyze.busy ? (
+                  <Spinner size={24} label={analyze.busy} />
+                ) : speech === null ? (
+                  <Spinner size={24} label="Đang mở lời thoại…" />
+                ) : speech === "none" ? (
+                  <><span className={s.label}>Sửa bằng lời thoại</span><p className={s.hint}>AI chưa nghe video này. Nghe xong, bạn chỉ cần bôi chữ muốn bỏ là đoạn video đó được cắt.</p><button className={s.primary} onClick={() => void hear()}>Để AI nghe video</button></>
+                ) : (
+                  project && <TranscriptPanel speech={speech} clips={project.clips} srcId={MAIN} now={loc?.clip.src === MAIN ? loc.srcTime : null} onSeek={(x) => { setPlaying(false); setT(x); }} onCut={cutWords} />
+                )}
+              </div>
+            )}
+
             {panel === "text" && (
               <div className={s.pane}>
                 {!selectedText ? (
@@ -932,6 +983,9 @@ export function VideoEditor({ file, onSkip, onDone, onClose }: { file: File; onS
 
             {panel === "audio" && (
               <div className={s.pane}>
+                <span className={s.label}>Tiếng của video</span>
+                <button className={s.btn} aria-pressed={!!project?.cleanAudio} onClick={() => commit((p) => ({ ...p, cleanAudio: !p.cleanAudio }))} disabled={!project}>{project?.cleanAudio ? "✓ Đang làm sạch âm thanh" : "Làm sạch âm thanh"}</button>
+                <p className={s.hint}>Khử ồn nền, bỏ tiếng ù và đưa âm lượng về mức chuẩn của YouTube, TikTok. Nghe được sau khi xuất.</p>
                 <span className={s.label}>Âm thanh thêm</span>
                 <p className={s.hint}>Trộn thêm vào tiếng của video (nhạc nền, hiệu ứng). Tiếng gốc của video vẫn giữ nguyên.</p>
                 <button className={s.btn} onClick={() => audRef.current?.click()} disabled={!project || !!busy}>＋ Tải âm thanh lên</button>

@@ -4,10 +4,12 @@ import type { LibraryPrefs } from "@/lib/publish/library-prefs";
 import type { BrandProfile, MediaSettings } from "@/lib/publish/media-settings";
 import type { AccountItem, AnalysisStatus, ChannelItem, Platform, PostDraft, PostItem, VideoItem } from "@/lib/publish/types";
 import type { CreatorInfo } from "@/lib/publish/publishers/tiktok";
-import type { SubtitleDoc } from "@/lib/publish/subtitles";
+import type { SubLang, SubtitleDoc } from "@/lib/publish/subtitles";
+import type { Chapter } from "@/lib/publish/chapters";
+import type { Idea } from "@/lib/publish/ideas";
 import type { StudioKey } from "@/lib/publish/yt-extras";
 import type { ReviewInfo } from "@/lib/publish/review";
-import type { TSegment, TWord } from "@/lib/publish/transcript";
+import type { HeardSpeech, TSegment, TWord } from "@/lib/publish/transcript";
 import type { SearchHit } from "@/lib/publish/search";
 
 /** Gọi API /api/publish/* từ trình duyệt. Lỗi ném `ApiError` mang câu báo lỗi của máy chủ. */
@@ -20,7 +22,7 @@ export class ApiError extends Error {
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(url, { cache: "no-store", ...init, headers: init?.body ? { "content-type": "application/json", ...init.headers } : init?.headers });
+    res = await fetch(url, { cache: "no-store", ...init, headers: typeof init?.body === "string" ? { "content-type": "application/json", ...init.headers } : init?.headers });
   } catch {
     throw new ApiError("Lỗi mạng, thử lại sau.", 0);
   }
@@ -69,6 +71,7 @@ export interface AnalyzeResult {
   heard?: boolean;
 }
 
+const callForm = <T,>(url: string, form: FormData): Promise<T> => call<T>(url, { method: "POST", body: form });
 const body = (v: unknown, method = "POST"): RequestInit => ({ method, body: JSON.stringify(v) });
 
 export interface YoutubeInfo {
@@ -101,21 +104,22 @@ export const api = {
   saveLibraryPrefs: (v: LibraryPrefs) => call<{ ok: true }>("/api/publish/library-prefs", body(v, "PUT")),
   aiPrefs: () => call<{ prefs: AiPrefs; migrationNeeded?: boolean }>("/api/publish/ai-prefs"),
   saveAiPrefs: (v: AiPrefs) => call<{ ok: true }>("/api/publish/ai-prefs", body(v, "PUT")),
-  /** Gửi âm thanh + khung hình đã tách để nhận dạng, xem hình và soạn caption. Dùng FormData nên không đi qua `call` (không đặt content-type JSON). */
-  analyzeVideo: async (id: string, audio: Blob | null, language: AiPrefs["language"], frames: Blob[] = []): Promise<AnalyzeResult> => {
+  /** Gửi âm thanh + khung hình đã tách để nhận dạng, xem hình và soạn caption. */
+  analyzeVideo: async (id: string, audio: Blob | HeardSpeech | null, language: AiPrefs["language"], frames: Blob[] = []): Promise<AnalyzeResult> => {
     const form = new FormData();
-    if (audio) form.append("audio", audio, "audio.wav");
+    if (audio instanceof Blob) form.append("audio", audio, "audio.wav");
+    else if (audio) form.append("transcript", JSON.stringify(audio));
     frames.forEach((f, i) => form.append("frame", f, `frame-${i}.jpg`));
     form.append("language", language);
-    let res: Response;
-    try {
-      res = await fetch(`/api/publish/videos/${id}/analyze`, { method: "POST", body: form, cache: "no-store" });
-    } catch {
-      throw new ApiError("Lỗi mạng, thử lại sau.", 0);
-    }
-    const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-    if (!res.ok) throw new ApiError(typeof json.error === "string" ? json.error : "Có lỗi xảy ra, thử lại sau.", res.status, json);
-    return json as unknown as AnalyzeResult;
+    return callForm<AnalyzeResult>(`/api/publish/videos/${id}/analyze`, form);
+  },
+  /** Nghe một khúc MP3 (tối đa 10 phút) của video dài; `start` = giây bắt đầu của khúc trong video. */
+  transcribePart: (id: string, start: number, mp3: Blob, language: AiPrefs["language"]) => {
+    const form = new FormData();
+    form.append("audio", mp3, "audio.mp3");
+    form.append("start", String(start));
+    form.append("language", language);
+    return callForm<HeardSpeech>(`/api/publish/videos/${id}/transcribe`, form);
   },
   updateVideo: (id: string, v: { title?: string; note?: string; tags?: string[] }) => call(`/api/publish/videos/${id}`, body(v, "PATCH")),
   deleteVideo: (id: string) => call(`/api/publish/videos/${id}`, { method: "DELETE" }),
@@ -129,6 +133,10 @@ export const api = {
   revokeReview: (id: string) => call(`/api/publish/reviews?id=${id}`, { method: "DELETE" }),
   studioTick: (postId: string, key: StudioKey, done: boolean) => call<{ ok: true }>(`/api/publish/posts/${postId}/studio`, body({ key, done }, "PUT")),
   suggestCards: (videoId: string) => call<{ cards: { atSec: number; label: string }[] }>(`/api/publish/videos/${videoId}/cards`, { method: "POST" }),
+  chapters: (videoId: string) => call<{ chapters: Chapter[]; heardTo: number }>(`/api/publish/videos/${videoId}/chapters`, { method: "POST" }),
+  translate: (videoId: string, to: SubLang, lines: string[]) => call<{ lines: string[] }>(`/api/publish/videos/${videoId}/translate`, body({ to, lines })),
+  ideas: (topic: string, lang: "vi" | "en") => call<{ ideas: Idea[] }>("/api/publish/ideas", body({ topic, lang })),
+  script: (idea: Idea, lang: "vi" | "en") => call<{ script: string }>("/api/publish/ideas", body({ idea, lang })),
   reschedule: (id: string, scheduledAt: string) => call(`/api/publish/posts/${id}`, body({ scheduledAt }, "PATCH")),
   cancel: (id: string) => call<{ ok: boolean; warning?: string | null }>(`/api/publish/posts/${id}/cancel`, { method: "POST" }),
   refreshStats: () => call<{ updated: number }>("/api/publish/posts/stats", { method: "POST" }),

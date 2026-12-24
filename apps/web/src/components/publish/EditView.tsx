@@ -139,6 +139,7 @@ export function EditView() {
       {editing && (
         <VideoEditor
           file={editing.file}
+          videoId={editing.from || undefined}
           onClose={() => setEditing(null)}
           onDone={(out) => {
             setEditing(null);

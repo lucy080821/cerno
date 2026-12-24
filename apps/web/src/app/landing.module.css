@@ -60,6 +60,21 @@
 .sub { text-align: center; color: var(--k-t-91-103-133-1000); margin: -26px 0 34px; font-size: 0.92rem; }
 .inline { color: var(--b) !important; text-decoration: underline !important; }
 
+/* Công cụ cho người làm video: hàng đầu một công cụ lớn, rồi 2, rồi 3. */
+.creator { padding-bottom: 84px; }
+.creatorGrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 24px; }
+.tool { grid-column: span 2; display: flex; flex-direction: column; min-width: 0; border-radius: 18px; overflow: hidden; background: var(--k-b-238-243-253-1000); }
+.tool:nth-child(1) { grid-column: 1 / -1; display: grid; grid-template-columns: 1.7fr 1fr; align-items: center; }
+.tool:nth-child(2), .tool:nth-child(3) { grid-column: span 3; }
+.toolPic { aspect-ratio: 16 / 10; overflow: hidden; background: var(--k-b-225-234-251-1000); }
+.toolPic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: left top; }
+.toolText { padding: 24px 26px 28px; }
+.tool:nth-child(1) .toolText { padding: 32px 36px; }
+.tool h3 { margin: 0 0 8px; font-size: 1.12rem; color: var(--k-t-15-27-61-1000); }
+.tool:nth-child(1) h3 { font-size: 1.5rem; }
+.tool p { margin: 0; font-size: 0.92rem; }
+.toolPaid { display: inline-block; margin-top: 12px; font-size: 0.8rem; font-weight: 600; color: var(--b); }
+
 .tiles { padding-bottom: 84px; }
 .tileGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
 .tile { position: relative; margin: 0; aspect-ratio: 16 / 10; border-radius: 14px; overflow: hidden; background: var(--k-b-225-234-251-1000); }
@@ -124,6 +139,9 @@
 @media (max-width: 900px) {
   .heroGrid, .introGrid, .cardsGrid, .stepGrid, .trustGrid, .plans, .footGrid { grid-template-columns: 1fr; }
   .tileGrid, .statsGrid { grid-template-columns: 1fr 1fr; }
+  .tool, .tool:nth-child(n) { grid-column: 1 / -1; }
+  .tool:nth-child(1) { display: flex; }
+  .toolPic { width: 100%; }
   .ticks, .dots { grid-template-columns: 1fr; }
   .heroShot { height: 300px; }
   .badge { display: none; }

@@ -69,7 +69,7 @@ describe("navFor", () => {
 });
 
 describe("subdomain chỉ còn Đăng bài", () => {
-  it("thanh bên có Sửa video (tính năng riêng), sáu tab của Đăng bài, Hỏi AI về media và Cài đặt; trang đầu là /publish", () => {
+  it("thanh bên có Sửa video (tính năng riêng), bảy tab của Đăng bài, Hỏi AI về media và Cài đặt; trang đầu là /publish", () => {
     const n = navFor("social");
     const items = n.filter((e) => "href" in e).map((e) => ("href" in e ? [e.key, e.href] : []));
     expect(items).toEqual([
@@ -80,6 +80,7 @@ describe("subdomain chỉ còn Đăng bài", () => {
       ["publish-posts", "/publish?tab=posts"],
       ["publish-analytics", "/publish?tab=analytics"],
       ["publish-accounts", "/publish?tab=accounts"],
+      ["publish-ideas", "/publish?tab=ideas"],
       ["ai", "/ai"],
       ["settings", "/settings"],
     ]);

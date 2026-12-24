@@ -18,9 +18,9 @@ export const MIN_SOURCE_SEC = 45;
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-/** Lời thoại dạng "[phút:giây] câu" cho lời nhắc; cắt ở ~14.000 ký tự. */
-export function transcriptForPrompt(segments: TSegment[]): string {
-  return segments.map((g) => `[${mmss(g.s)}] ${g.t.trim()}`).join("\n").slice(0, 14_000);
+/** Lời thoại dạng "[phút:giây] câu" cho lời nhắc. `max` mặc định đủ cho video 2 giờ; máy chủ AI tự host nhận ít hơn (`promptBudget`). */
+export function transcriptForPrompt(segments: TSegment[], max = 120_000): string {
+  return segments.map((g) => `[${mmss(g.s)}] ${g.t.trim()}`).join("\n").slice(0, max);
 }
 
 /** Kiểm đầu ra của AI: ép trong video, đoạn dài 10–90 giây (dài hơn thì cắt bớt), bỏ đoạn chồng nhau, tối đa 8, sắp theo thời gian. */

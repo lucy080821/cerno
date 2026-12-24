@@ -7,6 +7,7 @@ import { AutoRenew } from "@/components/upgrade/AutoRenew";
 import { CheckoutButton } from "@/components/upgrade/CheckoutButton";
 import u from "@/components/upgrade/upgrade.module.css";
 import { MAX_IMAGE_BYTES, MAX_SOCIAL_IMAGES, MAX_SOCIAL_VIDEOS, MAX_VIDEO_BYTES, PLAN_LIMITS, PLAN_PRICE } from "@/lib/limits";
+import { SUB_LANGS } from "@/lib/publish/subtitles";
 import { formatBytes } from "@/lib/plan";
 import { site } from "@/lib/site";
 
@@ -18,6 +19,7 @@ export const metadata: Metadata = {
   description: `So sánh gói Miễn phí và Trả phí của ${site.name}: số kênh và dung lượng thư viện media.`,
 };
 
+const SUB_LANG_COUNT = Object.keys(SUB_LANGS).length;
 const money = (n: number) => `${n.toLocaleString("vi-VN")} đồng`;
 
 /**
@@ -49,6 +51,9 @@ export default function UpgradePage() {
         { label: "Đăng lên TikTok và Instagram", free: false, paid: true },
         { label: "AI của Cerno viết caption, đọc video (không cần tự gắn key)", free: f.cernoAi, paid: p.cernoAi },
         { label: "Tách video dài thành nhiều Short (AI chọn đoạn hay, khung dọc 9:16)", free: `Thử ${f.repurposeTrial} video`, paid: p.repurpose },
+        { label: "AI nghe lời thoại của mỗi video", hint: "Dùng cho sửa bằng chữ, phụ đề, mục lục, tìm kiếm và tách Short", free: `${f.sttVideoSeconds / 60} phút đầu`, paid: `Tới ${p.sttVideoSeconds / 3600} giờ` },
+        { label: "Gợi ý ý tưởng và viết kịch bản từ kênh của bạn", free: f.ideas, paid: p.ideas },
+        { label: `Dịch phụ đề sang ${SUB_LANG_COUNT} ngôn ngữ`, free: f.translateSubs, paid: p.translateSubs },
       ],
     },
     {
@@ -57,6 +62,9 @@ export default function UpgradePage() {
         { label: "Đăng Facebook, YouTube, LinkedIn", free: true, paid: true },
         { label: "Hẹn giờ và lịch đăng", free: true, paid: true },
         { label: "Sửa video nhanh, B-roll Pixabay, phụ đề tự động", free: true, paid: true },
+        { label: "Sửa video bằng lời thoại, tìm từ đệm và câu nói lặp", free: true, paid: true },
+        { label: "Làm sạch âm thanh", free: true, paid: true },
+        { label: "Mục lục YouTube bằng AI", free: "Khoá AI của bạn", paid: true },
         { label: "Caption và hook bằng AI (khoá AI của bạn)", free: true, paid: true },
         { label: "Mỗi thư viện", free: `${MAX_SOCIAL_VIDEOS} video và ${MAX_SOCIAL_IMAGES} ảnh`, paid: `${MAX_SOCIAL_VIDEOS} video và ${MAX_SOCIAL_IMAGES} ảnh` },
         { label: "Dung lượng mỗi video, mỗi ảnh", free: `${MAX_VIDEO_BYTES / 1024 ** 3} GB, ${MAX_IMAGE_BYTES / 1024 / 1024} MB`, paid: `${MAX_VIDEO_BYTES / 1024 ** 3} GB, ${MAX_IMAGE_BYTES / 1024 / 1024} MB` },
@@ -68,7 +76,8 @@ export default function UpgradePage() {
     `${f.maxChannels} kênh: một thương hiệu đăng được lên Facebook, YouTube, LinkedIn`,
     `Thư viện ${formatBytes(f.storageBytes)} cho video và ảnh`,
     "Hẹn giờ, lịch đăng, sửa video nhanh, phụ đề tự động",
-    "Caption và hook bằng AI (khoá AI của bạn)",
+    "Sửa video bằng lời thoại, làm sạch âm thanh",
+    "Caption, hook và mục lục YouTube bằng AI (khoá AI của bạn)",
     `Tách thử ${f.repurposeTrial} video dài thành Short (có dấu Cerno)`,
   ];
   const paidHas = [
@@ -78,6 +87,8 @@ export default function UpgradePage() {
     "Thêm TikTok và Instagram",
     "AI của Cerno, không cần tự gắn key",
     "Tách video dài thành nhiều Short, không giới hạn, không dấu Cerno",
+    `AI nghe hết video dài tới ${p.sttVideoSeconds / 3600} giờ`,
+    "Gợi ý ý tưởng, viết kịch bản và dịch phụ đề",
   ];
 
   return (
@@ -91,7 +102,7 @@ export default function UpgradePage() {
           <h1>Gói Miễn phí và Trả phí</h1>
           <p>
             <strong>Hãy dùng thử gói Miễn phí trước.</strong> Gói Trả phí thêm TikTok, Instagram, AI của Cerno (không cần tự gắn
-            key), tách video dài thành Short, nhiều kênh và nhiều dung lượng hơn. Một giá cố định cho cả workspace.
+            key), tách video dài thành Short, gợi ý ý tưởng, dịch phụ đề, nhiều kênh và nhiều dung lượng hơn. Một giá cố định cho cả workspace.
           </p>
         </div>
 

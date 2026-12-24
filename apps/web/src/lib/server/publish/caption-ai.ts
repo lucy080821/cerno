@@ -241,14 +241,20 @@ export interface AiDeps {
   images?: string[];
   /** Mặc định yêu cầu OpenAI trả JSON; đặt false khi muốn chữ tự do (mô tả hình ảnh). */
   json?: boolean;
+  /** Hạn chờ (ms), mặc định 30 giây; lời nhắc dài (cả lời thoại 2 giờ) cần lâu hơn. */
+  timeout?: number;
 }
+
+/** Số ký tự lời thoại đưa cho AI khi cần đọc CẢ video (tách Short, mục lục, thẻ). Máy chủ tự host thường có ngữ cảnh ngắn. */
+export const promptBudget = (key: AiKey): number => (key.provider === "openai_compatible" ? 14_000 : 120_000);
+export const LONG_TIMEOUT = 90_000;
 
 export async function callAi(key: AiKey, system: string, user: string, maxTokens = 1200, deps: AiDeps = {}): Promise<string> {
   const f = deps.f ?? fetch;
   const images = deps.images ?? [];
   if (key.provider === "anthropic") {
     try {
-      const client = new Anthropic({ apiKey: key.apiKey, timeout: TIMEOUT, maxRetries: 0, fetch: f });
+      const client = new Anthropic({ apiKey: key.apiKey, timeout: deps.timeout ?? TIMEOUT, maxRetries: 0, fetch: f });
       const content = images.length
         ? [...images.map((data) => ({ type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data } })), { type: "text" as const, text: user }]
         : user;
@@ -295,7 +301,7 @@ export async function callAi(key: AiKey, system: string, user: string, maxTokens
         ...(key.provider === "openai" && deps.json !== false ? { response_format: { type: "json_object" } } : {}),
       }),
       redirect: "manual",
-      signal: AbortSignal.timeout(TIMEOUT),
+      signal: AbortSignal.timeout(deps.timeout ?? TIMEOUT),
     });
   } catch {
     throw new CaptionError("Không kết nối được tới máy chủ AI.");
