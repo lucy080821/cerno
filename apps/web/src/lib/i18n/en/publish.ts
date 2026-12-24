@@ -92,7 +92,7 @@ export const EN_PUBLISH: Dict = {
   "Video dọc ngắn sẽ được YouTube xếp vào Shorts. Khi app Cerno chưa được Google xác minh, video tải lên ở chế độ riêng tư.": "Short vertical videos are placed in Shorts by YouTube. Until Google verifies the Cerno app, uploads are private.",
   "Khi app Cerno chưa được TikTok duyệt, chỉ đăng được khi tài khoản TikTok để riêng tư và bài ở chế độ Chỉ mình tôi.": "Until TikTok approves the Cerno app, you can only post when the TikTok account is private and the post is set to Only me.",
   "Ngắt kết nối tài khoản?": "Disconnect this account?",
-  "Cerno sẽ không đăng được lên \"{0}\" nữa. Bài đã hẹn giờ trên tài khoản này sẽ báo lỗi. Bài đã đăng không bị ảnh hưởng.": "Cerno will no longer be able to post to \"{0}\". Scheduled posts on this account will fail. Published posts are not affected.",
+  "Cerno sẽ không đăng được lên \"{0}\" nữa. Bài đã hẹn giờ trên tài khoản này sẽ báo lỗi. Bài đã đăng vẫn còn trên nền tảng nhưng ngừng cập nhật số liệu. Nếu chỉ cần cấp lại quyền, hãy dùng nút Kết nối lại.": "Cerno will no longer be able to post to \"{0}\". Scheduled posts on this account will fail. Published posts stay on the platform but their stats stop updating. If you only need to grant access again, use the Reconnect button.",
   "Không ngắt được": "Could not disconnect",
   "Ngắt": "Disconnect",
   "Kết nối thêm Page": "Connect another Page",

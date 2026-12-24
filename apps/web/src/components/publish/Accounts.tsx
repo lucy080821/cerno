@@ -55,7 +55,7 @@ export function Accounts({ data, pick, onPicked }: { data: PublishData; pick: st
   async function disconnect(acc: AccountItem) {
     const ok = await dialog.confirm({
       title: "Ngắt kết nối tài khoản?",
-      message: `Cerno sẽ không đăng được lên "${acc.accountName ?? acc.accountId}" nữa. Bài đã hẹn giờ trên tài khoản này sẽ báo lỗi. Bài đã đăng không bị ảnh hưởng.`,
+      message: `Cerno sẽ không đăng được lên "${acc.accountName ?? acc.accountId}" nữa. Bài đã hẹn giờ trên tài khoản này sẽ báo lỗi. Bài đã đăng vẫn còn trên nền tảng nhưng ngừng cập nhật số liệu. Nếu chỉ cần cấp lại quyền, hãy dùng nút Kết nối lại.`,
       confirmText: "Ngắt kết nối",
       tone: "danger",
     });
@@ -227,7 +227,7 @@ function ChannelCard({ channel, accounts, configured, busy, onDisconnect, onRena
                     </span>
                     {x.status === "revoked" && x.lastError && <span className={a.err} data-i18n-skip>{x.lastError}</span>}
                   </div>
-                  {x.status === "revoked" && configured[p] && <a className={a.ghost} href={startUrl(p, channel.id)}>Kết nối lại</a>}
+                  {configured[p] && <a className={a.ghost} href={startUrl(p, channel.id)}>Kết nối lại</a>}
                   <button className={a.ghostDanger} disabled={busy === x.id} onClick={() => onDisconnect(x)}>{busy === x.id ? "Đang ngắt…" : "Ngắt kết nối"}</button>
                 </>
               ) : (
