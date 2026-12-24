@@ -43,7 +43,7 @@ async function noticeData(admin: SupabaseClient, userId: string, ws: string): Pr
   const published = `${post}, published_at, remote_url, notice, views:stats->views`;
   const posts = (select: string) => admin.from("social_posts").select(select).eq("workspace_id", ws);
   await ensureRuntimeConfig();
-  const [failed, stuck, done, popular, analysis, revoked, expiring, used, stt, plan, w, pay] = await Promise.all([
+  const [failed, stuck, done, popular, analysis, revoked, expiring, used, stt, plan, w, pay, reviews] = await Promise.all([
     posts(`${post}, last_error, updated_at`).eq("status", "failed").is("next_attempt_at", null).gte("updated_at", inDays(-FAILED_DAYS)).order("updated_at", { ascending: false }).limit(10),
     posts(`${post}, scheduled_at`).in("status", ["scheduled", "publishing"]).gte("scheduled_at", inDays(-FAILED_DAYS)).lt("scheduled_at", inDays(-1 / 24)).order("scheduled_at", { ascending: false }).limit(10),
     // shortcut: tối đa 1.000 bài trong 14 ngày (trần của PostgREST), nhiều hơn thì tổng kết tuần đếm hụt; cần đếm bằng SQL khi có workspace đăng dày như vậy.
@@ -57,6 +57,7 @@ async function noticeData(admin: SupabaseClient, userId: string, ws: string): Pr
     planForWorkspace(ws),
     admin.from("workspaces").select("owner_id, plan, plan_until").eq("id", ws).maybeSingle(),
     admin.from("payments").select("id, paid_at").eq("workspace_id", ws).eq("status", "paid").gte("paid_at", inDays(-FAILED_DAYS)).order("paid_at", { ascending: false }).limit(1).maybeSingle(),
+    admin.from("post_reviews").select("id, video_id, status, comment, schedule_error, decided_at, social_videos(title, kind)").eq("workspace_id", ws).gte("decided_at", inDays(-FAILED_DAYS)).order("decided_at", { ascending: false }).limit(10),
   ]);
   const owner = w.data?.owner_id === userId;
   const until = (w.data?.plan_until as string | null | undefined) ?? null;
@@ -73,6 +74,7 @@ async function noticeData(admin: SupabaseClient, userId: string, ws: string): Pr
     analysisFailed: (analysis.data ?? []) as NoticeData["analysisFailed"],
     connections: [...(revoked.data ?? []), ...(expiring.data ?? [])] as NoticeData["connections"],
     storagePercent: used === null ? null : Math.floor((used / PLAN_LIMITS[plan].storageBytes) * 100),
+    reviews: (reviews.data ?? []) as unknown as NoticeData["reviews"],
     // Có key riêng thì không bị tính vào hạn mức này; chỉ tra key khi đã tới ngưỡng.
     sttPercent: sttPercent !== null && sttPercent >= 80 && (await loadSttKey(admin, userId))?.shared ? sttPercent : null,
     planUntil: owner && bought && untilMs <= now + REMIND_DAYS * DAY ? until : null,

@@ -63,7 +63,7 @@ export class PostError extends Error {
  */
 export async function upsertPosts(
   admin: SupabaseClient,
-  args: { workspaceId: string; userId: string; videoId: string; drafts: PostDraft[]; now: boolean },
+  args: { workspaceId: string; userId: string; videoId: string; drafts: PostDraft[]; now: boolean; /** Gửi khách duyệt: kiểm như lên lịch nhưng giữ ở nháp, cron không đăng. */ review?: boolean },
 ): Promise<string[]> {
   const { workspaceId, userId, videoId, drafts } = args;
   let vres = await admin.from("social_videos").select("id, status, kind").eq("id", videoId).eq("workspace_id", workspaceId).maybeSingle();
@@ -126,7 +126,7 @@ export async function upsertPosts(
     const prev = byPlatform.get(d.platform);
     // Bài đã tải lên và hẹn giờ trên nền tảng: nội dung không đổi thì giữ video đó (chỉ đổi giờ nếu cần), đổi nội dung thì xoá bản đã hẹn trước.
     if (prev && prev.status === "scheduled" && prev.publish_ref) {
-      const sameContent = !args.now && !!schedule && sameDraft(prev, d);
+      const sameContent = !args.now && !args.review && !!schedule && sameDraft(prev, d);
       if (sameContent) {
         const at = Date.parse(schedule!);
         if (at !== Date.parse(prev.scheduled_at ?? "")) {
@@ -151,7 +151,7 @@ export async function upsertPosts(
       options: d.options,
       consent_at: d.consent ? nowIso : null,
       scheduled_at: schedule,
-      status: schedule ? "scheduled" : "draft",
+      status: schedule && !args.review ? "scheduled" : "draft",
       // Nội dung mới: đặt lại phần kết quả của lần thử trước.
       attempts: 0,
       next_attempt_at: null,

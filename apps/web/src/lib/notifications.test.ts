@@ -47,7 +47,7 @@ it("announcementState", () => {
 
 describe("autoNotices", () => {
   const now = new Date("2026-12-23T00:00:00Z"); // thứ Tư; tuần trước = 14 đến 20/12
-  const none: NoticeData = { failed: [], stuck: [], published: [], popular: [], analysisFailed: [], connections: [], storagePercent: 79, sttPercent: 79, planUntil: null, planExpired: null, payment: null, trialEnds: null, joinedAt: null };
+  const none: NoticeData = { failed: [], stuck: [], published: [], popular: [], analysisFailed: [], reviews: [], connections: [], storagePercent: 79, sttPercent: 79, planUntil: null, planExpired: null, payment: null, trialEnds: null, joinedAt: null };
   const run = (d: Partial<NoticeData>) => sortNotices(autoNotices({ ...none, ...d }, now).map((i) => ({ ...i, read: false })));
   const done = (id: string, published_at: string, p: Partial<PublishedPost> = {}): PublishedPost => ({ id, platform: "facebook", title: `Bài ${id}`, social_videos: null, published_at, remote_url: `https://fb.com/${id}`, notice: null, views: null, ...p });
 
@@ -65,6 +65,16 @@ describe("autoNotices", () => {
     expect(list.map((i) => i.title)).toEqual(["Gói Trả phí hết hạn ngày 26/12/2026", "Thư viện đã dùng 96% dung lượng", "Kết nối LinkedIn hết hạn ngày 26/12/2026", "Kết nối TikTok đã ngắt", "Bài đăng Facebook bị lỗi"]);
     expect(list[1]!.key).toBe("storage:95:2026-12");
     expect(list[4]!.subject).toBe("Video");
+  });
+  it("khách duyệt bài: duyệt xong, không lên lịch được, yêu cầu sửa", () => {
+    const r = { video_id: "v", comment: null, schedule_error: null, social_videos: { title: "Video", kind: "image" } };
+    const list = run({ reviews: [
+      { ...r, id: "1", status: "approved", decided_at: "2026-12-22T03:00:00Z" },
+      { ...r, id: "2", status: "approved", schedule_error: "Giờ đăng đã qua, hãy chọn giờ khác.", decided_at: "2026-12-22T02:00:00Z" },
+      { ...r, id: "3", status: "changes", comment: "Đổi giá", decided_at: "2026-12-22T01:00:00Z" },
+    ] });
+    expect(list.map((i) => [i.title, i.body, i.kind])).toEqual([["Khách đã duyệt bài", "", "info"], ["Khách đã duyệt nhưng chưa lên lịch được", "Giờ đăng đã qua, hãy chọn giờ khác.", "alert"], ["Khách yêu cầu sửa bài", "Đổi giá", "alert"]]);
+    expect(list[0]!.link).toBe("/publish?tab=images&video=v");
   });
   it("gói, dùng thử, phút nghe, AI lỗi", () => {
     const list = run({

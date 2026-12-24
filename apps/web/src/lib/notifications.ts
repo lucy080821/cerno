@@ -156,6 +156,8 @@ export interface NoticeData {
   popular: PublishedPost[];
   analysisFailed: { id: string; title: string | null; kind: string; analysis_error: string | null; analysis_started_at: string }[];
   connections: { id: string; provider: string; account_name: string | null; status: string; access_expires_at: string | null; updated_at: string }[];
+  /** Khách đã duyệt hoặc yêu cầu sửa qua link duyệt bài. */
+  reviews: { id: string; video_id: string; status: string; comment: string | null; schedule_error: string | null; decided_at: string; social_videos: { title: string | null; kind: string } | null }[];
   /** Phần trăm dung lượng đã dùng; null = không đếm được. */
   storagePercent: number | null;
   /** Ngày hết hạn của gói Trả phí, chỉ khi đã tới lúc nhắc. */
@@ -208,6 +210,18 @@ export function autoNotices(d: NoticeData, now = new Date()): Notice[] {
     const base = { kind: "alert" as const, subject: c.account_name, body: "Kết nối lại để các bài đã hẹn vẫn đăng được.", link: "/publish?tab=accounts" };
     if (c.status === "revoked") out.push({ ...base, key: `revoked:${c.id}:${c.updated_at}`, title: `Kết nối ${PLATFORM_NAME[platform]} đã ngắt`, at: c.updated_at });
     else if (c.access_expires_at) out.push({ ...base, key: `expiring:${c.id}:${c.access_expires_at}`, title: `Kết nối ${PLATFORM_NAME[platform]} hết hạn ngày ${vnDate(c.access_expires_at)}`, at: null });
+  }
+  for (const r of d.reviews) {
+    const ok = r.status === "approved";
+    out.push({
+      key: `review:${r.id}`,
+      kind: ok && !r.schedule_error ? "info" : "alert",
+      title: !ok ? "Khách yêu cầu sửa bài" : r.schedule_error ? "Khách đã duyệt nhưng chưa lên lịch được" : "Khách đã duyệt bài",
+      subject: r.social_videos?.title,
+      body: r.schedule_error ?? r.comment ?? "",
+      link: `/publish?${r.social_videos?.kind === "image" ? "tab=images&" : ""}video=${r.video_id}`,
+      at: r.decided_at,
+    });
   }
   for (const p of d.failed) out.push({ key: `failed:${p.id}:${p.updated_at}`, kind: "alert", title: `Bài đăng ${PLATFORM_NAME[p.platform]} bị lỗi`, subject: postTitle(p), body: p.last_error ?? "", link: "/publish?tab=posts", at: p.updated_at });
   for (const p of d.stuck) out.push({ key: `stuck:${p.id}:${p.scheduled_at}`, kind: "alert", title: `Bài đăng ${PLATFORM_NAME[p.platform]} chưa lên dù đã quá giờ hẹn`, subject: postTitle(p), body: "Mở trang trạng thái để kiểm tra bài này.", link: "/publish?tab=posts", at: p.scheduled_at });

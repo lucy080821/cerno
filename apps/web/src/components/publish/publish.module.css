@@ -96,6 +96,8 @@
 .closeBtn:disabled { opacity: 0.5; cursor: not-allowed; }
 .closeBtn:focus-visible, .switch input:focus-visible + .track { outline: 2px solid var(--k-l-59-130-246-1000); outline-offset: 2px; }
 .modalBody { display: grid; grid-template-columns: 250px 300px minmax(0, 1fr); gap: 22px; padding: 20px 22px; }
+/* Thông báo và tình trạng duyệt đi cùng thanh nút, không trôi khuất dưới phần cuộn. */
+.footWrap { position: sticky; bottom: 0; z-index: 1; background: var(--k-b-255-255-255-1000); }
 .modalFoot { display: flex; gap: 8px 10px; align-items: center; flex-wrap: wrap; padding: 14px 22px; border-top: 1px solid var(--k-l-231-232-241-1000); position: sticky; bottom: 0; background: var(--k-b-255-255-255-1000); }
 .modalFoot .btn { border-radius: 999px; padding: 9px 16px; }
 .modalFoot .input { padding: 6px 8px; }
@@ -187,3 +189,7 @@
 .aiHint { font-size: 12px; line-height: 1.5; color: var(--muted); background: var(--k-b-239-246-255-1000); border-radius: 8px; padding: 8px 10px; }
 .aiHint strong { color: var(--k-t-29-78-216-1000); }
 .aiHint ol { margin: 4px 0 0 16px; display: grid; gap: 3px; }
+.review { margin: 8px 16px; display: grid; gap: 6px; }
+.review q { white-space: pre-wrap; overflow-wrap: anywhere; }
+.reviewLink { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.reviewLink input { flex: 1 1 260px; min-width: 0; }

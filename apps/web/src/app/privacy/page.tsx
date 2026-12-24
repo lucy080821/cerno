@@ -1,3 +1,4 @@
+import { REVIEW_DAYS } from "@/lib/publish/review";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Callout, LegalShell, Section } from "@/components/legal/Legal";
@@ -186,6 +187,11 @@ export default function PrivacyPage() {
           mô tả hình ảnh và bản nháp caption AI soạn sẵn cho video đó, và bạn xóa chúng bằng cách xóa video. Lời thoại và đoạn mô tả hình ảnh
           cũng được gửi cho nhà cung cấp AI viết caption bạn đã chọn ở đoạn trên. Với ảnh, “AI xem ảnh” gửi một bản thu nhỏ của ảnh (cạnh
           dài tối đa 640 điểm ảnh) theo cùng đường đó; Cerno không lưu bản thu nhỏ này.
+        </p>
+        <p>
+          Khi bạn bấm “Gửi khách duyệt”, Cerno tạo một link riêng cho bài đó. <strong>Ai có link đều xem được</strong> tên workspace, video hoặc ảnh,
+          chú thích, tên tài khoản và giờ đăng của bài, và duyệt hoặc yêu cầu sửa mà không cần tài khoản. Link hết hạn sau {REVIEW_DAYS} ngày, và ngừng
+          hoạt động ngay khi bạn thu hồi hoặc sửa bài. Cerno lưu quyết định và góp ý của người duyệt, không hỏi tên hay email của họ.
         </p>
         <p>
           Bạn ngắt kết nối tài khoản ở thẻ Tài khoản của trang Đăng bài, hoặc thu hồi quyền ở Facebook, Google, TikTok, Instagram, LinkedIn. Xóa video trong thư

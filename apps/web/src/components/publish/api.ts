@@ -6,6 +6,7 @@ import type { AccountItem, AnalysisStatus, ChannelItem, Platform, PostDraft, Pos
 import type { CreatorInfo } from "@/lib/publish/publishers/tiktok";
 import type { SubtitleDoc } from "@/lib/publish/subtitles";
 import type { StudioKey } from "@/lib/publish/yt-extras";
+import type { ReviewInfo } from "@/lib/publish/review";
 import type { TSegment, TWord } from "@/lib/publish/transcript";
 import type { SearchHit } from "@/lib/publish/search";
 
@@ -123,6 +124,9 @@ export const api = {
     return call<{ posts: PostItem[] }>(`/api/publish/posts${s.size ? `?${s}` : ""}`);
   },
   savePosts: (v: { videoId: string; posts: PostDraft[]; now: boolean }) => call<{ ids: string[]; posts: PostItem[] }>("/api/publish/posts", body(v)),
+  review: (videoId: string) => call<{ review: ReviewInfo | null }>(`/api/publish/reviews?video=${videoId}`),
+  sendReview: (v: { videoId: string; posts: PostDraft[] }) => call<{ review: ReviewInfo | null }>("/api/publish/reviews", body(v)),
+  revokeReview: (id: string) => call(`/api/publish/reviews?id=${id}`, { method: "DELETE" }),
   studioTick: (postId: string, key: StudioKey, done: boolean) => call<{ ok: true }>(`/api/publish/posts/${postId}/studio`, body({ key, done }, "PUT")),
   suggestCards: (videoId: string) => call<{ cards: { atSec: number; label: string }[] }>(`/api/publish/videos/${videoId}/cards`, { method: "POST" }),
   reschedule: (id: string, scheduledAt: string) => call(`/api/publish/posts/${id}`, body({ scheduledAt }, "PATCH")),

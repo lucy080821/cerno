@@ -51,6 +51,8 @@ import { hasEnoughInfo, hasPlaceholder } from "@/lib/publish/placeholder";
 import { previewRatio } from "@/lib/publish/library";
 import { ApiError, api, type DraftCaptions, type VideoAnalysis, type YoutubeInfo } from "./api";
 import { CoverPicker } from "./CoverPicker";
+import { ReviewBar } from "./ReviewBar";
+import type { ReviewInfo } from "@/lib/publish/review";
 import { ScheduleCalendar } from "./ScheduleCalendar";
 import { YoutubeFunnel } from "./YoutubeFunnel";
 import { useAnalysisSettings } from "./use-analysis-settings";
@@ -162,6 +164,9 @@ export function Composer({
   const [active, setActive] = useState<Platform>("facebook");
   const [sameTime, setSameTime] = useState(true);
   const [time, setTime] = useState(defaultTime());
+  /** Lần gửi khách duyệt gần nhất. */
+  const [review, setReview] = useState<ReviewInfo | null>(null);
+  const loadReview = () => api.review(video.id).then((r) => setReview(r.review)).catch(() => undefined);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ text: string; tone: "ok" | "err" | "warn" } | null>(null);
   const [creator, setCreator] = useState<CreatorInfo | { error: string } | null>(null);
@@ -206,6 +211,7 @@ export function Composer({
         if (r.analysis) setAnalysis(r.analysis);
       })
       .catch(() => setUrl(null));
+    void loadReview();
     api
       .posts({ video: video.id })
       .then((r) => {
@@ -228,7 +234,7 @@ export function Composer({
           return next;
         });
         setCover(r.posts.map((p) => coverOf(p.options)).find(Boolean) ?? null);
-        const sched = r.posts.find((p) => p.status === "scheduled" && p.scheduledAt);
+        const sched = r.posts.find((p) => ["scheduled", "draft"].includes(p.status) && p.scheduledAt);
         if (sched?.scheduledAt) setTime(isoToVnLocal(sched.scheduledAt));
       })
       .catch(() => {
@@ -319,7 +325,7 @@ export function Composer({
   const tto = drafts.tiktok.options;
   const commercialMissing = live.includes("tiktok") && tto.__commercial === true && !tto.brand_content_toggle && !tto.brand_organic_toggle;
 
-  async function save(mode: "draft" | "schedule" | "now") {
+  async function save(mode: "draft" | "schedule" | "now" | "review") {
     setMsg(null);
     if (live.length === 0) {
       setMsg({ text: "Hãy bật ít nhất một nền tảng.", tone: "err" });
@@ -330,9 +336,17 @@ export function Composer({
       return;
     }
     const at = (p: Platform) => (mode === "draft" ? null : mode === "now" ? null : vnLocalToIso(sameTime ? time : drafts[p].time));
-    if (mode === "schedule" && live.some((p) => !at(p))) {
+    if ((mode === "schedule" || mode === "review") && live.some((p) => !at(p))) {
       setMsg({ text: "Chọn giờ đăng.", tone: "err" });
       return;
+    }
+    if ((mode === "schedule" || mode === "now") && review && review.state !== "revoked") {
+      const go = await dialog.confirm({
+        title: review.state === "approved" ? "Lưu lại bài khách đã duyệt?" : "Khách chưa duyệt bài này",
+        message: review.state === "approved" ? "Nếu bạn vừa sửa nội dung thì bản này chưa được khách xem. Muốn khách duyệt lại, hãy bấm Gửi khách duyệt." : "Bài sẽ được đăng mà không chờ khách duyệt, và link đã gửi khách sẽ không dùng được nữa.",
+        confirmText: "Vẫn tiếp tục",
+      });
+      if (!go) return;
     }
     if (mode === "now") {
       const ok = await dialog.confirm({
@@ -346,9 +360,17 @@ export function Composer({
     }
     setBusy(mode);
     try {
+      if (mode === "review") {
+        const { review: sent } = await api.sendReview({ videoId: video.id, posts: live.map((p) => build(p, at(p))) });
+        setReview(sent);
+        setPosts((await api.posts({ video: video.id })).posts);
+        await onSaved();
+        return;
+      }
       const r = await api.savePosts({ videoId: video.id, posts: live.map((p) => build(p, mode === "now" ? null : at(p))), now: mode === "now" });
       setPosts(r.posts);
       await onSaved();
+      void loadReview();
       if (mode === "now") {
         const mine = r.posts.filter((p) => live.includes(p.platform));
         const failed = mine.filter((p) => p.status === "failed");
@@ -378,7 +400,7 @@ export function Composer({
       }
     } catch (e) {
       // Tải lên lâu quá thì cổng/proxy cắt kết nối (502/504, không có JSON) dù máy chủ vẫn chạy tiếp và hẹn xong: đọc lại trạng thái thay vì báo lỗi.
-      if (e instanceof ApiError && [0, 502, 503, 504].includes(e.status) && mode !== "draft") {
+      if (e instanceof ApiError && [0, 502, 503, 504].includes(e.status) && (mode === "schedule" || mode === "now")) {
         const r = await api.posts({ video: video.id }).catch(() => null);
         if (r) setPosts(r.posts);
         await onSaved();
@@ -386,7 +408,7 @@ export function Composer({
       } else
         void dialog.alert({
           tone: "error",
-          title: mode === "now" ? "Đăng bài không thành công" : mode === "schedule" ? "Lên lịch không thành công" : "Lưu nháp không thành công",
+          title: mode === "now" ? "Đăng bài không thành công" : mode === "schedule" ? "Lên lịch không thành công" : mode === "review" ? "Chưa gửi duyệt được" : "Lưu nháp không thành công",
           message: <ResultLine text={e instanceof ApiError ? e.message : "Không lưu được."} />,
         });
     } finally {
@@ -704,7 +726,9 @@ export function Composer({
             )}
           </div>
         </div>
-        {msg && <div className={`${s.notice} ${msg.tone === "ok" ? s.ok : msg.tone === "warn" ? s.warn : s.err}`} style={{ margin: "0 16px 8px" }} role="status">{msg.text}</div>}
+        <div className={s.footWrap}>
+        {msg && <div className={`${s.notice} ${msg.tone === "ok" ? s.ok : msg.tone === "warn" ? s.warn : s.err}`} style={{ margin: "8px 16px" }} role="status">{msg.text}</div>}
+        {review && <ReviewBar key={review.id} review={review} onRevoked={() => void loadReview()} />}
         <div className={s.modalFoot}>
           <label className={s.switch}>
             <input type="checkbox" checked={sameTime} onChange={(e) => setSameTime(e.target.checked)} />
@@ -715,10 +739,12 @@ export function Composer({
           <span className={`${s.small} ${s.muted}`}>Giờ Việt Nam</span>
           <span className={s.spacer} />
           <button className={s.btn} onClick={() => save("draft")} disabled={!!busy}>{busy === "draft" ? <><Spinner size={12} inline />Đang lưu…</> : "Lưu nháp"}</button>
+          <button className={s.btn} onClick={() => save("review")} title="Tạo link để khách xem trước và bấm duyệt, không cần tài khoản" disabled={!!busy || live.length === 0 || commercialMissing}>{busy === "review" ? <><Spinner size={12} inline />Đang tạo link…</> : "Gửi khách duyệt"}</button>
           <button className={s.btn} onClick={() => save("schedule")} title={commercialMissing ? TT_COMMERCIAL_HINT : undefined} disabled={!!busy || live.length === 0 || commercialMissing}>{busy === "schedule" ? <><Spinner size={12} inline />Đang lưu…</> : "Lên lịch"}</button>
           <button className={`${s.btn} ${s.primary}`} onClick={() => save("now")} title={commercialMissing ? TT_COMMERCIAL_HINT : undefined} disabled={!!busy || live.length === 0 || commercialMissing}>
             {busy === "now" ? <><Spinner size={12} inline />Đang đăng…</> : live.length === plats.length && plats.length > 1 ? "Đăng lên tất cả ngay" : `Đăng ngay (${live.length})`}
           </button>
+        </div>
         </div>
       </div>
       {(busy === "draft" || busy === "schedule" || busy === "now") && (
