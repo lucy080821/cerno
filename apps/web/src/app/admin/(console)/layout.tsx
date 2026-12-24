@@ -59,6 +59,7 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
     return (
       <Gate title="Đăng ký thiết bị xác thực">
         <p>Chủ sở hữu đã mở cửa sổ đăng ký thiết bị cho bạn trong thời gian ngắn. Thiết lập một lần, thiết bị sẽ được khoá vào tài khoản.</p>
+        <p>Đang đăng nhập bằng <b data-i18n-skip>{st.email}</b></p>
         <MfaGate mode="enroll" />
       </Gate>
     );
@@ -66,6 +67,7 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
   if (st.status === "need_mfa") {
     return (
       <Gate title="Xác thực hai lớp">
+        <p>Đang đăng nhập bằng <b data-i18n-skip>{st.email}</b></p>
         <MfaGate mode="verify" factorId={st.factorId} />
       </Gate>
     );

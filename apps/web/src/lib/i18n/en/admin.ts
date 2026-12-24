@@ -5,6 +5,7 @@ export const EN_ADMIN: Dict = {
   // Trình SQL
   "Đăng nhập trang quản trị": "Sign in to the admin site",
   "Đăng nhập bằng tài khoản khác": "Use a different account",
+  "Đang đăng nhập bằng": "Signed in as",
   "Chỉ tài khoản đã được cấp quyền quản trị mới vào được. Bước tiếp theo là mã 6 số từ ứng dụng xác thực.": "Only accounts with admin access can get in. The next step is the 6-digit code from your authenticator app.",
   "Không nhận được mã? Kiểm tra lại email, hoặc nhờ chủ sở hữu thêm bạn vào đội ngũ admin.": "No code? Check the email address, or ask the owner to add you to the admin team.",
   "Gợi ý": "Suggestions",
