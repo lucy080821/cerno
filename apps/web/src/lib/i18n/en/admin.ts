@@ -16,6 +16,8 @@ export const EN_ADMIN: Dict = {
   "Nhãn": "Label",
   "Chỉ vẽ {0} dòng đầu.": "Only the first {0} rows are plotted.",
   "Biểu đồ kết quả": "Results chart",
+  "Kéo để đổi chiều cao ô soạn": "Drag to resize the editor",
+  "Kéo để đổi chiều cao (bấm đúp để đặt lại)": "Drag to resize (double-click to reset)",
   "Truy vấn mới": "New query",
   "Máy chủ không phản hồi đúng. Thử lại.": "The server sent an unexpected response. Try again.",
   "Không kết nối được máy chủ.": "Could not reach the server.",

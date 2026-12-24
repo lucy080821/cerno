@@ -29,6 +29,8 @@ const SIDES: { key: Side; label: string; icon: string }[] = [
 ];
 const DRAFT = "cerno-admin-sql-tabs";
 const PAGE = 100;
+/** Chiều cao mặc định của ô soạn (%), khớp `--split` ở sql.module.css. */
+const SPLIT = 42;
 const newTab = (sql = "", name = "Truy vấn mới", savedId?: string): Tab => ({ id: crypto.randomUUID(), name, sql, savedId });
 const FIRST: Tab = { id: "first", name: "Truy vấn mới", sql: "select platform, status, count(*) as so_bai\nfrom posts\ngroup by 1, 2\norder by 3 desc" };
 
@@ -52,6 +54,9 @@ export function SqlWorkbench({ initial, tables, queries, runs, userId, role, isO
   const [find, setFind] = useState("");
   const [view, setView] = useState<"table" | "chart">("table");
   const area = useRef<HTMLTextAreaElement>(null);
+  const main = useRef<HTMLElement>(null);
+  const sep = useRef<HTMLDivElement>(null);
+  const grab = useRef<{ y: number; pct: number } | null>(null);
   const search = useRef<HTMLInputElement>(null);
   const loaded = useRef(false);
 
@@ -153,6 +158,29 @@ export function SqlWorkbench({ initial, tables, queries, runs, userId, role, isO
     URL.revokeObjectURL(url);
   };
 
+  /** Chiều cao ô soạn theo % khung, ghi thẳng vào biến CSS để kéo không vẽ lại bảng kết quả. */
+  const split = (pct: number) => {
+    const v = Math.min(95, Math.max(5, pct));
+    main.current?.style.setProperty("--split", `${v}%`);
+    sep.current?.setAttribute("aria-valuenow", String(Math.round(v)));
+  };
+  const splitNow = () => {
+    const top = sep.current?.previousElementSibling?.getBoundingClientRect().height ?? 0;
+    return (top / (main.current?.getBoundingClientRect().height || 1)) * 100;
+  };
+  const dragSplit = {
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      if (e.button !== 0 || (e.target as Element).closest("button")) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      grab.current = { y: e.clientY, pct: splitNow() };
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+      if (!grab.current || !main.current) return;
+      split(grab.current.pct + ((e.clientY - grab.current.y) / main.current.getBoundingClientRect().height) * 100);
+    },
+    onLostPointerCapture: () => { grab.current = null; },
+  };
+
   const needle = find.trim().toLowerCase();
   const has = (...v: (string | null)[]) => !needle || v.some((x) => x?.toLowerCase().includes(needle));
   const shownTables = (tables ?? []).filter((t) => has(t.name, ...t.columns.map((c) => c.name)));
@@ -217,7 +245,7 @@ export function SqlWorkbench({ initial, tables, queries, runs, userId, role, isO
         </div>
       </aside>
 
-      <main className={q.main}>
+      <main ref={main} className={q.main}>
         <header className={q.toolbar}>
           <button type="button" className={q.run} onClick={run} disabled={side === "relations" || cur.running || !tab.sql.trim()} title="Ctrl + Enter. Bôi đen để chỉ chạy phần đó."><Icon name="play" />{cur.running ? "Đang chạy…" : "Chạy"}</button>
           <button type="button" className={q.tool} onClick={save} disabled={side === "relations" || !tab.sql.trim()}><Icon name="bookmark" />Lưu</button>
@@ -235,8 +263,27 @@ export function SqlWorkbench({ initial, tables, queries, runs, userId, role, isO
           <button type="button" className={q.add} title="Tab mới" aria-label="Tab mới" onClick={() => open(newTab())}><Icon name="plus" /></button>
         </div>
         <div className={q.editor}><SqlEditor key={tab.id} value={tab.sql} tables={tables ?? []} onChange={(sql) => patch(tab.id, { sql })} onRun={run} areaRef={area} /></div>
+        <div
+          ref={sep}
+          className={q.split}
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label="Kéo để đổi chiều cao ô soạn"
+          aria-valuenow={SPLIT}
+          aria-valuemin={5}
+          aria-valuemax={95}
+          tabIndex={0}
+          title="Kéo để đổi chiều cao (bấm đúp để đặt lại)"
+          {...dragSplit}
+          onDoubleClick={() => split(SPLIT)}
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+            e.preventDefault();
+            split(splitNow() + (e.key === "ArrowUp" ? -5 : 5));
+          }}
+        />
         <section className={q.result} aria-label="Kết quả" aria-live="polite" aria-busy={cur.running}>
-          <div className={q.resultBar}>
+          <div className={q.resultBar} {...dragSplit}>
             {(["table", "chart"] as const).map((v) => (
               <button key={v} type="button" className={`${q.tool} ${view === v ? q.toolOn : ""}`} aria-pressed={view === v} onClick={() => setView(v)}><Icon name={v} />{v === "table" ? "Kết quả" : "Biểu đồ"}</button>
             ))}
