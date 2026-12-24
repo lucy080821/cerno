@@ -11,6 +11,7 @@ import { Library } from "./Library";
 import { Composer } from "./Composer";
 import { CalendarView } from "./CalendarView";
 import { PostsTable } from "./PostsTable";
+import { AnalyticsView } from "./AnalyticsView";
 import { Accounts } from "./Accounts";
 import { refreshUsage, useLibraryStore } from "./library-store";
 import s from "./publish.module.css";
@@ -42,7 +43,7 @@ export interface PublishData {
  * tài khoản. Dữ liệu tải ở trình duyệt từ /api/publish/*.
  */
 export function PublishView() {
-  // Năm tab nằm ở thanh bên; tab đang mở lấy từ `?tab=` trên địa chỉ.
+  // Các tab nằm ở thanh bên; tab đang mở lấy từ `?tab=` trên địa chỉ.
   const router = useRouter();
   const pathname = usePathname();
   const tab = publishTabOf(useSearchParams().get("tab"));
@@ -117,7 +118,7 @@ export function PublishView() {
 
   return (
     <div className={s.page} data-wide={tab === "library" || tab === "images" ? "1" : undefined}>
-      {tab !== "library" && tab !== "images" && (
+      {tab !== "library" && tab !== "images" && tab !== "analytics" && (
         <div className={s.head}>
           <div>
             <div className={s.title}>Đăng bài</div>
@@ -134,6 +135,7 @@ export function PublishView() {
       {tab === "images" && <Library key="image" data={data} media="image" onOpen={setOpen} onGoAccounts={() => setTab("accounts")} />}
       {tab === "calendar" && <CalendarView version={version} onOpen={setOpen} />}
       {tab === "posts" && <PostsTable version={version} onOpen={setOpen} onChanged={reload} />}
+      {tab === "analytics" && <AnalyticsView version={version} onOpen={setOpen} />}
       {tab === "accounts" && <Accounts data={data} pick={pick} onPicked={() => setPick(null)} />}
       {video && (
         <Composer
