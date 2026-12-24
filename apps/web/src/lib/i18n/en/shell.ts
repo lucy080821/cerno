@@ -205,6 +205,8 @@ export const EN_SHELL: Dict = {
   "Đã đăng {0} bài, {1} lượt xem. Nhiều lượt xem nhất: {2}": "{0} posts published, {1} views. Most viewed: {2}",
   "Đã đăng {0} bài, {1} lượt xem.": "{0} posts published, {1} views.",
   "Bài đăng {0} đạt {1} lượt xem": "{0} post reached {1} views",
+  "Phát video khi rê chuột": "Play videos on hover",
+  "Rê chuột vào video trong thư viện thì video phát không tiếng. Không chạy khi máy của bạn đang bật giảm chuyển động.": "Hover over a video in the library and it plays without sound. Does not run when your device is set to reduce motion.",
   "Hướng dẫn nhanh": "Quick tour",
   "Xem lại các nút chính, khoảng 1 phút.": "See the main buttons again, about a minute.",
   "Xem hướng dẫn": "Start the tour",

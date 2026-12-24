@@ -17,6 +17,7 @@ import { VideoEditor } from "./VideoEditor";
 import { hearingLabel, useAnalysisSettings } from "./use-analysis-settings";
 import type { PublishData } from "./PublishView";
 import { VideoDetail } from "./VideoDetail";
+import { HoverPlay } from "./HoverPlay";
 import { Pager } from "./Pager";
 import { LibraryCustomize } from "./LibraryCustomize";
 import { loadLibraryPrefs, saveLibraryPrefs, useLibraryPrefs } from "./library-store";
@@ -92,6 +93,7 @@ export function Thumb({ video, className }: { video: VideoItem; className?: stri
       ) : (
         <span className={s.noThumb}>{video.kind === "image" ? "🖼" : "▶"}</span>
       )}
+      <HoverPlay video={video} />
       {video.kind !== "image" && video.durationSec !== null && <span className={s.dur}>{fmtDuration(video.durationSec)}</span>}
       {video.kind !== "image" && <KindBadge video={video} />}
     </div>
@@ -116,6 +118,7 @@ function RecentActivity({ videos, chosen, onOpen }: { videos: VideoItem[]; chose
                 <img className={s.thumbImg} src={v.thumbnailUrl} alt="" draggable={false} />
               </>
             )}
+            <HoverPlay video={v} />
             <span className={s.rShade} />
             <span className={s.rText}>
               <small>{label}</small>
@@ -555,6 +558,7 @@ export function Library({ data, media = "video", onOpen, onGoAccounts }: { data:
           <div key={v.id} className={s.tile} data-on={v.id === detail} data-i={i % 7} style={prefs.layout === "masonry" ? { aspectRatio: tileRatio(v) } : undefined} {...dnd(v)}>
             <button className={s.tileMain} onClick={() => setDetail(v.id)} aria-label={v.title}>
               {v.thumbnailUrl ? <img src={v.thumbnailUrl} alt="" loading="lazy" draggable={false} /> : <span className={s.noThumb}>{isImage ? "🖼" : "▶"}</span>}
+              <HoverPlay video={v} />
               <span className={s.tileShade} />
               <span className={s.tileTitle} data-i18n-skip>{v.title || "(chưa đặt tên)"}</span>
               {!isImage && v.durationSec !== null && <span className={s.dur}>{fmtDuration(v.durationSec)}</span>}

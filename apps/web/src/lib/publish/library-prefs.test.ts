@@ -7,7 +7,7 @@ describe("parseLibraryPrefs", () => {
     expect(parseLibraryPrefs({ layout: "xyz", topIds: "a" })).toEqual(DEFAULT_LIBRARY_PREFS);
   });
   it("giữ giá trị hợp lệ, giữ vị trí ô, bỏ trùng và cắt còn 3 ô", () => {
-    expect(parseLibraryPrefs({ layout: "masonry", showTop: false, topIds: ["a", "a", "b", "c", 5] })).toEqual({ layout: "masonry", showTop: false, topIds: ["a", "", "b"] });
+    expect(parseLibraryPrefs({ layout: "masonry", showTop: false, topIds: ["a", "a", "b", "c", 5], hoverPlay: false })).toEqual({ layout: "masonry", showTop: false, topIds: ["a", "", "b"], hoverPlay: false });
     expect(parseLibraryPrefs({ topIds: ["", "b"] }).topIds).toEqual(["", "b"]);
     expect(parseLibraryPrefs({ topIds: ["", ""] }).topIds).toEqual([]);
   });

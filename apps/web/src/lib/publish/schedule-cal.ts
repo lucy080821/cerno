@@ -1,5 +1,10 @@
 import { isoToVnLocal, type PostItem } from "./types";
 
+/** Tên thứ/tháng trên lịch chọn thẳng theo ngôn ngữ, không qua từ điển: "T2" quá ngắn, dễ dịch nhầm chữ khác. */
+export const MONTH_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const DOW = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+export const DOW_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
 /** Lưới tháng cho lịch chọn ngày đăng: thứ Hai đầu tuần; ô trống là null, ô có ngày là "yyyy-mm-dd". month0 = 0..11. */
 export function monthCells(year: number, month0: number): (string | null)[] {
   const lead = (new Date(Date.UTC(year, month0, 1)).getUTCDay() + 6) % 7;

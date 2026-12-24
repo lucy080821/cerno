@@ -4,14 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PLATFORM_LABEL, PLATFORM_NAME, VISIBLE_PLATFORMS, STATUS_LABEL, isPlatformScheduled, isoToVnLocal, postStatusLabel, vnDay, vnLocalToIso, type Platform, type PostItem } from "@/lib/publish/types";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { Spinner } from "@/components/Spinner";
+import { DOW, DOW_EN, MONTH_EN } from "@/lib/publish/schedule-cal";
 import { ApiError, api } from "./api";
 import { useLang } from "@/lib/i18n/store";
 import c from "./calendar.module.css";
 import { PlatformIcon } from "./PlatformIcon";
 
-const MONTH_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const DOW = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
-const DOW_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const WEEKDAY = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"];
 const PLATFORMS: Platform[] = VISIBLE_PLATFORMS;
 /** Tên nền tảng là tên riêng nên không dịch. */

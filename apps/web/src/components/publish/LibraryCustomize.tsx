@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useDialog } from "@/components/ui/DialogProvider";
 import { sortVideos } from "@/lib/publish/library";
-import { LIBRARY_LAYOUTS, TOP_SLOTS, type LibraryLayout, type LibraryPrefs } from "@/lib/publish/library-prefs";
+import { DEFAULT_LIBRARY_PREFS, LIBRARY_LAYOUTS, TOP_SLOTS, type LibraryLayout, type LibraryPrefs } from "@/lib/publish/library-prefs";
 import type { VideoItem } from "@/lib/publish/types";
 import s from "./library-customize.module.css";
 
@@ -94,7 +94,7 @@ export function LibraryCustomize({ prefs, videos, onSave, onClose }: { prefs: Li
           )}
         </div>
         <div className={s.foot}>
-          <button className={s.ghost} onClick={() => setDraft({ layout: "grid", showTop: true, topIds: [] })} disabled={busy}>Đặt lại mặc định</button>
+          <button className={s.ghost} onClick={() => setDraft({ ...DEFAULT_LIBRARY_PREFS, hoverPlay: prefs.hoverPlay })} disabled={busy}>Đặt lại mặc định</button>
           <span style={{ flex: 1 }} />
           <button className={s.ghost} onClick={onClose} disabled={busy}>Huỷ</button>
           <button className={s.primary} onClick={() => void save()} disabled={busy}>{busy ? "Đang lưu…" : "Lưu"}</button>

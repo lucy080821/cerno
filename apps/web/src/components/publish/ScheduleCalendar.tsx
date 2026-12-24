@@ -1,17 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { monthCells, quickTimes, to12h } from "@/lib/publish/schedule-cal";
+import { DOW, DOW_EN, MONTH_EN, monthCells, quickTimes, to12h } from "@/lib/publish/schedule-cal";
 import type { TimeKind } from "@/lib/publish/media-settings";
+import { useLang } from "@/lib/i18n/store";
 import { vnDay } from "@/lib/publish/types";
 import { api } from "./api";
 import s from "./publish.module.css";
 
-const WEEK = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 const HABIT_DAYS = 90;
 
 /** Lịch chọn ngày + giờ đăng. value/onChange dùng dạng "yyyy-mm-ddThh:mm" (giờ VN) như ô datetime-local. `marked` = các ngày đã có bài của video này. `kind` = loại nội dung, để lấy giờ ưa thích đã đặt ở trang Cài đặt. */
 export function ScheduleCalendar({ value, onChange, marked, kind }: { value: string; onChange: (v: string) => void; marked: Set<string>; kind: TimeKind }) {
+  const en = useLang((x) => x.lang) === "en";
   const today = vnDay(Date.now());
   const day = value.slice(0, 10) || today;
   const hhmm = value.slice(11, 16) || "19:30";
@@ -29,13 +30,13 @@ export function ScheduleCalendar({ value, onChange, marked, kind }: { value: str
   return (
     <div className={s.cal}>
       <div className={s.calHead}>
-        <span className={s.label}>{`Tháng ${view.m + 1}/${view.y}`}</span>
+        <span className={s.label}>{en ? `${MONTH_EN[view.m]} ${view.y}` : `Tháng ${view.m + 1}/${view.y}`}</span>
         <span className={s.spacer} />
         <button type="button" className={s.calNav} onClick={() => step(-1)} aria-label="Tháng trước">‹</button>
         <button type="button" className={s.calNav} onClick={() => step(1)} aria-label="Tháng sau">›</button>
       </div>
       <div className={s.calGrid}>
-        {WEEK.map((w) => <b key={w}>{w}</b>)}
+        {(en ? DOW_EN : DOW).map((w) => <b key={w}>{w}</b>)}
         {monthCells(view.y, view.m).map((d, i) =>
           d ? (
             <button key={d} type="button" className={s.calDay} data-sel={d === day} data-mark={marked.has(d)} data-today={d === today} disabled={d < today} onClick={() => onChange(`${d}T${hhmm}`)}>

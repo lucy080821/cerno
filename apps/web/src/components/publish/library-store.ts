@@ -47,8 +47,9 @@ export function refreshUsage() {
 }
 
 /** Tùy chỉnh bố cục thư viện của người dùng (lưu ở tài khoản). `open` = hộp thoại Tùy chỉnh, mở từ nút ở thanh bên. */
-export const useLibraryPrefs = create<{ prefs: LibraryPrefs; open: boolean; setOpen: (o: boolean) => void }>((set) => ({
+export const useLibraryPrefs = create<{ prefs: LibraryPrefs; loaded: boolean; open: boolean; setOpen: (o: boolean) => void }>((set) => ({
   prefs: DEFAULT_LIBRARY_PREFS,
+  loaded: false,
   open: false,
   setOpen: (open) => set({ open }),
 }));
@@ -59,7 +60,7 @@ export function loadLibraryPrefs() {
   prefsLoaded = true;
   api
     .libraryPrefs()
-    .then((r) => useLibraryPrefs.setState({ prefs: r.prefs }))
+    .then((r) => useLibraryPrefs.setState({ prefs: r.prefs, loaded: true }))
     .catch(() => {
       prefsLoaded = false;
     });

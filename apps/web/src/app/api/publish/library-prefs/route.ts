@@ -16,7 +16,7 @@ export async function GET(req: Request) {
   return NextResponse.json({ prefs: parseLibraryPrefs(data?.prefs) });
 }
 
-const Input = z.object({ layout: z.enum(LIBRARY_LAYOUTS), showTop: z.boolean(), topIds: z.array(z.string().max(64)).max(TOP_SLOTS) });
+const Input = z.object({ layout: z.enum(LIBRARY_LAYOUTS), showTop: z.boolean(), topIds: z.array(z.string().max(64)).max(TOP_SLOTS), hoverPlay: z.boolean().optional() });
 
 export async function PUT(req: Request) {
   const auth = await guard(req, { write: true });
