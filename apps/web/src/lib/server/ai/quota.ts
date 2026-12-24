@@ -45,7 +45,7 @@ export const QUOTA_MESSAGES: Record<Exclude<ReserveResult, "ok">, string> = {
  * Giữ chỗ một lượt Claude (kiểm tra gói + hạn mức + tăng bộ đếm). Lỗi DB thì từ chối (đóng): thà không có Claude còn hơn mất kiểm soát chi phí.
  * Gói không có Claude trả "plan" ngay, không chạm bộ đếm.
  */
-export async function reservePaid(userId: string, limits: QuotaLimits = quotaLimits()): Promise<ReserveResult> {
+export async function reservePaid(userId: string, limits: QuotaLimits = quotaLimits(), trial = false): Promise<ReserveResult> {
   const admin = createAdminClient();
   const { data: member, error: memberError } = await admin.from("workspace_members").select("workspace_id").eq("user_id", userId).limit(1).maybeSingle();
   if (memberError) {
@@ -54,7 +54,7 @@ export async function reservePaid(userId: string, limits: QuotaLimits = quotaLim
   }
   if (!member) return "plan";
   const plan = await planForWorkspace(member.workspace_id as string);
-  if (!PLAN_LIMITS[plan].claude) return "plan";
+  if (!trial && !PLAN_LIMITS[plan].claude) return "plan";
   const { data, error } = await admin.rpc("ai_usage_reserve", {
     p_user: userId,
     p_daily: limits.daily,

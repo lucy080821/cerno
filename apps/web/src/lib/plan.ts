@@ -111,6 +111,13 @@ export function sttViolation(plan: Plan, used: number, adding: number): PlanViol
   return violation(`Gói ${l.label} được AI nghe lời thoại tối đa ${l.sttMinutes} phút mỗi tháng và bạn đã dùng hết. Hãy nâng cấp, hoặc gắn key ElevenLabs/OpenAI của bạn ở Cài đặt AI để không bị giới hạn.`);
 }
 
+/** Tách video dài thành Short: `used` = số video đã dùng lượt thử của workspace, KỂ CẢ video đang xét. null = được. */
+export function repurposeViolation(plan: Plan, used: number): PlanViolation | null {
+  const l = limitsOf(plan);
+  if (l.repurpose || used <= l.repurposeTrial) return null;
+  return violation(`Gói ${l.label} được tách thử ${l.repurposeTrial} video thành Short và bạn đã dùng hết. Hãy nâng cấp để tách không giới hạn và bỏ dấu Cerno.`);
+}
+
 /** Kiểm số bài đăng/hẹn giờ trong một ngày VN: `used` đã có trong ngày đó, `adding` sắp thêm. */
 export function postsViolation(plan: Plan, used: number, adding: number): PlanViolation | null {
   const l = limitsOf(plan);
@@ -148,7 +155,7 @@ export function startOfDayVn(now: Date): string {
 
 /** Lỗi khi lưu kịch bản định giá vượt số lượng của gói (đếm cả workspace). */
 /** Tính năng chỉ có ở gói Trả phí (cờ boolean trong PLAN_LIMITS). */
-export function featureViolation(plan: Plan, feature: "leakDetection" | "smartPricing" | "repurpose"): PlanViolation | null {
+export function featureViolation(plan: Plan, feature: "leakDetection" | "smartPricing"): PlanViolation | null {
   if (limitsOf(plan)[feature]) return null;
   return violation(`Tính năng này nằm trong gói ${PLAN_LIMITS.paid.label}. Nâng cấp để dùng.`);
 }

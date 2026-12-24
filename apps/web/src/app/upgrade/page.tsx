@@ -48,7 +48,7 @@ export default function UpgradePage() {
         { label: "Dung lượng thư viện media", hint: "Tổng video, ảnh và bản video có phụ đề", free: formatBytes(f.storageBytes), paid: formatBytes(p.storageBytes) },
         { label: "Đăng lên TikTok và Instagram", free: false, paid: true },
         { label: "AI của Cerno viết caption, đọc video (không cần tự gắn key)", free: f.cernoAi, paid: p.cernoAi },
-        { label: "Tách video dài thành nhiều Short (AI chọn đoạn hay, khung dọc 9:16)", free: f.repurpose, paid: p.repurpose },
+        { label: "Tách video dài thành nhiều Short (AI chọn đoạn hay, khung dọc 9:16)", free: `Thử ${f.repurposeTrial} video`, paid: p.repurpose },
       ],
     },
     {
@@ -69,6 +69,7 @@ export default function UpgradePage() {
     `Thư viện ${formatBytes(f.storageBytes)} cho video và ảnh`,
     "Hẹn giờ, lịch đăng, sửa video nhanh, phụ đề tự động",
     "Caption và hook bằng AI (khoá AI của bạn)",
+    `Tách thử ${f.repurposeTrial} video dài thành Short (có dấu Cerno)`,
   ];
   const paidHas = [
     "Mọi thứ của gói Miễn phí",
@@ -76,7 +77,7 @@ export default function UpgradePage() {
     `Thư viện ${formatBytes(p.storageBytes)}, thoải mái cho video dài và bản có phụ đề`,
     "Thêm TikTok và Instagram",
     "AI của Cerno, không cần tự gắn key",
-    "Tách video dài thành nhiều Short",
+    "Tách video dài thành nhiều Short, không giới hạn, không dấu Cerno",
   ];
 
   return (

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AlertCondition } from "@dashboard/schema";
 import { EN_DICT } from "@/lib/i18n";
-import { aiParseViolation, alertViolation, channelViolation, platformViolation, sttViolation, storageViolation, mailLimitMessage, reportViolation, scenarioViolation } from "./plan";
+import { aiParseViolation, alertViolation, channelViolation, platformViolation, sttViolation, storageViolation, mailLimitMessage, repurposeViolation, reportViolation, scenarioViolation } from "./plan";
 
 /** Mọi thông báo giới hạn của gói có thể hiện ra phải có bản dịch tiếng Anh (chúng ghép động nên coverage test không thấy). */
 function allMessages(): string[] {
@@ -45,6 +45,8 @@ function allMessages(): string[] {
     if (sv) out.add(sv.message);
     const pv = platformViolation(plan, "tiktok");
     if (pv) out.add(pv.message);
+    const rv = repurposeViolation(plan, 99);
+    if (rv) out.add(rv.message);
     const cv = channelViolation(plan, 99);
     if (cv) out.add(cv.message);
     const st = storageViolation(plan, 0, Number.MAX_SAFE_INTEGER);

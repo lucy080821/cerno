@@ -107,7 +107,7 @@ const FEATURE_LIST = [
   "Viết caption bằng AI từ lời thoại và hình ảnh (gói Trả phí có sẵn AI của Cerno)",
   "Sửa nhanh: cắt, ghép, xoá khoảng lặng, chữ, B-roll Pixabay",
   "Phụ đề tự động in vào video",
-  "Tách video dài thành nhiều Short bằng AI (gói Trả phí)",
+  `Tách video dài thành nhiều Short bằng AI (gói Miễn phí thử được ${PLAN_LIMITS.free.repurposeTrial} video)`,
   "Đăng lên Facebook, YouTube, TikTok, Instagram và LinkedIn, hẹn giờ theo giờ Việt Nam",
 ];
 
@@ -286,6 +286,7 @@ export default function HomePage() {
                   <li>Đăng lên Facebook, YouTube, LinkedIn, hẹn giờ</li>
                   <li>Sửa nhanh, B-roll Pixabay và phụ đề tự động</li>
                   <li>Caption AI bằng khóa của bạn</li>
+                  <li>{`Tách thử ${PLAN_LIMITS.free.repurposeTrial} video dài thành Short`}</li>
                 </ul>
                 <Link href={START} className={s.btn}>Bắt đầu miễn phí</Link>
               </div>
@@ -299,7 +300,7 @@ export default function HomePage() {
                   <li>Mọi tính năng của gói Miễn phí</li>
                   <li>Thêm TikTok và Instagram</li>
                   <li>AI của Cerno, không cần tự gắn key</li>
-                  <li>Tách video dài thành nhiều Short</li>
+                  <li>Tách video dài thành nhiều Short, không dấu Cerno</li>
                   <li>Thanh toán qua QR hoặc chuyển khoản</li>
                 </ul>
                 <Link href="/upgrade" className={`${s.btn} ${s.btnWhite}`}>Xem gói Trả phí</Link>

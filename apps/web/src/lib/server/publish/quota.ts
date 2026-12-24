@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PLAN_LIMITS } from "@/lib/limits";
 import { MAX_AUDIO_SECONDS } from "@/lib/publish/transcript";
-import { channelViolation, postsViolation, startOfDayVn, startOfMonthVn, storageViolation, type Plan, type PlanViolation } from "@/lib/plan";
+import { channelViolation, postsViolation, repurposeViolation, startOfDayVn, startOfMonthVn, storageViolation, type Plan, type PlanViolation } from "@/lib/plan";
 import { planForWorkspace } from "@/lib/server/plan";
 
 /**
@@ -51,6 +51,27 @@ export async function checkChannelRoom(admin: SupabaseClient, workspaceId: strin
 export async function checkStorageRoom(admin: SupabaseClient, workspaceId: string, adding: number): Promise<PlanViolation | null> {
   const [plan, used] = await Promise.all([planForWorkspace(workspaceId), storageUsed(admin, workspaceId)]);
   return used === null ? null : storageViolation(plan, used, adding);
+}
+
+/**
+ * Giữ một lượt tách Short thử cho video này: ghi dòng TRƯỚC rồi mới đếm nên hai yêu cầu song song không cùng vượt được. Video đã dùng lượt thì tách lại
+ * không tốn thêm. `release` trả lượt khi AI không ra kết quả. Bảng chưa có (chưa chạy migration 0056) thì coi như hết lượt, vì mỗi lượt là tiền AI thật.
+ */
+export async function claimRepurposeTrial(admin: SupabaseClient, workspaceId: string, videoId: string, plan: Plan): Promise<{ violation: PlanViolation } | { left: number; release: () => Promise<void> }> {
+  const table = () => admin.from("repurpose_trials");
+  const { data: added, error } = await table().upsert({ workspace_id: workspaceId, video_id: videoId }, { onConflict: "workspace_id,video_id", ignoreDuplicates: true }).select("video_id");
+  const release = async () => {
+    if (added?.length) await table().delete().eq("workspace_id", workspaceId).eq("video_id", videoId);
+  };
+  const res = error ? null : await table().select("video_id", { count: "exact", head: true }).eq("workspace_id", workspaceId);
+  const used = res && !res.error ? (res.count ?? 0) : Infinity;
+  const violation = repurposeViolation(plan, used);
+  // Video đã có lượt từ trước luôn được tách lại.
+  if (violation && (error || added?.length)) {
+    await release();
+    return { violation };
+  }
+  return { left: Math.max(0, PLAN_LIMITS[plan].repurposeTrial - used), release };
 }
 
 export const limitsFor = (plan: Plan) => PLAN_LIMITS[plan];

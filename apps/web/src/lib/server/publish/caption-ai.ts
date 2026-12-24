@@ -372,15 +372,16 @@ export async function loadUserKey(admin: SupabaseClient, userId: string, provide
 /**
  * Key AI để viết caption/xem hình: key của người dùng trước; không có thì gói Trả phí dùng key Anthropic của Cerno (`ANTHROPIC_API_KEY`),
  * trừ vào hạn mức lượt Claude của gói (`reservePaid`). `shared` = true khi dùng key của Cerno. Hết lượt thì ném CaptionError 429.
+ * `trial`: lượt dùng thử đã được giữ riêng (tách Short), cho dùng key của Cerno dù gói không có AI; vẫn chịu trần lượt và ngân sách tháng chung.
  * Token và chi phí của key Cerno được ghi vào `ai_usage` qua `onUsage`; key Claude riêng của người dùng ghi vào `ai_own_usage`.
  */
-export async function loadAiKey(admin: SupabaseClient, userId: string, workspaceId: string): Promise<(AiKey & { shared?: boolean }) | null> {
+export async function loadAiKey(admin: SupabaseClient, userId: string, workspaceId: string, trial = false): Promise<(AiKey & { shared?: boolean }) | null> {
   const own = await loadUserKey(admin, userId);
   if (own?.provider === "anthropic") return { ...own, onUsage: (u) => void recordOwn(userId, own.model, promptTokens(u), u.output_tokens, costMicro(own.model, u)) };
   if (own) return own;
   const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey || !PLAN_LIMITS[await planForWorkspace(workspaceId)].cernoAi) return null;
-  const r = await reservePaid(userId);
+  if (!apiKey || !(trial || PLAN_LIMITS[await planForWorkspace(workspaceId)].cernoAi)) return null;
+  const r = await reservePaid(userId, undefined, trial);
   if (r !== "ok") throw new CaptionError(QUOTA_MESSAGES[r], 429);
   const model = DEFAULT_MODEL.anthropic;
   const onUsage = (u: AnthropicUsage) => void recordPaid(userId, promptTokens(u), u.output_tokens, costMicro(model, u));

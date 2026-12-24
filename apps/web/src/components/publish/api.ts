@@ -137,7 +137,7 @@ export const api = {
   disconnect: (id: string) => call(`/api/publish/accounts?id=${encodeURIComponent(id)}`, { method: "DELETE" }),
   pending: (id: string) => call<{ provider: string; accounts: { id: string; name: string }[] }>(`/api/publish/accounts/pending?id=${encodeURIComponent(id)}`),
   pickPending: (id: string, accountIds: string[]) => call<{ saved: number }>("/api/publish/accounts/pending", body({ id, accountIds })),
-  repurposeSuggest: (id: string) => call<{ clips: { start: number; end: number; title: string; reason: string }[]; segments: { s: number; e: number; t: string }[] }>(`/api/publish/videos/${id}/repurpose`, body({})),
+  repurposeSuggest: (id: string) => call<{ clips: { start: number; end: number; title: string; reason: string }[]; segments: TSegment[]; words: TSegment[]; trialLeft: number | null }>(`/api/publish/videos/${id}/repurpose`, body({})),
   caption: (v: { videoId: string; platforms: Platform[]; note?: string; tone?: string; lang: "vi" | "en"; connections?: Partial<Record<Platform, string>> }) =>
     call<{ captions: DraftCaptions }>(
       "/api/publish/caption",

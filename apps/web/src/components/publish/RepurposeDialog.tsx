@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { fmtClock, parseClock } from "@/lib/publish/subtitles";
-import { subtitleTexts, SHORT_MAX_SEC, SHORT_MIN_SEC, type RepurposeClip } from "@/lib/publish/repurpose";
+import { subtitleTexts, watermark, SHORT_MAX_SEC, SHORT_MIN_SEC, type RepurposeClip } from "@/lib/publish/repurpose";
 import { newId } from "@/lib/publish/video-edit";
 import { renderProject, EditError } from "@/lib/publish/video-render";
 import { videoMeta } from "@/lib/publish/video-render";
@@ -18,13 +20,15 @@ import s from "./repurpose.module.css";
 type Row = RepurposeClip & { on: boolean };
 
 /**
- * Tách video dài thành nhiều Short (gói Trả phí): AI chọn đoạn hay từ lời thoại, người dùng duyệt, rồi trình duyệt cắt từng đoạn sang khung dọc 9:16
+ * Tách video dài thành nhiều Short (gói Miễn phí thử vài video, có dấu Cerno): AI chọn đoạn hay từ lời thoại, người dùng duyệt, rồi trình duyệt cắt từng đoạn sang khung dọc 9:16
  * nền mờ + in phụ đề (ffmpeg.wasm) và tải lên thư viện thành video MỚI (video gốc không đổi; mô tả lấy từ lý do của AI để viết caption được ngay).
  */
 export function RepurposeDialog({ video, onClose, onDone }: { video: VideoItem; onClose: () => void; onDone: () => void }) {
   const dialog = useDialog();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [segs, setSegs] = useState<TSegment[]>([]);
+  /** Lượt dùng thử còn lại SAU video này (gói Miễn phí); null = gói có tính năng này. */
+  const [trialLeft, setTrialLeft] = useState<number | null>(null);
   const [busy, setBusy] = useState<{ label: string; pct: number } | null>(null);
   const ctrl = useRef<AbortController | null>(null);
 
@@ -32,6 +36,7 @@ export function RepurposeDialog({ video, onClose, onDone }: { video: VideoItem; 
     api.repurposeSuggest(video.id)
       .then((r) => {
         setSegs(r.segments);
+        setTrialLeft(r.trialLeft);
         setRows(r.clips.map((c) => ({ ...c, on: true })));
       })
       .catch(async (e) => {
@@ -60,7 +65,7 @@ export function RepurposeDialog({ video, onClose, onDone }: { video: VideoItem; 
       const label = `Short ${n}/${chosen.length}`;
       const src = { id: "main", file: "in0.mp4", name: video.title, duration: meta.duration, width: meta.width, height: meta.height, kind: "video" as const, blob };
       const out = await renderProject({
-        project: { clips: [{ id: newId("c"), src: "main", in: c.start, out: c.end }], broll: [], texts: subtitleTexts(segs, c.start, c.end) },
+        project: { clips: [{ id: newId("c"), src: "main", in: c.start, out: c.end }], broll: [], texts: [...subtitleTexts(segs, c.start, c.end), ...(trialLeft === null ? [] : [watermark(c.end - c.start)])] },
         sources: { main: src },
         quality: "fast",
         vertical: true,
@@ -88,7 +93,8 @@ export function RepurposeDialog({ video, onClose, onDone }: { video: VideoItem; 
     }
   }
 
-  return (
+  // Đưa ra ngoài bảng chi tiết (khung dính có lớp riêng) để phủ được cả thanh trên.
+  return createPortal(
     <div className={m.overlay} role="dialog" aria-modal="true">
       <div className={m.modal} style={{ width: "min(720px, 100%)" }}>
         <div className={m.head}>
@@ -117,6 +123,12 @@ export function RepurposeDialog({ video, onClose, onDone }: { video: VideoItem; 
                 </div>
               ))}
             </div>
+            {trialLeft !== null && (
+              <p className={s.trial}>
+                {trialLeft > 0 ? `Bạn đang dùng thử, còn ${trialLeft} video nữa. Short tạo ra có dòng "Làm bằng Cerno" ở đầu.` : "Đây là video dùng thử cuối cùng. Short tạo ra có dòng \"Làm bằng Cerno\" ở đầu."}{" "}
+                <Link href="/upgrade">Nâng cấp để tách không giới hạn và bỏ dòng này</Link>
+              </p>
+            )}
             <div className={s.foot}>
               {busy ? <><span>{busy.label}</span><div className={s.bar}><span style={{ width: `${busy.pct}%` }} /></div></> : <span className={m.hint}>{`Mỗi Short dài ${SHORT_MIN_SEC}–${SHORT_MAX_SEC} giây, khung dọc 9:16 nền mờ, có phụ đề. Chạy ở trình duyệt nên chậm với video dài.`}</span>}
               <button className={s.go} disabled={!!busy || chosen.length === 0} onClick={() => void start()}>{`Tạo ${chosen.length} Short`}</button>
@@ -124,6 +136,7 @@ export function RepurposeDialog({ video, onClose, onDone }: { video: VideoItem; 
           </>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

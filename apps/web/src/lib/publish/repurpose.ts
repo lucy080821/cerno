@@ -43,6 +43,9 @@ export function parseSuggestions(raw: unknown, duration: number): RepurposeClip[
   return kept.slice(0, MAX_SHORTS);
 }
 
+/** Dấu Cerno ở đầu Short của lượt dùng thử. */
+export const watermark = (dur: number): TextItem => ({ id: "wm", text: "Làm bằng Cerno · cerno.cloud", at: 0, dur, pos: "top", size: "s", color: "#ffffff", box: false, bold: true });
+
 /** Phụ đề của một Short: lời thoại trong [start, end] dời về 0, dạng chữ trên khung dọc (in thẳng vào video khi xuất). */
 export function subtitleTexts(segments: TSegment[], start: number, end: number): TextItem[] {
   const inside = segments.filter((g) => g.e > start && g.s < end).map((g) => ({ s: Math.max(0, g.s - start), e: Math.min(end, g.e) - start, t: g.t }));

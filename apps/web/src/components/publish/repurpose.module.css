@@ -6,7 +6,9 @@
 .time { width: 76px; border: 1px solid var(--k-l-20-22-43-160); border-radius: 8px; padding: 4px 6px; font: inherit; }
 .why { color: var(--k-t-93-103-130-1000); font-size: 12px; margin-top: 4px; }
 .foot { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--k-l-231-232-241-1000); }
-.go { margin-left: auto; border: 0; background: var(--k-b-37-99-235-1000); color: var(--k-t-255-255-255-1000); border-radius: 10px; padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+.go { white-space: nowrap; margin-left: auto; border: 0; background: var(--k-b-37-99-235-1000); color: var(--k-t-255-255-255-1000); border-radius: 10px; padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer; }
 .go:disabled { opacity: 0.5; cursor: not-allowed; }
 .bar { height: 6px; background: var(--k-b-231-232-241-1000); border-radius: 3px; overflow: hidden; flex: 1; }
 .bar span { display: block; height: 100%; background: var(--k-b-37-99-235-1000); }
+.trial { margin: 0; padding: 10px 16px; font-size: 13px; line-height: 1.5; background: var(--k-b-239-246-255-1000); }
+.trial a { font-weight: 600; }

@@ -58,6 +58,8 @@ export interface PlanLimits {
   cernoAi: boolean;
   /** Tách video dài thành nhiều Short (AI chọn đoạn hay, đổi khung 9:16). */
   repurpose: boolean;
+  /** Gói không có `repurpose` vẫn được tách THỬ bấy nhiêu video (tính trọn đời workspace), Short tạo ra có dấu Cerno. */
+  repurposeTrial: number;
   /** Số kịch bản định giá được LƯU cho cả workspace (hộp thoại "Thử thay đổi"). */
   savedScenarios: number;
   /** So sánh lãi từng sản phẩm giữa kỳ này và kỳ trước (trang Sản phẩm / SKU). */
@@ -94,6 +96,7 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     postsPerDay: 10,
     cernoAi: false,
     repurpose: false,
+    repurposeTrial: 2,
     savedScenarios: 3,
     profitCompare: false,
     leakDetection: false,
@@ -121,6 +124,7 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     postsPerDay: 100,
     cernoAi: true,
     repurpose: true,
+    repurposeTrial: 0,
     savedScenarios: 100,
     profitCompare: true,
     leakDetection: true,

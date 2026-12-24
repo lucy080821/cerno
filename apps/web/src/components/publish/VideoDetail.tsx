@@ -8,6 +8,8 @@ import { useDialog } from "@/components/ui/DialogProvider";
 import { AnalysisPanel } from "./AnalysisPanel";
 import { StudioChecklist } from "./StudioChecklist";
 import { RepurposeDialog } from "./RepurposeDialog";
+import { PLAN_LIMITS } from "@/lib/limits";
+import { useUsageStore } from "./library-store";
 import { MIN_SOURCE_SEC } from "@/lib/publish/repurpose";
 import type { SearchHit } from "@/lib/publish/search";
 import { ApiError, api } from "./api";
@@ -50,6 +52,7 @@ export function VideoDetail({
   const dialog = useDialog();
   const isImage = video.kind === "image";
   const [url, setUrl] = useState<string | null>(null);
+  const freePlan = useUsageStore((st) => st.usage?.plan === "free");
   const [playing, setPlaying] = useState(false);
   const player = useRef<HTMLVideoElement>(null);
   const startAt = useRef(0);
@@ -171,6 +174,7 @@ export function VideoDetail({
           <>
             <button className={s.primaryBtn} style={{ flex: "none", width: "100%", padding: "10px 14px", marginTop: 12 }} disabled={video.analysisStatus !== "done"} onClick={() => setRepurpose(true)}>✂ Tách thành nhiều Short (AI chọn đoạn hay)</button>
             {video.analysisStatus !== "done" && <p className={s.faint} style={{ margin: "6px 0 0" }}>Bấm "AI xem và nghe video" bên dưới trước để AI đọc lời thoại.</p>}
+            {freePlan && <p className={s.faint} style={{ margin: "6px 0 0" }}>{`Gói Miễn phí được tách thử ${PLAN_LIMITS.free.repurposeTrial} video.`}</p>}
             {repurpose && <RepurposeDialog video={video} onClose={() => setRepurpose(false)} onDone={() => void onChanged()} />}
           </>
         )}
